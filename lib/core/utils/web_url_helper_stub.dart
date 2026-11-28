@@ -5,3 +5,6 @@ String getBrowserPath() => '';
 String getBrowserSearch() => '';
 Map<String, String> getBrowserQueryParams() => {};
 
+void forceReleaseWebMediaHardware() {}
+
+

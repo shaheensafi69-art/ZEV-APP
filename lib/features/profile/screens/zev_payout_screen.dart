@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -67,7 +68,7 @@ class _ZevPayoutScreenState extends State<ZevPayoutScreen>
   List<Map<String, dynamic>> _payoutHistory = [];
 
   // Payout Form Inputs
-  final _coinsController = TextEditingController(text: '700');
+  final _coinsController = TextEditingController(text: '1000');
   String _activeCurrency = 'USD'; // USD, EUR, GBP, AFN
 
   // Standard Mathematical Conversion Rates
@@ -76,7 +77,13 @@ class _ZevPayoutScreenState extends State<ZevPayoutScreen>
   static const double kEurPerUsd = 0.93;
   static const double kGbpPerUsd = 0.79;
   static const double kAfnPerUsd = 68.0;
-  static const int kMinCoinsWithdrawal = 700; // ~$9.90 USD
+  static const int kMinCoinsWithdrawal = 1000; // ~$14.14 USD
+
+  // Real-time Sub-Second Live Sync
+  RealtimeChannel? _payoutsChannel;
+  RealtimeChannel? _profileChannel;
+  Timer? _liveSyncTimer;
+  bool _isLiveSyncing = false;
 
   @override
   void initState() {
@@ -90,20 +97,87 @@ class _ZevPayoutScreenState extends State<ZevPayoutScreen>
     );
     _coinsController.addListener(() => setState(() {}));
     _loadData();
+    _initLiveRealtime();
+  }
+
+  void _initLiveRealtime() {
+    final user = _client.auth.currentUser;
+    if (user == null) return;
+
+    try {
+      // 1. Instant WebSocket listener on payout_requests for status changes (e.g. approved / completed / rejected)
+      _payoutsChannel = _client.channel('live_payouts_${user.id}')
+        ..onPostgresChanges(
+          event: PostgresChangeEvent.all,
+          schema: 'public',
+          table: 'payout_requests',
+          filter: PostgresChangeFilter(
+            type: PostgresChangeFilterType.eq,
+            column: 'user_id',
+            value: user.id,
+          ),
+          callback: (payload) {
+            _loadData(silent: true);
+          },
+        )
+        ..subscribe();
+
+      // 2. Instant WebSocket listener on profiles for live wallet & earnings sync
+      _profileChannel = _client.channel('live_profile_${user.id}')
+        ..onPostgresChanges(
+          event: PostgresChangeEvent.all,
+          schema: 'public',
+          table: 'profiles',
+          filter: PostgresChangeFilter(
+            type: PostgresChangeFilterType.eq,
+            column: 'id',
+            value: user.id,
+          ),
+          callback: (payload) {
+            _loadData(silent: true);
+          },
+        )
+        ..subscribe();
+    } catch (e) {
+      debugPrint('[Payout Realtime Setup Error] $e');
+    }
+
+    // 3. Fast auto-sync timer (every 4 seconds) to guarantee instant synchronization under all network conditions
+    _liveSyncTimer = Timer.periodic(const Duration(seconds: 4), (_) {
+      if (mounted) {
+        _loadData(silent: true);
+      }
+    });
+
+    // 4. Auto-refresh whenever user switches tabs (e.g. going to Payout History)
+    _tabController.addListener(() {
+      if (_tabController.indexIsChanging) {
+        _loadData(silent: true);
+      }
+    });
   }
 
   @override
   void dispose() {
+    _liveSyncTimer?.cancel();
+    _payoutsChannel?.unsubscribe();
+    _profileChannel?.unsubscribe();
     _tabController.dispose();
     _coinsController.dispose();
     super.dispose();
   }
 
-  Future<void> _loadData() async {
+  Future<void> _loadData({bool silent = false}) async {
     final user = _client.auth.currentUser;
     if (user == null) {
-      if (mounted) setState(() => _isLoading = false);
+      if (mounted && !silent) setState(() => _isLoading = false);
       return;
+    }
+
+    if (!silent && !_isLoading && mounted) {
+      setState(() => _isLoading = true);
+    } else if (silent && mounted) {
+      setState(() => _isLiveSyncing = true);
     }
 
     try {
@@ -145,10 +219,16 @@ class _ZevPayoutScreenState extends State<ZevPayoutScreen>
       if (mounted) {
         setState(() {
           _isLoading = false;
+          _isLiveSyncing = false;
         });
       }
     } catch (_) {
-      if (mounted) setState(() => _isLoading = false);
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+          _isLiveSyncing = false;
+        });
+      }
     }
   }
 
@@ -260,7 +340,7 @@ class _ZevPayoutScreenState extends State<ZevPayoutScreen>
 
     if (coinsToRedeem < kMinCoinsWithdrawal) {
       _showToast(
-        'Minimum withdrawal is $kMinCoinsWithdrawal Coins (~\$9.90 USD).',
+        'Minimum withdrawal is $kMinCoinsWithdrawal Coins (~\$14.14 USD).',
         isError: true,
       );
       return;
@@ -533,20 +613,48 @@ class _ZevPayoutScreenState extends State<ZevPayoutScreen>
       final user = _client.auth.currentUser;
       if (user == null) return;
 
-      // 1. Mark request as rejected
-      await _client
+      // 1. Try atomic Supabase RPC cancel_payout_request
+      try {
+        final rpcRes = await _client.rpc(
+          'cancel_payout_request',
+          params: {'p_request_id': reqId},
+        );
+
+        if (rpcRes != null && rpcRes is Map) {
+          if (rpcRes['success'] == true) {
+            _showToast("Request cancelled and refunded successfully.", isError: false);
+            _loadData();
+            return;
+          } else {
+            _showToast(rpcRes['error']?.toString() ?? "Could not cancel request.", isError: true);
+            _loadData();
+            return;
+          }
+        }
+      } catch (rpcErr) {
+        debugPrint('[RPC cancel_payout_request fallback] $rpcErr');
+      }
+
+      // 2. Safe Fallback: Only refund if status update actually affected rows
+      final updatedRows = await _client
           .from('payout_requests')
           .update({'status': 'rejected', 'admin_notes': 'Cancelled by user.'})
-          .eq('id', reqId);
+          .eq('id', reqId)
+          .inFilter('status', ['pending', 'processing'])
+          .select();
 
-      // 2. Refund coins and USD back to profiles
-      await _client.from('profiles').update({
-        'coins_balance': _coinsBalance + (coins > 0 ? coins : (amountUsd / kUsdPerCoin).round()),
-        'earnings_usd': _availableUsd + amountUsd,
-      }).eq('id', user.id);
+      if (updatedRows.isNotEmpty) {
+        await _client.from('profiles').update({
+          'coins_balance': _coinsBalance + (coins > 0 ? coins : (amountUsd / kUsdPerCoin).round()),
+          'earnings_usd': _availableUsd + amountUsd,
+        }).eq('id', user.id);
 
-      _showToast("Request cancelled and refunded successfully.", isError: false);
-      _loadData();
+        _showToast("Request cancelled and refunded successfully.", isError: false);
+        _loadData();
+      } else {
+        _showToast("This request cannot be cancelled or is already processed.", isError: true);
+        _loadData();
+      }
     } catch (e) {
       _showToast("Cancel error: $e", isError: true);
     }
@@ -652,6 +760,37 @@ class _ZevPayoutScreenState extends State<ZevPayoutScreen>
               ),
               centerTitle: true,
               actions: [
+                Container(
+                  margin: const EdgeInsets.symmetric(vertical: 14),
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF10B981).withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: const Color(0xFF10B981).withValues(alpha: 0.3)),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 6,
+                        height: 6,
+                        decoration: BoxDecoration(
+                          color: _isLiveSyncing ? const Color(0xFF00D4FF) : const Color(0xFF10B981),
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        _isLiveSyncing ? "Syncing..." : "Live",
+                        style: const TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w800,
+                          color: Color(0xFF059669),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
                 IconButton(
                   icon: const Icon(Icons.refresh_rounded, color: ZevColors.textMuted, size: 22),
                   onPressed: () {
@@ -1154,7 +1293,7 @@ class _ZevPayoutScreenState extends State<ZevPayoutScreen>
                     style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: ZevColors.deepNavy),
                     decoration: const InputDecoration(
                       border: InputBorder.none,
-                      hintText: "Min 700 coins",
+                      hintText: "Min 1,000 coins",
                       hintStyle: TextStyle(fontSize: 14, color: Color(0xFF94A3B8)),
                     ),
                   ),
@@ -1175,10 +1314,10 @@ class _ZevPayoutScreenState extends State<ZevPayoutScreen>
             physics: const BouncingScrollPhysics(),
             child: Row(
               children: [
-                _buildQuickChip("700 (~\$9.90)", 700),
-                _buildQuickChip("1,750 (~\$24.75)", 1750),
-                _buildQuickChip("3,500 (~\$49.50)", 3500),
-                _buildQuickChip("7,000 (~\$99.00)", 7000),
+                _buildQuickChip("1,000 (~\$14.14)", 1000),
+                _buildQuickChip("2,500 (~\$35.36)", 2500),
+                _buildQuickChip("5,000 (~\$70.71)", 5000),
+                _buildQuickChip("10,000 (~\$141.43)", 10000),
                 _buildQuickChip("All Coins", _coinsBalance),
               ],
             ),
@@ -1790,10 +1929,10 @@ class _ZevPayoutScreenState extends State<ZevPayoutScreen>
             badgeBg = const Color(0xFFFEF3C7);
             badgeText = const Color(0xFFD97706);
             statusLabel = "In Processing";
-          } else if (status == 'rejected') {
+          } else if (status == 'rejected' || status == 'cancelled' || status == 'refunded') {
             badgeBg = const Color(0xFFFEE2E2);
             badgeText = ZevColors.errorRed;
-            statusLabel = "Rejected / Refunded";
+            statusLabel = "Cancelled / Refunded";
           } else {
             badgeBg = const Color(0xFFFEF3C7);
             badgeText = const Color(0xFFD97706);

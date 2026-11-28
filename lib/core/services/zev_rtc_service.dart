@@ -1,11 +1,14 @@
 import 'dart:async';
 import 'package:agora_rtc_engine/agora_rtc_engine.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:permission_handler/permission_handler.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../features/calls/screens/call_screen.dart';
 import '../../main.dart';
 import '../config/app_config.dart';
+import '../utils/web_url_helper.dart';
 import 'api_client.dart';
 import 'notification_service.dart';
 import 'zev_call_audio_service.dart';
@@ -341,10 +344,36 @@ class ZevRtcService {
     }
   }
 
+  /// Pre-requests microphone and camera permissions upfront to eliminate delays during call placement.
+  Future<bool> ensureCallPermissionsUpfront({bool isVideo = false}) async {
+    if (kIsWeb ||
+        (defaultTargetPlatform != TargetPlatform.android &&
+            defaultTargetPlatform != TargetPlatform.iOS)) {
+      return true;
+    }
+    try {
+      final perms = <Permission>[Permission.microphone];
+      if (isVideo) perms.add(Permission.camera);
+      final statuses = await perms.request();
+      return statuses.values.every((s) => s.isGranted);
+    } catch (_) {
+      return true;
+    }
+  }
+
   Future<void> releaseWarmEngine() async {
     final eng = _warmEngine;
     _warmEngine = null;
     if (eng != null) {
+      try {
+        await eng.stopPreview();
+      } catch (_) {}
+      try {
+        await eng.disableVideo();
+      } catch (_) {}
+      try {
+        await eng.disableAudio();
+      } catch (_) {}
       try {
         await eng.leaveChannel();
       } catch (_) {}
@@ -352,6 +381,7 @@ class ZevRtcService {
         await eng.release();
       } catch (_) {}
     }
+    forceReleaseWebMediaHardware();
   }
 
   /// Subscribes to live incoming calls (`public.call_sessions`) for the

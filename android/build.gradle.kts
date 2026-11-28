@@ -3,8 +3,6 @@ allprojects {
         maven { url = uri("${rootProject.projectDir}/local_repo") }
         google()
         mavenCentral()
-        maven { url = uri("https://maven.aliyun.com/repository/google") }
-        maven { url = uri("https://maven.aliyun.com/repository/public") }
     }
     configurations.all {
         resolutionStrategy {
@@ -22,8 +20,6 @@ allprojects {
             maven { url = uri("${rootProject.projectDir}/local_repo") }
             google()
             mavenCentral()
-            maven { url = uri("https://maven.aliyun.com/repository/google") }
-            maven { url = uri("https://maven.aliyun.com/repository/public") }
         }
         configurations.all {
             resolutionStrategy {

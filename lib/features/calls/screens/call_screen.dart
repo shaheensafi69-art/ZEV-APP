@@ -14,8 +14,10 @@ import '../../../core/services/zev_call_audio_service.dart';
 import '../../../core/services/zev_pip_service.dart';
 import '../../../core/services/zev_rtc_service.dart';
 import '../../../core/theme/zev_theme.dart';
+import '../../../core/utils/web_url_helper.dart';
 import '../../../core/widgets/zev_cached_image.dart';
 import '../../../main.dart';
+import '../../splash/screens/zev_splash_screen.dart';
 import '../models/zev_call_effects.dart';
 import '../widgets/zev_snapchat_lens_overlay.dart';
 
@@ -58,8 +60,42 @@ class CallScreen extends StatefulWidget {
     bool isPeerVerified = false,
     String? conversationId,
     required bool isVideo,
-  }) {
-    return Navigator.of(context).push(
+  }) async {
+    // 1. Parallel permission preflight check (instant if already granted)
+    if (!kIsWeb &&
+        (defaultTargetPlatform == TargetPlatform.android ||
+            defaultTargetPlatform == TargetPlatform.iOS)) {
+      final perms = <Permission>[Permission.microphone];
+      if (isVideo) perms.add(Permission.camera);
+      final statuses = await perms.request();
+      final allGranted = statuses.values.every((s) => s.isGranted);
+      if (!allGranted) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                isVideo
+                    ? 'Microphone and Camera permissions are needed for video calls.'
+                    : 'Microphone permission is needed for voice calls.',
+              ),
+              backgroundColor: const Color(0xFFEF4444),
+            ),
+          );
+        }
+        return;
+      }
+    }
+
+    // 2. Pre-warm Agora RTC Engine instantly
+    unawaited(
+      ZevRtcService.instance
+          .getOrInitializeEngine()
+          .then<void>((_) {})
+          .catchError((_) {}),
+    );
+
+    if (!context.mounted) return;
+    await Navigator.of(context).push(
       MaterialPageRoute(
         fullscreenDialog: true,
         builder: (_) => CallScreen(
@@ -322,6 +358,11 @@ class _CallScreenState extends State<CallScreen> with TickerProviderStateMixin {
       unawaited(ZevPipService.instance.disableAutoPip());
     }
 
+    if (kIsWeb) {
+      forceReleaseWebMediaHardware();
+      replaceBrowserUrl('/');
+    }
+
     unawaited(ZevCallAudioService.instance.stopAll());
     unawaited(_teardownEngine());
     super.dispose();
@@ -346,9 +387,24 @@ class _CallScreenState extends State<CallScreen> with TickerProviderStateMixin {
         if (handler != null) eng.unregisterEventHandler(handler);
       } catch (_) {}
       try {
+        await eng.stopPreview();
+      } catch (_) {}
+      try {
+        await eng.disableVideo();
+      } catch (_) {}
+      try {
+        await eng.disableAudio();
+      } catch (_) {}
+      try {
         await eng.leaveChannel();
       } catch (_) {}
+      try {
+        await eng.release();
+      } catch (_) {}
     }
+
+    await ZevRtcService.instance.releaseWarmEngine();
+    forceReleaseWebMediaHardware();
   }
 
   void _resetControlsHideTimer() {
@@ -378,23 +434,16 @@ class _CallScreenState extends State<CallScreen> with TickerProviderStateMixin {
       return true;
     }
 
-    var micStatus = await Permission.microphone.status;
-    if (!micStatus.isGranted) {
-      micStatus = await Permission.microphone.request();
-      if (!micStatus.isGranted) {
-        return false;
+    try {
+      final perms = <Permission>[Permission.microphone];
+      if (widget.isVideo || _isVideoActive) {
+        perms.add(Permission.camera);
       }
+      final statuses = await perms.request();
+      return statuses.values.every((s) => s.isGranted);
+    } catch (_) {
+      return true;
     }
-    if (widget.isVideo || _isVideoActive) {
-      var camStatus = await Permission.camera.status;
-      if (!camStatus.isGranted) {
-        camStatus = await Permission.camera.request();
-        if (!camStatus.isGranted) {
-          return false;
-        }
-      }
-    }
-    return true;
   }
 
   Future<void> _bootstrapCall() async {
@@ -568,7 +617,7 @@ class _CallScreenState extends State<CallScreen> with TickerProviderStateMixin {
   void _startStatusPoll(String callId) {
     _statusPollTimer?.cancel();
     _statusPollTimer = Timer.periodic(const Duration(seconds: 3), (_) async {
-      if (!mounted || _phase == 'ended' || _phase == 'accepted') {
+      if (!mounted || _phase == 'ended') {
         _statusPollTimer?.cancel();
         return;
       }
@@ -660,7 +709,7 @@ class _CallScreenState extends State<CallScreen> with TickerProviderStateMixin {
 
     if (updated.status == 'accepted' && _phase != 'accepted') {
       _ringTimeoutTimer?.cancel();
-      _statusPollTimer?.cancel();
+      // Keep status poll active to reliably catch hangup on Web & mobile
       HapticFeedback.mediumImpact();
       unawaited(ZevCallAudioService.instance.playCallConnectedTone());
       setState(() {
@@ -1053,10 +1102,15 @@ class _CallScreenState extends State<CallScreen> with TickerProviderStateMixin {
     _statusPollTimer?.cancel();
     _controlsHideTimer?.cancel();
 
+    ZevRtcService.instance.clearActiveCall(_session?.id ?? widget.initialSession?.id ?? '');
     ZevRtcService.instance.minimizedCallNotifier.value = null;
 
     unawaited(ZevCallAudioService.instance.stopLoop());
     unawaited(ZevCallAudioService.instance.playCallEndedTone());
+    if (kIsWeb) {
+      forceReleaseWebMediaHardware();
+      replaceBrowserUrl('/');
+    }
     unawaited(_teardownEngine());
 
     if (!mounted) return;
@@ -1066,9 +1120,21 @@ class _CallScreenState extends State<CallScreen> with TickerProviderStateMixin {
       _isActionInFlight = false;
     });
 
-    _autoCloseTimer = Timer(const Duration(milliseconds: 900), () {
-      if (mounted && Navigator.of(context).canPop()) {
-        Navigator.of(context).pop();
+    _autoCloseTimer = Timer(const Duration(milliseconds: 700), () {
+      if (mounted) {
+        if (kIsWeb) {
+          forceReleaseWebMediaHardware();
+          replaceBrowserUrl('/');
+        }
+        if (Navigator.of(context).canPop()) {
+          Navigator.of(context).pop();
+        } else {
+          Navigator.of(context).pushReplacement(
+            MaterialPageRoute(
+              builder: (_) => const ZevSplashScreen(),
+            ),
+          );
+        }
       }
     });
   }
@@ -1123,7 +1189,11 @@ class _CallScreenState extends State<CallScreen> with TickerProviderStateMixin {
       if (Navigator.of(context).canPop()) {
         Navigator.of(context).pop();
       } else {
-        Navigator.of(context).pushReplacementNamed('/messages');
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(
+            builder: (_) => const ZevSplashScreen(),
+          ),
+        );
       }
     }
   }

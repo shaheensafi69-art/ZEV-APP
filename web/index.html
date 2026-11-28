@@ -90,6 +90,51 @@
       });
     }
   </script>
+  <!-- Global WebRTC / Agora Hardware Track Release Helper -->
+  <script>
+    window.zevForceStopMediaHardware = function() {
+      try {
+        // 1. Stop all tracks on audio and video DOM elements
+        document.querySelectorAll('video, audio').forEach(function(el) {
+          try {
+            if (el.srcObject && typeof el.srcObject.getTracks === 'function') {
+              el.srcObject.getTracks().forEach(function(t) {
+                try { t.stop(); } catch(e){}
+              });
+              el.srcObject = null;
+            }
+          } catch(e) {}
+        });
+
+        // 2. Clear Agora Web SDK specific containers
+        document.querySelectorAll('[id*="agora"]').forEach(function(el) {
+          try {
+            if (el.srcObject && typeof el.srcObject.getTracks === 'function') {
+              el.srcObject.getTracks().forEach(function(t) { try { t.stop(); } catch(e){} });
+              el.srcObject = null;
+            }
+          } catch(e) {}
+        });
+
+        // 3. Close any active MediaStream tracks registered in window scope
+        if (window._zevActiveMediaStreams && Array.isArray(window._zevActiveMediaStreams)) {
+          window._zevActiveMediaStreams.forEach(function(stream) {
+            try {
+              if (stream && typeof stream.getTracks === 'function') {
+                stream.getTracks().forEach(function(t) { try { t.stop(); } catch(e){} });
+              }
+            } catch(e) {}
+          });
+          window._zevActiveMediaStreams = [];
+        }
+
+        console.log('[ZEV RTC] Hardware media tracks forcefully stopped & cleared.');
+      } catch (err) {
+        console.warn('[ZEV RTC] Error stopping media tracks:', err);
+      }
+    };
+  </script>
+
   <!-- iOS-Only Web App Install Prompt Styles -->
   <style>
     #zev-ios-install-banner {

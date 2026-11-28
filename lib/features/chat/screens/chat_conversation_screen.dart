@@ -17,15 +17,19 @@ import '../../../core/services/cloudflare_storage_service.dart';
 import '../../../core/services/notification_service.dart';
 import '../../../core/services/social_graph_service.dart';
 import '../../../core/services/user_presence_service.dart';
+import '../../../core/services/zev_rtc_service.dart';
 import '../../../core/theme/zev_theme.dart';
 import '../../calls/screens/call_screen.dart';
+import '../../feed/widgets/post_tip_sheet.dart';
 import '../../profile/screens/profile_screen.dart';
 import '../models/direct_message_model.dart';
 import '../services/chat_cache_service.dart';
 import '../services/chat_service.dart';
 import '../widgets/chat_modals.dart';
+import '../widgets/circular_video_note_recorder.dart';
 import '../widgets/video_note_bubble.dart';
 import '../widgets/view_once_bubble.dart';
+import '../widgets/zev_clearmorphic_media_picker.dart';
 
 /// Light Clearmorphic Direct & Group Chat Conversation Screen for ZEV.
 class ChatConversationScreen extends StatefulWidget {
@@ -222,6 +226,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
   @override
   void initState() {
     super.initState();
+    unawaited(ZevRtcService.instance.ensureCallPermissionsUpfront(isVideo: true));
     _conversationId = widget.conversationId.trim();
     _isGroup = widget.isGroup;
     _groupTitle = widget.groupTitle;
@@ -994,33 +999,47 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
     }
   }
 
-  Future<void> _pickAndSendVideo() async {
+  Future<void> _pickAndSendGalleryMedia() async {
     try {
-      final XFile? picked = await _imagePicker.pickVideo(
-        source: ImageSource.gallery,
-        maxDuration: const Duration(minutes: 3),
-      );
+      final XFile? picked = await _imagePicker.pickMedia();
       if (picked == null) return;
+      final pathLower = picked.path.toLowerCase();
+      final isVideo = pathLower.endsWith('.mp4') ||
+          pathLower.endsWith('.mov') ||
+          pathLower.endsWith('.m4v') ||
+          (picked.mimeType != null && picked.mimeType!.startsWith('video/'));
       final file = File(picked.path);
       final size = await file.length();
-      if (size > 100 * 1024 * 1024) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Video exceeds 100 MB limit.')),
-          );
+
+      if (isVideo) {
+        if (size > 100 * 1024 * 1024) {
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Video exceeds 100 MB limit.')),
+            );
+          }
+          return;
         }
-        return;
+        await _sendAttachmentOrText(
+          messageType: 'video',
+          attachmentType: 'video',
+          fileName: 'video_${DateTime.now().millisecondsSinceEpoch}.mp4',
+          fileSize: size,
+          mimeType: 'video/mp4',
+          localFilePath: picked.path,
+        );
+      } else {
+        await _sendAttachmentOrText(
+          messageType: 'image',
+          attachmentType: 'image',
+          fileName: 'chat_${DateTime.now().millisecondsSinceEpoch}.jpg',
+          fileSize: size,
+          mimeType: 'image/jpeg',
+          localFilePath: picked.path,
+        );
       }
-      await _sendAttachmentOrText(
-        messageType: 'video',
-        attachmentType: 'video',
-        fileName: 'video_${DateTime.now().millisecondsSinceEpoch}.mp4',
-        fileSize: size,
-        mimeType: CloudflareStorageService.inferMimeType(picked.path),
-        localFilePath: picked.path,
-      );
-    } catch (e) {
-      debugPrint('[ChatConversationScreen] Video pick notice: $e');
+    } catch (_) {
+      await _pickAndSendImage(ImageSource.gallery);
     }
   }
 
@@ -1074,21 +1093,20 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
   Future<void> _recordVideoNote() async {
     HapticFeedback.mediumImpact();
     try {
-      final XFile? picked = await _imagePicker.pickVideo(
-        source: ImageSource.camera,
-        maxDuration: const Duration(seconds: 60),
-        preferredCameraDevice: CameraDevice.front,
-      );
-      if (picked == null) return;
-      final file = File(picked.path);
-      final size = await file.length();
-      await _sendAttachmentOrText(
-        messageType: 'video_note',
-        attachmentType: 'video_note',
-        fileName: 'videonote_${DateTime.now().millisecondsSinceEpoch}.mp4',
-        fileSize: size,
-        mimeType: 'video/mp4',
-        localFilePath: picked.path,
+      await CircularVideoNoteRecorder.show(
+        context,
+        onVideoRecorded: (videoPath) async {
+          final file = File(videoPath);
+          final size = await file.length();
+          await _sendAttachmentOrText(
+            messageType: 'video_note',
+            attachmentType: 'video_note',
+            fileName: 'videonote_${DateTime.now().millisecondsSinceEpoch}.mp4',
+            fileSize: size,
+            mimeType: 'video/mp4',
+            localFilePath: videoPath,
+          );
+        },
       );
     } catch (e) {
       debugPrint('[ChatConversationScreen] Video note record error: $e');
@@ -1286,115 +1304,38 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
   }
 
   void _showAttachmentMenu() {
-    HapticFeedback.lightImpact();
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (ctx) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              ListTile(
-                leading: const Icon(
-                  Icons.camera_alt_rounded,
-                  color: ZevColors.secondaryBlue,
-                ),
-                title: const Text(
-                  'Take Photo',
-                  style: TextStyle(fontWeight: FontWeight.w700),
-                ),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  _pickAndSendImage(ImageSource.camera);
-                },
-              ),
-              ListTile(
-                leading: const Icon(
-                  Icons.photo_library_rounded,
-                  color: ZevColors.primaryBlue,
-                ),
-                title: const Text(
-                  'Photo from Gallery',
-                  style: TextStyle(fontWeight: FontWeight.w700),
-                ),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  _pickAndSendImage(ImageSource.gallery);
-                },
-              ),
-              ListTile(
-                leading: const Icon(
-                  Icons.videocam_rounded,
-                  color: Color(0xFF8B5CF6),
-                ),
-                title: const Text(
-                  'Video Message',
-                  style: TextStyle(fontWeight: FontWeight.w700),
-                ),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  _pickAndSendVideo();
-                },
-              ),
-              ListTile(
-                leading: const Icon(
-                  Icons.radio_button_checked_rounded,
-                  color: Color(0xFF0284C7),
-                ),
-                title: const Text(
-                  'Round Video Note (Circle)',
-                  style: TextStyle(fontWeight: FontWeight.w700),
-                ),
-                subtitle: const Text(
-                  'Quick 60s circular front-camera video',
-                  style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
-                ),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  _recordVideoNote();
-                },
-              ),
-              ListTile(
-                leading: const Icon(
-                  Icons.looks_one_rounded,
-                  color: Color(0xFF06B6D4),
-                ),
-                title: const Text(
-                  'View-Once Photo',
-                  style: TextStyle(fontWeight: FontWeight.w700),
-                ),
-                subtitle: const Text(
-                  'Self-destructing photo with single-view timer',
-                  style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
-                ),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  _pickAndSendViewOnce();
-                },
-              ),
-              ListTile(
-                leading: const Icon(
-                  Icons.insert_drive_file_rounded,
-                  color: Color(0xFF0EA5E9),
-                ),
-                title: const Text(
-                  'Document / File (PDF, ZIP, Office)',
-                  style: TextStyle(fontWeight: FontWeight.w700),
-                ),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  _pickAndSendFile();
-                },
-              ),
-            ],
-          ),
-        ),
-      ),
+    ZevClearmorphicMediaPicker.show(
+      context,
+      onActionSelected: (action) {
+        switch (action) {
+          case ZevMediaAction.camera:
+            _pickAndSendImage(ImageSource.camera);
+            break;
+          case ZevMediaAction.gallery:
+            _pickAndSendGalleryMedia();
+            break;
+          case ZevMediaAction.roundVideoNote:
+            _recordVideoNote();
+            break;
+          case ZevMediaAction.viewOnce:
+            _pickAndSendViewOnce();
+            break;
+          case ZevMediaAction.document:
+            _pickAndSendFile();
+            break;
+          case ZevMediaAction.coins:
+            if (widget.peerId.isNotEmpty) {
+              PostTipSheet.open(
+                context,
+                authorId: widget.peerId,
+                authorUsername: widget.peerUsername,
+                authorFullName: widget.peerFullName,
+                authorAvatar: widget.peerAvatar,
+              );
+            }
+            break;
+        }
+      },
     );
   }
 
@@ -2461,6 +2402,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
   void _startCallWithPeer({required bool isVideo}) {
     if (widget.peerId.isEmpty) return;
     HapticFeedback.lightImpact();
+    unawaited(ZevRtcService.instance.ensureCallPermissionsUpfront(isVideo: isVideo));
     CallScreen.startOutgoing(
       context,
       peerId: widget.peerId,

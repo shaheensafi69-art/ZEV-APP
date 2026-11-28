@@ -55,6 +55,7 @@ dependencies:
   google_sign_in: 6.2.2
   mobile_scanner: ^7.5.0
   flutter_svg: ^2.5.0
+  camera: ^0.12.2
 
 dev_dependencies:
   flutter_test:

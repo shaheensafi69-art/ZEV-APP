@@ -48,6 +48,8 @@ app.*.map.json
 **/android/key.properties
 key.properties
 *.jks
+android/local_repo/
+android/.kotlin/
 *.keystore
 
 # Sensitive environment files & local config
@@ -69,3 +71,8 @@ package-lock.json
 .env.server_backup.*
 *firebase-adminsdk*.json
 *service-account*.json
+.gradle/
+**/.gradle/
+**/checksums/*.bin
+**/checksums.lock
+**/fileHashes.lock

@@ -1,163 +1,1207 @@
+بیبین کال قط شده ولی در ویب اینجوری میمانه تا وقتی تمام تب را قط نکنم و دوباره وارد شود تا پس شود 
 
 
-۱. حالت صرفه‌جویی شدید در مصرف اینترنت (Data Saver Mode)
 
+دوم بیبین بخش کال یکی از پایه های اساسی نه که تمام اساس اپ روی همین ویدیو کال و وایس کال است باید درست شود زود وصل شود بخش کال باگ نداشته باشد مثل واتساپ و دیگر اپ ها خیلی حرفه ای باشد و ها چون مردم تمام دنیا واتساپ استفاده کردن و کیفیت کال و ویدیو کال را دیدن باید اپ من این بخشش به سطح اونا باشد اگر نباشد نمیشه هیچ کس قبول نمیکند این باید خیلی حرفه ای باشد 
 
 
-• چرا ضروری است؟ بخش بزرگی از کاربران هدف (به‌ویژه در داخل افغانستان و کشورهای در حال توسعه) با هزینه بالای بسته اینترنت و سرعت پایین مواجه هستند. ویدیوهای 60fps با وجود کیفیت عالی، حجم زیادی مصرف می‌کنند.
 
-• پیشنهاد: اضافه کردن یک دکمه سریع برای کاهش مصرف دیتا که کیفیت ویدیوها و عکس‌ها را به‌صورت هوشمند تنظیم کند، دانلود خودکار را در اینترنت سیم‌کارت (Mobile Data) ببندد و در سرعت‌های پایین هم بدون قطع شدن کار کند.
 
 
+بخش سوم ما در پهلوی وایس مسیج ویدیو ای گذاشتیم دایره ای این باید خیلی حرفه ای باشد مثل تلیگرام و واتساپ وقتی روی دست خود را میگریم صفحه کمره باز نشه مکمل تصویر در یک دایره باز شود و ضبت شروع شود و از نظر من مشکل اساسی این بخش ویدیو کال و وایس کال این است که باید اپلیکیشن از قبل پریمیشن را داشته باشد تا وقتی که کال میکنیم فوکس روی کال باشد نه پریمیشن گرفتن اونجوری شاید به وصل شدن کمک کند مثل واتساپ یک بار پریمیشن بگیریم بس این ها را خیلی حرفه ای بساز 
 
-۲. فضای ابری شخصی (Saved Messages) و مدیریت فایل
 
 
+و ها بخش فایل فوتو ویدیو پیکر ما که است مثل واتساپ و انستاگرام اختصاصی باشد خیلی حرفه ای مشکل و گیر دادن های پلی استور را من حل میکنم تو فقط بساز برای گرفتن ویدیو گرفتن عکس فایل همه چیز یک صفحه پیکر خیلی حرفه ای با دیزاین کلیرمورفیزم بسیار حرفه ای بساز 
 
-• چرا ضروری است؟ یکی از دلایل اصلی که کاربران از تلگرام دل نمی‌کنند، امکان ذخیره یادداشت‌ها، لینک‌ها و فایل‌های شخصی در بخش «پیام‌های ذخیره‌شده» است.
 
-• پیشنهاد: ایجاد یک فضای ابری نامحدود و دسته‌بندی‌شده (مثلاً پوشه‌بندی برای جزوه‌ها، عکس‌ها و لینک‌ها) که کاربران بتوانند از آن به عنوان فلش‌مموری آنلاین بین گوشی و کامپیوتر استفاده کنند.
 
+و ها سایت ادمین را که تغیر دادی را دپلوی کو در پهلویش سیستم حسابی ویب هوک چک اوت همه چیز پروژه zev-pay را بسیار حرفه ای بساز تا کدام مشکل یا خطای پیش نیایه هر وقت که ویب هوک پیام سکسس را داد در دیتابیس کوین های کاربر چارج شود اگر ویب هوک پیام فیلد را داد در صفحه پیام خطا بره برای کاربر فهمیدی 
 
 
-۳. ابزارهای پیشرفته تولید محتوا و آمارگیری (Creator Studio)
+شاهین، این بار پیشنهاد من این است که فقط سیستم تماس را اصلاح نکنیم، بلکه کل زیرساخت ارتباطی ZEV را به سطح یک شبکه اجتماعی حرفه‌ای مثل WhatsApp، Instagram و TikTok ارتقا بدهیم.
 
+من مستندات رسمی و بخش‌های فنی مرتبط Agora را بررسی کردم؛ از جمله RTC SDK، تماس صوتی و تصویری، Interactive Live Streaming، Signaling، احراز هویت، مدیریت اتصال، کیفیت شبکه، Dual Stream و Cloud Recording.
 
+یک نکته معماری بسیار مهم: **تماس خصوصی و پخش زنده نباید با یک منطق اجرایی یکسان مدیریت شوند.** هر دو می‌توانند از Agora RTC استفاده کنند، اما باید موتور و چرخه عمر مستقل داشته باشند.
 
-• چرا ضروری است؟ برای اینکه تولیدکنندگان محتوای حرفه‌ای (به‌ویژه در حوزه آموزش، ترید و سرگرمی) به ZEV مهاجرت کنند، نیاز به داده‌های دقیق دارند.
+همچنین پیشنهاد نمی‌کنم صرفاً به خاطر تأخیر، Agora را حذف کنیم. ابتدا پیاده‌سازی فعلی را ممیزی می‌کنیم، سپس یک سیستم جدید و اصولی می‌سازیم و در نهایت سیستم قدیمی را حذف می‌کنیم.
 
-• پیشنهاد: اضافه کردن داشبورد تحلیلی برای نمایش ساعات اوج آنلاین بودن مخاطبان، میزان ماندگاری بیننده روی ویدیو (Retention)، و قابلیت زمان‌بندی پست‌ها (Schedule Posts) تا تولیدکنندگان بتوانند محتوای خود را برای چند روز آینده برنامه‌ریزی کنند.
+# **نقشه راه جامع بازسازی سیستم ارتباطی ZEV**
 
 
 
-۴. سیستم پرسش و پاسخ و تالار گفتگو (Community Forums)
+نسخه اجرایی برای Antigravity
 
+Agora RTC + Signaling
 
 
-• چرا ضروری است؟ با توجه به اینکه بخشی از کاربران این پلتفرم از طریق Safi Academy و مباحث آموزشی جذب می‌شوند، نیاز به فضایی برای بحث‌های تخصصی دارند.
 
-• پیشنهاد: ایجاد بخش‌های موضوعی (شبیه Reddit یا گروه‌های موضوعی) که کاربران بتوانند سوالات برنامه‌نویسی، ترید یا درسی بپرسند و بهترین پاسخ‌ها با رأی کاربران بالاتر بیاید.
+این سند را مستقیماً به Antigravity بده. تأکید کرده‌ام که ابتدا پروژه را بررسی کند، سپس پیاده‌سازی را انجام دهد، نه اینکه فقط یک گزارش یا پیشنهاد ارائه کند.
 
+# ZEV — Complete Real-Time Communication Infrastructure Rebuild
 
+## MASTER IMPLEMENTATION ROADMAP
 
-۵. امنیت دو مرحله‌ای پیشرفته و نشست‌های فعال (Active Sessions)
+### Voice Calls, Video Calls, Interactive Live Streaming, Signaling, Network Optimization, Reliability & Monitoring
 
+**Project:** ZEV Social Platform\
+**Domain:** zevapp.com\
+**Objective:** Replace the existing legacy communication implementation with a modern, reliable, scalable and production-grade real-time communication architecture powered by the latest compatible Agora SDKs.
 
+---
 
-• چرا ضروری است؟ در شبکه‌های اجتماعی نوپا، حفظ امنیت حساب‌های کاربری در برابر هک یا دسترسی غیرمجاز بسیار حیاتی است.
+# 1. YOUR MISSION
 
-• پیشنهاد: نمایش لیست تمام دستگاه‌هایی که به حساب متصل هستند (با قابلیت قطع دسترسی از راه دور) و امکان تنظیم رمز عبور دوم (Two-Step Verification) مستقل از پیامک (از طریق ایمیل یا اپلیکیشن‌های Authenticator).
+You are acting as a Senior Real-Time Communication Architect, Flutter/WebRTC Engineer, Backend Engineer and Performance Optimization Specialist.
 
+Your mission is to completely audit, redesign and rebuild ZEV's communication infrastructure.
 
+The existing communication implementation is not performing at the expected quality level.
 
-این ها را بساز خیلی حرفه ای و ها اون بخش کامنیتی را مثل گروپ های فیسبوک بساز که مثلا مردم بتوانند گروب بسازند و پست بگذارند ریلز بگذارند و صفحه پروفایل گروپ یا همان کامینیتی خیلی لوکس باشد حرفه ای باشد و ها بیبین بخش کامینیتی همراه بخش گروپ که در چت ساخته میشه فرق داره فهمیدی 
+Problems include:
 
+- Calls take too long to connect.
+- Call initiation and incoming-call handling are not sufficiently reliable.
+- Audio/video connection establishment is inconsistent.
+- The existing implementation may contain unnecessary initialization delays.
+- Network changes may cause poor reconnection behavior.
+- Live streaming and private calling need better architectural separation.
+- Existing communication state management may contain race conditions and duplicated logic.
 
+The objective is to achieve a WhatsApp-class user experience.
 
+Do not simply redesign the UI. Rebuild the underlying communication architecture.
 
+**Important:** Do not assume the existing implementation is incorrect in every area. Audit it first, identify actual problems, and preserve components that are already correct.
 
-و ها هر چیز که نیاز است در دیتابیس بسساز 
+# 2. FIRST PHASE — COMPLETE PROJECT AUDIT
 
+Before modifying anything, inspect the entire repository.
 
+Identify:
 
+1. Main application framework and version.
+2. Existing Agora SDK and exact version.
+3. All Agora-related packages and dependencies.
+4. Existing RTC initialization logic.
+5. Existing Signaling or RTM implementation.
+6. Existing call invitation system.
+7. Existing call state management.
+8. Existing live streaming architecture.
+9. Existing Firebase integration.
+10. Backend API and database architecture.
+11. Supabase integration, if present.
+12. Push notification implementation.
+13. Background and foreground notification handling.
+14. Audio and video permission management.
+15. Camera and microphone lifecycle.
+16. Existing call recording implementation.
+17. Existing live chat and audience management.
+18. Existing gift and coin functionality.
+19. Existing live moderation and host controls.
+20. All duplicated, obsolete and unused communication components.
+
+Search the entire codebase for:
+
+- Agora initialization
+- createClient / initialize
+- joinChannel / join
+- publish / subscribe
+- leaveChannel / leave
+- RTM / Signaling
+- Call Invitation
+- IncomingCall
+- OutgoingCall
+- CallManager
+- LiveManager
+- StreamManager
+- Firebase Messaging
+- Push notifications
+- Camera and microphone controllers
+- Audio session management
+
+Create a technical audit report containing:
+
+- Existing architecture.
+- Identified bugs.
+- Performance bottlenecks.
+- Duplicate implementations.
+- Security weaknesses.
+- Deprecated SDK methods.
+- Existing components that should be preserved.
+- Components that must be replaced.
+
+Do not start deleting the old implementation during this phase.
+
+# 3. TARGET ARCHITECTURE
+
+Build a modular communication architecture with independent services.
+
+Recommended modules:
+
+/communication\
+/core\
+CommunicationEngine\
+CommunicationConfig\
+CommunicationLifecycle\
+ConnectionManager\
+NetworkMonitor\
+DeviceManager
+
+/calls\
+CallManager\
+CallSession\
+CallStateMachine\
+CallInvitationService\
+IncomingCallHandler\
+OutgoingCallHandler\
+CallRecoveryService\
+CallQualityMonitor
+
+/live\
+LiveManager\
+LiveSession\
+LiveStateMachine\
+LiveHostManager\
+LiveAudienceManager\
+LiveCoHostManager\
+LiveGiftIntegration\
+LiveModerationManager\
+LiveQualityManager
+
+/signaling\
+SignalingManager\
+PresenceManager\
+RealtimeEventManager\
+CallEventDispatcher
+
+/notifications\
+PushNotificationManager\
+IncomingCallNotification\
+LiveNotificationManager
+
+/analytics\
+CommunicationAnalytics\
+CallDiagnostics\
+LiveDiagnostics
+
+/security\
+TokenManager\
+PermissionManager\
+SessionAuthorization
+
+Adapt this structure to the existing framework rather than forcing an incompatible folder structure.
+
+The application must have a single well-defined communication lifecycle manager.
+
+Avoid creating multiple Agora engines or clients unnecessarily.
+
+Private calls and live sessions must have independent state machines and isolated session management.
+
+# 4. AGORA SDK MODERNIZATION
+
+Read the official documentation for the exact platform used in this repository.
+
+Official documentation:
+
+- [https://docs.agora.io/en/realtime-media/rtc](https://docs.agora.io/en/realtime-media/rtc)
+- [https://docs.agora.io/en/realtime-media/rtm](https://docs.agora.io/en/realtime-media/rtm)
+- [https://docs.agora.io/en/realtime-media/rtc/get-started-sdk/web](https://docs.agora.io/en/realtime-media/rtc/get-started-sdk/web)
+- [https://api-ref.agora.io/](https://api-ref.agora.io/)
+- [https://docs.agora.io/en/realtime-media/rtc/reference/release-notes](https://docs.agora.io/en/realtime-media/rtc/reference/release-notes)
+
+Requirements:
+
+1. Identify the latest stable SDK compatible with the project's platform.
+2. Review its migration guide.
+3. Review its release notes and known issues.
+4. Remove obsolete APIs.
+5. Upgrade compatible dependencies.
+6. Resolve dependency conflicts.
+7. Verify Android and iOS compatibility.
+8. Verify browser compatibility if the project supports web.
+9. Use the correct SDK initialization lifecycle.
+10. Ensure that event listeners are registered only once.
+
+Do not mix incompatible versions of Agora SDKs.
+
+Do not blindly upgrade every dependency to its latest version.
+
+# 5. PRIVATE VOICE AND VIDEO CALL SYSTEM
+
+Implement a completely redesigned private calling system.
+
+## 5.1 Outgoing calls
+
+When a user presses the call button:
+
+1. Immediately display the outgoing-call interface.
+2. Generate a unique call session ID.
+3. Validate that the recipient can receive calls.
+4. Create an authorized call invitation.
+5. Send the invitation through the signaling layer.
+6. Trigger the recipient's push notification when necessary.
+7. Initialize the media session efficiently.
+8. Acquire the required microphone and camera resources.
+9. Join the RTC channel using a secure token.
+10. Publish local tracks.
+11. Subscribe to remote tracks.
+12. Update the UI based on actual connection events.
+
+Do not wait for unnecessary operations before sending the invitation.
+
+The recipient must start receiving the incoming-call event immediately.
+
+Do not display "Connected" until the actual media connection is established.
+
+## 5.2 Incoming calls
+
+Implement a dedicated incoming-call handler.
+
+Requirements:
+
+- Instant incoming-call event processing.
+- Caller name and profile picture.
+- Voice or video call identification.
+- Accept and reject actions.
+- Busy state.
+- Missed call handling.
+- Caller cancellation handling.
+- Expired invitation handling.
+- Duplicate invitation protection.
+- Background notification support.
+- Foreground incoming-call UI.
+- Reliable synchronization across multiple devices.
+
+When a call is rejected, cancelled, or expires, clean up its resources.
+
+## 5.3 Call state machine
+
+Implement explicit states:
+
+IDLE\
+OUTGOING_INITIATING\
+RINGING\
+INCOMING_RINGING\
+ACCEPTING\
+CONNECTING\
+CONNECTED\
+RECONNECTING\
+ON_HOLD\
+ENDING\
+ENDED\
+REJECTED\
+MISSED\
+FAILED
+
+All state transitions must be validated.
+
+Prevent race conditions such as:
+
+- Accepting a call after cancellation.
+- Receiving duplicate invitations.
+- Two simultaneous sessions for the same call.
+- Rejoining a completed session.
+- Updating the UI after the call has ended.
+
+Use idempotent backend operations.
+
+## 5.4 WhatsApp-class calling experience
+
+Implement:
+
+- Fast call initiation.
+- Immediate ringing feedback.
+- High-quality voice.
+- Adaptive video quality.
+- Front/rear camera switching.
+- Microphone mute/unmute.
+- Speakerphone control.
+- Bluetooth headset support.
+- Audio route selection.
+- Picture-in-picture where supported.
+- Call duration.
+- Network quality indicator.
+- Reconnection indicator.
+- Minimized call interface.
+- Call interruption handling.
+- Incoming call while using another application.
+- Call waiting or busy-state handling.
+- Call history.
+
+## 5.5 Group calls
+
+Design the architecture to support:
+
+- One-to-one calls.
+- Small group voice calls.
+- Small group video calls.
+- Participant management.
+- Participant mute controls.
+- Active speaker detection.
+- Participant connection status.
+- Network-aware video quality.
+- Participant removal and invitation.
+
+Do not assume unlimited participants. Define supported participant limits based on the SDK, platform, bandwidth and performance tests.
+
+# 6. SIGNALLING AND CALL INVITATION INFRASTRUCTURE
+
+Evaluate Agora Signaling 2.x.
+
+Documentation:\
+[https://docs.agora.io/en/realtime-media/rtm](https://docs.agora.io/en/realtime-media/rtm)
+
+Important migration requirement:
+
+Do not build new functionality around the deprecated legacy Call Invitation API.
+
+Review the current Signaling 2.x documentation and use its supported CallAPI approach where appropriate.
+
+Signaling must handle:
+
+- Call invitations.
+- Call acceptance.
+- Call rejection.
+- Call cancellation.
+- Call termination.
+- Busy status.
+- User presence.
+- Realtime session events.
+- Participant synchronization.
+- Live room events.
+
+The signaling layer must not be responsible for transporting audio or video.
+
+RTC transports media. Signaling transports session events and metadata.
+
+Implement backend-authoritative call records so that application state can recover after reconnection.
+
+# 7. LOW-LATENCY AND CONNECTION OPTIMIZATION
+
+This is one of the most important parts of the project.
+
+Investigate why calls take too long to connect.
+
+Measure every stage separately:
 
+1. Button press to invitation dispatch.
+2. Invitation dispatch to recipient notification.
+3. Recipient response time.
+4. RTC initialization time.
+5. Channel joining time.
+6. Publishing time.
+7. First remote audio time.
+8. First remote video frame time.
 
+Create performance telemetry for all these stages.
+
+## Optimization requirements
+
+- Avoid repeated RTC engine initialization.
+- Avoid duplicate channel joins.
+- Avoid unnecessary permission requests during the call.
+- Avoid unnecessary network requests before invitation dispatch.
+- Use efficient asynchronous execution.
+- Remove artificial delays.
+- Avoid blocking the UI thread.
+- Cache non-sensitive configuration.
+- Reuse the engine where supported and appropriate.
+- Release resources only when their lifecycle ends.
+- Prevent duplicate media track creation.
+- Optimize camera startup.
+- Optimize microphone initialization.
+- Handle concurrent initialization safely.
 
+Do not implement speculative optimizations without measurements.
+
+## Connection events
+
+Listen to and process all relevant SDK events:
+
+- Connection state changes.
+- Peer connection state changes.
+- Network quality.
+- Media reconnect start.
+- Media reconnect end.
+- User joined.
+- User left.
+- Remote audio state changes.
+- Remote video state changes.
+- Token expiration.
+- Stream fallback.
+- SDK exceptions.
 
-و ها اون بخش کلود را که برای کاربر میسازیم در بخش تنظیمات هم باشد در بخش چت هم باشد وقتی رویش کلک شود در داخل صفحه اش شود بعدش اونجا همه چیزش باشد 
+Record the timestamps of important events.
 
-و ها در دیتابیس نه در کلودفیلر ذخیره شود فهمیدی 
+# 8. ADAPTIVE AUDIO AND VIDEO QUALITY
 
+Implement adaptive media quality.
 
+Audio has priority over video.
 
+When bandwidth decreases:
 
+1. Preserve audio whenever possible.
+2. Reduce video resolution.
+3. Reduce video frame rate if required.
+4. Switch to a lower video stream.
+5. Fall back to audio-only if necessary.
+6. Restore video quality gradually when the network improves.
 
-بیبین همه چیز به رنگ خود اپ باشد دارک نسازی 
+For supported Web SDK configurations:
 
+- Enable dual-stream mode.
+- Configure low-resolution streams.
+- Use setStreamFallbackOption.
+- Handle stream-fallback events.
+- Handle stream-type-changed events.
 
+Use equivalent supported APIs for Flutter, native Android or iOS.
 
+Do not copy Web SDK APIs into Flutter code.
 
+Implement sensible quality profiles:
 
-و ها قابلیت قفل کردن چت را هم اضافه کو فیس ایدی فنگر پرنت هر کدامش را گوشی داشت در پهلویش پین هم باشد اینجوری خیلی خوبش میایه 
+LOW:
 
+- Weak network.
+- Reduced video resolution.
+- Reduced bitrate.
 
+BALANCED:
 
+- Normal network.
+- Moderate resolution and frame rate.
 
+HIGH:
 
+- Strong network.
+- Higher resolution and frame rate.
 
+Use adaptive SDK capabilities instead of forcing fixed bitrates regardless of network conditions.
 
-۱. تماس‌های صوتی و تصویری گروهی با اشتراک‌گذاری صفحه (Screen Sharing)
+# 9. NETWORK MONITORING AND RECOVERY
 
-• چرا نیاز است؟ با توجه به جامعه بزرگ دانشجویان و معامله‌گران (تریدرها) در این پلتفرم، تماس دونفره کافی نیست.
-• پیشنهاد: اضافه کردن اتاق‌های گفتگوی صوتی و تصویری گروهی با قابلیت اشتراک‌گذاری صفحه نمایش (Screen Share) و تخته سفید (Whiteboard) تا مدرسان بتوانند چارت‌های ترید یا کدهای برنامه‌نویسی را به‌صورت زنده به چند نفر آموزش دهند.
+Build a dedicated NetworkMonitor.
 
-۲. ربات‌ها و مینی‌اپلیکیشن‌های داخلی (Bots & Mini-Apps)
+Monitor:
 
-• چرا نیاز است؟ یکی از دلایل اصلی قدرت تلگرام، اکوسیستم ربات‌های آن است که اپلیکیشن را به یک سوپراپ تبدیل می‌کند.
-• پیشنهاد: باز کردن مسیر برای برنامه‌نویسان (API) تا بتوانند ربات‌های کاربردی بسازند؛ مثلاً ربات‌های تبدیل ارز و قیمت لحظه‌ای طلا و کریپتو، ربات‌های دانلودر، یا مینی‌اپ‌های رزرو خدمات و بازی‌های سبک داخل چت.
+- Network availability.
+- Wi-Fi/mobile data transitions.
+- Connection state.
+- Uplink quality.
+- Downlink quality.
+- Packet loss where available.
+- RTT where available.
+- Jitter where available.
+- Send and receive bitrate.
+- Audio and video interruptions.
 
+Implement:
 
+- Automatic reconnection.
+- Network transition handling.
+- Retry with exponential backoff and jitter.
+- Token renewal.
+- Duplicate retry prevention.
+- Session recovery.
+- Graceful failure handling.
 
-۴. پیام‌های صوتی و ویدیویی دایره‌ای فوری (Instant Voice & Video Notes)
+Do not immediately terminate a call because of a temporary network interruption.
 
-• چرا نیاز است؟ تایپ کردن طولانی برای بسیاری از کاربران سخت است و ارسال ویدیوهای دایره‌ای کوتاه (مثل تلگرام) حس صمیمیت و سرعت را در ارتباطات روزمره بسیار بالا می‌برد.
-• پیشنهاد: قابلیت ضبط و ارسال سریع پیام‌های ویدیویی کوتاه در چت‌ها و کامنت‌ها به همراه امکان تغییر سرعت پخش (1.5x یا 2x) برای گوش دادن سریع‌تر به پیام‌های طولانی.
+The system must distinguish between:
 
-۵. دسترسی آفلاین و کش هوشمند (Offline Access)
+- Temporary network loss.
+- Agora server disconnection.
+- User intentionally leaving.
+- Token expiration.
+- Device permission failure.
+- Remote user leaving.
 
-• چرا نیاز است؟ در صورت قطع یا ضعیف شدن ناگهانی اینترنت، اپلیکیشن نباید کاملاً از کار بیفتد.
-• پیشنهاد: ذخیره هوشمند پست‌ها، چت‌ها و ویدیوهای اخیر در حافظه پنهان (Cache) گوشی تا کاربر بتواند در زمان قطعی اینترنت هم پیام‌های قبلی را بخواند، پست‌ها را ببیند و حتی پاسخ‌هایش را بنویسد تا به محض وصل شدن اینترنت به‌صورت خودکار ارسال شوند.
+Never show a false connected state.
 
+# 10. LIVE STREAMING — COMPLETE REBUILD
 
+ZEV Live is a separate major product feature.
 
+Do not treat a live broadcast as an ordinary private video call.
 
+Use the appropriate Agora RTC architecture.
 
+For interactive social live streaming:
 
-این بخش را فقط در سایت فعال میکنیم سیستم چارج کردن کوین را در اپ نه در اول با سایت چارج شود خیلی خوب میشه چون اپ نباید شلوغ شود 
-۳. سیستم حمایت مالی مستقیم و هدیه مجازی (Tipping & Virtual Gifts)
+- Channel profile: Live Broadcasting.
+- Host role: Host.
+- Viewer role: Audience.
+- Latency: Ultra-low latency for interactive sessions.
 
-• چرا نیاز است؟ بسیاری از تولیدکنندگان محتوای افغانستانی در یوتیوب یا تیک‌تاک به دلیل تحریم‌ها و محدودیت‌های بانکی، نمی‌توانند به راحتی درآمدشان را نقد کنند.
-• پیشنهاد: اتصال مستقیم SafiPay به پست‌ها و پروفایل‌ها تا دنبال‌کنندگان (به‌ویژه افغان‌های مقیم اروپا و آمریکا) بتوانند با یک کلیک به تولیدکننده محتوای مورد علاقه‌شان هدیه نقدی (Tip) بفرستند یا اشتراک ویژه (Subscription) بخرند.
+For large one-way broadcasts, evaluate the appropriate broadcast latency configuration.
 
+Official documentation:
 
-از آنجا که SafiPay فعلاً فعال نیست، بهترین و استانداردترین راهکار این است که سیستم حمایت مالی ZEV را بر پایه یک «کیف پول داخلی و ارز مجازی اختصاصی» (مثل ZEV Coin) بسازید.
-این معماری دو مزیت بزرگ دارد: اول اینکه همین حالا با درگاه‌های بین‌المللی و کریپتو کار می‌کند، و دوم اینکه ساختار آن ماژولار است و هر زمان SafiPay فعال شد، به‌راحتی به عنوان یک درگاه جدید به آن متصل می‌شود.
-در ادامه، نقشه راه (Roadmap) اجرایی این سیستم در ۵ فاز عملیاتی آورده شده است:
+[https://docs.agora.io/en/realtime-media/rtc](https://docs.agora.io/en/realtime-media/rtc)
 
-فاز ۱: زیرساخت کیف پول داخلی و دفتر کل (هفته ۱ تا ۲)
+## 10.1 Live host system
 
-قبل از اتصال به هر درگاه بانکی، باید سیستم حسابداری داخلی اپ ساخته شود تا موجودی کاربران و تولیدکنندگان محتوا با دقت ۱۰۰٪ ثبت شود.
-• ساخت ارز مجازی (ZEV Coins / Diamonds): به جای انتقال مستقیم پول نقد در هر لایک یا هدیه، کاربران حساب خود را با «سکه» شارژ می‌کنند و با سکه هدیه می‌دهند.
-• طراحی دیتابیس تراکنش‌ها (Ledger System): ثبت دقیق تمام ورودی‌ها، خروجی‌ها، کارمزد پلتفرم (مثلاً ۱۰٪ تا ۲۰٪ سهم ZEV) و تاریخچه تراکنش‌ها.
-• تفکیک کیف پول: ایجاد دو بخش در پروفایل هر کاربر:
-	• کیف پول خرید (Top-up Balance): برای خرید سکه و حمایت از دیگران.
-	• کیف پول درآمد (Creator Earnings): مبالغی که تولیدکننده محتوا از طریق هدایا به دست آورده و قابل برداشت است.
+Implement:
 
-فاز ۲: درگاه‌های شارژ حساب برای حامیان (هفته ۳ تا ۴)
+- Start live session.
+- End live session.
+- Live title.
+- Cover image.
+- Host profile.
+- Host verification status.
+- Camera switching.
+- Microphone control.
+- Camera control.
+- Live duration.
+- Viewer count.
+- Live connection status.
+- Live quality monitoring.
+- Live session recovery.
 
-کاربران شما در دو دسته قرار می‌گیرند: افغان‌های مقیم اروپا/آمریکا و کاربران داخل منطقه. برای هر دو گروه باید راه شارژ وجود داشته باشد:
-• خرید درون‌برنامه‌ای (Apple IAP & Google Play Billing): برای نسخه اندروید و نسخه iOS که به‌زودی منتشر می‌شود، اپل و گوگل الزام می‌کنند که خریدهای دیجیتال از طریق درگاه خودشان انجام شود.
-• درگاه وب با کارمزد کمتر (Stripe / PayPal): از آنجا که اپل و گوگل ۳۰٪ کارمزد می‌گیرند، می‌توانید در نسخه وب ZEV امکان خرید سکه با کارت‌های بانکی بین‌المللی (Visa/Mastercard) را با قیمت ارزان‌تر و سکه جایزه (Bonus) قرار دهید.
-• پرداخت با ارز دیجیتال (USDT - شبکه TRC20): اضافه کردن درگاه کریپتو (مثل NOWPayments یا CoinPayments) که بدون تحریم است و کاربران داخل افغانستان و خارج به راحتی با تتر می‌توانند حسابشان را شارژ کنند.
+A host must not accidentally create multiple active live sessions.
 
-فاز ۳: طراحی هدایا و رابط کاربری در اپ (هفته ۵ تا ۶)
+## 10.2 Audience system
 
-تجربه کاربری باید طوری باشد که حمایت کردن حس خوب و هیجان‌انگیزی به مخاطب بدهد:
-• دکمه حمایت (Support / Tip) روی پروفایل و ریلز: قرار دادن یک آیکون هدیه کنار دکمه لایک و کامنت ویدیوها.
-• بسته‌های هدیه متنوع (Virtual Gifts): طراحی چند هدیه گرافیکی با قیمت‌های متفاوت (مثلاً: یک فنجان چای = ۵ سکه، گل = ۲۰ سکه، تاج = ۱۰۰ سکه) که هنگام ارسال، انیمیشن جذابی روی صفحه نمایش داده شود.
-• نشان حامی برتر (Top Supporter Badge): نمایش یک نشان ویژه کنار نام کاربرانی که بیشترین حمایت را از یک تولیدکننده محتوا کرده‌اند تا انگیزه رقابت و حمایت بالا برود.
+Implement:
 
-فاز ۴: سیستم تسویه حساب و نقد کردن درآمد (هفته ۷ تا ۸)
+- Join live.
+- Leave live.
+- Subscribe to host audio/video.
+- Realtime viewer count.
+- Live chat.
+- Like animations.
+- Follow host.
+- Share live.
+- Report live.
+- Block user.
+- Reconnect after network interruption.
+- Handle ended sessions.
 
-مهم‌ترین بخش برای تولیدکنندگان محتوای افغانستانی این است که درآمدشان را بدون دردسر بانکی نقد کنند. تا زمان فعال شدن SafiPay، سه روش برداشت (Payout) در داشبورد قرار دهید:
-• برداشت از طریق تتر (USDT): سریع‌ترین و کم‌هزینه‌ترین روش برای کاربران داخل افغانستان که می‌توانند در صرافی‌های داخلی آن را به افغانی یا دالر نقد کنند.
-• انتقال بانکی بین‌المللی (Wise / SEPA / PayPal): مخصوص تولیدکنندگان محتوایی که در اروپا، آمریکا یا ترکیه اقامت دارند.
-• تسویه از طریق نمایندگان و صرافی‌های همکار (Local Cashout): برای تولیدکنندگان داخل افغانستان که با کریپتو آشنا نیستند، می‌توان سقف برداشت (مثلاً حداقل ۵۰ دالر) تعیین کرد تا مبلغ از طریق صرافی‌های معتبر همکار به صورت نقدی در کابل یا هرات به آن‌ها تحویل داده شود.
+Audience members must join as Audience and must not publish media unless explicitly promoted.
 
-فاز ۵: امنیت، قوانین و آماده‌سازی برای SafiPay (مداوم)
+## 10.3 Co-host and guest system
 
-• تأیید هویت (KYC) هنگام برداشت: کاربران برای حمایت نیاز به احراز هویت ندارند، اما تولیدکننده محتوا برای برداشت پول باید هویت خود (تذکره یا پاسپورت) را تأیید کند تا از پول‌شویی و حساب‌های جعلی جلوگیری شود.
-• دوره انتظار تسویه (Holding Period): نگه‌داشتن درآمد به مدت ۳ تا ۷ روز قبل از قابل برداشت شدن، برای جلوگیری از کلاهبرداری‌های کارت بانکی (Chargeback).
-• اتصال آینده به SafiPay: چون سیستم بر پایه ZEV Coin ساخته شده، در آینده فقط کافی است API مربوط به SafiPay را به عنوان یک گزینه جدید در بخش «شارژ حساب» و «برداشت وجه» اضافه کنید، بدون اینکه نیازی به تغییر ساختار کل اپلیکیشن باشد.
-اگر مایل هستید، می‌توانم جدول تقسیم کار فنی (Backend و Frontend) یا مدل قیمت‌گذاری و درصد کارمزد پیشنهادی برای این سیستم را هم آماده کنم.
+Implement:
 
+- Invite guest.
+- Accept invitation.
+- Reject invitation.
+- Join as co-host.
+- Remove co-host.
+- Mute co-host.
+- Camera control.
+- Host permissions.
+- Participant status.
+- Realtime participant synchronization.
+
+Use authorized backend operations to prevent unauthorized promotion to Host.
+
+## 10.4 Live gifts and ZEV Coins
+
+This section is critical.
+
+Preserve the existing ZEV virtual economy.
+
+Do not remove or redesign the established coin and gift business logic unless an actual defect is discovered.
+
+Preserve:
+
+- ZEV Coins.
+- Gift catalog.
+- Gift animations.
+- Gift sending.
+- Gift history.
+- Host earnings.
+- Transaction records.
+- Coin balance.
+- Gift leaderboard.
+- Payout integrations.
+
+Gift transactions must be processed by the backend.
+
+Never trust a client-side coin balance or allow a client to directly credit host earnings.
+
+Use database transactions or equivalent atomic operations to prevent double spending.
+
+The media transport layer must not be coupled to financial transaction logic.
+
+## 10.5 Live chat and interactions
+
+Ensure that live chat remains independent of the media engine.
+
+Implement:
+
+- Realtime messages.
+- Message ordering.
+- Moderation.
+- Spam prevention.
+- User blocking.
+- Slow mode where needed.
+- Host and moderator privileges.
+- Message rate limiting.
+- Reconnection synchronization.
+
+# 11. LIVE STREAMING PERFORMANCE
+
+Optimize the viewer experience.
+
+Requirements:
+
+- Fast live entry.
+- Fast first video frame.
+- Stable audio playback.
+- Adaptive video quality.
+- Low-resolution stream support.
+- Efficient participant subscriptions.
+- Avoid unnecessary high-resolution subscriptions.
+- Reduce device CPU and memory consumption.
+- Avoid unnecessary camera and microphone activation for viewers.
+
+Evaluate Agora Cloud Transcoding for large interactive rooms and multi-host compositions.
+
+Documentation:\
+[https://docs.agora.io/en/realtime-media/transcoding](https://docs.agora.io/en/realtime-media/transcoding)
+
+For extremely large audiences, evaluate a hybrid architecture using RTC for interactive participants and CDN distribution for passive viewers.
+
+Do not introduce CDN distribution without measuring latency, costs and the effect on live interactions.
+
+# 12. PUSH NOTIFICATIONS AND BACKGROUND CALLS
+
+Build a reliable incoming-call notification architecture.
+
+Support:
+
+- Android.
+- iOS.
+- Foreground.
+- Background.
+- Locked screen where platform policies permit.
+- Application terminated where platform support permits.
+
+Use FCM and APNs through the existing notification infrastructure.
+
+Important:
+
+A push notification is not proof that the call is still active.
+
+When the recipient opens the incoming-call screen, validate the invitation against the backend.
+
+Handle:
+
+- Expired invitations.
+- Cancelled invitations.
+- Already accepted invitations.
+- Calls answered on another device.
+- Duplicate notifications.
+
+Respect Android and iOS background execution restrictions.
+
+On iOS, evaluate CallKit integration.
+
+On Android, use the appropriate supported incoming-call notification and foreground-service architecture.
+
+# 13. SECURITY AND AUTHENTICATION
+
+All Agora production tokens must be generated on the trusted backend.
+
+Never expose:
+
+- Agora App Certificate.
+- Backend secrets.
+- Private signing keys.
+- Administrative API credentials.
+
+Implement:
+
+- Authenticated token endpoint.
+- User identity validation.
+- Channel authorization.
+- Publisher/subscriber role authorization.
+- Token expiration.
+- Token renewal.
+- Session authorization.
+- Rate limiting.
+- Abuse prevention.
+
+For calls, users must only join authorized sessions.
+
+For live sessions, only authorized hosts and approved co-hosts can publish.
+
+Viewers must receive audience permissions.
+
+Implement server-side validation for all sensitive operations.
+
+# 14. MODERATION AND USER SAFETY
+
+Preserve and strengthen ZEV's moderation system.
+
+Implement:
+
+- Report live.
+- Report participant.
+- Block participant.
+- Host moderation.
+- Moderator privileges.
+- Remove audience member.
+- Remove co-host.
+- End abusive live sessions.
+- Prevent unauthorized broadcasting.
+- Audit moderation actions.
+
+Do not rely only on user reports.
+
+Ensure moderation actions are enforced by the backend and reflected in realtime sessions.
+
+# 15. AUDIO SESSION AND DEVICE MANAGEMENT
+
+Implement a centralized DeviceManager.
+
+Handle:
+
+- Microphone permissions.
+- Camera permissions.
+- Audio output selection.
+- Speakerphone.
+- Earpiece.
+- Bluetooth.
+- Headset disconnection.
+- Camera switching.
+- Microphone interruption.
+- Incoming phone calls.
+- App backgrounding.
+- App foregrounding.
+- Audio focus.
+- Media resource cleanup.
+
+Prevent conflicts between:
+
+- Private calls.
+- Live broadcasting.
+- Other audio playback.
+- Camera sessions.
+- Multiple media controllers.
+
+Do not allow a private call and a live broadcast to unintentionally publish from the same camera or microphone simultaneously.
+
+# 16. RECORDING AND STORAGE
+
+Audit the existing recording functionality.
+
+If cloud recording is required, evaluate Agora Cloud Recording.
+
+Documentation:\
+[https://docs.agora.io/en/realtime-media/cloud-recording](https://docs.agora.io/en/realtime-media/cloud-recording)
+
+Implement only where legally and operationally appropriate.
+
+Requirements:
+
+- Explicit recording consent where required.
+- Secure recording authorization.
+- Recording lifecycle management.
+- Storage integration.
+- Secure access control.
+- Recording deletion policy.
+- Recording failure recovery.
+
+Do not record private calls or live sessions by default without appropriate authorization and consent.
+
+# 17. ANALYTICS AND DIAGNOSTICS
+
+Create a communication analytics dashboard.
+
+Measure:
+
+## Private calls
+
+- Total calls.
+- Successful calls.
+- Failed calls.
+- Missed calls.
+- Average connection time.
+- Time to first audio.
+- Time to first video frame.
+- Average call duration.
+- Reconnection frequency.
+- Audio interruption rate.
+- Video interruption rate.
+- Network quality distribution.
+
+## Live streaming
+
+- Total live sessions.
+- Concurrent viewers.
+- Average join time.
+- Time to first frame.
+- Live duration.
+- Host disconnect rate.
+- Viewer disconnect rate.
+- Co-host connection failures.
+- Live session failures.
+- Average stream quality.
+
+Every failure must have a meaningful diagnostic reason.
+
+Use privacy-conscious telemetry. Do not collect audio or video content as diagnostic data.
+
+# 18. DATABASE AND BACKEND DESIGN
+
+Audit the existing schema before creating new tables.
+
+Use existing tables when appropriate and avoid duplicate sources of truth.
+
+Suggested logical entities:
+
+- call_sessions
+- call_participants
+- call_events
+- user_presence
+- live_sessions
+- live_participants
+- live_moderation_actions
+- communication_diagnostics
+
+Suggested call session fields:
+
+- id
+- caller_id
+- recipient_id
+- channel_name
+- call_type
+- status
+- started_at
+- accepted_at
+- connected_at
+- ended_at
+- ended_reason
+- created_at
+
+Suggested live session fields:
+
+- id
+- host_id
+- channel_name
+- title
+- cover_image
+- status
+- started_at
+- ended_at
+- viewer_count
+
+Implement appropriate indexes, access controls, row-level security where applicable and backend validation.
+
+Do not expose sensitive session tokens through public database records.
+
+Use realtime database subscriptions only where they are appropriate.
+
+Do not use database polling as a substitute for a proper realtime event system.
+
+# 19. TESTING AND QUALITY ASSURANCE
+
+Build an extensive testing matrix.
+
+## Device testing
+
+Test:
+
+- Android low-end devices.
+- Android mid-range devices.
+- Android flagship devices.
+- iPhone older generations.
+- Recent iPhones.
+- Desktop browsers if supported.
+- Different camera configurations.
+- Bluetooth headsets.
+
+## Network testing
+
+Test:
+
+- Strong Wi-Fi.
+- Weak Wi-Fi.
+- Mobile 4G.
+- Mobile 5G.
+- High latency.
+- Packet loss.
+- Network switching.
+- Temporary disconnection.
+- VPN-enabled networks.
+- Restricted networks.
+
+## Scenario testing
+
+1. User A calls User B.
+2. User B accepts.
+3. User B rejects.
+4. User A cancels.
+5. User B does not answer.
+6. User B is already in another call.
+7. User A loses internet.
+8. User B loses internet.
+9. User changes from Wi-Fi to mobile data.
+10. App enters background.
+11. App is reopened.
+12. Token expires.
+13. Camera permission is denied.
+14. Microphone permission is denied.
+15. Bluetooth headset disconnects.
+16. Both users initiate calls simultaneously.
+17. User receives another incoming call.
+18. Live host loses connection.
+19. Viewer loses connection.
+20. Co-host leaves unexpectedly.
+21. Host ends the live.
+22. Viewer joins after the live ends.
+23. Multiple users send gifts simultaneously.
+24. User blocks another participant during a live session.
+
+Test for memory leaks, duplicate event listeners, orphaned sessions and resource leaks.
+
+# 20. PERFORMANCE ACCEPTANCE TARGETS
+
+These are engineering targets, not guaranteed results.
+
+Measure on real devices and different networks.
+
+| Metric                                | Initial target                      |
+| ------------------------------------- | ----------------------------------- |
+| Call invitation dispatch              | Under 300 ms                        |
+| Healthy-network call connection       | P50 under 2 seconds                 |
+| Healthy-network call connection       | P95 under 4 seconds                 |
+| Incoming invitation UI                | Under 1 second after event delivery |
+| First audio after connection          | Under 1 second                      |
+| Live first-frame rendering            | P50 under 3 seconds                 |
+| Duplicate active call sessions        | Zero                                |
+| Unauthorized publishing               | Zero                                |
+| Financial transaction double spending | Zero                                |
+
+Separate signaling latency from RTC connection latency.
+
+Do not report successful performance based only on simulated tests.
+
+# 21. OLD SYSTEM REMOVAL AND MIGRATION
+
+This phase is mandatory.
+
+After the new system has passed integration and regression testing:
+
+1. Identify every old communication component.
+2. Identify duplicated call managers.
+3. Identify obsolete Agora API usage.
+4. Remove deprecated Call Invitation implementations.
+5. Remove unused RTC initialization logic.
+6. Remove duplicate event listeners.
+7. Remove unused signaling handlers.
+8. Remove obsolete dependencies.
+9. Remove abandoned communication screens.
+10. Remove old state-management logic.
+11. Remove obsolete backend endpoints.
+12. Remove obsolete database records only when safe.
+13. Remove old environment variables.
+14. Update documentation.
+
+Do not delete the old system before the replacement is operational.
+
+Use a staged migration:
+
+- Development environment.
+- Internal testing.
+- Limited production rollout.
+- Full production rollout.
+- Legacy implementation removal.
+
+Keep a rollback strategy until the new system is verified.
+
+Do not delete or damage:
+
+- ZEV authentication.
+- User profiles.
+- Friend relationships.
+- Messaging.
+- Notifications unrelated to calling.
+- ZEV Coins.
+- Gift catalog.
+- Gift transactions.
+- Host earnings.
+- Payout functionality.
+- Existing live history.
+- Moderation history.
+
+Only replace the communication components that belong to the legacy implementation.
+
+# 22. DEVELOPMENT EXECUTION ORDER
+
+Execute the work in this order.
+
+**Phase 1 — Audit**
+
+- Inspect repository.
+- Identify existing SDKs.
+- Map dependencies.
+- Produce technical report.
+
+**Phase 2 — Architecture**
+
+- Define module boundaries.
+- Design state machines.
+- Define backend contracts.
+- Define event schemas.
+
+**Phase 3 — SDK modernization**
+
+- Upgrade compatible Agora SDKs.
+- Replace obsolete APIs.
+- Implement secure authentication.
+
+**Phase 4 — Signaling**
+
+- Implement presence.
+- Implement call invitations.
+- Implement event synchronization.
+- Implement push integration.
+
+**Phase 5 — Private calls**
+
+- Rebuild voice calls.
+- Rebuild video calls.
+- Implement group calling.
+- Implement recovery.
+
+**Phase 6 — Live streaming**
+
+- Rebuild host architecture.
+- Rebuild audience architecture.
+- Implement co-hosting.
+- Preserve gifts and coins.
+- Improve chat and moderation.
+
+**Phase 7 — Optimization**
+
+- Adaptive quality.
+- Network monitoring.
+- Audio management.
+- Resource optimization.
+
+**Phase 8 — Analytics**
+
+- Connection telemetry.
+- Failure diagnostics.
+- Performance dashboard.
+
+**Phase 9 — QA**
+
+- Automated tests.
+- Real-device testing.
+- Network simulation.
+- Regression tests.
+
+**Phase 10 — Migration**
+
+- Gradual production rollout.
+- Remove legacy components.
+- Verify final architecture.
+
+# 23. STRICT DEVELOPMENT RULES
+
+1. Do not build a second application.
+2. Do not create a separate demo that is disconnected from ZEV.
+3. Work directly inside the existing project.
+4. Preserve the existing design system.
+5. Preserve the existing user experience wherever it is already correct.
+6. Do not redesign unrelated screens.
+7. Do not remove ZEV business features.
+8. Do not hardcode tokens or credentials.
+9. Do not use deprecated SDK APIs.
+10. Do not create duplicate RTC engines unnecessarily.
+11. Do not create multiple competing call state managers.
+12. Do not claim a feature is complete without testing it.
+13. Do not hide connection errors.
+14. Do not use artificial delays to simulate connection states.
+15. Do not compromise security for faster connection times.
+16. Do not silently remove existing functionality.
+17. Document all architectural decisions.
+18. Keep the code modular and maintainable.
+19. Add proper error handling.
+20. Ensure production-ready implementation.
+
+# 24. FINAL DELIVERABLES
+
+At completion, provide:
+
+1. Full architecture documentation.
+2. Old versus new architecture comparison.
+3. List of removed legacy components.
+4. List of upgraded dependencies.
+5. List of new modules.
+6. Backend migration details.
+7. Database migration files.
+8. Security implementation report.
+9. Call performance report.
+10. Live streaming performance report.
+11. Automated test results.
+12. Real-device test results where available.
+13. Known limitations.
+14. Deployment instructions.
+15. Rollback instructions.
+
+## FINAL OBJECTIVE
+
+ZEV must have a professional, reliable, fast and scalable real-time communication infrastructure.
+
+Users should be able to:
+
+- Call instantly.
+- Receive calls reliably.
+- Experience clear voice communication.
+- Experience smooth video calls.
+- Reconnect automatically after temporary network problems.
+- Start and watch live streams.
+- Invite co-hosts.
+- Send gifts.
+- Interact through live chat.
+- Enjoy stable communication on different devices and network conditions.
+
+The final implementation must feel like a mature global social platform, not a basic Agora SDK integration.
+
+**Start with the complete repository audit, then execute the implementation phase by phase. Do not stop after producing the audit report. Continue until all feasible implementation, testing and migration tasks are completed. Clearly report any external configuration or credentials that require human intervention.**
+
+## **چند نکته مهم درباره تصمیمات فنی**
+
+این‌ها نکاتی هستند که در طراحی بالا عمداً لحاظ کرده‌ام:
+
+| بخش           | تصمیم                               |
+| ------------- | ----------------------------------- |
+| تماس خصوصی    | Agora RTC در Communication Mode     |
+| پخش زنده      | Agora RTC در Live Broadcasting Mode |
+| مخاطبان لایو  | Audience                            |
+| میزبان لایو   | Host                                |
+| دعوت تماس     | Signaling و CallAPI جدید            |
+| اعلان تماس    | FCM و APNs                          |
+| امنیت         | Token Server سمت Backend            |
+| کیفیت اینترنت | Adaptive Quality و Stream Fallback  |
+| هدایا         | حفظ سیستم مالی فعلی ZEV             |
+
+مستندات رسمی مهم برای پیاده‌سازی:
+
+- [Agora RTC Quickstart](https://docs.agora.io/en/realtime-media/rtc/get-started-sdk/web?platform=web\&utm_source=chatgpt.com)
+- [Agora Signaling](https://docs.agora.io/en/realtime-media/rtm?utm_source=chatgpt.com)
+- [Signaling Migration Guide](https://docs.agora.io/en/realtime-media/rtm/reference/migration-guide?utm_source=chatgpt.com)
+- [In-call Quality Monitoring](https://docs.agora.io/en/realtime-media/rtc/build/manage-connection-and-quality/in-call-quality-monitoring?utm_source=chatgpt.com)
+- [Media Stream Fallback](https://docs.agora.io/en/realtime-media/rtc/build/manage-connection-and-quality/media-stream-fallback?utm_source=chatgpt.com)
+- [Secure Token Server](https://docs.agora.io/en/realtime-media/rtc/build/authenticate-users/deploy-token-server?utm_source=chatgpt.com)
+- [Cloud Transcoding](https://docs.agora.io/en/realtime-media/transcoding?utm_source=chatgpt.com)
+
+## **توصیه نهایی من**
+
+سه چیز را حتماً جدی بگیر:
+
+1. **سیستم تماس و لایف را از نظر مدیریت مستقل کن** تا اختلال یک بخش، بخش دیگر را خراب نکند.
+2. **قبل از حذف Agora یا هر کدام از اجزای فعلی، اندازه‌گیری واقعی انجام بده** تا بفهمیم مشکل دقیقاً کجاست.
+3. **هدایا، کوین‌ها، درآمد میزبان و سیستم پرداخت ZEV را دست‌نخورده نگه دار**؛ این‌ها بخش تجاری محصول هستند، نه بخشی از موتور تماس.
+
+هدف ما صرفاً این نیست که تماس برقرار شود؛ هدف این است که کاربر وقتی روی دکمه تماس می‌زند، تجربه‌ای سریع، طبیعی و قابل اعتماد داشته باشد.

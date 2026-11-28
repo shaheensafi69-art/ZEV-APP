@@ -1,5 +1,6 @@
 // ignore_for_file: deprecated_member_use, avoid_web_libraries_in_flutter
 import 'dart:html' as html;
+import 'dart:js' as js;
 
 void setBrowserUrl(String url) {
   try {
@@ -44,4 +45,26 @@ Map<String, String> getBrowserQueryParams() {
   } catch (_) {
     return {};
   }
+}
+
+void forceReleaseWebMediaHardware() {
+  try {
+    final elements = html.document.querySelectorAll('video, audio');
+    for (final el in elements) {
+      if (el is html.MediaElement && el.srcObject != null) {
+        final stream = el.srcObject;
+        if (stream is html.MediaStream) {
+          for (final track in stream.getTracks()) {
+            try {
+              track.stop();
+            } catch (_) {}
+          }
+        }
+        el.srcObject = null;
+      }
+    }
+    try {
+      js.context.callMethod('zevForceStopMediaHardware', []);
+    } catch (_) {}
+  } catch (_) {}
 }

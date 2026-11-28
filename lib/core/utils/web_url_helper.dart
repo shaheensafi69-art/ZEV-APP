@@ -25,3 +25,7 @@ Map<String, String> getBrowserQueryParams() {
   return platform.getBrowserQueryParams();
 }
 
+void forceReleaseWebMediaHardware() {
+  platform.forceReleaseWebMediaHardware();
+}
+

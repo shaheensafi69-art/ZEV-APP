@@ -2,7 +2,9 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../../core/widgets/coin_firecracker_overlay.dart';
 import '../../profile/screens/zev_coins_screen.dart';
+import 'supporters_list_sheet.dart';
 
 class PostTipSheet extends StatefulWidget {
   final String authorId;
@@ -168,7 +170,33 @@ class _PostTipSheetState extends State<PostTipSheet>
     HapticFeedback.heavyImpact();
 
     try {
-      // 40% of sent coins goes to recipient as cashable balance (per platform rule)
+      // 1. Execute Atomic Tip Transaction via RPC send_content_tip
+      final rpcRes = await _supabase.rpc(
+        'send_content_tip',
+        params: {
+          'p_receiver_id': widget.authorId,
+          'p_coins': coins,
+          'p_post_id': widget.postId,
+          'p_reel_id': widget.reelId,
+        },
+      );
+
+      if (rpcRes != null && rpcRes is Map && rpcRes['success'] == true) {
+        if (mounted) {
+          // Dismiss sheet
+          Navigator.pop(context, true);
+
+          // Trigger Spectacular Firecracker & Coin Burst Celebration!
+          CoinFirecrackerOverlay.show(
+            context,
+            coins: coins,
+            recipientUsername: widget.authorUsername,
+          );
+        }
+        return;
+      }
+
+      // Fallback: Direct database updates if RPC wasn't reached
       final creatorEarned = (coins * 0.40).round();
       final netEarned = creatorEarned > 0 ? creatorEarned : 1;
 
@@ -191,49 +219,28 @@ class _PostTipSheetState extends State<PostTipSheet>
         }).eq('id', widget.authorId);
       } catch (_) {}
 
-      // 3. Record tip in transactions log
+      // 3. Record tip in content_tips
       try {
-        await _supabase.from('coin_transactions').insert({
+        await _supabase.from('content_tips').insert({
           'sender_id': myId,
-          'recipient_id': widget.authorId,
+          'receiver_id': widget.authorId,
           'coins': coins,
-          'creator_received': netEarned,
-          'transaction_type': widget.reelId != null ? 'reel_tip' : 'post_tip',
+          'creator_coins': netEarned,
+          'gross_usd': (coins * 0.014142857),
+          'creator_usd': (netEarned * 0.014142857),
+          'platform_usd': ((coins - netEarned) * 0.014142857),
           'post_id': widget.postId,
           'reel_id': widget.reelId,
-          'status': 'completed',
-        });
-      } catch (_) {}
-
-      // 4. Send notification to creator
-      try {
-        await _supabase.from('notifications').insert({
-          'user_id': widget.authorId,
-          'actor_id': myId,
-          'type': 'tip',
-          'content': 'sent you a tip of $coins Coins! (+$netEarned added to your balance)',
-          'entity_id': widget.reelId ?? widget.postId,
         });
       } catch (_) {}
 
       if (mounted) {
-        _animCtrl.forward();
-        await Future.delayed(const Duration(milliseconds: 700));
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              backgroundColor: const Color(0xFF0F172A),
-              content: Row(
-                children: [
-                  const Icon(Icons.stars_rounded, color: Color(0xFFEAB308)),
-                  const SizedBox(width: 8),
-                  Text("Tipped $coins Coins to @${widget.authorUsername}!"),
-                ],
-              ),
-            ),
-          );
-          Navigator.pop(context, true);
-        }
+        Navigator.pop(context, true);
+        CoinFirecrackerOverlay.show(
+          context,
+          coins: coins,
+          recipientUsername: widget.authorUsername,
+        );
       }
     } catch (e) {
       if (mounted) {
@@ -346,7 +353,48 @@ class _PostTipSheetState extends State<PostTipSheet>
             ],
           ),
 
-          const SizedBox(height: 22),
+          const SizedBox(height: 14),
+
+          // View Supporters Button
+          InkWell(
+            onTap: () {
+              Navigator.pop(context);
+              SupportersListSheet.open(
+                context,
+                postId: widget.postId,
+                reelId: widget.reelId,
+                contentAuthorUsername: widget.authorUsername,
+              );
+            },
+            borderRadius: BorderRadius.circular(16),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFEF3C7),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: const Color(0xFFFDE68A)),
+              ),
+              child: const Row(
+                children: [
+                  Text("🏆", style: TextStyle(fontSize: 16)),
+                  SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      "View Content Supporters & Tippers",
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFFB45309),
+                      ),
+                    ),
+                  ),
+                  Icon(Icons.arrow_forward_ios_rounded, size: 12, color: Color(0xFFB45309)),
+                ],
+              ),
+            ),
+          ),
+
+          const SizedBox(height: 18),
 
           // Amount Grid Chips
           Wrap(

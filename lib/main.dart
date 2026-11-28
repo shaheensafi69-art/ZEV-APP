@@ -141,6 +141,9 @@ class _ZevAppState extends State<ZevApp> with WidgetsBindingObserver {
       theme: ZevColors.lightTheme,
       locale: const Locale('en', 'US'),
       supportedLocales: const [Locale('en', 'US')],
+      onGenerateRoute: (settings) {
+        return MaterialPageRoute(builder: (_) => const ZevSplashScreen());
+      },
       builder: (context, child) {
         return Directionality(
           textDirection: TextDirection.ltr,

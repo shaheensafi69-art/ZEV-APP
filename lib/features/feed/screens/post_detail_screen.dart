@@ -9,6 +9,7 @@ import '../../../core/theme/zev_theme.dart';
 import '../models/feed_post_item.dart';
 import '../widgets/feed_post_card.dart';
 import '../widgets/feed_share_sheet.dart';
+import '../../splash/screens/zev_splash_screen.dart';
 
 /// Flagship Instagram-Grade Single Post Detail Screen for ZEV.
 /// Handles Deep Links (https://zevapp.com/post/:id), push notification clicks,
@@ -333,7 +334,9 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
             if (Navigator.canPop(context)) {
               Navigator.pop(context);
             } else {
-              Navigator.of(context).pushReplacementNamed('/');
+              Navigator.of(context).pushReplacement(
+                MaterialPageRoute(builder: (_) => const ZevSplashScreen()),
+              );
             }
           },
         ),
