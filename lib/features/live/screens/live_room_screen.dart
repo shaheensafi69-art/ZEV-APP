@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 import 'package:agora_rtc_engine/agora_rtc_engine.dart';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
@@ -111,6 +112,91 @@ class _LiveRoomScreenState extends State<LiveRoomScreen>
   bool _hasPendingStageRequest = false;
   final List<Map<String, dynamic>> _stageRequests = [];
   final List<Map<String, dynamic>> _audioGuests = [];
+
+  // Stream Total Coins & Leaderboard
+  int _streamTotalCoins = 0;
+
+  String _formatCoins(int amount) {
+    if (amount >= 1000000) {
+      final val = (amount / 1000000.0).toStringAsFixed(1);
+      return '${val.replaceAll('.0', '')}M';
+    }
+    if (amount >= 1000) {
+      final val = (amount / 1000.0).toStringAsFixed(1);
+      return '${val.replaceAll('.0', '')}K';
+    }
+    return amount.toString();
+  }
+
+  Future<void> _fetchStreamTotalCoins() async {
+    if (_streamId.isEmpty) return;
+    try {
+      final res = await _supabase
+          .from('live_streams')
+          .select('total_coins')
+          .eq('id', _streamId)
+          .maybeSingle();
+      if (res != null && mounted) {
+        final coins = (res['total_coins'] as num?)?.toInt() ?? 0;
+        setState(() => _streamTotalCoins = coins);
+      }
+    } catch (e) {
+      debugPrint('[LiveRoom] Error fetching stream total coins: $e');
+    }
+  }
+
+  Future<void> _loadPendingStageRequests() async {
+    if (!widget.isHost || _streamId.isEmpty) return;
+    try {
+      final res = await _supabase
+          .from('live_stage_requests')
+          .select()
+          .eq('stream_id', _streamId)
+          .eq('status', 'pending')
+          .order('created_at', ascending: true);
+      if (mounted) {
+        setState(() {
+          _stageRequests.clear();
+          for (final row in res) {
+            _stageRequests.add(Map<String, dynamic>.from(row));
+          }
+        });
+      }
+    } catch (e) {
+      debugPrint('[LiveRoom] Error loading pending stage requests: $e');
+    }
+  }
+
+  Future<void> _checkMyStageRequestStatus() async {
+    final myUid = _supabase.auth.currentUser?.id;
+    if (myUid == null || widget.isHost || _streamId.isEmpty) return;
+    try {
+      final res = await _supabase
+          .from('live_stage_requests')
+          .select()
+          .eq('stream_id', _streamId)
+          .eq('user_id', myUid)
+          .maybeSingle();
+      if (res != null && mounted) {
+        final status = res['status']?.toString();
+        setState(() {
+          _hasPendingStageRequest = (status == 'pending');
+        });
+        if (status == 'accepted' && !_isGuestOnStage) {
+          unawaited(_becomeStageGuest());
+        }
+      }
+    } catch (_) {}
+  }
+
+  RenderModeType get _effectiveRenderMode {
+    if (kIsWeb) return RenderModeType.renderModeFit;
+    if (!mounted) return RenderModeType.renderModeHidden;
+    final size = MediaQuery.sizeOf(context);
+    return (size.width > 700 || size.aspectRatio > 1.0)
+        ? RenderModeType.renderModeFit
+        : RenderModeType.renderModeHidden;
+  }
 
   // Realtime Gift Celebration Banner
   Map<String, dynamic>? _activeGiftBanner;
@@ -255,6 +341,7 @@ class _LiveRoomScreenState extends State<LiveRoomScreen>
     _viewerCount = (widget.stream['viewer_count'] as num?)?.toInt() ?? 1;
     _peakViewerCount =
         (widget.stream['peak_viewer_count'] as num?)?.toInt() ?? _viewerCount;
+    _streamTotalCoins = (widget.stream['total_coins'] as num?)?.toInt() ?? 0;
 
     _pulseCtrl = AnimationController(
       vsync: this,
@@ -424,6 +511,12 @@ class _LiveRoomScreenState extends State<LiveRoomScreen>
 
     await _loadInitialComments();
     _subscribeRealtime();
+    unawaited(_fetchStreamTotalCoins());
+    if (widget.isHost) {
+      unawaited(_loadPendingStageRequests());
+    } else {
+      unawaited(_checkMyStageRequestStatus());
+    }
     if (!_isEnded) {
       unawaited(_initAgoraLive());
       if (widget.isHost && _status == 'live') {
@@ -510,7 +603,7 @@ class _LiveRoomScreenState extends State<LiveRoomScreen>
             rtcEngine: engine,
             canvas: VideoCanvas(
               uid: remoteUid,
-              renderMode: RenderModeType.renderModeHidden,
+              renderMode: _effectiveRenderMode,
             ),
             connection: connection,
             useFlutterTexture: _shouldUseFlutterTexture,
@@ -571,7 +664,7 @@ class _LiveRoomScreenState extends State<LiveRoomScreen>
                   rtcEngine: engine,
                   canvas: VideoCanvas(
                     uid: remoteUid,
-                    renderMode: RenderModeType.renderModeHidden,
+                    renderMode: _effectiveRenderMode,
                   ),
                   connection: connection,
                   useFlutterTexture: _shouldUseFlutterTexture,
@@ -671,9 +764,9 @@ class _LiveRoomScreenState extends State<LiveRoomScreen>
           setState(() {
             _localBroadcasterController = VideoViewController(
               rtcEngine: engine,
-              canvas: const VideoCanvas(
+              canvas: VideoCanvas(
                 uid: 0,
-                renderMode: RenderModeType.renderModeHidden,
+                renderMode: _effectiveRenderMode,
               ),
               useFlutterTexture: _shouldUseFlutterTexture,
             );
@@ -697,7 +790,7 @@ class _LiveRoomScreenState extends State<LiveRoomScreen>
             rtcEngine: engine,
             canvas: VideoCanvas(
               uid: expectedHostUid,
-              renderMode: RenderModeType.renderModeHidden,
+              renderMode: _effectiveRenderMode,
             ),
             connection: RtcConnection(channelId: creds.channelName),
             useFlutterTexture: _shouldUseFlutterTexture,
@@ -866,6 +959,9 @@ class _LiveRoomScreenState extends State<LiveRoomScreen>
                 if (nextStatus != null) {
                   _status = nextStatus;
                 }
+                if (next['total_coins'] is num) {
+                  _streamTotalCoins = (next['total_coins'] as num).toInt();
+                }
                 if (next['viewer_count'] is num) {
                   _viewerCount = (next['viewer_count'] as num).toInt();
                 }
@@ -923,6 +1019,98 @@ class _LiveRoomScreenState extends State<LiveRoomScreen>
               if (_blockedUserIds.contains(uid)) return;
               final emoji = (row['emoji'] ?? '❤️').toString();
               _spawnFloatingEmoji(emoji, incrementCounter: true);
+            },
+          )
+          .onPostgresChanges(
+            event: PostgresChangeEvent.all,
+            schema: 'public',
+            table: 'live_stage_requests',
+            filter: PostgresChangeFilter(
+              type: PostgresChangeFilterType.eq,
+              column: 'stream_id',
+              value: _streamId,
+            ),
+            callback: (payload) {
+              if (!mounted) return;
+              final record = payload.newRecord;
+              if (record.isEmpty) return;
+              final status = record['status']?.toString();
+              final userId = record['user_id']?.toString() ?? '';
+              final myUid = _supabase.auth.currentUser?.id;
+
+              // Viewer logic
+              if (!widget.isHost && userId == myUid) {
+                if (status == 'accepted' && !_isGuestOnStage) {
+                  unawaited(_becomeStageGuest());
+                } else if ((status == 'declined' || status == 'kick' || status == 'left') && _isGuestOnStage) {
+                  unawaited(_leaveStageGuest());
+                } else if (status == 'declined') {
+                  setState(() => _hasPendingStageRequest = false);
+                  _showToast('Host declined your stage request');
+                }
+              }
+
+              // Host logic
+              if (widget.isHost) {
+                setState(() {
+                  _stageRequests.removeWhere((r) => r['user_id'] == userId);
+                  if (status == 'pending') {
+                    _stageRequests.add({
+                      'user_id': userId,
+                      'username': record['username'] ?? 'User',
+                      'avatar_url': record['avatar_url'] ?? '',
+                      'requested_at': record['created_at'],
+                    });
+                  }
+                });
+              }
+            },
+          )
+          .onBroadcast(
+            event: 'pk_battle_start',
+            callback: (raw) {
+              final payload = raw['payload'] is Map
+                  ? Map<String, dynamic>.from(raw['payload'] as Map)
+                  : raw;
+              if (!mounted) return;
+              setState(() {
+                _isPkMatchActive = true;
+                _pkRedScore = 0;
+                _pkBlueScore = 0;
+                _pkTimeRemaining = (payload['duration'] as num?)?.toInt() ?? 180;
+                _pkBattleResult = null;
+                if (payload['opponent'] is Map) {
+                  _pkOpponentProfile = Map<String, dynamic>.from(payload['opponent'] as Map);
+                }
+              });
+              if (!widget.isHost) {
+                _startPkTimer();
+              }
+            },
+          )
+          .onBroadcast(
+            event: 'pk_battle_ended',
+            callback: (raw) {
+              if (!mounted) return;
+              _pkTimer?.cancel();
+              _pkTimer = null;
+              setState(() {
+                _isPkMatchActive = false;
+              });
+            },
+          )
+          .onBroadcast(
+            event: 'pk_battle_result',
+            callback: (raw) {
+              final payload = raw['payload'] is Map
+                  ? Map<String, dynamic>.from(raw['payload'] as Map)
+                  : raw;
+              if (!mounted) return;
+              setState(() {
+                _pkBattleResult = payload['result']?.toString();
+                if (payload['red'] is num) _pkRedScore = (payload['red'] as num).toInt();
+                if (payload['blue'] is num) _pkBlueScore = (payload['blue'] as num).toInt();
+              });
             },
           )
           .onBroadcast(
@@ -1006,6 +1194,14 @@ class _LiveRoomScreenState extends State<LiveRoomScreen>
               final giftName = payload['gift_name']?.toString() ?? 'Rose';
               final giftEmoji = payload['gift_emoji']?.toString() ?? '🌹';
               final points = (payload['points'] as num?)?.toInt() ?? 1;
+
+              setState(() {
+                if (payload['stream_total_coins'] is num) {
+                  _streamTotalCoins = (payload['stream_total_coins'] as num).toInt();
+                } else {
+                  _streamTotalCoins += points;
+                }
+              });
 
               _showGiftCelebration(
                 senderName: senderName,
@@ -1264,6 +1460,47 @@ class _LiveRoomScreenState extends State<LiveRoomScreen>
     }
   }
 
+  Widget _wrapResponsiveVideo({
+    required String thumbnailUrl,
+    required Widget child,
+  }) {
+    final size = MediaQuery.sizeOf(context);
+    final isWide = kIsWeb || size.width > 700 || size.aspectRatio > 1.0;
+
+    if (!isWide) {
+      return child;
+    }
+
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        if (thumbnailUrl.isNotEmpty)
+          Positioned.fill(
+            child: ImageFiltered(
+              imageFilter: ui.ImageFilter.blur(sigmaX: 35, sigmaY: 35),
+              child: Opacity(
+                opacity: 0.35,
+                child: ZevCachedImage(
+                  imageUrl: thumbnailUrl,
+                  fit: BoxFit.cover,
+                ),
+              ),
+            ),
+          ),
+        Container(color: Colors.black.withValues(alpha: 0.75)),
+        Center(
+          child: AspectRatio(
+            aspectRatio: 9 / 16,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(16),
+              child: child,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _buildFullscreenVideoStage({
     required String hostAvatar,
     required String hostUsername,
@@ -1309,9 +1546,12 @@ class _LiveRoomScreenState extends State<LiveRoomScreen>
       return Stack(
         fit: StackFit.expand,
         children: [
-          AgoraVideoView(
-            key: const ValueKey('live_host_local_full'),
-            controller: _localBroadcasterController!,
+          _wrapResponsiveVideo(
+            thumbnailUrl: thumbnailUrl,
+            child: AgoraVideoView(
+              key: const ValueKey('live_host_local_full'),
+              controller: _localBroadcasterController!,
+            ),
           ),
           if (_audioGuests.isNotEmpty)
             Positioned(
@@ -1326,9 +1566,12 @@ class _LiveRoomScreenState extends State<LiveRoomScreen>
       return Stack(
         fit: StackFit.expand,
         children: [
-          AgoraVideoView(
-            key: ValueKey('live_remote_full_$_remoteHostUid'),
-            controller: _remoteHostController!,
+          _wrapResponsiveVideo(
+            thumbnailUrl: thumbnailUrl,
+            child: AgoraVideoView(
+              key: ValueKey('live_remote_full_$_remoteHostUid'),
+              controller: _remoteHostController!,
+            ),
           ),
           if (_audioGuests.isNotEmpty)
             Positioned(
@@ -2122,7 +2365,7 @@ class _LiveRoomScreenState extends State<LiveRoomScreen>
     );
   }
 
-  void _requestJoinStage() {
+  Future<void> _requestJoinStage() async {
     HapticFeedback.mediumImpact();
     final myProfile = _supabase.auth.currentUser;
     final myUid = myProfile?.id ?? '';
@@ -2135,6 +2378,16 @@ class _LiveRoomScreenState extends State<LiveRoomScreen>
     final avatar = (myProfile?.userMetadata?['avatar_url'] ?? '').toString();
 
     setState(() => _hasPendingStageRequest = true);
+
+    try {
+      await _supabase.rpc('request_live_stage', params: {
+        'p_stream_id': _streamId,
+        'p_username': uname,
+        'p_avatar_url': avatar,
+      });
+    } catch (e) {
+      debugPrint('[LiveRoomScreen] Error requesting stage in DB: $e');
+    }
 
     try {
       _roomChannel?.sendBroadcastMessage(
@@ -2156,6 +2409,12 @@ class _LiveRoomScreenState extends State<LiveRoomScreen>
     HapticFeedback.heavyImpact();
 
     try {
+      // 1. Fetch fresh live token with publisher privileges from backend
+      final creds = await ZevRtcService.instance.fetchLiveToken(streamId: _streamId);
+      if (creds.token.isNotEmpty) {
+        await eng.renewToken(creds.token);
+      }
+
       await eng.setClientRole(role: ClientRoleType.clientRoleBroadcaster);
       await eng.enableLocalAudio(true);
       await eng.enableLocalVideo(true);
@@ -2169,9 +2428,9 @@ class _LiveRoomScreenState extends State<LiveRoomScreen>
           _hasPendingStageRequest = false;
           _localBroadcasterController = VideoViewController(
             rtcEngine: eng,
-            canvas: const VideoCanvas(
+            canvas: VideoCanvas(
               uid: 0,
-              renderMode: RenderModeType.renderModeHidden,
+              renderMode: _effectiveRenderMode,
             ),
             useFlutterTexture: _shouldUseFlutterTexture,
           );
@@ -2189,6 +2448,22 @@ class _LiveRoomScreenState extends State<LiveRoomScreen>
     HapticFeedback.mediumImpact();
 
     try {
+      final myUid = _supabase.auth.currentUser?.id;
+      if (myUid != null) {
+        try {
+          await _supabase.rpc('respond_live_stage_request', params: {
+            'p_stream_id': _streamId,
+            'p_target_user_id': myUid,
+            'p_action': 'left',
+          });
+        } catch (_) {}
+      }
+
+      _roomChannel?.sendBroadcastMessage(
+        event: 'stage_left',
+        payload: {'user_id': myUid},
+      );
+
       await eng.stopPreview();
       await eng.enableLocalVideo(false);
       await eng.muteLocalVideoStream(true);
@@ -2363,7 +2638,16 @@ class _LiveRoomScreenState extends State<LiveRoomScreen>
                   ),
                   const Spacer(),
                   GestureDetector(
-                    onTap: () {
+                    onTap: () async {
+                      try {
+                        await _supabase.rpc('respond_live_stage_request', params: {
+                          'p_stream_id': _streamId,
+                          'p_target_user_id': '$uid',
+                          'p_action': 'kick',
+                        });
+                      } catch (e) {
+                        debugPrint('[LiveRoomScreen] Error kicking stage guest: $e');
+                      }
                       _roomChannel?.sendBroadcastMessage(
                         event: 'stage_kicked',
                         payload: {'user_id': '$uid'},
@@ -2438,7 +2722,20 @@ class _LiveRoomScreenState extends State<LiveRoomScreen>
                     ),
                   ),
                   GestureDetector(
-                    onTap: () {
+                    onTap: () async {
+                      try {
+                        await _supabase.rpc('respond_live_stage_request', params: {
+                          'p_stream_id': _streamId,
+                          'p_target_user_id': uid,
+                          'p_action': 'decline',
+                        });
+                      } catch (e) {
+                        debugPrint('[LiveRoomScreen] Error declining stage request: $e');
+                      }
+                      _roomChannel?.sendBroadcastMessage(
+                        event: 'stage_declined',
+                        payload: {'user_id': uid},
+                      );
                       setState(() => _stageRequests.removeWhere((r) => r['user_id'] == uid));
                       setSheetState(() {});
                     },
@@ -2463,7 +2760,16 @@ class _LiveRoomScreenState extends State<LiveRoomScreen>
                   ),
                   const SizedBox(width: 8),
                   GestureDetector(
-                    onTap: () {
+                    onTap: () async {
+                      try {
+                        await _supabase.rpc('respond_live_stage_request', params: {
+                          'p_stream_id': _streamId,
+                          'p_target_user_id': uid,
+                          'p_action': 'accept',
+                        });
+                      } catch (e) {
+                        debugPrint('[LiveRoomScreen] Error accepting stage request: $e');
+                      }
                       _roomChannel?.sendBroadcastMessage(
                         event: 'stage_accepted',
                         payload: {'user_id': uid},
@@ -2584,7 +2890,17 @@ class _LiveRoomScreenState extends State<LiveRoomScreen>
             ),
             const SizedBox(height: 16),
             TextButton(
-              onPressed: () {
+              onPressed: () async {
+                final myUid = _supabase.auth.currentUser?.id;
+                if (myUid != null) {
+                  try {
+                    await _supabase.rpc('respond_live_stage_request', params: {
+                      'p_stream_id': _streamId,
+                      'p_target_user_id': myUid,
+                      'p_action': 'left',
+                    });
+                  } catch (_) {}
+                }
                 setState(() => _hasPendingStageRequest = false);
                 setSheetState(() {});
                 _showToast('Request canceled');
@@ -2856,15 +3172,21 @@ class _LiveRoomScreenState extends State<LiveRoomScreen>
         'p_room_id': widget.stream['id']?.toString() ?? '',
       });
 
-      if (res != null && res is Map && res['sender_coins_balance'] != null) {
-        if (mounted) {
+      if (res != null && res is Map) {
+        if (res['sender_coins_balance'] != null && mounted) {
           setState(() {
             _myCoinsBalance = (res['sender_coins_balance'] as num).toInt();
+          });
+        }
+        if (res['stream_total_coins'] != null && mounted) {
+          setState(() {
+            _streamTotalCoins = (res['stream_total_coins'] as num).toInt();
           });
         }
       } else if (mounted) {
         setState(() {
           _myCoinsBalance = (_myCoinsBalance - points).clamp(0, 999999999);
+          _streamTotalCoins += points;
         });
       }
 
@@ -2894,6 +3216,7 @@ class _LiveRoomScreenState extends State<LiveRoomScreen>
             'gift_name': giftName,
             'gift_emoji': giftEmoji,
             'points': points,
+            'stream_total_coins': _streamTotalCoins,
           },
         );
       } catch (_) {}
@@ -2982,6 +3305,16 @@ class _LiveRoomScreenState extends State<LiveRoomScreen>
       setState(() {
         _pkRedScore += points;
       });
+      try {
+        _roomChannel?.sendBroadcastMessage(
+          event: 'pk_update',
+          payload: {
+            'red': _pkRedScore,
+            'blue': _pkBlueScore,
+            'time': _pkTimeRemaining,
+          },
+        );
+      } catch (_) {}
     }
 
     setState(() {
@@ -3797,14 +4130,14 @@ class _LiveRoomScreenState extends State<LiveRoomScreen>
                       color: const Color(0xFFFFB800).withValues(alpha: 0.35),
                     ),
                   ),
-                  child: const Row(
+                  child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text('🔥', style: TextStyle(fontSize: 10.5)),
-                      SizedBox(width: 3),
+                      const Text('🪙', style: TextStyle(fontSize: 10.5)),
+                      const SizedBox(width: 3.5),
                       Text(
-                        'Daily No. 84',
-                        style: TextStyle(
+                        _formatCoins(_streamTotalCoins),
+                        style: const TextStyle(
                           color: Color(0xFFFFD600),
                           fontSize: 10.5,
                           fontWeight: FontWeight.w900,
@@ -5364,10 +5697,11 @@ class _LivePkMatchmakingSheet extends StatefulWidget {
 
 class _LivePkMatchmakingSheetState extends State<_LivePkMatchmakingSheet> {
   final _supabase = Supabase.instance.client;
+  final _searchController = TextEditingController();
   List<Map<String, dynamic>> _liveStreamers = [];
-  List<Map<String, dynamic>> _creatorProfiles = [];
   bool _isLoading = true;
   bool _isSearchingRandom = false;
+  String _searchQuery = '';
 
   @override
   void initState() {
@@ -5375,31 +5709,28 @@ class _LivePkMatchmakingSheetState extends State<_LivePkMatchmakingSheet> {
     _fetchPotentialOpponents();
   }
 
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
   Future<void> _fetchPotentialOpponents() async {
+    if (mounted) setState(() => _isLoading = true);
     final myId = _supabase.auth.currentUser?.id;
     try {
-      // 1. Fetch other active live streams
+      // Fetch only active live streams (excluding self)
       final streamsRes = await _supabase
           .from('live_streams')
-          .select('id, title, host_id, profiles!live_streams_host_id_fkey(id, username, first_name, last_name, avatar_url, is_verified)')
+          .select('id, title, host_id, total_coins, viewer_count, profiles!live_streams_host_id_fkey(id, username, first_name, last_name, avatar_url, is_verified)')
           .eq('status', 'live')
           .neq('id', widget.streamId)
-          .limit(10);
+          .order('viewer_count', ascending: false)
+          .limit(50);
 
       _liveStreamers = streamsRes
           .map((s) => Map<String, dynamic>.from(s))
           .where((s) => s['host_id'] != myId)
-          .toList();
-
-      // 2. Fetch top online/active creators from profiles
-      final profilesRes = await _supabase
-          .from('profiles')
-          .select('id, username, first_name, last_name, avatar_url, is_verified')
-          .neq('id', myId ?? '')
-          .limit(15);
-
-      _creatorProfiles = profilesRes
-          .map((p) => Map<String, dynamic>.from(p))
           .toList();
 
       if (mounted) setState(() => _isLoading = false);
@@ -5409,36 +5740,50 @@ class _LivePkMatchmakingSheetState extends State<_LivePkMatchmakingSheet> {
     }
   }
 
+  List<Map<String, dynamic>> get _filteredLiveStreamers {
+    if (_searchQuery.trim().isEmpty) return _liveStreamers;
+    final q = _searchQuery.toLowerCase().trim();
+    return _liveStreamers.where((s) {
+      final title = (s['title'] ?? '').toString().toLowerCase();
+      final p = (s['profiles'] as Map<String, dynamic>?) ?? {};
+      final uname = (p['username'] ?? '').toString().toLowerCase();
+      final fname = (p['first_name'] ?? '').toString().toLowerCase();
+      final lname = (p['last_name'] ?? '').toString().toLowerCase();
+      return uname.contains(q) || fname.contains(q) || lname.contains(q) || title.contains(q);
+    }).toList();
+  }
+
   void _triggerRandomMatch() {
     HapticFeedback.heavyImpact();
+    if (_liveStreamers.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('No other streamers are currently live for PK battle.'),
+          backgroundColor: Color(0xFFEF4444),
+        ),
+      );
+      return;
+    }
+
     setState(() => _isSearchingRandom = true);
-    Future.delayed(const Duration(milliseconds: 1400), () {
+    Future.delayed(const Duration(milliseconds: 1000), () {
       if (!mounted) return;
-      if (_liveStreamers.isNotEmpty) {
-        final streamer = _liveStreamers.first['profiles'] as Map<String, dynamic>?;
-        if (streamer != null) {
-          widget.onStartPkWith(streamer);
-          return;
-        }
+      final randIdx = math.Random().nextInt(_liveStreamers.length);
+      final streamer = _liveStreamers[randIdx]['profiles'] as Map<String, dynamic>?;
+      if (streamer != null) {
+        widget.onStartPkWith(streamer);
+      } else {
+        setState(() => _isSearchingRandom = false);
       }
-      if (_creatorProfiles.isNotEmpty) {
-        final randIdx = math.Random().nextInt(_creatorProfiles.length);
-        widget.onStartPkWith(_creatorProfiles[randIdx]);
-        return;
-      }
-      widget.onStartPkWith({
-        'username': 'creator_pro',
-        'first_name': 'Creator',
-        'last_name': 'Pro',
-        'avatar_url': '',
-      });
     });
   }
 
   @override
   Widget build(BuildContext context) {
+    final filtered = _filteredLiveStreamers;
+
     return Container(
-      height: MediaQuery.of(context).size.height * 0.70,
+      height: MediaQuery.of(context).size.height * 0.75,
       decoration: BoxDecoration(
         color: const Color(0xFF0F172A).withValues(alpha: 0.98),
         borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
@@ -5483,7 +5828,7 @@ class _LivePkMatchmakingSheetState extends State<_LivePkMatchmakingSheet> {
                           ),
                         ),
                         Text(
-                          'Choose an opponent for a 3-minute PK battle',
+                          'Challenge active live streamers to a 3-minute PK battle',
                           style: TextStyle(
                             color: Colors.white54,
                             fontSize: 11,
@@ -5501,6 +5846,40 @@ class _LivePkMatchmakingSheetState extends State<_LivePkMatchmakingSheet> {
             ),
             const SizedBox(height: 12),
 
+            // Search Bar
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Container(
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.08),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
+                ),
+                child: TextField(
+                  controller: _searchController,
+                  style: const TextStyle(color: Colors.white, fontSize: 13.5),
+                  onChanged: (val) => setState(() => _searchQuery = val),
+                  decoration: InputDecoration(
+                    hintText: 'Search active streamers by name or @handle...',
+                    hintStyle: const TextStyle(color: Colors.white38, fontSize: 13),
+                    prefixIcon: const Icon(Icons.search_rounded, color: Colors.white60, size: 20),
+                    suffixIcon: _searchQuery.isNotEmpty
+                        ? IconButton(
+                            icon: const Icon(Icons.close_rounded, color: Colors.white60, size: 18),
+                            onPressed: () {
+                              _searchController.clear();
+                              setState(() => _searchQuery = '');
+                            },
+                          )
+                        : null,
+                    border: InputBorder.none,
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+
             // Random Quick Match Button
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -5508,17 +5887,17 @@ class _LivePkMatchmakingSheetState extends State<_LivePkMatchmakingSheet> {
                 onTap: _isSearchingRandom ? null : _triggerRandomMatch,
                 child: Container(
                   width: double.infinity,
-                  padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
+                  padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
                   decoration: BoxDecoration(
                     gradient: const LinearGradient(
                       colors: [Color(0xFFFF2D55), Color(0xFF6366F1)],
                     ),
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(14),
                     boxShadow: [
                       BoxShadow(
                         color: const Color(0xFFFF2D55).withValues(alpha: 0.35),
-                        blurRadius: 12,
-                        offset: const Offset(0, 4),
+                        blurRadius: 10,
+                        offset: const Offset(0, 3),
                       ),
                     ],
                   ),
@@ -5527,8 +5906,8 @@ class _LivePkMatchmakingSheetState extends State<_LivePkMatchmakingSheet> {
                     children: [
                       _isSearchingRandom
                           ? const SizedBox(
-                              width: 20,
-                              height: 20,
+                              width: 18,
+                              height: 18,
                               child: CircularProgressIndicator(
                                 strokeWidth: 2,
                                 color: Colors.white,
@@ -5537,16 +5916,16 @@ class _LivePkMatchmakingSheetState extends State<_LivePkMatchmakingSheet> {
                           : const Icon(
                               Icons.shuffle_rounded,
                               color: Colors.white,
-                              size: 22,
+                              size: 20,
                             ),
-                      const SizedBox(width: 10),
+                      const SizedBox(width: 8),
                       Text(
                         _isSearchingRandom
-                            ? 'Searching for random opponent...'
-                            : 'Quick Random PK Battle',
+                            ? 'Matching with live streamer...'
+                            : 'Quick Random PK Challenge',
                         style: const TextStyle(
                           color: Colors.white,
-                          fontSize: 14,
+                          fontSize: 13.5,
                           fontWeight: FontWeight.w800,
                         ),
                       ),
@@ -5555,7 +5934,7 @@ class _LivePkMatchmakingSheetState extends State<_LivePkMatchmakingSheet> {
                 ),
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 14),
 
             // Section title
             Padding(
@@ -5563,20 +5942,31 @@ class _LivePkMatchmakingSheetState extends State<_LivePkMatchmakingSheet> {
               child: Row(
                 children: [
                   const Text(
-                    'Live Streamers & Creators',
+                    'LIVE STREAMERS NOW',
                     style: TextStyle(
                       color: Colors.white70,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 0.5,
                     ),
                   ),
                   const Spacer(),
-                  Text(
-                    '${_liveStreamers.isNotEmpty ? _liveStreamers.length : _creatorProfiles.length} online',
-                    style: const TextStyle(
-                      color: Color(0xFF10B981),
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF10B981).withValues(alpha: 0.2),
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(
+                        color: const Color(0xFF10B981).withValues(alpha: 0.4),
+                      ),
+                    ),
+                    child: Text(
+                      '''${filtered.length} Live''',
+                      style: const TextStyle(
+                        color: Color(0xFF6EE7B7),
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                   ),
                 ],
@@ -5593,92 +5983,200 @@ class _LivePkMatchmakingSheetState extends State<_LivePkMatchmakingSheet> {
                         strokeWidth: 2,
                       ),
                     )
-                  : ListView.separated(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-                      itemCount: _liveStreamers.isNotEmpty
-                          ? _liveStreamers.length
-                          : _creatorProfiles.length,
-                      separatorBuilder: (_, _) => const Divider(
-                        color: Colors.white10,
-                        height: 1,
-                      ),
-                      itemBuilder: (context, idx) {
-                        Map<String, dynamic> opp;
-                        String streamTitle = '';
-                        if (_liveStreamers.isNotEmpty) {
-                          final st = _liveStreamers[idx];
-                          opp = (st['profiles'] as Map<String, dynamic>?) ?? {};
-                          streamTitle = (st['title'] ?? 'Live').toString();
-                        } else {
-                          opp = _creatorProfiles[idx];
-                        }
-
-                        final name = (opp['first_name'] != null
-                                ? '${opp['first_name']} ${opp['last_name'] ?? ''}'
-                                : (opp['username'] ?? 'Creator'))
-                            .toString()
-                            .trim();
-                        final uname = (opp['username'] ?? 'creator').toString();
-                        final avatar = (opp['avatar_url'] ?? '').toString();
-
-                        return Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 8),
-                          child: Row(
-                            children: [
-                              ZevCachedImage.avatar(imageUrl: avatar, size: 44),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      name,
-                                      style: const TextStyle(
-                                        color: Colors.white,
-                                        fontWeight: FontWeight.w700,
-                                        fontSize: 14,
-                                      ),
-                                    ),
-                                    Text(
-                                      streamTitle.isNotEmpty
-                                          ? '🔴 Live: $streamTitle'
-                                          : '@$uname',
-                                      style: TextStyle(
-                                        color: streamTitle.isNotEmpty
-                                            ? const Color(0xFFFF2D55)
-                                            : Colors.white54,
-                                        fontSize: 11.5,
-                                      ),
-                                    ),
-                                  ],
+                  : filtered.isEmpty
+                      ? Center(
+                          child: Padding(
+                            padding: const EdgeInsets.all(24),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.live_tv_rounded,
+                                  color: Colors.white30,
+                                  size: 44,
                                 ),
-                              ),
-                              ElevatedButton(
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: const Color(0xFFFF2D55),
-                                  foregroundColor: Colors.white,
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(999),
-                                  ),
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 14,
-                                    vertical: 8,
+                                const SizedBox(height: 12),
+                                Text(
+                                  _searchQuery.isNotEmpty
+                                      ? 'No matching live streamers found'
+                                      : 'No Other Streamers Live Right Now',
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w700,
                                   ),
                                 ),
-                                onPressed: () => widget.onStartPkWith(opp),
-                                child: const Text(
-                                  'Invite to Battle',
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.w800,
+                                const SizedBox(height: 6),
+                                Text(
+                                  _searchQuery.isNotEmpty
+                                      ? 'Try searching with a different username or stream title.'
+                                      : 'Only users who are actively streaming live can be challenged to a PK battle.',
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(
+                                    color: Colors.white54,
                                     fontSize: 12,
                                   ),
                                 ),
-                              ),
-                            ],
+                                const SizedBox(height: 16),
+                                ElevatedButton.icon(
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: Colors.white.withValues(alpha: 0.12),
+                                    foregroundColor: Colors.white,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 16,
+                                      vertical: 10,
+                                    ),
+                                  ),
+                                  icon: const Icon(Icons.refresh_rounded, size: 16),
+                                  label: const Text('Refresh Streamers'),
+                                  onPressed: _fetchPotentialOpponents,
+                                ),
+                              ],
+                            ),
                           ),
-                        );
-                      },
-                    ),
+                        )
+                      : ListView.separated(
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                          itemCount: filtered.length,
+                          separatorBuilder: (_, _) => const Divider(
+                            color: Colors.white10,
+                            height: 1,
+                          ),
+                          itemBuilder: (context, idx) {
+                            final st = filtered[idx];
+                            final opp = (st['profiles'] as Map<String, dynamic>?) ?? {};
+                            final streamTitle = (st['title'] ?? 'Live').toString();
+                            final viewers = (st['viewer_count'] as num?)?.toInt() ?? 0;
+
+                            final name = (opp['first_name'] != null
+                                    ? '''${opp['first_name']} ${opp['last_name'] ?? ''}'''
+                                    : (opp['username'] ?? 'Creator'))
+                                .toString()
+                                .trim();
+                            final uname = (opp['username'] ?? 'creator').toString();
+                            final avatar = (opp['avatar_url'] ?? '').toString();
+
+                            return Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 8),
+                              child: Row(
+                                children: [
+                                  Stack(
+                                    children: [
+                                      ZevCachedImage.avatar(imageUrl: avatar, size: 44),
+                                      Positioned(
+                                        bottom: 0,
+                                        right: 0,
+                                        child: Container(
+                                          width: 12,
+                                          height: 12,
+                                          decoration: BoxDecoration(
+                                            color: const Color(0xFFEF4444),
+                                            shape: BoxShape.circle,
+                                            border: Border.all(
+                                              color: const Color(0xFF0F172A),
+                                              width: 2,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Row(
+                                          children: [
+                                            Flexible(
+                                              child: Text(
+                                                name,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: const TextStyle(
+                                                  color: Colors.white,
+                                                  fontWeight: FontWeight.w700,
+                                                  fontSize: 14,
+                                                ),
+                                              ),
+                                            ),
+                                            const SizedBox(width: 4),
+                                            const Text(
+                                              '🔴 LIVE',
+                                              style: TextStyle(
+                                                color: Color(0xFFEF4444),
+                                                fontWeight: FontWeight.w900,
+                                                fontSize: 9.5,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Row(
+                                          children: [
+                                            Text(
+                                              '''@$uname''',
+                                              style: const TextStyle(
+                                                color: Colors.white54,
+                                                fontSize: 11.5,
+                                              ),
+                                            ),
+                                            const SizedBox(width: 8),
+                                            Text(
+                                              '''👥 $viewers''',
+                                              style: const TextStyle(
+                                                color: Color(0xFF38BDF8),
+                                                fontSize: 11,
+                                                fontWeight: FontWeight.w700,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                        if (streamTitle.isNotEmpty && streamTitle != 'Live') ...[
+                                          const SizedBox(height: 1),
+                                          Text(
+                                            streamTitle,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(
+                                              color: Colors.white38,
+                                              fontSize: 11,
+                                            ),
+                                          ),
+                                        ],
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  ElevatedButton(
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: const Color(0xFFFF2D55),
+                                      foregroundColor: Colors.white,
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(999),
+                                      ),
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 14,
+                                        vertical: 8,
+                                      ),
+                                    ),
+                                    onPressed: () => widget.onStartPkWith(opp),
+                                    child: const Text(
+                                      'Invite',
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.w800,
+                                        fontSize: 12,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            );
+                          },
+                        ),
             ),
           ],
         ),
