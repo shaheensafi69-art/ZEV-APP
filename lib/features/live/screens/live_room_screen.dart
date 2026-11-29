@@ -190,6 +190,9 @@ class _LiveRoomScreenState extends State<LiveRoomScreen>
   }
 
   RenderModeType get _effectiveRenderMode {
+    if (_isRemoteLandscape || (widget.isHost && kIsWeb)) {
+      return RenderModeType.renderModeFit;
+    }
     if (kIsWeb) return RenderModeType.renderModeFit;
     if (!mounted) return RenderModeType.renderModeHidden;
     final size = MediaQuery.sizeOf(context);
@@ -292,15 +295,24 @@ class _LiveRoomScreenState extends State<LiveRoomScreen>
   final List<_FlyingHeartItem> _flyingHearts = [];
   DateTime? _lastHeartSentTime;
 
-  bool get _shouldUseFlutterTexture =>
-      !kIsWeb &&
-      (defaultTargetPlatform == TargetPlatform.iOS ||
-          defaultTargetPlatform == TargetPlatform.macOS ||
-          defaultTargetPlatform == TargetPlatform.windows);
+  // Using native Agora platform views (useFlutterTexture = false) prevents iOS black screen
+  bool get _shouldUseFlutterTexture => false;
+
+  double _remoteVideoAspectRatio = 9 / 16;
+  bool _isRemoteLandscape = false;
+
+  bool get _isCurrentStreamLandscape {
+    if (_isRemoteLandscape) return true;
+    if (_remoteVideoAspectRatio > 1.1) return true;
+    if (widget.isHost && kIsWeb) return true;
+    if (widget.stream['is_landscape'] == true) return true;
+    return false;
+  }
 
   int _deriveAgoraUid(String userId) {
-    if (userId.isEmpty) return 0;
-    final bytes = utf8.encode(userId);
+    final clean = userId.trim().toLowerCase();
+    if (clean.isEmpty) return 0;
+    final bytes = utf8.encode(clean);
     final digest = sha256.convert(bytes).bytes;
     final bd = ByteData.sublistView(Uint8List.fromList(digest));
     final raw = bd.getUint32(0, Endian.big) & 0x7fffffff;
@@ -621,22 +633,43 @@ class _LiveRoomScreenState extends State<LiveRoomScreen>
             _rtcJoined = true;
             _isRtcConnecting = false;
           });
-          if (!widget.isHost && expectedHostUid != 0) {
-            setupRemoteHostController(expectedHostUid, connection);
-          }
         },
         onFirstRemoteVideoDecoded: (RtcConnection connection, int remoteUid, int width, int height, int elapsed) {
-          debugPrint('[LiveRoomScreen] First remote video decoded: uid=$remoteUid in ${elapsed}ms');
+          debugPrint('[LiveRoomScreen] First remote video decoded: uid=$remoteUid, ${width}x$height in ${elapsed}ms');
           if (!mounted || remoteUid == 0) return;
+          if (width > 0 && height > 0) {
+            setState(() {
+              _remoteVideoAspectRatio = width / height;
+              _isRemoteLandscape = width > height;
+            });
+          }
           if (!widget.isHost && (_remoteHostUid == null || _remoteHostUid == remoteUid || remoteUid == expectedHostUid)) {
             setupRemoteHostController(remoteUid, connection);
           }
         },
         onFirstRemoteVideoFrame: (RtcConnection connection, int remoteUid, int width, int height, int elapsed) {
-          debugPrint('[LiveRoomScreen] First remote video frame: uid=$remoteUid in ${elapsed}ms');
+          debugPrint('[LiveRoomScreen] First remote video frame: uid=$remoteUid, ${width}x$height in ${elapsed}ms');
           if (!mounted || remoteUid == 0) return;
+          if (width > 0 && height > 0) {
+            setState(() {
+              _remoteVideoAspectRatio = width / height;
+              _isRemoteLandscape = width > height;
+            });
+          }
           if (!widget.isHost && (_remoteHostUid == null || _remoteHostUid == remoteUid || remoteUid == expectedHostUid)) {
             setupRemoteHostController(remoteUid, connection);
+          }
+        },
+        onVideoSizeChanged: (RtcConnection connection, VideoSourceType sourceType, int uid, int width, int height, int rotation) {
+          debugPrint('[LiveRoomScreen] Video size changed: uid=$uid, ${width}x$height, rotation=$rotation');
+          if (!mounted || width <= 0 || height <= 0) return;
+          final effW = (rotation == 90 || rotation == 270) ? height : width;
+          final effH = (rotation == 90 || rotation == 270) ? width : height;
+          if (effW > 0 && effH > 0) {
+            setState(() {
+              _remoteVideoAspectRatio = effW / effH;
+              _isRemoteLandscape = effW > effH;
+            });
           }
         },
         onRemoteVideoStateChanged: (RtcConnection connection, int remoteUid, RemoteVideoState state, RemoteVideoStateReason reason, int elapsed) {
@@ -781,21 +814,6 @@ class _LiveRoomScreenState extends State<LiveRoomScreen>
         // Eagerly un-mute remote streams
         await engine.muteAllRemoteVideoStreams(false);
         await engine.muteAllRemoteAudioStreams(false);
-
-        if (expectedHostUid != 0) {
-          _remoteHostUid = expectedHostUid;
-          _remoteHostVideoOn = true;
-          _remoteHostController?.dispose();
-          _remoteHostController = VideoViewController.remote(
-            rtcEngine: engine,
-            canvas: VideoCanvas(
-              uid: expectedHostUid,
-              renderMode: _effectiveRenderMode,
-            ),
-            connection: RtcConnection(channelId: creds.channelName),
-            useFlutterTexture: _shouldUseFlutterTexture,
-          );
-        }
       }
 
       await engine.joinChannel(
@@ -816,6 +834,13 @@ class _LiveRoomScreenState extends State<LiveRoomScreen>
           defaultVideoStreamType: VideoStreamType.videoStreamHigh,
         ),
       );
+
+      if (!widget.isHost) {
+        try {
+          await engine.muteAllRemoteVideoStreams(false);
+          await engine.muteAllRemoteAudioStreams(false);
+        } catch (_) {}
+      }
     } catch (e) {
       debugPrint('[LiveRoomScreen] Agora init notice: $e');
       if (mounted) {
@@ -1042,9 +1067,9 @@ class _LiveRoomScreenState extends State<LiveRoomScreen>
               if (!widget.isHost && userId == myUid) {
                 if (status == 'accepted' && !_isGuestOnStage) {
                   unawaited(_becomeStageGuest());
-                } else if ((status == 'declined' || status == 'kick' || status == 'left') && _isGuestOnStage) {
+                } else if ((status == 'declined' || status == 'rejected' || status == 'kicked' || status == 'kick' || status == 'left') && _isGuestOnStage) {
                   unawaited(_leaveStageGuest());
-                } else if (status == 'declined') {
+                } else if (status == 'declined' || status == 'rejected') {
                   setState(() => _hasPendingStageRequest = false);
                   _showToast('Host declined your stage request');
                 }
@@ -1170,6 +1195,34 @@ class _LiveRoomScreenState extends State<LiveRoomScreen>
             },
           )
           .onBroadcast(
+            event: 'stage_declined',
+            callback: (raw) {
+              final payload = raw['payload'] is Map
+                  ? Map<String, dynamic>.from(raw['payload'] as Map)
+                  : raw;
+              final uid = payload['user_id']?.toString() ?? '';
+              final myUid = _supabase.auth.currentUser?.id;
+              if (uid == myUid && mounted) {
+                setState(() => _hasPendingStageRequest = false);
+                _showToast('Host declined your stage request');
+              }
+            },
+          )
+          .onBroadcast(
+            event: 'stage_rejected',
+            callback: (raw) {
+              final payload = raw['payload'] is Map
+                  ? Map<String, dynamic>.from(raw['payload'] as Map)
+                  : raw;
+              final uid = payload['user_id']?.toString() ?? '';
+              final myUid = _supabase.auth.currentUser?.id;
+              if (uid == myUid && mounted) {
+                setState(() => _hasPendingStageRequest = false);
+                _showToast('Host declined your stage request');
+              }
+            },
+          )
+          .onBroadcast(
             event: 'stage_kicked',
             callback: (raw) {
               final payload = raw['payload'] is Map
@@ -1180,6 +1233,41 @@ class _LiveRoomScreenState extends State<LiveRoomScreen>
               if (uid == myUid && mounted) {
                 _leaveStageGuest();
               }
+            },
+          )
+          .onBroadcast(
+            event: 'pk_invite',
+            callback: (raw) {
+              final payload = raw['payload'] is Map
+                  ? Map<String, dynamic>.from(raw['payload'] as Map)
+                  : raw;
+              final targetUid = payload['target_user_id']?.toString() ?? '';
+              final myUid = _supabase.auth.currentUser?.id;
+              if (targetUid == myUid && mounted) {
+                _showPkInviteDialog(payload);
+              }
+            },
+          )
+          .onBroadcast(
+            event: 'pk_invite_accepted',
+            callback: (raw) {
+              if (!widget.isHost || !mounted) return;
+              final payload = raw['payload'] is Map
+                  ? Map<String, dynamic>.from(raw['payload'] as Map)
+                  : raw;
+              _startRealPkBattle(payload);
+              _showToast('${payload['username'] ?? 'User'} joined the PK Battle!');
+            },
+          )
+          .onBroadcast(
+            event: 'pk_invite_declined',
+            callback: (raw) {
+              if (!widget.isHost || !mounted) return;
+              final payload = raw['payload'] is Map
+                  ? Map<String, dynamic>.from(raw['payload'] as Map)
+                  : raw;
+              final uname = payload['username'] ?? 'User';
+              _showToast('@$uname declined the PK challenge');
             },
           )
           .onBroadcast(
@@ -1463,13 +1551,17 @@ class _LiveRoomScreenState extends State<LiveRoomScreen>
   Widget _wrapResponsiveVideo({
     required String thumbnailUrl,
     required Widget child,
+    bool forceRaw = false,
   }) {
+    if (forceRaw) return child;
     final size = MediaQuery.sizeOf(context);
     final isWide = kIsWeb || size.width > 700 || size.aspectRatio > 1.0;
 
     if (!isWide) {
       return child;
     }
+
+    final double targetRatio = _isCurrentStreamLandscape ? (16 / 9) : (9 / 16);
 
     return Stack(
       fit: StackFit.expand,
@@ -1490,7 +1582,7 @@ class _LiveRoomScreenState extends State<LiveRoomScreen>
         Container(color: Colors.black.withValues(alpha: 0.75)),
         Center(
           child: AspectRatio(
-            aspectRatio: 9 / 16,
+            aspectRatio: targetRatio,
             child: ClipRRect(
               borderRadius: BorderRadius.circular(16),
               child: child,
@@ -1505,6 +1597,7 @@ class _LiveRoomScreenState extends State<LiveRoomScreen>
     required String hostAvatar,
     required String hostUsername,
     required String thumbnailUrl,
+    bool forceRaw = false,
   }) {
     final showHostLocal = widget.isHost &&
         _localBroadcasterController != null &&
@@ -1548,6 +1641,7 @@ class _LiveRoomScreenState extends State<LiveRoomScreen>
         children: [
           _wrapResponsiveVideo(
             thumbnailUrl: thumbnailUrl,
+            forceRaw: forceRaw,
             child: AgoraVideoView(
               key: const ValueKey('live_host_local_full'),
               controller: _localBroadcasterController!,
@@ -1568,6 +1662,7 @@ class _LiveRoomScreenState extends State<LiveRoomScreen>
         children: [
           _wrapResponsiveVideo(
             thumbnailUrl: thumbnailUrl,
+            forceRaw: forceRaw,
             child: AgoraVideoView(
               key: ValueKey('live_remote_full_$_remoteHostUid'),
               controller: _remoteHostController!,
@@ -2387,6 +2482,18 @@ class _LiveRoomScreenState extends State<LiveRoomScreen>
       });
     } catch (e) {
       debugPrint('[LiveRoomScreen] Error requesting stage in DB: $e');
+      try {
+        await _supabase.from('live_stage_requests').upsert({
+          'stream_id': _streamId,
+          'user_id': myUid,
+          'username': uname,
+          'avatar_url': avatar,
+          'status': 'pending',
+          'created_at': DateTime.now().toIso8601String(),
+        });
+      } catch (err) {
+        debugPrint('[LiveRoomScreen] Fallback upsert stage request error: $err');
+      }
     }
 
     try {
@@ -2451,12 +2558,20 @@ class _LiveRoomScreenState extends State<LiveRoomScreen>
       final myUid = _supabase.auth.currentUser?.id;
       if (myUid != null) {
         try {
-          await _supabase.rpc('respond_live_stage_request', params: {
-            'p_stream_id': _streamId,
-            'p_target_user_id': myUid,
-            'p_action': 'left',
-          });
-        } catch (_) {}
+          await _supabase
+              .from('live_stage_requests')
+              .delete()
+              .eq('stream_id', _streamId)
+              .eq('user_id', myUid);
+        } catch (_) {
+          try {
+            await _supabase
+                .from('live_stage_requests')
+                .update({'status': 'left'})
+                .eq('stream_id', _streamId)
+                .eq('user_id', myUid);
+          } catch (_) {}
+        }
       }
 
       _roomChannel?.sendBroadcastMessage(
@@ -2647,6 +2762,13 @@ class _LiveRoomScreenState extends State<LiveRoomScreen>
                         });
                       } catch (e) {
                         debugPrint('[LiveRoomScreen] Error kicking stage guest: $e');
+                        try {
+                          await _supabase
+                              .from('live_stage_requests')
+                              .update({'status': 'kicked'})
+                              .eq('stream_id', _streamId)
+                              .eq('user_id', '$uid');
+                        } catch (_) {}
                       }
                       _roomChannel?.sendBroadcastMessage(
                         event: 'stage_kicked',
@@ -2727,13 +2849,24 @@ class _LiveRoomScreenState extends State<LiveRoomScreen>
                         await _supabase.rpc('respond_live_stage_request', params: {
                           'p_stream_id': _streamId,
                           'p_target_user_id': uid,
-                          'p_action': 'decline',
+                          'p_action': 'reject',
                         });
                       } catch (e) {
                         debugPrint('[LiveRoomScreen] Error declining stage request: $e');
+                        try {
+                          await _supabase
+                              .from('live_stage_requests')
+                              .update({'status': 'rejected'})
+                              .eq('stream_id', _streamId)
+                              .eq('user_id', uid);
+                        } catch (_) {}
                       }
                       _roomChannel?.sendBroadcastMessage(
                         event: 'stage_declined',
+                        payload: {'user_id': uid},
+                      );
+                      _roomChannel?.sendBroadcastMessage(
+                        event: 'stage_rejected',
                         payload: {'user_id': uid},
                       );
                       setState(() => _stageRequests.removeWhere((r) => r['user_id'] == uid));
@@ -2769,6 +2902,13 @@ class _LiveRoomScreenState extends State<LiveRoomScreen>
                         });
                       } catch (e) {
                         debugPrint('[LiveRoomScreen] Error accepting stage request: $e');
+                        try {
+                          await _supabase
+                              .from('live_stage_requests')
+                              .update({'status': 'accepted'})
+                              .eq('stream_id', _streamId)
+                              .eq('user_id', uid);
+                        } catch (_) {}
                       }
                       _roomChannel?.sendBroadcastMessage(
                         event: 'stage_accepted',
@@ -2894,11 +3034,25 @@ class _LiveRoomScreenState extends State<LiveRoomScreen>
                 final myUid = _supabase.auth.currentUser?.id;
                 if (myUid != null) {
                   try {
-                    await _supabase.rpc('respond_live_stage_request', params: {
-                      'p_stream_id': _streamId,
-                      'p_target_user_id': myUid,
-                      'p_action': 'left',
-                    });
+                    await _supabase
+                        .from('live_stage_requests')
+                        .delete()
+                        .eq('stream_id', _streamId)
+                        .eq('user_id', myUid);
+                  } catch (_) {
+                    try {
+                      await _supabase
+                          .from('live_stage_requests')
+                          .update({'status': 'left'})
+                          .eq('stream_id', _streamId)
+                          .eq('user_id', myUid);
+                    } catch (_) {}
+                  }
+                  try {
+                    _roomChannel?.sendBroadcastMessage(
+                      event: 'stage_left',
+                      payload: {'user_id': myUid},
+                    );
                   } catch (_) {}
                 }
                 setState(() => _hasPendingStageRequest = false);
@@ -3724,6 +3878,9 @@ class _LiveRoomScreenState extends State<LiveRoomScreen>
     final thumbnailUrl = (widget.stream['thumbnail_url'] ?? '').toString();
     final startedAt = widget.stream['started_at']?.toString();
 
+    final screenSize = MediaQuery.sizeOf(context);
+    final isWideWeb = kIsWeb && screenSize.width > 768;
+
     return PopScope(
       canPop: !widget.isHost || _isEnded || _allowHostPop,
       onPopInvokedWithResult: (didPop, _) async {
@@ -3737,77 +3894,8 @@ class _LiveRoomScreenState extends State<LiveRoomScreen>
       child: Scaffold(
         backgroundColor: Colors.black,
         resizeToAvoidBottomInset: false,
-        body: Stack(
-          fit: StackFit.expand,
-          children: [
-            // 1. Fullscreen Agora Live Video Stage (or 50/50 Multi-Live PK split screen)
-            Positioned.fill(
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onDoubleTapDown: (details) {
-                  _triggerDoubleTapHeart(details.localPosition);
-                },
-                onTap: () {
-                  FocusScope.of(context).unfocus();
-                },
-                child: _buildFullscreenVideoStage(
-                  hostAvatar: hostAvatar,
-                  hostUsername: hostUsername,
-                  thumbnailUrl: thumbnailUrl,
-                ),
-              ),
-            ),
-
-            // 2. Dark Vignette Gradients for clear text/control readability over video
-            Positioned(
-              top: 0,
-              left: 0,
-              right: 0,
-              height: 180,
-              child: IgnorePointer(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        Colors.black.withValues(alpha: 0.75),
-                        Colors.black.withValues(alpha: 0.35),
-                        Colors.transparent,
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            Positioned(
-              bottom: 0,
-              left: 0,
-              right: 0,
-              height: 380,
-              child: IgnorePointer(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.bottomCenter,
-                      end: Alignment.topCenter,
-                      colors: [
-                        Colors.black.withValues(alpha: 0.92),
-                        Colors.black.withValues(alpha: 0.55),
-                        Colors.transparent,
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-
-            // 3. Top Overlay Header (Host Pill, Follow, Contributors, Viewers & Close)
-            Positioned(
-              top: 0,
-              left: 0,
-              right: 0,
-              child: _buildTopOverlayHeader(
+        body: isWideWeb
+            ? _buildWebDesktopLayout(
                 hostId: hostId,
                 hostUsername: hostUsername,
                 hostFullName: hostFullName,
@@ -3815,65 +3903,935 @@ class _LiveRoomScreenState extends State<LiveRoomScreen>
                 hostVerified: hostVerified,
                 roomTitle: roomTitle,
                 category: category,
-                startedAt: startedAt,
+                thumbnailUrl: thumbnailUrl,
+              )
+            : (_isCurrentStreamLandscape
+                ? _buildMobileLandscapeLayout(
+                    hostId: hostId,
+                    hostUsername: hostUsername,
+                    hostFullName: hostFullName,
+                    hostAvatar: hostAvatar,
+                    hostVerified: hostVerified,
+                    roomTitle: roomTitle,
+                    category: category,
+                    thumbnailUrl: thumbnailUrl,
+                    startedAt: startedAt,
+                  )
+                : _buildMobilePortraitLayout(
+                    hostId: hostId,
+                    hostUsername: hostUsername,
+                    hostFullName: hostFullName,
+                    hostAvatar: hostAvatar,
+                    hostVerified: hostVerified,
+                    roomTitle: roomTitle,
+                    category: category,
+                    thumbnailUrl: thumbnailUrl,
+                    startedAt: startedAt,
+                  )),
+      ),
+    );
+  }
+
+  Widget _buildWebDesktopLayout({
+    required String hostId,
+    required String hostUsername,
+    required String hostFullName,
+    required String hostAvatar,
+    required bool hostVerified,
+    required String roomTitle,
+    required String category,
+    required String thumbnailUrl,
+  }) {
+    return Row(
+      children: [
+        // Main video player stage
+        Expanded(
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              // Ambient blurred backdrop
+              if (thumbnailUrl.isNotEmpty)
+                Positioned.fill(
+                  child: ImageFiltered(
+                    imageFilter: ui.ImageFilter.blur(sigmaX: 45, sigmaY: 45),
+                    child: Opacity(
+                      opacity: 0.28,
+                      child: ZevCachedImage(
+                        imageUrl: thumbnailUrl,
+                        fit: BoxFit.cover,
+                      ),
+                    ),
+                  ),
+                ),
+              Container(color: Colors.black.withValues(alpha: 0.82)),
+
+              // Centered video player card (dynamic aspect ratio: 9/16 for portrait, 16/9 for landscape)
+              Center(
+                child: AspectRatio(
+                  aspectRatio: _isCurrentStreamLandscape ? (16 / 9) : (9 / 16),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(18),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.8),
+                          blurRadius: 30,
+                          spreadRadius: 5,
+                        ),
+                      ],
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(18),
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onDoubleTapDown: (details) {
+                              _triggerDoubleTapHeart(details.localPosition);
+                            },
+                            child: _buildFullscreenVideoStage(
+                              hostAvatar: hostAvatar,
+                              hostUsername: hostUsername,
+                              thumbnailUrl: thumbnailUrl,
+                              forceRaw: true,
+                            ),
+                          ),
+                          // LIVE badge over the video card
+                          Positioned(
+                            top: 14,
+                            left: 14,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.black.withValues(alpha: 0.55),
+                                borderRadius: BorderRadius.circular(999),
+                                border: Border.all(color: Colors.white24),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Container(
+                                    width: 8,
+                                    height: 8,
+                                    decoration: const BoxDecoration(
+                                      color: Color(0xFFFF2D55),
+                                      shape: BoxShape.circle,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  const Text(
+                                    'LIVE',
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w900,
+                                      letterSpacing: 0.8,
+                                    ),
+                                  ),
+                                  if (category.isNotEmpty) ...[
+                                    const SizedBox(width: 8),
+                                    Text(
+                                      category,
+                                      style: TextStyle(
+                                        color:
+                                            Colors.white.withValues(alpha: 0.7),
+                                        fontSize: 11,
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ),
+                          ),
+                          // Floating reactions inside the video card
+                          Positioned.fill(
+                            child: IgnorePointer(
+                              child: LayoutBuilder(
+                                builder: (context, constraints) {
+                                  return Stack(
+                                    children: _floatingReactions.map((r) {
+                                      return _AnimatedReactionParticle(
+                                        key: ValueKey(r.id),
+                                        emoji: r.emoji,
+                                        left: constraints.maxWidth *
+                                            r.leftFraction,
+                                      );
+                                    }).toList(),
+                                  );
+                                },
+                              ),
+                            ),
+                          ),
+                          // Floating hearts inside the video card
+                          Positioned.fill(
+                            child: IgnorePointer(
+                              child: Stack(
+                                children: _flyingHearts.map((heart) {
+                                  return _FlyingHeartWidget(
+                                    key: ValueKey(heart.id),
+                                    item: heart,
+                                  );
+                                }).toList(),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+
+              // Web Exit / Close Button (top-left)
+              Positioned(
+                top: 18,
+                left: 18,
+                child: GestureDetector(
+                  onTap: () async {
+                    final navigator = Navigator.of(context);
+                    final ended = await _confirmAndEndRoom();
+                    if (ended && mounted) {
+                      navigator.pop();
+                    }
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.6),
+                      shape: BoxShape.circle,
+                      border: Border.all(color: Colors.white24),
+                    ),
+                    child: const Icon(
+                      Icons.close_rounded,
+                      color: Colors.white,
+                      size: 20,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+
+        // Dedicated Right Interaction Sidebar (width 380)
+        _buildWebChatSidebar(
+          hostId: hostId,
+          hostUsername: hostUsername,
+          hostFullName: hostFullName,
+          hostAvatar: hostAvatar,
+          hostVerified: hostVerified,
+          roomTitle: roomTitle,
+          category: category,
+        ),
+      ],
+    );
+  }
+
+  Widget _buildWebChatSidebar({
+    required String hostId,
+    required String hostUsername,
+    required String hostFullName,
+    required String hostAvatar,
+    required bool hostVerified,
+    required String roomTitle,
+    required String category,
+  }) {
+    return Container(
+      width: 380,
+      decoration: BoxDecoration(
+        color: const Color(0xFF0F172A).withValues(alpha: 0.96),
+        border: Border(
+          left: BorderSide(
+            color: Colors.white.withValues(alpha: 0.08),
+            width: 1,
+          ),
+        ),
+      ),
+      child: SafeArea(
+        top: true,
+        bottom: true,
+        child: Column(
+          children: [
+            // Sidebar Header: Host profile + coins + viewer count
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              decoration: BoxDecoration(
+                color: Colors.black.withValues(alpha: 0.25),
+                border: Border(
+                  bottom: BorderSide(
+                    color: Colors.white.withValues(alpha: 0.08),
+                  ),
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(
+                    children: [
+                      GestureDetector(
+                        onTap: hostId.isNotEmpty
+                            ? () => ProfileScreen.open(context, userId: hostId)
+                            : null,
+                        child: Container(
+                          padding: const EdgeInsets.all(2),
+                          decoration: const BoxDecoration(
+                            shape: BoxShape.circle,
+                            gradient: LinearGradient(
+                              colors: [
+                                Color(0xFFFF007A),
+                                Color(0xFFFF5400),
+                                Color(0xFFFFD600),
+                              ],
+                            ),
+                          ),
+                          child: ZevCachedImage.avatar(
+                            imageUrl: hostAvatar,
+                            size: 38,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Row(
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    hostFullName.isNotEmpty
+                                        ? hostFullName
+                                        : '@$hostUsername',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                ),
+                                if (hostVerified) ...[
+                                  const SizedBox(width: 4),
+                                  const Icon(
+                                    Icons.verified_rounded,
+                                    color: Color(0xFF38BDF8),
+                                    size: 14,
+                                  ),
+                                ],
+                              ],
+                            ),
+                            Text(
+                              '@$hostUsername',
+                              style: TextStyle(
+                                color: Colors.white.withValues(alpha: 0.5),
+                                fontSize: 12,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      if (!widget.isHost) ...[
+                        const SizedBox(width: 8),
+                        GestureDetector(
+                          onTap: _toggleFollowHost,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 6,
+                            ),
+                            decoration: BoxDecoration(
+                              gradient: _isFollowingHost
+                                  ? null
+                                  : const LinearGradient(
+                                      colors: [
+                                        Color(0xFFFF007A),
+                                        Color(0xFFFF5400)
+                                      ],
+                                    ),
+                              color: _isFollowingHost
+                                  ? Colors.white.withValues(alpha: 0.15)
+                                  : null,
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Text(
+                              _isFollowingHost ? 'Following' : 'Follow',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      // Stream Gift Coins Badge (Gold)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 4),
+                        decoration: BoxDecoration(
+                          color:
+                              const Color(0xFFFFB800).withValues(alpha: 0.15),
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(
+                            color:
+                                const Color(0xFFFFB800).withValues(alpha: 0.4),
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Text('🪙', style: TextStyle(fontSize: 12)),
+                            const SizedBox(width: 5),
+                            Text(
+                              _formatCoins(_streamTotalCoins),
+                              style: const TextStyle(
+                                color: Color(0xFFFFD600),
+                                fontSize: 12,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      // Viewers count badge
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.08),
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.12),
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.people_rounded,
+                                color: Colors.white70, size: 13),
+                            const SizedBox(width: 5),
+                            Text(
+                              '$_viewerCount',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const Spacer(),
+                      if (roomTitle.isNotEmpty)
+                        Flexible(
+                          child: Text(
+                            roomTitle,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: Colors.white.withValues(alpha: 0.6),
+                              fontSize: 12,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
               ),
             ),
 
-            // 4. Floating Realtime Live Comments Stream (TikTok / Instagram style)
-            Positioned(
-              left: 12,
-              right: 84,
-              bottom: 74,
-              height: _isPkMatchActive ? 210 : 250,
-              child: _buildFloatingChatOverlay(hostId: hostId),
-            ),
-
-            // Realtime Fullscreen Gift Celebration Banner
+            // Realtime gift banner if active
             _buildGiftCelebrationBanner(),
 
-            // 5. Floating Realtime Animated Emoji Reactions Layer
-            Positioned.fill(
-              child: IgnorePointer(
-                child: LayoutBuilder(
-                  builder: (context, constraints) {
-                    return Stack(
-                      children: _floatingReactions.map((r) {
-                        return _AnimatedReactionParticle(
-                          key: ValueKey(r.id),
-                          emoji: r.emoji,
-                          left: constraints.maxWidth * r.leftFraction,
-                        );
-                      }).toList(),
-                    );
-                  },
+            // Active Co-Host or Audio Guest Chips if any
+            if (_audioGuests.isNotEmpty)
+              Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                child: _buildActiveAudioGuestChips(),
+              ),
+
+            // Live Chat Messages Stream
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                child: _buildFloatingChatOverlay(
+                  hostId: hostId,
+                  isWebSidebar: true,
                 ),
               ),
             ),
 
-            // 5b. TikTok-style Multi-colored Floating Flying Hearts Layer
-            Positioned.fill(
-              child: IgnorePointer(
-                child: Stack(
-                  children: _flyingHearts.map((heart) {
-                    return _FlyingHeartWidget(
-                      key: ValueKey(heart.id),
-                      item: heart,
-                    );
-                  }).toList(),
+            // Sidebar Footer: Web input field + action buttons
+            Container(
+              padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+              decoration: BoxDecoration(
+                color: Colors.black.withValues(alpha: 0.35),
+                border: Border(
+                  top: BorderSide(
+                    color: Colors.white.withValues(alpha: 0.08),
+                  ),
                 ),
               ),
-            ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // Text input row
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Container(
+                          height: 42,
+                          padding: const EdgeInsets.symmetric(horizontal: 14),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.08),
+                            borderRadius: BorderRadius.circular(22),
+                            border: Border.all(
+                              color: Colors.white.withValues(alpha: 0.16),
+                            ),
+                          ),
+                          child: TextField(
+                            controller: _commentCtrl,
+                            style: const TextStyle(
+                                color: Colors.white, fontSize: 13),
+                            cursorColor: const Color(0xFF67E8F9),
+                            textInputAction: TextInputAction.send,
+                            onSubmitted: (_) => _sendComment(),
+                            decoration: InputDecoration(
+                              border: InputBorder.none,
+                              hintText: 'Send a comment...',
+                              hintStyle: TextStyle(
+                                color: Colors.white.withValues(alpha: 0.45),
+                                fontSize: 13,
+                              ),
+                              isDense: true,
+                              contentPadding:
+                                  const EdgeInsets.symmetric(vertical: 11),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      GestureDetector(
+                        onTap: _sendComment,
+                        child: Container(
+                          width: 42,
+                          height: 42,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            gradient: const LinearGradient(
+                              colors: [Color(0xFF6366F1), Color(0xFF38BDF8)],
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: const Color(0xFF6366F1)
+                                    .withValues(alpha: 0.4),
+                                blurRadius: 8,
+                                offset: const Offset(0, 2),
+                              ),
+                            ],
+                          ),
+                          child: _isSendingComment
+                              ? const Center(
+                                  child: SizedBox(
+                                    width: 18,
+                                    height: 18,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                )
+                              : const Center(
+                                  child: Icon(
+                                    Icons.send_rounded,
+                                    color: Colors.white,
+                                    size: 18,
+                                  ),
+                                ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
 
-            // 6. Bottom Actions Dock (Comment Trigger, Quick Reactions, Rose/Gift, Share & Host Controls)
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              child: _buildBottomActionsBar(),
+                  // Quick Action Buttons Row
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      if (widget.isHost && !_isEnded) ...[
+                        // Stage requests
+                        _buildRoundActionButton(
+                          icon: Icons.groups_rounded,
+                          iconColor: _stageRequests.isNotEmpty
+                              ? const Color(0xFF10B981)
+                              : Colors.white,
+                          gradient: _stageRequests.isNotEmpty
+                              ? const LinearGradient(
+                                  colors: [
+                                    Color(0xFF10B981),
+                                    Color(0xFF059669)
+                                  ],
+                                )
+                              : null,
+                          backgroundColor: Colors.white.withValues(alpha: 0.08),
+                          badge: _stageRequests.isNotEmpty
+                              ? '${_stageRequests.length}'
+                              : (_audioGuests.isNotEmpty
+                                  ? '${_audioGuests.length}'
+                                  : null),
+                          onTap: _openStageManagementSheet,
+                        ),
+                        // PK Battle
+                        _buildRoundActionButton(
+                          icon: Icons.sports_kabaddi_rounded,
+                          iconColor: _isPkMatchActive
+                              ? const Color(0xFFFFD600)
+                              : Colors.white,
+                          gradient: _isPkMatchActive
+                              ? const LinearGradient(
+                                  colors: [
+                                    Color(0xFFFF2D55),
+                                    Color(0xFF6366F1)
+                                  ],
+                                )
+                              : null,
+                          backgroundColor: _isPkMatchActive
+                              ? null
+                              : Colors.white.withValues(alpha: 0.08),
+                          badge: 'PK',
+                          onTap: _openPkMatchSheet,
+                        ),
+                        // Share
+                        _buildRoundActionButton(
+                          icon: Icons.reply_rounded,
+                          iconColor: Colors.white,
+                          backgroundColor: Colors.white.withValues(alpha: 0.08),
+                          badge: 'Share',
+                          onTap: _openShareWithFollowersSheet,
+                        ),
+                        // Host Tools
+                        _buildRoundActionButton(
+                          icon: Icons.more_horiz_rounded,
+                          iconColor: Colors.white,
+                          backgroundColor: Colors.white.withValues(alpha: 0.08),
+                          badge: 'Tools',
+                          onTap: _openHostToolsSheet,
+                        ),
+                      ] else ...[
+                        // Viewer: Stage request
+                        _buildRoundActionButton(
+                          icon: Icons.person_add_alt_1_rounded,
+                          iconColor: _isGuestOnStage
+                              ? const Color(0xFF10B981)
+                              : Colors.white,
+                          gradient: _isGuestOnStage
+                              ? const LinearGradient(
+                                  colors: [
+                                    Color(0xFF10B981),
+                                    Color(0xFF059669)
+                                  ],
+                                )
+                              : null,
+                          backgroundColor: Colors.white.withValues(alpha: 0.08),
+                          badge: _isGuestOnStage ? 'Live' : null,
+                          onTap: _openStageManagementSheet,
+                        ),
+                        // Rose
+                        _buildRoundActionButton(
+                          icon: Icons.local_florist_rounded,
+                          iconColor: const Color(0xFFFF2D55),
+                          gradient: const LinearGradient(
+                            colors: [Color(0xFFFF2D55), Color(0xFFFF758C)],
+                          ),
+                          badge: 'Rose',
+                          onTap: () => _sendGift(_availableGifts[0]),
+                        ),
+                        // Gift
+                        _buildRoundActionButton(
+                          icon: Icons.card_giftcard_rounded,
+                          gradient: const LinearGradient(
+                            colors: [Color(0xFF8B5CF6), Color(0xFFEC4899)],
+                          ),
+                          badge: 'Gift',
+                          onTap: _openGiftSheet,
+                        ),
+                        // Like / Heart
+                        _buildRoundActionButton(
+                          icon: Icons.favorite_rounded,
+                          iconColor: const Color(0xFFFF2D55),
+                          backgroundColor: Colors.white.withValues(alpha: 0.08),
+                          onTap: () {
+                            final sz = MediaQuery.of(context).size;
+                            _triggerDoubleTapHeart(
+                                Offset(sz.width / 2, sz.height / 2));
+                          },
+                        ),
+                        // Share
+                        _buildRoundActionButton(
+                          icon: Icons.reply_rounded,
+                          iconColor: Colors.white,
+                          backgroundColor: Colors.white.withValues(alpha: 0.08),
+                          onTap: _openShareWithFollowersSheet,
+                        ),
+                      ],
+                    ],
+                  ),
+                ],
+              ),
             ),
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildMobileLandscapeLayout({
+    required String hostId,
+    required String hostUsername,
+    required String hostFullName,
+    required String hostAvatar,
+    required bool hostVerified,
+    required String roomTitle,
+    required String category,
+    required String thumbnailUrl,
+    required String? startedAt,
+  }) {
+    return SafeArea(
+      child: Column(
+        children: [
+          // Top Overlay Header
+          _buildTopOverlayHeader(
+            hostId: hostId,
+            hostUsername: hostUsername,
+            hostFullName: hostFullName,
+            hostAvatar: hostAvatar,
+            hostVerified: hostVerified,
+            roomTitle: roomTitle,
+            category: category,
+            startedAt: startedAt,
+          ),
+          // 16:9 Landscape Video Fit (Zero cropping / zero forehead zoom)
+          AspectRatio(
+            aspectRatio: 16 / 9,
+            child: Container(
+              color: Colors.black,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onDoubleTapDown: (details) {
+                      _triggerDoubleTapHeart(details.localPosition);
+                    },
+                    child: _buildFullscreenVideoStage(
+                      hostAvatar: hostAvatar,
+                      hostUsername: hostUsername,
+                      thumbnailUrl: thumbnailUrl,
+                      forceRaw: true,
+                    ),
+                  ),
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      child: Stack(
+                        children: _flyingHearts.map((heart) {
+                          return _FlyingHeartWidget(
+                            key: ValueKey(heart.id),
+                            item: heart,
+                          );
+                        }).toList(),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          // Realtime Fullscreen Gift Celebration Banner
+          _buildGiftCelebrationBanner(),
+          // Floating Comments Stream (fills rest of screen)
+          Expanded(
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    const Color(0xFF0F172A).withValues(alpha: 0.95),
+                    const Color(0xFF050811).withValues(alpha: 0.98),
+                  ],
+                ),
+              ),
+              child: _buildFloatingChatOverlay(hostId: hostId),
+            ),
+          ),
+          // Bottom Actions Dock
+          _buildBottomActionsBar(),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMobilePortraitLayout({
+    required String hostId,
+    required String hostUsername,
+    required String hostFullName,
+    required String hostAvatar,
+    required bool hostVerified,
+    required String roomTitle,
+    required String category,
+    required String thumbnailUrl,
+    required String? startedAt,
+  }) {
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        // 1. Fullscreen Agora Live Video Stage
+        Positioned.fill(
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onDoubleTapDown: (details) {
+              _triggerDoubleTapHeart(details.localPosition);
+            },
+            onTap: () {
+              FocusScope.of(context).unfocus();
+            },
+            child: _buildFullscreenVideoStage(
+              hostAvatar: hostAvatar,
+              hostUsername: hostUsername,
+              thumbnailUrl: thumbnailUrl,
+            ),
+          ),
+        ),
+
+        // 2. Dark Vignette Gradients for clear text/control readability over video
+        Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          height: 180,
+          child: IgnorePointer(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Colors.black.withValues(alpha: 0.75),
+                    Colors.black.withValues(alpha: 0.35),
+                    Colors.transparent,
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+        Positioned(
+          bottom: 0,
+          left: 0,
+          right: 0,
+          height: 380,
+          child: IgnorePointer(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.bottomCenter,
+                  end: Alignment.topCenter,
+                  colors: [
+                    Colors.black.withValues(alpha: 0.92),
+                    Colors.black.withValues(alpha: 0.55),
+                    Colors.transparent,
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+
+        // 3. Top Overlay Header (Host Pill, Follow, Contributors, Viewers & Close)
+        Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          child: _buildTopOverlayHeader(
+            hostId: hostId,
+            hostUsername: hostUsername,
+            hostFullName: hostFullName,
+            hostAvatar: hostAvatar,
+            hostVerified: hostVerified,
+            roomTitle: roomTitle,
+            category: category,
+            startedAt: startedAt,
+          ),
+        ),
+
+        // 4. Floating Realtime Live Comments Stream (TikTok / Instagram style)
+        Positioned(
+          left: 12,
+          right: 84,
+          bottom: 74,
+          height: _isPkMatchActive ? 210 : 250,
+          child: _buildFloatingChatOverlay(hostId: hostId),
+        ),
+
+        // Realtime Fullscreen Gift Celebration Banner
+        _buildGiftCelebrationBanner(),
+
+        // 5. Floating Realtime Animated Emoji Reactions Layer
+        Positioned.fill(
+          child: IgnorePointer(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                return Stack(
+                  children: _floatingReactions.map((r) {
+                    return _AnimatedReactionParticle(
+                      key: ValueKey(r.id),
+                      emoji: r.emoji,
+                      left: constraints.maxWidth * r.leftFraction,
+                    );
+                  }).toList(),
+                );
+              },
+            ),
+          ),
+        ),
+
+        // 5b. TikTok-style Multi-colored Floating Flying Hearts Layer
+        Positioned.fill(
+          child: IgnorePointer(
+            child: Stack(
+              children: _flyingHearts.map((heart) {
+                return _FlyingHeartWidget(
+                  key: ValueKey(heart.id),
+                  item: heart,
+                );
+              }).toList(),
+            ),
+          ),
+        ),
+
+        // 6. Bottom Actions Dock (Comment Trigger, Quick Reactions, Rose/Gift, Share & Host Controls)
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: 0,
+          child: _buildBottomActionsBar(),
+        ),
+      ],
     );
   }
 
@@ -4197,157 +5155,162 @@ class _LiveRoomScreenState extends State<LiveRoomScreen>
     );
   }
 
-  Widget _buildFloatingChatOverlay({required String hostId}) {
+  Widget _buildFloatingChatOverlay({
+    required String hostId,
+    bool isWebSidebar = false,
+  }) {
     if (_isLoadingComments) {
       return const SizedBox.shrink();
     }
 
-    return ShaderMask(
-      shaderCallback: (bounds) {
-        return const LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Colors.transparent, Colors.white],
-          stops: [0.0, 0.28],
-        ).createShader(bounds);
-      },
-      blendMode: BlendMode.dstIn,
-      child: ListView.builder(
-        controller: _scrollCtrl,
-        padding: EdgeInsets.zero,
-        physics: const BouncingScrollPhysics(),
-        itemCount: _comments.length + (_isPkMatchActive ? 1 : 0),
-        itemBuilder: (context, idx) {
-          // Highlight banner at top when PK battle is active
-          if (_isPkMatchActive && idx == 0) {
-            return Container(
-              margin: const EdgeInsets.only(bottom: 6),
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [
-                    const Color(0xFFFF2D55).withValues(alpha: 0.65),
-                    const Color(0xFF6366F1).withValues(alpha: 0.65),
-                  ],
-                ),
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(
-                  color: Colors.white.withValues(alpha: 0.2),
-                ),
-              ),
-              child: const Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.bolt_rounded, color: Color(0xFFFFD600), size: 16),
-                  SizedBox(width: 6),
-                  Flexible(
-                    child: Text(
-                      'LIVE Match has started! Cheer on your host, like the match, and send Gifts.',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ),
+    final chatList = ListView.builder(
+      controller: _scrollCtrl,
+      padding: EdgeInsets.zero,
+      physics: const BouncingScrollPhysics(),
+      itemCount: _comments.length + (_isPkMatchActive ? 1 : 0),
+      itemBuilder: (context, idx) {
+        // Highlight banner at top when PK battle is active
+        if (_isPkMatchActive && idx == 0) {
+          return Container(
+            margin: const EdgeInsets.only(bottom: 6),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [
+                  const Color(0xFFFF2D55).withValues(alpha: 0.65),
+                  const Color(0xFF6366F1).withValues(alpha: 0.65),
                 ],
               ),
-            );
-          }
-
-          final commentIndex = _isPkMatchActive ? idx - 1 : idx;
-          final c = _comments[commentIndex];
-          final uid = c['user_id']?.toString() ?? '';
-          final prof = _profileCache[uid];
-          final uname = (prof?['username'] ?? 'user').toString();
-          final avatar = (prof?['avatar_url'] ?? '').toString();
-          final isAuthorHost = uid == hostId;
-          final body = (c['comment_text'] ?? '').toString();
-
-          return Align(
-            alignment: Alignment.centerLeft,
-            child: Container(
-              margin: const EdgeInsets.only(bottom: 5),
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-              decoration: BoxDecoration(
-                color: Colors.black.withValues(alpha: 0.42),
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(
-                  color: Colors.white.withValues(alpha: 0.12),
-                ),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(
+                color: Colors.white.withValues(alpha: 0.2),
               ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  GestureDetector(
-                    onTap: uid.isNotEmpty
-                        ? () => ProfileScreen.open(context, userId: uid)
-                        : null,
-                    child: ZevCachedImage.avatar(imageUrl: avatar, size: 22),
+            ),
+            child: const Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.bolt_rounded, color: Color(0xFFFFD600), size: 16),
+                SizedBox(width: 6),
+                Flexible(
+                  child: Text(
+                    'LIVE Match has started! Cheer on your host, like the match, and send Gifts.',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
-                  const SizedBox(width: 6),
-                  Flexible(
-                    child: RichText(
-                      text: TextSpan(
-                        children: [
-                          TextSpan(
-                            text: '@$uname ',
-                            style: TextStyle(
-                              color: isAuthorHost
-                                  ? const Color(0xFFFFD600)
-                                  : const Color(0xFF67E8F9),
-                              fontSize: 12,
-                              fontWeight: FontWeight.w800,
-                            ),
+                ),
+              ],
+            ),
+          );
+        }
+
+        final commentIndex = _isPkMatchActive ? idx - 1 : idx;
+        final c = _comments[commentIndex];
+        final uid = c['user_id']?.toString() ?? '';
+        final prof = _profileCache[uid];
+        final uname = (prof?['username'] ?? 'user').toString();
+        final avatar = (prof?['avatar_url'] ?? '').toString();
+        final isAuthorHost = uid == hostId;
+        final body = (c['comment_text'] ?? '').toString();
+
+        return Align(
+          alignment: Alignment.centerLeft,
+          child: Container(
+            margin: const EdgeInsets.only(bottom: 5),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+            decoration: BoxDecoration(
+              color: Colors.black.withValues(alpha: 0.42),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                color: Colors.white.withValues(alpha: 0.12),
+              ),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                GestureDetector(
+                  onTap: uid.isNotEmpty
+                      ? () => ProfileScreen.open(context, userId: uid)
+                      : null,
+                  child: ZevCachedImage.avatar(imageUrl: avatar, size: 22),
+                ),
+                const SizedBox(width: 6),
+                Flexible(
+                  child: RichText(
+                    text: TextSpan(
+                      children: [
+                        TextSpan(
+                          text: '@$uname ',
+                          style: TextStyle(
+                            color: isAuthorHost
+                                ? const Color(0xFFFFD600)
+                                : const Color(0xFF67E8F9),
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800,
                           ),
-                          if (isAuthorHost)
-                            WidgetSpan(
-                              alignment: PlaceholderAlignment.middle,
-                              child: Container(
-                                margin: const EdgeInsets.only(right: 4),
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 4,
-                                  vertical: 1,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFFF2D55),
-                                  borderRadius: BorderRadius.circular(4),
-                                ),
-                                child: const Text(
-                                  'HOST',
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 8.5,
-                                    fontWeight: FontWeight.w900,
-                                  ),
+                        ),
+                        if (isAuthorHost)
+                          WidgetSpan(
+                            alignment: PlaceholderAlignment.middle,
+                            child: Container(
+                              margin: const EdgeInsets.only(right: 4),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 4,
+                                vertical: 1,
+                              ),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFFF2D55),
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                              child: const Text(
+                                'HOST',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 8.5,
+                                  fontWeight: FontWeight.w900,
                                 ),
                               ),
                             ),
-                          TextSpan(
-                            text: body,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w500,
-                              shadows: [
-                                Shadow(
-                                  color: Colors.black87,
-                                  blurRadius: 3,
-                                ),
-                              ],
-                            ),
                           ),
-                        ],
-                      ),
+                        TextSpan(
+                          text: body,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w500,
+                            shadows: [
+                              Shadow(
+                                color: Colors.black87,
+                                blurRadius: 3,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
-          );
-        },
-      ),
+          ),
+        );
+      },
+    );
+
+    return ShaderMask(
+      shaderCallback: (bounds) {
+        return LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: const [Colors.transparent, Colors.white],
+          stops: [0.0, isWebSidebar ? 0.08 : 0.28],
+        ).createShader(bounds);
+      },
+      blendMode: BlendMode.dstIn,
+      child: chatList,
     );
   }
 
@@ -4794,6 +5757,248 @@ class _LiveRoomScreenState extends State<LiveRoomScreen>
     );
   }
 
+  List<Map<String, dynamic>> _collectInRoomParticipants() {
+    final myUid = _supabase.auth.currentUser?.id;
+    final Map<String, Map<String, dynamic>> gathered = {};
+
+    // 1. From comments
+    for (final c in _comments) {
+      final uid = c['user_id']?.toString() ?? '';
+      if (uid.isNotEmpty && uid != myUid) {
+        final prof = _profileCache[uid];
+        gathered[uid] = {
+          'id': uid,
+          'user_id': uid,
+          'username': prof?['username'] ?? c['username'] ?? 'User',
+          'first_name': prof?['first_name'] ?? '',
+          'last_name': prof?['last_name'] ?? '',
+          'avatar_url': prof?['avatar_url'] ?? c['avatar_url'] ?? '',
+          'is_verified': prof?['is_verified'] == true,
+        };
+      }
+    }
+
+    // 2. From cached profiles
+    for (final entry in _profileCache.entries) {
+      final uid = entry.key;
+      if (uid.isNotEmpty && uid != myUid && !gathered.containsKey(uid)) {
+        final prof = entry.value;
+        gathered[uid] = {
+          'id': uid,
+          'user_id': uid,
+          'username': prof['username'] ?? 'User',
+          'first_name': prof['first_name'] ?? '',
+          'last_name': prof['last_name'] ?? '',
+          'avatar_url': prof['avatar_url'] ?? '',
+          'is_verified': prof['is_verified'] == true,
+        };
+      }
+    }
+
+    // 3. From stage requests
+    for (final req in _stageRequests) {
+      final uid = req['user_id']?.toString() ?? '';
+      if (uid.isNotEmpty && uid != myUid && !gathered.containsKey(uid)) {
+        gathered[uid] = {
+          'id': uid,
+          'user_id': uid,
+          'username': req['username'] ?? 'User',
+          'first_name': '',
+          'last_name': '',
+          'avatar_url': req['avatar_url'] ?? '',
+          'is_verified': false,
+        };
+      }
+    }
+
+    // 4. From active co-hosts on stage
+    for (final uid in _remoteBroadcasters.keys) {
+      final sUid = uid.toString();
+      if (!gathered.containsKey(sUid) && sUid != myUid) {
+        final prof = _profileCache[sUid];
+        gathered[sUid] = {
+          'id': sUid,
+          'user_id': sUid,
+          'username': prof?['username'] ?? 'Co-Host $sUid',
+          'first_name': prof?['first_name'] ?? '',
+          'last_name': prof?['last_name'] ?? '',
+          'avatar_url': prof?['avatar_url'] ?? '',
+          'is_verified': prof?['is_verified'] == true,
+        };
+      }
+    }
+
+    return gathered.values.toList();
+  }
+
+  void _sendPkInviteToViewer(Map<String, dynamic> user) {
+    final targetUid = (user['id'] ?? user['user_id'] ?? '').toString();
+    if (targetUid.isEmpty) return;
+    final myUid = _supabase.auth.currentUser?.id ?? '';
+    final myUname = (_supabase.auth.currentUser?.userMetadata?['username'] ??
+            _supabase.auth.currentUser?.userMetadata?['full_name'] ??
+            'Host')
+        .toString();
+    final myAvatar =
+        (_supabase.auth.currentUser?.userMetadata?['avatar_url'] ?? '').toString();
+
+    try {
+      _roomChannel?.sendBroadcastMessage(
+        event: 'pk_invite',
+        payload: {
+          'target_user_id': targetUid,
+          'host_id': myUid,
+          'host_username': myUname,
+          'host_avatar': myAvatar,
+          'stream_id': _streamId,
+        },
+      );
+      _showToast('⚔️ PK invitation sent to @${user['username'] ?? 'user'}');
+    } catch (_) {
+      _showToast('Failed to send PK invite');
+    }
+  }
+
+  void _showPkInviteDialog(Map<String, dynamic> payload) {
+    if (!mounted) return;
+    HapticFeedback.heavyImpact();
+    final hostName = (payload['host_username'] ?? 'Host').toString();
+    final hostAvatar = (payload['host_avatar'] ?? '').toString();
+
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: const Color(0xFF0F172A),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: BorderSide(
+            color: const Color(0xFFFF2D55).withValues(alpha: 0.5),
+            width: 1.5,
+          ),
+        ),
+        title: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFF2D55).withValues(alpha: 0.15),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.sports_kabaddi_rounded,
+                color: Color(0xFFFF2D55),
+                size: 24,
+              ),
+            ),
+            const SizedBox(width: 10),
+            const Expanded(
+              child: Text(
+                '⚔️ PK Battle Challenge!',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+            ),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                ZevCachedImage.avatar(imageUrl: hostAvatar, size: 44),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '@$hostName',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 15,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      const Text(
+                        'Challenged you to a 3-min PK Battle!',
+                        style: TextStyle(color: Colors.white70, fontSize: 12),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            const Text(
+              'Accepting will turn on your camera and mic to join the stage and battle for coins in front of all viewers!',
+              style: TextStyle(color: Colors.white54, fontSize: 11.5),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.pop(ctx);
+              try {
+                _roomChannel?.sendBroadcastMessage(
+                  event: 'pk_invite_declined',
+                  payload: {
+                    'user_id': _supabase.auth.currentUser?.id,
+                    'username': _supabase.auth.currentUser?.userMetadata?['username'] ?? 'User',
+                  },
+                );
+              } catch (_) {}
+            },
+            child: const Text('Decline', style: TextStyle(color: Colors.white54)),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFFFF2D55),
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+            ),
+            onPressed: () async {
+              Navigator.pop(ctx);
+              final myUid = _supabase.auth.currentUser?.id ?? '';
+              final myUname = (_supabase.auth.currentUser?.userMetadata?['username'] ??
+                      _supabase.auth.currentUser?.userMetadata?['full_name'] ??
+                      'User')
+                  .toString();
+              final myAvatar =
+                  (_supabase.auth.currentUser?.userMetadata?['avatar_url'] ?? '').toString();
+
+              if (!_isGuestOnStage) {
+                await _becomeStageGuest();
+              }
+
+              try {
+                _roomChannel?.sendBroadcastMessage(
+                  event: 'pk_invite_accepted',
+                  payload: {
+                    'id': myUid,
+                    'user_id': myUid,
+                    'username': myUname,
+                    'avatar_url': myAvatar,
+                  },
+                );
+              } catch (_) {}
+            },
+            child: const Text('Accept & Battle ⚔️', style: TextStyle(fontWeight: FontWeight.bold)),
+          ),
+        ],
+      ),
+    );
+  }
+
   void _openPkMatchSheet() {
     HapticFeedback.selectionClick();
     if (_isPkMatchActive) {
@@ -4825,6 +6030,8 @@ class _LiveRoomScreenState extends State<LiveRoomScreen>
       return;
     }
 
+    final inRoomUsers = _collectInRoomParticipants();
+
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
@@ -4832,6 +6039,11 @@ class _LiveRoomScreenState extends State<LiveRoomScreen>
       builder: (ctx) {
         return _LivePkMatchmakingSheet(
           streamId: _streamId,
+          inRoomParticipants: inRoomUsers,
+          activeCoHosts: _remoteBroadcasters.keys.map((k) => k.toString()).toSet(),
+          onSendPkInvite: (user) {
+            _sendPkInviteToViewer(user);
+          },
           onStartPkWith: (opponent) {
             Navigator.pop(ctx);
             _startRealPkBattle(opponent);
@@ -5683,10 +6895,16 @@ class _LiveShareFollowersSheetState extends State<_LiveShareFollowersSheet> {
 
 class _LivePkMatchmakingSheet extends StatefulWidget {
   final String streamId;
+  final List<Map<String, dynamic>> inRoomParticipants;
+  final Set<String> activeCoHosts;
+  final ValueChanged<Map<String, dynamic>>? onSendPkInvite;
   final ValueChanged<Map<String, dynamic>> onStartPkWith;
 
   const _LivePkMatchmakingSheet({
     required this.streamId,
+    this.inRoomParticipants = const [],
+    this.activeCoHosts = const {},
+    this.onSendPkInvite,
     required this.onStartPkWith,
   });
 
@@ -5699,6 +6917,8 @@ class _LivePkMatchmakingSheetState extends State<_LivePkMatchmakingSheet> {
   final _supabase = Supabase.instance.client;
   final _searchController = TextEditingController();
   List<Map<String, dynamic>> _liveStreamers = [];
+  List<Map<String, dynamic>> _inRoomUsers = [];
+  int _selectedTab = 0; // 0 = In Room, 1 = Other Streamers
   bool _isLoading = true;
   bool _isSearchingRandom = false;
   String _searchQuery = '';
@@ -5706,6 +6926,7 @@ class _LivePkMatchmakingSheetState extends State<_LivePkMatchmakingSheet> {
   @override
   void initState() {
     super.initState();
+    _fetchInRoomViewers();
     _fetchPotentialOpponents();
   }
 
@@ -5713,6 +6934,55 @@ class _LivePkMatchmakingSheetState extends State<_LivePkMatchmakingSheet> {
   void dispose() {
     _searchController.dispose();
     super.dispose();
+  }
+
+  Future<void> _fetchInRoomViewers() async {
+    final myId = _supabase.auth.currentUser?.id;
+    try {
+      final res = await _supabase
+          .from('live_viewers')
+          .select('user_id, profiles:user_id(id, username, first_name, last_name, avatar_url, is_verified)')
+          .eq('stream_id', widget.streamId)
+          .eq('is_active', true)
+          .limit(100);
+
+      final fetchedList = <Map<String, dynamic>>[];
+      for (final item in res) {
+        final prof = item['profiles'] as Map<String, dynamic>?;
+        final uid = (item['user_id'] ?? prof?['id'])?.toString() ?? '';
+        if (uid.isNotEmpty && uid != myId) {
+          fetchedList.add({
+            'id': uid,
+            'user_id': uid,
+            'username': prof?['username'] ?? 'User',
+            'first_name': prof?['first_name'] ?? '',
+            'last_name': prof?['last_name'] ?? '',
+            'avatar_url': prof?['avatar_url'] ?? '',
+            'is_verified': prof?['is_verified'] == true,
+          });
+        }
+      }
+      final existingIds = fetchedList.map((u) => u['id'].toString()).toSet();
+      for (final p in widget.inRoomParticipants) {
+        final uid = (p['id'] ?? p['user_id'])?.toString() ?? '';
+        if (uid.isNotEmpty && uid != myId && !existingIds.contains(uid)) {
+          existingIds.add(uid);
+          fetchedList.add(p);
+        }
+      }
+      if (mounted) {
+        setState(() {
+          _inRoomUsers = fetchedList;
+        });
+      }
+    } catch (e) {
+      debugPrint('[PkMatchmaking] error fetching room viewers: $e');
+      if (mounted) {
+        setState(() {
+          _inRoomUsers = List.from(widget.inRoomParticipants);
+        });
+      }
+    }
   }
 
   Future<void> _fetchPotentialOpponents() async {
@@ -5740,6 +7010,17 @@ class _LivePkMatchmakingSheetState extends State<_LivePkMatchmakingSheet> {
     }
   }
 
+  List<Map<String, dynamic>> get _filteredInRoomUsers {
+    if (_searchQuery.trim().isEmpty) return _inRoomUsers;
+    final q = _searchQuery.toLowerCase().trim();
+    return _inRoomUsers.where((u) {
+      final uname = (u['username'] ?? '').toString().toLowerCase();
+      final fname = (u['first_name'] ?? '').toString().toLowerCase();
+      final lname = (u['last_name'] ?? '').toString().toLowerCase();
+      return uname.contains(q) || fname.contains(q) || lname.contains(q);
+    }).toList();
+  }
+
   List<Map<String, dynamic>> get _filteredLiveStreamers {
     if (_searchQuery.trim().isEmpty) return _liveStreamers;
     final q = _searchQuery.toLowerCase().trim();
@@ -5755,6 +7036,33 @@ class _LivePkMatchmakingSheetState extends State<_LivePkMatchmakingSheet> {
 
   void _triggerRandomMatch() {
     HapticFeedback.heavyImpact();
+    if (_selectedTab == 0) {
+      if (_inRoomUsers.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('No viewers in this room yet to challenge.'),
+            backgroundColor: Color(0xFFEF4444),
+          ),
+        );
+        return;
+      }
+      setState(() => _isSearchingRandom = true);
+      Future.delayed(const Duration(milliseconds: 600), () {
+        if (!mounted) return;
+        final randIdx = math.Random().nextInt(_inRoomUsers.length);
+        final user = _inRoomUsers[randIdx];
+        final uid = (user['id'] ?? user['user_id'] ?? '').toString();
+        setState(() => _isSearchingRandom = false);
+        if (widget.activeCoHosts.contains(uid)) {
+          widget.onStartPkWith(user);
+        } else {
+          widget.onSendPkInvite?.call(user);
+          Navigator.pop(context);
+        }
+      });
+      return;
+    }
+
     if (_liveStreamers.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -5778,12 +7086,355 @@ class _LivePkMatchmakingSheetState extends State<_LivePkMatchmakingSheet> {
     });
   }
 
+  Widget _buildInRoomList() {
+    final list = _filteredInRoomUsers;
+    if (list.isEmpty) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.people_outline_rounded,
+                color: Colors.white30,
+                size: 44,
+              ),
+              const SizedBox(height: 12),
+              Text(
+                _searchQuery.isNotEmpty
+                    ? 'No matching viewers in this room'
+                    : 'No Other Viewers in Room Yet',
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 6),
+              const Text(
+                'Viewers and chatters in your live stream will appear here so you can invite them to PK battle.',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: Colors.white54,
+                  fontSize: 12,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return ListView.separated(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      itemCount: list.length,
+      separatorBuilder: (_, _) => const Divider(
+        color: Colors.white10,
+        height: 1,
+      ),
+      itemBuilder: (context, idx) {
+        final user = list[idx];
+        final uid = (user['id'] ?? user['user_id'] ?? '').toString();
+        final uname = (user['username'] ?? 'User').toString();
+        final avatar = (user['avatar_url'] ?? '').toString();
+        final isVerified = user['is_verified'] == true;
+        final isOnStage = widget.activeCoHosts.contains(uid);
+
+        return Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Row(
+            children: [
+              ZevCachedImage.avatar(imageUrl: avatar, size: 44),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            '@$uname',
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 14,
+                            ),
+                          ),
+                        ),
+                        if (isVerified) ...[
+                          const SizedBox(width: 4),
+                          const Icon(Icons.verified_rounded, color: Color(0xFF38BDF8), size: 14),
+                        ],
+                      ],
+                    ),
+                    const SizedBox(height: 2),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
+                      decoration: BoxDecoration(
+                        color: isOnStage
+                            ? const Color(0xFF10B981).withValues(alpha: 0.2)
+                            : const Color(0xFF38BDF8).withValues(alpha: 0.15),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Text(
+                        isOnStage ? 'Co-Host (On Stage)' : 'Live Room Viewer',
+                        style: TextStyle(
+                          color: isOnStage ? const Color(0xFF6EE7B7) : const Color(0xFF7DD3FC),
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: isOnStage ? const Color(0xFF8B5CF6) : const Color(0xFFFF2D55),
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                ),
+                icon: const Icon(Icons.sports_kabaddi_rounded, size: 14),
+                label: Text(
+                  isOnStage ? 'Battle Now' : 'Challenge PK',
+                  style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12),
+                ),
+                onPressed: () {
+                  if (isOnStage) {
+                    widget.onStartPkWith(user);
+                  } else {
+                    widget.onSendPkInvite?.call(user);
+                    Navigator.pop(context);
+                  }
+                },
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildOtherStreamersList(List<Map<String, dynamic>> filtered) {
+    if (_isLoading) {
+      return const Center(
+        child: CircularProgressIndicator(
+          color: Color(0xFFFF2D55),
+          strokeWidth: 2,
+        ),
+      );
+    }
+
+    if (filtered.isEmpty) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.live_tv_rounded,
+                color: Colors.white30,
+                size: 44,
+              ),
+              const SizedBox(height: 12),
+              Text(
+                _searchQuery.isNotEmpty
+                    ? 'No matching live streamers found'
+                    : 'No Other Streamers Live Right Now',
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                _searchQuery.isNotEmpty
+                    ? 'Try searching with a different username or stream title.'
+                    : 'Only users who are actively streaming live can be challenged to a PK battle.',
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: Colors.white54,
+                  fontSize: 12,
+                ),
+              ),
+              const SizedBox(height: 16),
+              ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.white.withValues(alpha: 0.12),
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 10,
+                  ),
+                ),
+                icon: const Icon(Icons.refresh_rounded, size: 16),
+                label: const Text('Refresh Streamers'),
+                onPressed: _fetchPotentialOpponents,
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return ListView.separated(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      itemCount: filtered.length,
+      separatorBuilder: (_, _) => const Divider(
+        color: Colors.white10,
+        height: 1,
+      ),
+      itemBuilder: (context, idx) {
+        final st = filtered[idx];
+        final opp = (st['profiles'] as Map<String, dynamic>?) ?? {};
+        final streamTitle = (st['title'] ?? 'Live').toString();
+        final viewers = (st['viewer_count'] as num?)?.toInt() ?? 0;
+
+        final name = (opp['first_name'] != null
+                ? '${opp['first_name']} ${opp['last_name'] ?? ''}'
+                : (opp['username'] ?? 'Creator'))
+            .toString()
+            .trim();
+        final uname = (opp['username'] ?? 'creator').toString();
+        final avatar = (opp['avatar_url'] ?? '').toString();
+
+        return Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Row(
+            children: [
+              Stack(
+                children: [
+                  ZevCachedImage.avatar(imageUrl: avatar, size: 44),
+                  Positioned(
+                    bottom: 0,
+                    right: 0,
+                    child: Container(
+                      width: 12,
+                      height: 12,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFEF4444),
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: const Color(0xFF0F172A),
+                          width: 2,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            name,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 14,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        const Text(
+                          '🔴 LIVE',
+                          style: TextStyle(
+                            color: Color(0xFFEF4444),
+                            fontWeight: FontWeight.w900,
+                            fontSize: 9.5,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 2),
+                    Row(
+                      children: [
+                        Text(
+                          '@$uname',
+                          style: const TextStyle(
+                            color: Colors.white54,
+                            fontSize: 11.5,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          '👥 $viewers',
+                          style: const TextStyle(
+                            color: Color(0xFF38BDF8),
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (streamTitle.isNotEmpty && streamTitle != 'Live') ...[
+                      const SizedBox(height: 1),
+                      Text(
+                        streamTitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Colors.white38,
+                          fontSize: 11,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFFFF2D55),
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 8,
+                  ),
+                ),
+                onPressed: () => widget.onStartPkWith(opp),
+                child: const Text(
+                  'Invite',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 12,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final filtered = _filteredLiveStreamers;
+    final filteredStreamers = _filteredLiveStreamers;
 
     return Container(
-      height: MediaQuery.of(context).size.height * 0.75,
+      height: MediaQuery.of(context).size.height * 0.78,
       decoration: BoxDecoration(
         color: const Color(0xFF0F172A).withValues(alpha: 0.98),
         borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
@@ -5828,7 +7479,7 @@ class _LivePkMatchmakingSheetState extends State<_LivePkMatchmakingSheet> {
                           ),
                         ),
                         Text(
-                          'Challenge active live streamers to a 3-minute PK battle',
+                          'Challenge in-room viewers or live streamers to a PK battle',
                           style: TextStyle(
                             color: Colors.white54,
                             fontSize: 11,
@@ -5844,7 +7495,73 @@ class _LivePkMatchmakingSheetState extends State<_LivePkMatchmakingSheet> {
                 ],
               ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 10),
+
+            // Tab Selector
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Container(
+                padding: const EdgeInsets.all(4),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.08),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: GestureDetector(
+                        onTap: () => setState(() => _selectedTab = 0),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(vertical: 9),
+                          decoration: BoxDecoration(
+                            color: _selectedTab == 0
+                                ? const Color(0xFFFF2D55)
+                                : Colors.transparent,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Center(
+                            child: Text(
+                              'In This Live Room (${_inRoomUsers.length})',
+                              style: TextStyle(
+                                color: _selectedTab == 0 ? Colors.white : Colors.white60,
+                                fontWeight: FontWeight.w800,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    Expanded(
+                      child: GestureDetector(
+                        onTap: () => setState(() => _selectedTab = 1),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(vertical: 9),
+                          decoration: BoxDecoration(
+                            color: _selectedTab == 1
+                                ? const Color(0xFF6366F1)
+                                : Colors.transparent,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Center(
+                            child: Text(
+                              'Other Streamers (${_liveStreamers.length})',
+                              style: TextStyle(
+                                color: _selectedTab == 1 ? Colors.white : Colors.white60,
+                                fontWeight: FontWeight.w800,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
 
             // Search Bar
             Padding(
@@ -5860,7 +7577,9 @@ class _LivePkMatchmakingSheetState extends State<_LivePkMatchmakingSheet> {
                   style: const TextStyle(color: Colors.white, fontSize: 13.5),
                   onChanged: (val) => setState(() => _searchQuery = val),
                   decoration: InputDecoration(
-                    hintText: 'Search active streamers by name or @handle...',
+                    hintText: _selectedTab == 0
+                        ? 'Search viewers or co-hosts in this room...'
+                        : 'Search active streamers by name or @handle...',
                     hintStyle: const TextStyle(color: Colors.white38, fontSize: 13),
                     prefixIcon: const Icon(Icons.search_rounded, color: Colors.white60, size: 20),
                     suffixIcon: _searchQuery.isNotEmpty
@@ -5878,7 +7597,7 @@ class _LivePkMatchmakingSheetState extends State<_LivePkMatchmakingSheet> {
                 ),
               ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 10),
 
             // Random Quick Match Button
             Padding(
@@ -5887,7 +7606,7 @@ class _LivePkMatchmakingSheetState extends State<_LivePkMatchmakingSheet> {
                 onTap: _isSearchingRandom ? null : _triggerRandomMatch,
                 child: Container(
                   width: double.infinity,
-                  padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+                  padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 16),
                   decoration: BoxDecoration(
                     gradient: const LinearGradient(
                       colors: [Color(0xFFFF2D55), Color(0xFF6366F1)],
@@ -5916,16 +7635,18 @@ class _LivePkMatchmakingSheetState extends State<_LivePkMatchmakingSheet> {
                           : const Icon(
                               Icons.shuffle_rounded,
                               color: Colors.white,
-                              size: 20,
+                              size: 19,
                             ),
                       const SizedBox(width: 8),
                       Text(
                         _isSearchingRandom
-                            ? 'Matching with live streamer...'
-                            : 'Quick Random PK Challenge',
+                            ? 'Picking matching challenger...'
+                            : (_selectedTab == 0
+                                ? 'Random Challenge In Room'
+                                : 'Quick Random PK Challenge'),
                         style: const TextStyle(
                           color: Colors.white,
-                          fontSize: 13.5,
+                          fontSize: 13,
                           fontWeight: FontWeight.w800,
                         ),
                       ),
@@ -5934,249 +7655,13 @@ class _LivePkMatchmakingSheetState extends State<_LivePkMatchmakingSheet> {
                 ),
               ),
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 10),
 
-            // Section title
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Row(
-                children: [
-                  const Text(
-                    'LIVE STREAMERS NOW',
-                    style: TextStyle(
-                      color: Colors.white70,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 0.5,
-                    ),
-                  ),
-                  const Spacer(),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF10B981).withValues(alpha: 0.2),
-                      borderRadius: BorderRadius.circular(999),
-                      border: Border.all(
-                        color: const Color(0xFF10B981).withValues(alpha: 0.4),
-                      ),
-                    ),
-                    child: Text(
-                      '''${filtered.length} Live''',
-                      style: const TextStyle(
-                        color: Color(0xFF6EE7B7),
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 8),
-
-            // Opponents List
+            // Content List based on selected tab
             Expanded(
-              child: _isLoading
-                  ? const Center(
-                      child: CircularProgressIndicator(
-                        color: Color(0xFFFF2D55),
-                        strokeWidth: 2,
-                      ),
-                    )
-                  : filtered.isEmpty
-                      ? Center(
-                          child: Padding(
-                            padding: const EdgeInsets.all(24),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(
-                                  Icons.live_tv_rounded,
-                                  color: Colors.white30,
-                                  size: 44,
-                                ),
-                                const SizedBox(height: 12),
-                                Text(
-                                  _searchQuery.isNotEmpty
-                                      ? 'No matching live streamers found'
-                                      : 'No Other Streamers Live Right Now',
-                                  textAlign: TextAlign.center,
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                                const SizedBox(height: 6),
-                                Text(
-                                  _searchQuery.isNotEmpty
-                                      ? 'Try searching with a different username or stream title.'
-                                      : 'Only users who are actively streaming live can be challenged to a PK battle.',
-                                  textAlign: TextAlign.center,
-                                  style: const TextStyle(
-                                    color: Colors.white54,
-                                    fontSize: 12,
-                                  ),
-                                ),
-                                const SizedBox(height: 16),
-                                ElevatedButton.icon(
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: Colors.white.withValues(alpha: 0.12),
-                                    foregroundColor: Colors.white,
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(10),
-                                    ),
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 16,
-                                      vertical: 10,
-                                    ),
-                                  ),
-                                  icon: const Icon(Icons.refresh_rounded, size: 16),
-                                  label: const Text('Refresh Streamers'),
-                                  onPressed: _fetchPotentialOpponents,
-                                ),
-                              ],
-                            ),
-                          ),
-                        )
-                      : ListView.separated(
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-                          itemCount: filtered.length,
-                          separatorBuilder: (_, _) => const Divider(
-                            color: Colors.white10,
-                            height: 1,
-                          ),
-                          itemBuilder: (context, idx) {
-                            final st = filtered[idx];
-                            final opp = (st['profiles'] as Map<String, dynamic>?) ?? {};
-                            final streamTitle = (st['title'] ?? 'Live').toString();
-                            final viewers = (st['viewer_count'] as num?)?.toInt() ?? 0;
-
-                            final name = (opp['first_name'] != null
-                                    ? '''${opp['first_name']} ${opp['last_name'] ?? ''}'''
-                                    : (opp['username'] ?? 'Creator'))
-                                .toString()
-                                .trim();
-                            final uname = (opp['username'] ?? 'creator').toString();
-                            final avatar = (opp['avatar_url'] ?? '').toString();
-
-                            return Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 8),
-                              child: Row(
-                                children: [
-                                  Stack(
-                                    children: [
-                                      ZevCachedImage.avatar(imageUrl: avatar, size: 44),
-                                      Positioned(
-                                        bottom: 0,
-                                        right: 0,
-                                        child: Container(
-                                          width: 12,
-                                          height: 12,
-                                          decoration: BoxDecoration(
-                                            color: const Color(0xFFEF4444),
-                                            shape: BoxShape.circle,
-                                            border: Border.all(
-                                              color: const Color(0xFF0F172A),
-                                              width: 2,
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  const SizedBox(width: 12),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        Row(
-                                          children: [
-                                            Flexible(
-                                              child: Text(
-                                                name,
-                                                overflow: TextOverflow.ellipsis,
-                                                style: const TextStyle(
-                                                  color: Colors.white,
-                                                  fontWeight: FontWeight.w700,
-                                                  fontSize: 14,
-                                                ),
-                                              ),
-                                            ),
-                                            const SizedBox(width: 4),
-                                            const Text(
-                                              '🔴 LIVE',
-                                              style: TextStyle(
-                                                color: Color(0xFFEF4444),
-                                                fontWeight: FontWeight.w900,
-                                                fontSize: 9.5,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                        const SizedBox(height: 2),
-                                        Row(
-                                          children: [
-                                            Text(
-                                              '''@$uname''',
-                                              style: const TextStyle(
-                                                color: Colors.white54,
-                                                fontSize: 11.5,
-                                              ),
-                                            ),
-                                            const SizedBox(width: 8),
-                                            Text(
-                                              '''👥 $viewers''',
-                                              style: const TextStyle(
-                                                color: Color(0xFF38BDF8),
-                                                fontSize: 11,
-                                                fontWeight: FontWeight.w700,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                        if (streamTitle.isNotEmpty && streamTitle != 'Live') ...[
-                                          const SizedBox(height: 1),
-                                          Text(
-                                            streamTitle,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: const TextStyle(
-                                              color: Colors.white38,
-                                              fontSize: 11,
-                                            ),
-                                          ),
-                                        ],
-                                      ],
-                                    ),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  ElevatedButton(
-                                    style: ElevatedButton.styleFrom(
-                                      backgroundColor: const Color(0xFFFF2D55),
-                                      foregroundColor: Colors.white,
-                                      shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(999),
-                                      ),
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 14,
-                                        vertical: 8,
-                                      ),
-                                    ),
-                                    onPressed: () => widget.onStartPkWith(opp),
-                                    child: const Text(
-                                      'Invite',
-                                      style: TextStyle(
-                                        fontWeight: FontWeight.w800,
-                                        fontSize: 12,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            );
-                          },
-                        ),
+              child: _selectedTab == 0
+                  ? _buildInRoomList()
+                  : _buildOtherStreamersList(filteredStreamers),
             ),
           ],
         ),
