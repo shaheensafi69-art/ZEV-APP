@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/services/telegram_notification_service.dart';
+import '../../../core/services/zev_security_lock_service.dart';
 import '../../../core/theme/zev_theme.dart';
 
 class ZevPayoutScreen extends StatefulWidget {
@@ -33,7 +34,12 @@ class ZevPayoutScreen extends StatefulWidget {
     double currentEarningsUsd = 0.0,
     int totalEarningsCoins = 0,
     int initialTab = 0,
-  }) {
+  }) async {
+    final authenticated =
+        await ZevSecurityLockService.instance.authenticateForPayout(context);
+    if (!authenticated) return null;
+    if (!context.mounted) return null;
+
     return Navigator.push<bool>(
       context,
       MaterialPageRoute(
@@ -353,6 +359,18 @@ class _ZevPayoutScreenState extends State<ZevPayoutScreen>
       );
       return;
     }
+
+    if (ZevSecurityLockService.instance.isPayoutProtectionEnabled) {
+      final authenticated = await ZevSecurityLockService.instance.authenticate(
+        context,
+        reason: 'Confirm withdrawal authorization for $coinsToRedeem ZEV Coins',
+      );
+      if (!authenticated) {
+        _showToast('Withdrawal canceled: authentication required.', isError: true);
+        return;
+      }
+    }
+    if (!mounted) return;
 
     final methodType = (_selectedAccount!['method_type'] ?? 'paypal').toString().toLowerCase();
     final targetCurrency = (_selectedAccount!['currency'] ?? 'USD').toString().toUpperCase();

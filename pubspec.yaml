@@ -56,6 +56,7 @@ dependencies:
   mobile_scanner: ^7.5.0
   flutter_svg: ^2.5.0
   camera: ^0.12.2
+  lottie: ^3.8.2
 
 dev_dependencies:
   flutter_test:

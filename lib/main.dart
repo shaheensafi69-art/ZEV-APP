@@ -14,8 +14,10 @@ import 'core/services/user_presence_service.dart';
 import 'core/services/zev_pip_service.dart';
 import 'core/services/zev_realtime_sync_service.dart';
 import 'core/services/zev_rtc_service.dart';
+import 'core/services/zev_security_lock_service.dart';
 import 'core/theme/zev_theme.dart';
 import 'core/utils/system_ui_helper.dart';
+import 'core/widgets/zev_app_lock_overlay.dart';
 import 'features/calls/widgets/zev_floating_call_banner.dart';
 import 'features/splash/screens/zev_splash_screen.dart';
 
@@ -87,6 +89,7 @@ class _ZevAppState extends State<ZevApp> with WidgetsBindingObserver {
     UserPresenceService.instance.startPresenceHeartbeat();
     ZevPipService.instance.init();
     ZevRealtimeSyncService.instance.init();
+    unawaited(ZevSecurityLockService.instance.init());
     unawaited(AppSessionTrackerService.instance.init());
     DeepLinkService.instance.init();
   }
@@ -106,6 +109,7 @@ class _ZevAppState extends State<ZevApp> with WidgetsBindingObserver {
     if (state == AppLifecycleState.resumed) {
       NotificationService.isAppInForeground = true;
       SystemUiHelper.enableFullScreen();
+      ZevSecurityLockService.instance.onAppResumed();
       unawaited(AuthSessionManager.instance.ensureValidSession());
       unawaited(AuthHelper.syncCurrentUserFcmTokenIfLoggedIn());
       NotificationService().startRealtimeNotifications();
@@ -121,6 +125,9 @@ class _ZevAppState extends State<ZevApp> with WidgetsBindingObserver {
         state == AppLifecycleState.detached ||
         state == AppLifecycleState.hidden) {
       NotificationService.isAppInForeground = false;
+      if (state == AppLifecycleState.paused) {
+        ZevSecurityLockService.instance.onAppPaused();
+      }
       final isCallActive = ZevRtcService.instance.activeCallId != null ||
           ZevRtcService.instance.isCallMinimized;
       if (!isCallActive) {
@@ -152,6 +159,9 @@ class _ZevAppState extends State<ZevApp> with WidgetsBindingObserver {
               child ?? const SizedBox.shrink(),
               const Positioned.fill(
                 child: ZevFloatingCallBanner(),
+              ),
+              const Positioned.fill(
+                child: ZevAppLockOverlay(),
               ),
             ],
           ),

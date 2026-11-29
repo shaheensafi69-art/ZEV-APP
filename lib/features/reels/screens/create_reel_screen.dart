@@ -24,12 +24,18 @@ import '../widgets/reel_player_item.dart';
 /// custom audio track selector, topic taxonomy, Cloudflare R2 upload, and Supabase integration.
 class CreateReelScreen extends StatefulWidget {
   final VoidCallback onReelCreated;
+  final AudioTrackItem? preselectedAudio;
 
-  const CreateReelScreen({super.key, required this.onReelCreated});
+  const CreateReelScreen({
+    super.key,
+    required this.onReelCreated,
+    this.preselectedAudio,
+  });
 
   static Future<void> open(
     BuildContext context, {
     required VoidCallback onReelCreated,
+    AudioTrackItem? preselectedAudio,
   }) async {
     final allowed = await RestrictionService.instance.checkAndEnforce(
       context,
@@ -41,7 +47,10 @@ class CreateReelScreen extends StatefulWidget {
     await Navigator.of(context).push(
       PageRouteBuilder(
         pageBuilder: (context, animation, secondaryAnimation) =>
-            CreateReelScreen(onReelCreated: onReelCreated),
+            CreateReelScreen(
+          onReelCreated: onReelCreated,
+          preselectedAudio: preselectedAudio,
+        ),
         transitionsBuilder: (context, animation, secondaryAnimation, child) {
           const begin = Offset(0.0, 1.0);
           const end = Offset.zero;
@@ -126,6 +135,10 @@ class _CreateReelScreenState extends State<CreateReelScreen> {
   @override
   void initState() {
     super.initState();
+    if (widget.preselectedAudio != null) {
+      _audioCtrl.text =
+          '${widget.preselectedAudio!.title} • ${widget.preselectedAudio!.artist}';
+    }
     _loadUserProfile();
     _captionCtrl.addListener(() => setState(() {}));
     _titleCtrl.addListener(() => setState(() {}));
@@ -161,7 +174,9 @@ class _CreateReelScreenState extends State<CreateReelScreen> {
           _authorFullName = full.isNotEmpty ? full : 'ZEV Creator';
           _authorAvatar = res['avatar_url'] ?? '';
           _isVerified = res['is_verified'] == true;
-          _audioCtrl.text = "Original Audio - $_authorUsername";
+          if (widget.preselectedAudio == null && _audioCtrl.text.isEmpty) {
+            _audioCtrl.text = "Original Audio - $_authorUsername";
+          }
         });
       }
     } catch (_) {}
@@ -510,7 +525,7 @@ class _CreateReelScreenState extends State<CreateReelScreen> {
                 : "Reel by @$_authorUsername");
 
       // 3. Insert into reels table
-      await supabase.from('reels').insert({
+      final reelInsertRes = await supabase.from('reels').insert({
         'user_id': user.id,
         'title': title,
         'description': caption,
@@ -525,7 +540,31 @@ class _CreateReelScreenState extends State<CreateReelScreen> {
         'likes_count': 0,
         'comments_count': 0,
         'created_at': DateTime.now().toIso8601String(),
-      });
+      }).select('id').maybeSingle();
+
+      // 4. Auto-feed Community Sounds Library
+      try {
+        final soundTitle = _audioCtrl.text.trim().isNotEmpty
+            ? _audioCtrl.text.trim()
+            : "Original Sound - $_authorUsername";
+        final audioUrl = widget.preselectedAudio?.audioUrl ?? videoUrl;
+        final coverUrl = thumbnailUrl.isNotEmpty ? thumbnailUrl : _authorAvatar;
+        final durSeconds = _videoDuration.inSeconds > 0 ? _videoDuration.inSeconds : 30;
+        final durationStr =
+            '${durSeconds ~/ 60}:${(durSeconds % 60).toString().padLeft(2, '0')}';
+
+        await supabase.rpc('register_community_sound', params: {
+          'p_title': soundTitle,
+          'p_artist': '@$_authorUsername',
+          'p_audio_url': audioUrl,
+          'p_cover_url': coverUrl,
+          'p_duration': durationStr,
+          'p_category': _selectedCategory,
+          'p_source_reel_id': reelInsertRes != null ? reelInsertRes['id'] : null,
+        });
+      } catch (soundErr) {
+        debugPrint('[CreateReel] Auto register community sound: $soundErr');
+      }
 
       HapticFeedback.lightImpact();
       widget.onReelCreated();

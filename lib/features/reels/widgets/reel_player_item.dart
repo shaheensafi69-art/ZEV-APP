@@ -19,7 +19,9 @@ import '../../feed/widgets/feed_share_sheet.dart';
 import '../../feed/widgets/post_tip_sheet.dart';
 import '../../profile/screens/profile_screen.dart';
 import '../models/reel_item.dart';
+import '../screens/sound_detail_screen.dart';
 import '../services/reel_video_cache_manager.dart';
+import 'audio_picker_sheet.dart';
 import 'reel_comments_sheet.dart';
 
 /// Next-Generation Instagram/TikTok Caliber Reel Player Item.
@@ -734,6 +736,25 @@ class _ReelPlayerItemState extends State<ReelPlayerItem>
       commentsCount: _commentsCount,
     );
     FeedShareSheet.show(context, post: postItem, isReel: true);
+  }
+
+  void _openSoundDetail() {
+    HapticFeedback.selectionClick();
+    final soundItem = AudioTrackItem(
+      id: widget.reel.id,
+      title: widget.reel.title.isNotEmpty
+          ? widget.reel.title
+          : "Original Audio",
+      artist: "@${widget.reel.authorUsername}",
+      duration:
+          "${widget.reel.durationSeconds ~/ 60}:${(widget.reel.durationSeconds % 60).toString().padLeft(2, '0')}",
+      coverUrl: widget.reel.thumbnailUrl ?? widget.reel.authorAvatar,
+      audioUrl: widget.reel.videoUrl,
+      category: widget.reel.category,
+      isTrending: _likesCount > 50,
+    );
+
+    SoundDetailScreen.open(context, sound: soundItem);
   }
 
   void _showReelOptions() {
@@ -1487,37 +1508,40 @@ class _ReelPlayerItemState extends State<ReelPlayerItem>
                 ),
                 SizedBox(height: isCompact ? 8 : 11),
 
-                RotationTransition(
-                  turns: _vinylAnimCtrl,
-                  child: Container(
-                    width: isCompact ? 28 : 32,
-                    height: isCompact ? 28 : 32,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: const Color(0xFF1E222B),
-                      border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.6),
-                        width: 1.5,
-                      ),
-                      boxShadow: const [
-                        BoxShadow(
-                          color: Colors.black45,
-                          blurRadius: 6,
-                          offset: Offset(0, 1.5),
+                GestureDetector(
+                  onTap: _openSoundDetail,
+                  child: RotationTransition(
+                    turns: _vinylAnimCtrl,
+                    child: Container(
+                      width: isCompact ? 28 : 32,
+                      height: isCompact ? 28 : 32,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: const Color(0xFF1E222B),
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.6),
+                          width: 1.5,
                         ),
-                      ],
-                    ),
-                    padding: EdgeInsets.all(isCompact ? 3 : 4),
-                    child: widget.reel.authorAvatar.isNotEmpty
-                        ? ZevCachedImage.avatar(
-                            imageUrl: widget.reel.authorAvatar,
-                            size: isCompact ? 22 : 26,
-                          )
-                        : Icon(
-                            Icons.music_note_rounded,
-                            color: ZevColors.primaryBlue,
-                            size: isCompact ? 12 : 14,
+                        boxShadow: const [
+                          BoxShadow(
+                            color: Colors.black45,
+                            blurRadius: 6,
+                            offset: Offset(0, 1.5),
                           ),
+                        ],
+                      ),
+                      padding: EdgeInsets.all(isCompact ? 3 : 4),
+                      child: widget.reel.authorAvatar.isNotEmpty
+                          ? ZevCachedImage.avatar(
+                              imageUrl: widget.reel.authorAvatar,
+                              size: isCompact ? 22 : 26,
+                            )
+                          : Icon(
+                              Icons.music_note_rounded,
+                              color: ZevColors.primaryBlue,
+                              size: isCompact ? 12 : 14,
+                            ),
+                    ),
                   ),
                 ),
               ],
@@ -1658,31 +1682,34 @@ class _ReelPlayerItemState extends State<ReelPlayerItem>
                   ),
                 const SizedBox(height: 8),
 
-                Row(
-                  children: [
-                    const Icon(
-                      Icons.music_note_rounded,
-                      color: Colors.white,
-                      size: 15,
-                      shadows: [Shadow(color: Colors.black87, blurRadius: 4)],
-                    ),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text(
-                        "Original audio • ${widget.reel.authorUsername}",
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: Colors.white,
-                          fontWeight: FontWeight.w500,
-                          shadows: [
-                            Shadow(color: Colors.black87, blurRadius: 4),
-                          ],
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                GestureDetector(
+                  onTap: _openSoundDetail,
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.music_note_rounded,
+                        color: Colors.white,
+                        size: 15,
+                        shadows: [Shadow(color: Colors.black87, blurRadius: 4)],
                       ),
-                    ),
-                  ],
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          "Original audio • ${widget.reel.authorUsername}",
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: Colors.white,
+                            fontWeight: FontWeight.w500,
+                            shadows: [
+                              Shadow(color: Colors.black87, blurRadius: 4),
+                            ],
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),

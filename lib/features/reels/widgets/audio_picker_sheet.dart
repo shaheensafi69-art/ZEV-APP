@@ -2,6 +2,7 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/theme/zev_theme.dart';
 
@@ -67,8 +68,8 @@ class _AudioPickerSheetState extends State<AudioPickerSheet> {
     'Cinematic',
   ];
 
-  final List<AudioTrackItem> _tracks = const [
-    AudioTrackItem(
+  List<AudioTrackItem> _tracks = [
+    const AudioTrackItem(
       id: 'sound_1',
       title: 'Midnight City Lights',
       artist: 'ZEV Originals • Lo-Fi',
@@ -80,7 +81,7 @@ class _AudioPickerSheetState extends State<AudioPickerSheet> {
       category: 'Lo-Fi Beats',
       isTrending: true,
     ),
-    AudioTrackItem(
+    const AudioTrackItem(
       id: 'sound_2',
       title: 'Sunset Tropical Waves',
       artist: 'Aero Soundlab',
@@ -92,7 +93,7 @@ class _AudioPickerSheetState extends State<AudioPickerSheet> {
       category: 'Electronic',
       isTrending: true,
     ),
-    AudioTrackItem(
+    const AudioTrackItem(
       id: 'sound_3',
       title: 'Deep Focus Pulse',
       artist: 'Neural Beats',
@@ -104,7 +105,7 @@ class _AudioPickerSheetState extends State<AudioPickerSheet> {
       category: 'Chill',
       isTrending: false,
     ),
-    AudioTrackItem(
+    const AudioTrackItem(
       id: 'sound_4',
       title: 'Epic Cinematic Horizon',
       artist: 'Symphony Collective',
@@ -116,7 +117,7 @@ class _AudioPickerSheetState extends State<AudioPickerSheet> {
       category: 'Cinematic',
       isTrending: true,
     ),
-    AudioTrackItem(
+    const AudioTrackItem(
       id: 'sound_5',
       title: 'Cyberpunk Neon Drift',
       artist: 'Tokyo Synth Syndicate',
@@ -136,6 +137,52 @@ class _AudioPickerSheetState extends State<AudioPickerSheet> {
     _player.onPlayerStateChanged.listen((s) {
       if (mounted) setState(() => _playerState = s);
     });
+    _fetchCommunitySounds();
+  }
+
+  Future<void> _fetchCommunitySounds() async {
+    try {
+      final res = await Supabase.instance.client
+          .from('sounds_library')
+          .select('id, title, artist, audio_url, cover_url, duration, category, is_trending')
+          .order('usage_count', ascending: false)
+          .limit(50);
+
+      if (res.isNotEmpty) {
+        final List<AudioTrackItem> communityTracks = [];
+        for (final r in res) {
+          final audioUrl = r['audio_url']?.toString() ?? '';
+          if (audioUrl.isEmpty) continue;
+          communityTracks.add(
+            AudioTrackItem(
+              id: r['id']?.toString() ?? '',
+              title: r['title'] ?? 'Community Sound',
+              artist: r['artist'] ?? 'ZEV Creator',
+              duration: r['duration'] ?? '0:30',
+              coverUrl: (r['cover_url'] != null && (r['cover_url'] as String).isNotEmpty)
+                  ? r['cover_url']
+                  : 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=200',
+              audioUrl: audioUrl,
+              category: r['category'] ?? 'Community',
+              isTrending: r['is_trending'] == true,
+            ),
+          );
+        }
+
+        if (mounted && communityTracks.isNotEmpty) {
+          setState(() {
+            final existingIds = communityTracks.map((t) => t.id).toSet();
+            final remainingDefaults = _tracks.where((t) => !existingIds.contains(t.id)).toList();
+            _tracks = [...communityTracks, ...remainingDefaults];
+            if (!_categories.contains('Community')) {
+              _categories.insert(2, 'Community');
+            }
+          });
+        }
+      }
+    } catch (e) {
+      debugPrint('[AudioPickerSheet] Community sounds note: $e');
+    }
   }
 
   @override
@@ -336,6 +383,8 @@ class _AudioPickerSheetState extends State<AudioPickerSheet> {
                               width: 52,
                               height: 52,
                               fit: BoxFit.cover,
+                              memCacheWidth: 150,
+                              memCacheHeight: 150,
                             ),
                             Container(
                               width: 52,

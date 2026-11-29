@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:crypto/crypto.dart';
 import 'package:easy_compressor/easy_compressor.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
@@ -165,6 +166,7 @@ class ZevVideoThumbnail extends StatefulWidget {
     int maxHeight = 480,
     int quality = 75,
   }) {
+    if (kIsWeb) return Future.value(null);
     final targetUrl = videoUrl.trim();
     if (targetUrl.isEmpty) return Future.value(null);
 
@@ -551,19 +553,29 @@ class _ZevVideoThumbnailState extends State<ZevVideoThumbnail> {
                 duration: const Duration(milliseconds: 220),
                 curve: Curves.easeOut,
                 child: SizedBox.expand(
-                  child: FittedBox(
-                    fit: widget.fit,
-                    clipBehavior: Clip.hardEdge,
-                    child: SizedBox(
-                      width: _controller!.value.size.width > 0
-                          ? _controller!.value.size.width
-                          : 100,
-                      height: _controller!.value.size.height > 0
-                          ? _controller!.value.size.height
-                          : 100,
-                      child: VideoPlayer(_controller!),
-                    ),
-                  ),
+                  child: kIsWeb
+                      ? Center(
+                          child: AspectRatio(
+                            aspectRatio: (_controller != null &&
+                                    _controller!.value.aspectRatio > 0)
+                                ? _controller!.value.aspectRatio
+                                : 1.0,
+                            child: VideoPlayer(_controller!),
+                          ),
+                        )
+                      : FittedBox(
+                          fit: widget.fit,
+                          clipBehavior: Clip.hardEdge,
+                          child: SizedBox(
+                            width: _controller!.value.size.width > 0
+                                ? _controller!.value.size.width
+                                : 100,
+                            height: _controller!.value.size.height > 0
+                                ? _controller!.value.size.height
+                                : 100,
+                            child: VideoPlayer(_controller!),
+                          ),
+                        ),
                 ),
               ),
 

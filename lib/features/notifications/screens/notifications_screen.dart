@@ -44,7 +44,66 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   String? get currentUserId => supabase.auth.currentUser?.id;
 
   static List<NotificationItem> _staticCache = [];
-  static const String _prefsCacheKey = 'zev_notifications_cache_v3';
+  static const String _prefsCacheKey = 'zev_notifications_cache_v4';
+
+  static bool _isExcludedNotification(
+    String nType,
+    String title,
+    String msgText,
+    String linkUrl,
+  ) {
+    final t = nType.toLowerCase().trim();
+    final tit = title.toLowerCase().trim();
+    final msg = msgText.toLowerCase().trim();
+    final link = linkUrl.toLowerCase().trim();
+
+    // 1. Direct messages & chat notifications belong strictly in Chat inbox
+    if (t == 'chat' ||
+        t == 'message' ||
+        t == 'direct_message' ||
+        t == 'group_message' ||
+        t == 'dm' ||
+        link.startsWith('/chat/') ||
+        link.startsWith('chat/')) {
+      return true;
+    }
+
+    // 2. Call notifications (audio, video, missed, incoming, logs) NEVER belong in notifications feed
+    if (t.contains('call') ||
+        t == 'voice_call' ||
+        t == 'video_call' ||
+        t == 'missed_call' ||
+        t == 'missed_audio_call' ||
+        t == 'missed_video_call' ||
+        link.startsWith('/call/') ||
+        link.startsWith('call/')) {
+      return true;
+    }
+
+    if (tit.contains('call on zev') ||
+        tit.contains('video call') ||
+        tit.contains('voice call') ||
+        tit.contains('incoming video') ||
+        tit.contains('incoming voice') ||
+        tit.contains('missed call') ||
+        tit.contains('missed audio call') ||
+        tit.contains('missed video call') ||
+        msg.contains('call on zev') ||
+        msg.contains('video call') ||
+        msg.contains('voice call') ||
+        msg.contains('incoming video') ||
+        msg.contains('incoming voice') ||
+        msg.contains('missed call')) {
+      return true;
+    }
+
+    // 3. Follow requests are shown in dedicated top tile
+    if (t == 'follow_request') {
+      return true;
+    }
+
+    return false;
+  }
   static const int _pageSize = 60;
 
   bool _isLoading = true;
@@ -113,6 +172,12 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         final List decoded = jsonDecode(cachedJson);
         final list = decoded
             .map((e) => NotificationItem.fromMap(Map<String, dynamic>.from(e)))
+            .where((item) => !_isExcludedNotification(
+                  item.notificationType,
+                  item.title,
+                  item.message,
+                  item.linkUrl ?? '',
+                ))
             .toList();
         if (list.isNotEmpty && mounted) {
           setState(() {
@@ -307,27 +372,34 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       for (final r in rawNotifs) {
         final sId = r['sender_id']?.toString() ?? '';
         final nType = r['notification_type']?.toString().toLowerCase() ?? '';
-
-        // Direct & group message notifications belong in Chat inbox; keep group invitations here
-        if (nType == 'chat' ||
-            nType == 'message' ||
-            nType == 'direct_message' ||
-            nType == 'group_message' ||
-            nType == 'follow_request') {
-          continue;
-        }
-
-        // Pending follow requests are presented in the dedicated top "Follow requests" tile
-        if (nType == 'follow_request') {
-          continue;
-        }
-
+        final title = r['title']?.toString() ?? '';
+        final msgText = r['message']?.toString() ?? '';
+        final link = r['link_url']?.toString() ?? '';
         final notifId = r['id']?.toString() ?? '';
+
+        // Strict Exclusion: Chat messages, call logs (incoming/outgoing/missed), and follow requests (which have top tile)
+        if (_isExcludedNotification(nType, title, msgText, link)) {
+          // If it was an unwanted call notification, delete from DB in background so it never leaks
+          if (notifId.isNotEmpty &&
+              (nType.contains('call') ||
+                  title.toLowerCase().contains('call') ||
+                  msgText.toLowerCase().contains('call') ||
+                  link.contains('call'))) {
+            unawaited(
+              supabase
+                  .from('user_notifications')
+                  .delete()
+                  .eq('id', notifId)
+                  .catchError((_) => null),
+            );
+          }
+          continue;
+        }
+
         if (notifId.isNotEmpty &&
             !_hiddenLocalIds.contains(notifId) &&
             uniqueKeys.add('notif_$notifId')) {
-          final link = r['link_url']?.toString();
-          if (sId.isNotEmpty && link != null && link.isNotEmpty) {
+          if (sId.isNotEmpty && link.isNotEmpty) {
             seenActions.add('${sId}_${nType}_$link');
             seenActions.add('${sId}_like_$link');
             seenActions.add('${sId}_comment_$link');
@@ -363,7 +435,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             allSenderIds.add(sId);
           }
 
-          final mediaThumb = (link != null && link.isNotEmpty)
+          final mediaThumb = link.isNotEmpty
               ? (postThumbnails[link] ??
                     reelThumbnails[link] ??
                     storyThumbnails[link])
@@ -882,11 +954,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
       for (final r in rawList) {
         final nType = r['notification_type']?.toString().toLowerCase() ?? '';
-        if (nType == 'chat' ||
-            nType == 'message' ||
-            nType == 'direct_message' ||
-            nType == 'group_message' ||
-            nType == 'follow_request') {
+        final title = r['title']?.toString() ?? '';
+        final msgText = r['message']?.toString() ?? '';
+        final link = r['link_url']?.toString() ?? '';
+        if (_isExcludedNotification(nType, title, msgText, link)) {
           continue;
         }
         final id = r['id']?.toString() ?? '';
@@ -1797,6 +1868,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           child: CachedNetworkImage(
             imageUrl: _pendingRequestAvatars.first,
             fit: BoxFit.cover,
+            memCacheWidth: 120,
+            memCacheHeight: 120,
             errorWidget: (_, _, _) => const Icon(
               Icons.person,
               color: ZevColors.textMuted,
@@ -1833,6 +1906,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                 child: CachedNetworkImage(
                   imageUrl: _pendingRequestAvatars.first,
                   fit: BoxFit.cover,
+                  memCacheWidth: 100,
+                  memCacheHeight: 100,
                   errorWidget: (_, _, _) => const Icon(Icons.person, size: 18),
                 ),
               ),
@@ -1859,6 +1934,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                 child: CachedNetworkImage(
                   imageUrl: _pendingRequestAvatars[1],
                   fit: BoxFit.cover,
+                  memCacheWidth: 100,
+                  memCacheHeight: 100,
                   errorWidget: (_, _, _) => const Icon(Icons.person, size: 18),
                 ),
               ),
@@ -2265,6 +2342,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
               CachedNetworkImage(
                 imageUrl: item.mediaThumbnail!,
                 fit: BoxFit.cover,
+                memCacheWidth: 120,
+                memCacheHeight: 120,
                 placeholder: (_, _) =>
                     Container(color: const Color(0xFFE2E8F0)),
                 errorWidget: (_, _, _) =>

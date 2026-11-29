@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:video_player/video_player.dart';
@@ -39,7 +40,8 @@ class _VideoNoteBubblePlayerState extends State<VideoNoteBubblePlayer> {
   Future<void> _initVideo() async {
     VideoPlayerController? c;
     try {
-      if (widget.localFilePath != null &&
+      if (!kIsWeb &&
+          widget.localFilePath != null &&
           widget.localFilePath!.isNotEmpty &&
           File(widget.localFilePath!).existsSync()) {
         c = VideoPlayerController.file(File(widget.localFilePath!));
@@ -160,22 +162,41 @@ class _VideoNoteBubblePlayerState extends State<VideoNoteBubblePlayer> {
             // Video circular content
             Padding(
               padding: const EdgeInsets.all(5.0),
-              child: ClipOval(
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular((size - 10) / 2),
+                clipBehavior: Clip.antiAlias,
                 child: Container(
                   width: size - 10,
                   height: size - 10,
                   color: const Color(0xFF0F172A),
                   child: _initialized && _controller != null
-                      ? FittedBox(
-                          fit: BoxFit.cover,
-                          child: SizedBox(
-                            width: _controller!.value.size.width > 0
-                                ? _controller!.value.size.width
-                                : size,
-                            height: _controller!.value.size.height > 0
-                                ? _controller!.value.size.height
-                                : size,
-                            child: VideoPlayer(_controller!),
+                      ? SizedBox.expand(
+                          child: FittedBox(
+                            fit: BoxFit.cover,
+                            clipBehavior: Clip.hardEdge,
+                            child: SizedBox(
+                              width: kIsWeb
+                                  ? ((_controller!.value.aspectRatio >= 1.0)
+                                      ? (size - 10) *
+                                          (_controller!.value.aspectRatio > 0
+                                              ? _controller!.value.aspectRatio
+                                              : 1.0)
+                                      : (size - 10))
+                                  : (_controller!.value.size.width > 0
+                                      ? _controller!.value.size.width
+                                      : size),
+                              height: kIsWeb
+                                  ? ((_controller!.value.aspectRatio >= 1.0)
+                                      ? (size - 10)
+                                      : (size - 10) /
+                                          (_controller!.value.aspectRatio > 0
+                                              ? _controller!.value.aspectRatio
+                                              : 1.0))
+                                  : (_controller!.value.size.height > 0
+                                      ? _controller!.value.size.height
+                                      : size),
+                              child: VideoPlayer(_controller!),
+                            ),
                           ),
                         )
                       : _hasError

@@ -12,6 +12,7 @@ import '../../../core/services/mfa_service.dart';
 import '../../../core/services/passkey_auth_service.dart';
 import '../../../core/services/social_graph_service.dart';
 import '../../../core/services/user_presence_service.dart';
+import '../../../core/services/zev_security_lock_service.dart';
 import '../../../core/theme/zev_theme.dart';
 import '../../../core/widgets/zev_cached_image.dart';
 import '../widgets/appeal_restriction_sheet.dart';
@@ -67,6 +68,13 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
   int _mutedUsersCount = 0;
   List<Map<String, dynamic>> _mutedUsersList = [];
 
+  // App Lock & Biometrics State
+  bool _appLockActive = false;
+  bool _biometricActive = false;
+  bool _payoutProtectionActive = true;
+  bool _hasPinSet = false;
+  int _autoLockSeconds = 0;
+
   @override
   void initState() {
     super.initState();
@@ -75,6 +83,151 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
     _check2faStatus();
     _loadBlockedUsers();
     _loadMutedUsers();
+    _loadSecurityLockSettings();
+  }
+
+  Future<void> _loadSecurityLockSettings() async {
+    await ZevSecurityLockService.instance.init();
+    if (mounted) {
+      setState(() {
+        _appLockActive = ZevSecurityLockService.instance.isAppLockEnabled;
+        _biometricActive = ZevSecurityLockService.instance.isBiometricEnabled;
+        _payoutProtectionActive =
+            ZevSecurityLockService.instance.isPayoutProtectionEnabled;
+        _hasPinSet = ZevSecurityLockService.instance.hasPin;
+        _autoLockSeconds =
+            ZevSecurityLockService.instance.autoLockTimeoutSeconds;
+      });
+    }
+  }
+
+  Future<void> _toggleAppLock(bool value) async {
+    final success = await ZevSecurityLockService.instance
+        .toggleAppLockWithMandatoryPin(context, value);
+    if (success) {
+      _loadSecurityLockSettings();
+    }
+  }
+
+  Future<void> _toggleBiometrics(bool value) async {
+    final success = await ZevSecurityLockService.instance
+        .toggleBiometricWithMandatoryPin(context, value);
+    if (success) {
+      _loadSecurityLockSettings();
+    }
+  }
+
+  Future<void> _togglePayoutProtection(bool value) async {
+    final success = await ZevSecurityLockService.instance
+        .togglePayoutProtectionWithMandatoryPin(context, value);
+    if (success) {
+      _loadSecurityLockSettings();
+    }
+  }
+
+  Future<void> _changeSecurityPin() async {
+    if (_hasPinSet) {
+      final verified = await ZevSecurityLockService.instance
+          .promptVerifyPinDialog(
+        context,
+        reason: 'Enter your current PIN to change it',
+      );
+      if (!verified) return;
+    }
+
+    if (!mounted) return;
+    final created =
+        await ZevSecurityLockService.instance.promptCreateOrChangePin(
+      context,
+      title: _hasPinSet ? 'Set New Security PIN' : 'Create Security PIN',
+      subtitle: 'Enter a 4-digit PIN for App Lock and Payout security.',
+    );
+    if (created) {
+      _loadSecurityLockSettings();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Security PIN successfully updated!'),
+            backgroundColor: Color(0xFF10B981),
+          ),
+        );
+      }
+    }
+  }
+
+  void _showAutoLockPicker() {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) {
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const SizedBox(height: 12),
+              Container(
+                width: 36,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFE2E8F0),
+                  borderRadius: BorderRadius.circular(4),
+                ),
+              ),
+              const SizedBox(height: 16),
+              const Text(
+                'Auto-Lock Delay',
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800,
+                  color: Color(0xFF0F172A),
+                ),
+              ),
+              const SizedBox(height: 8),
+              ...[
+                {'title': 'Immediately', 'sec': 0},
+                {'title': 'After 1 minute', 'sec': 60},
+                {'title': 'After 5 minutes', 'sec': 300},
+                {'title': 'After 15 minutes', 'sec': 900},
+              ].map((opt) {
+                final sec = opt['sec'] as int;
+                final isSelected = _autoLockSeconds == sec;
+                return ListTile(
+                  title: Text(
+                    opt['title'] as String,
+                    style: TextStyle(
+                      fontWeight: isSelected ? FontWeight.w800 : FontWeight.w500,
+                      color: isSelected
+                          ? const Color(0xFF0284C7)
+                          : const Color(0xFF0F172A),
+                    ),
+                  ),
+                  trailing: isSelected
+                      ? const Icon(Icons.check_circle_rounded,
+                          color: Color(0xFF0284C7))
+                      : null,
+                  onTap: () async {
+                    Navigator.pop(ctx);
+                    await ZevSecurityLockService.instance
+                        .setAutoLockTimeout(sec);
+                    _loadSecurityLockSettings();
+                  },
+                );
+              }),
+              const SizedBox(height: 12),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  String _formatAutoLockDelay(int sec) {
+    if (sec == 0) return 'Immediately';
+    if (sec < 60) return '$sec sec';
+    return '${sec ~/ 60} min';
   }
 
   Future<void> _loadPrivacySettings() async {
@@ -2396,7 +2549,80 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
             const SizedBox(height: 20),
 
             // ==========================================
-            // 3. LOGIN & CREDENTIALS
+            // 3. APP SECURITY & BIOMETRIC LOCK
+            // ==========================================
+            _buildSectionHeader("APP SECURITY & BIOMETRIC LOCK"),
+
+            _buildSettingCard(
+              title: "App Lock",
+              subtitle: "Require PIN or biometrics when opening ZEV",
+              icon: Icons.lock_outline_rounded,
+              iconColor: const Color(0xFF0284C7),
+              trailing: Switch.adaptive(
+                value: _appLockActive,
+                activeTrackColor: const Color(0xFF0284C7),
+                onChanged: _toggleAppLock,
+              ),
+            ),
+            const SizedBox(height: 10),
+
+            _buildSettingCard(
+              title: "Face ID / Fingerprint",
+              subtitle: "Mandatory PIN fallback required for biometric unlock",
+              icon: Icons.fingerprint_rounded,
+              iconColor: const Color(0xFF06B6D4),
+              trailing: Switch.adaptive(
+                value: _biometricActive,
+                activeTrackColor: const Color(0xFF06B6D4),
+                onChanged: _toggleBiometrics,
+              ),
+            ),
+            const SizedBox(height: 10),
+
+            _buildSettingCard(
+              title: "Creator Payout Protection",
+              subtitle:
+                  "Require authentication before accessing payout screen and withdrawals",
+              icon: Icons.payments_outlined,
+              iconColor: const Color(0xFF10B981),
+              trailing: Switch.adaptive(
+                value: _payoutProtectionActive,
+                activeTrackColor: const Color(0xFF10B981),
+                onChanged: _togglePayoutProtection,
+              ),
+            ),
+            const SizedBox(height: 10),
+
+            _buildSettingCard(
+              title: "Auto-Lock Timer",
+              subtitle: "Lock automatically when switching or closing apps",
+              icon: Icons.timer_outlined,
+              iconColor: const Color(0xFF8B5CF6),
+              badge: _formatAutoLockDelay(_autoLockSeconds),
+              onTap: _showAutoLockPicker,
+            ),
+            const SizedBox(height: 10),
+
+            _buildSettingCard(
+              title: _hasPinSet
+                  ? "Change 4-Digit Security PIN"
+                  : "Set 4-Digit Security PIN",
+              subtitle: _hasPinSet
+                  ? "Update your secret PIN used for App Lock & Payouts"
+                  : "Create mandatory PIN required for biometrics & payouts",
+              icon: Icons.pin_outlined,
+              iconColor: const Color(0xFFF59E0B),
+              badge: _hasPinSet ? "Active" : "Not Set",
+              badgeColor: _hasPinSet
+                  ? const Color(0xFF10B981)
+                  : const Color(0xFFEF4444),
+              onTap: _changeSecurityPin,
+            ),
+
+            const SizedBox(height: 20),
+
+            // ==========================================
+            // 4. LOGIN & CREDENTIALS
             // ==========================================
             _buildSectionHeader("LOGIN & CREDENTIALS"),
 
@@ -2437,7 +2663,7 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
             const SizedBox(height: 20),
 
             // ==========================================
-            // 4. DATA & ARCHIVES
+            // 5. DATA & ARCHIVES
             // ==========================================
             _buildSectionHeader("DATA & ARCHIVES"),
 
@@ -2452,7 +2678,7 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
             const SizedBox(height: 20),
 
             // ==========================================
-            // 5. ACCOUNT MANAGEMENT
+            // 6. ACCOUNT MANAGEMENT
             // ==========================================
             _buildSectionHeader("ACCOUNT MANAGEMENT"),
 

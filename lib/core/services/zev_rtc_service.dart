@@ -154,6 +154,9 @@ class ZevRtcService {
   ZevRtcService._();
   static final ZevRtcService instance = ZevRtcService._();
 
+  /// Master switch for calling subsystem. Set to false to temporarily pause calls during infrastructure upgrades.
+  static const bool isCallSystemActive = false;
+
   final _supabase = Supabase.instance.client;
 
   RealtimeChannel? _incomingChannel;
@@ -387,6 +390,10 @@ class ZevRtcService {
   /// Subscribes to live incoming calls (`public.call_sessions`) for the
   /// signed-in user and opens `CallScreen` automatically when ringing.
   void startIncomingCallListener() {
+    if (!isCallSystemActive) {
+      stopIncomingCallListener();
+      return;
+    }
     final uid = _supabase.auth.currentUser?.id;
     if (uid == null || uid.isEmpty) {
       stopIncomingCallListener();
@@ -438,6 +445,7 @@ class ZevRtcService {
 
   /// Checks for any fresh incoming call ringing right now (useful on cold start / app resume).
   Future<void> checkPendingIncomingCalls() async {
+    if (!isCallSystemActive) return;
     final uid = _supabase.auth.currentUser?.id;
     if (uid == null || uid.isEmpty) return;
     try {

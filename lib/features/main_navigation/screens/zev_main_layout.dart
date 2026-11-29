@@ -343,64 +343,73 @@ class _ZevMainLayoutState extends State<ZevMainLayout> {
     final isExpandedSidebar = screenWidth >= 960;
     final isReels = _currentIndex == 3;
 
-    final tabChildren = [
-      // Tab 0: Home Feed
-      _feedTab,
+    final tabChildren = isTablet
+        ? [
+            // Tab 0: Home Feed
+            _feedTab,
 
-      // Tab 1: Explore / Search (Flagship Instagram Explore)
-      _exploreTab,
+            // Tab 1: Explore / Search (Flagship Instagram Explore)
+            _exploreTab,
 
-      // Tab 2: Create (opens in-feed modal or creation screen)
-      _buildCreatePlaceholder(),
+            // Tab 2: Create (opens in-feed modal or creation screen)
+            _buildCreatePlaceholder(),
 
-      // Tab 3: Reels
-      ReelsViewerScreen(isScreenActive: _currentIndex == 3),
+            // Tab 3: Reels
+            ReelsViewerScreen(isScreenActive: _currentIndex == 3),
 
-      // Tab 4: Profile
-      _profileTab,
+            // Tab 4: Profile
+            _profileTab,
 
-      // Tab 5: Messages (Persistent Web & Tablet Shell)
-      _messagesTab,
+            // Tab 5: Messages (Persistent Web & Tablet Shell)
+            _messagesTab,
 
-      // Tab 6: Notifications (Persistent Web & Tablet Shell)
-      _notificationsTab,
+            // Tab 6: Notifications (Persistent Web & Tablet Shell)
+            _notificationsTab,
 
-      // Tab 7: Advertise / Ads Manager
-      _adsTab,
+            // Tab 7: Advertise / Ads Manager
+            _adsTab,
 
-      // Tab 8: Creator Insights
-      CreatorInsightsScreen(userProfile: _myProfileMap),
+            // Tab 8: Creator Insights
+            CreatorInsightsScreen(userProfile: _myProfileMap),
 
-      // Tab 9: Drafts & Scheduled
-      _draftsTab,
+            // Tab 9: Drafts & Scheduled
+            _draftsTab,
 
-      // Tab 10: ZEV Blue Verification
-      ZevBlueVerificationScreen(userProfile: _myProfileMap),
+            // Tab 10: ZEV Blue Verification
+            ZevBlueVerificationScreen(userProfile: _myProfileMap),
 
-      // Tab 11: Settings & Privacy (Web/Tablet Shell with Sidebar)
-      ProfileSettingsScreen(
-        profile: _myProfileMap,
-        onProfileUpdated: (updated) {
-          setState(() {
-            _myProfileMap = updated;
-            final avatar = updated['avatar_url']?.toString();
-            if (avatar != null && avatar.isNotEmpty) {
-              _myAvatarUrl = avatar;
-              ZevMainLayout.userAvatarNotifier.value = avatar;
-            }
-          });
-        },
-      ),
+            // Tab 11: Settings & Privacy (Web/Tablet Shell with Sidebar)
+            ProfileSettingsScreen(
+              profile: _myProfileMap,
+              onProfileUpdated: (updated) {
+                setState(() {
+                  _myProfileMap = updated;
+                  final avatar = updated['avatar_url']?.toString();
+                  if (avatar != null && avatar.isNotEmpty) {
+                    _myAvatarUrl = avatar;
+                    ZevMainLayout.userAvatarNotifier.value = avatar;
+                  }
+                });
+              },
+            ),
 
-      // Tab 12: Your Activity (Web/Tablet Shell with Sidebar)
-      UserActivityScreen(profile: _myProfileMap),
+            // Tab 12: Your Activity (Web/Tablet Shell with Sidebar)
+            UserActivityScreen(profile: _myProfileMap),
 
-      // Tab 13: Security & 2FA (Web/Tablet Shell with Sidebar)
-      const MfaSettingsScreen(),
+            // Tab 13: Security & 2FA (Web/Tablet Shell with Sidebar)
+            const MfaSettingsScreen(),
 
-      // Tab 14: Help & Support (Web/Tablet Shell with Sidebar)
-      const HelpSupportScreen(),
-    ];
+            // Tab 14: Help & Support (Web/Tablet Shell with Sidebar)
+            const HelpSupportScreen(),
+          ]
+        : [
+            // Lightweight Phone Mode (Only 5 primary tabs)
+            _feedTab,
+            _exploreTab,
+            _buildCreatePlaceholder(),
+            ReelsViewerScreen(isScreenActive: _currentIndex == 3),
+            _profileTab,
+          ];
 
     // ========================================================
     // 1. Tablet / iPad Mode: Adaptive Left Navigation Sidebar
@@ -434,7 +443,10 @@ class _ZevMainLayoutState extends State<ZevMainLayout> {
       body: Stack(
         children: [
           // Five Tab Screens
-          IndexedStack(index: _currentIndex, children: tabChildren),
+          IndexedStack(
+            index: _currentIndex.clamp(0, tabChildren.length - 1),
+            children: tabChildren,
+          ),
 
           // Pure Floating Claymorphic Navigation Capsule Dock
           Positioned(

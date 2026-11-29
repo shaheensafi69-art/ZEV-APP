@@ -480,6 +480,8 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                         ? CachedNetworkImage(
                             imageUrl: avatar,
                             fit: BoxFit.cover,
+                            memCacheWidth: 150,
+                            memCacheHeight: 150,
                             placeholder: (context, url) =>
                                 Container(color: const Color(0xFFE2E8F0)),
                             errorWidget: (context, url, error) => const Icon(
@@ -633,6 +635,8 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                               : CachedNetworkImage(
                                   imageUrl: thumb,
                                   fit: BoxFit.cover,
+                                  memCacheWidth: 300,
+                                  memCacheHeight: 300,
                                   placeholder: (context, url) =>
                                       Container(color: const Color(0xFFE2E8F0)),
                                   errorWidget: (context, url, error) =>

@@ -782,6 +782,8 @@ class _ExploreScreenState extends State<ExploreScreen> {
                           : CachedNetworkImage(
                               imageUrl: item.mediaUrl,
                               fit: BoxFit.cover,
+                              memCacheWidth: 600,
+                              memCacheHeight: 800,
                             ),
                     ),
 
@@ -1840,6 +1842,8 @@ class _ExploreScreenState extends State<ExploreScreen> {
                           width: 46,
                           height: 46,
                           fit: BoxFit.cover,
+                          memCacheWidth: 140,
+                          memCacheHeight: 140,
                           errorWidget: (_, _, _) => Container(
                             width: 46,
                             height: 46,

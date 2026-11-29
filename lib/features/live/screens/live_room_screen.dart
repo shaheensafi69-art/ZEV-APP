@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:math' as math;
 import 'package:agora_rtc_engine/agora_rtc_engine.dart';
+import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -27,6 +29,24 @@ class _FloatingReaction {
     required this.id,
     required this.emoji,
     required this.leftFraction,
+  });
+}
+
+class _FlyingHeartItem {
+  final String id;
+  final Offset position;
+  final Color color;
+  final double size;
+  final double angle;
+  final double drift;
+
+  _FlyingHeartItem({
+    required this.id,
+    required this.position,
+    required this.color,
+    this.size = 36.0,
+    required this.angle,
+    required this.drift,
   });
 }
 
@@ -183,6 +203,23 @@ class _LiveRoomScreenState extends State<LiveRoomScreen>
   final Set<String> _pendingProfileFetches = {};
   Set<String> _blockedUserIds = {};
   final List<_FloatingReaction> _floatingReactions = [];
+  final List<_FlyingHeartItem> _flyingHearts = [];
+  DateTime? _lastHeartSentTime;
+
+  bool get _shouldUseFlutterTexture =>
+      !kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.iOS ||
+          defaultTargetPlatform == TargetPlatform.macOS ||
+          defaultTargetPlatform == TargetPlatform.windows);
+
+  int _deriveAgoraUid(String userId) {
+    if (userId.isEmpty) return 0;
+    final bytes = utf8.encode(userId);
+    final digest = sha256.convert(bytes).bytes;
+    final bd = ByteData.sublistView(Uint8List.fromList(digest));
+    final raw = bd.getUint32(0, Endian.big) & 0x7fffffff;
+    return raw == 0 ? 1 : raw;
+  }
 
   RealtimeChannel? _roomChannel;
 
@@ -448,9 +485,38 @@ class _LiveRoomScreenState extends State<LiveRoomScreen>
         ),
       );
 
+      final hostId = widget.hostProfile['id']?.toString() ??
+          widget.stream['host_id']?.toString() ??
+          '';
+      final expectedHostUid = _deriveAgoraUid(hostId);
+
       final hostRole = (widget.isHost && creds.isPublisher)
           ? ClientRoleType.clientRoleBroadcaster
           : ClientRoleType.clientRoleAudience;
+
+      void setupRemoteHostController(int remoteUid, RtcConnection connection) {
+        if (!mounted || remoteUid == 0) return;
+        if (_remoteHostController != null && _remoteHostUid == remoteUid) {
+          if (!_remoteHostVideoOn) {
+            setState(() => _remoteHostVideoOn = true);
+          }
+          return;
+        }
+        _remoteHostController?.dispose();
+        setState(() {
+          _remoteHostUid = remoteUid;
+          _remoteHostVideoOn = true;
+          _remoteHostController = VideoViewController.remote(
+            rtcEngine: engine,
+            canvas: VideoCanvas(
+              uid: remoteUid,
+              renderMode: RenderModeType.renderModeHidden,
+            ),
+            connection: connection,
+            useFlutterTexture: _shouldUseFlutterTexture,
+          );
+        });
+      }
 
       final handler = RtcEngineEventHandler(
         onError: (ErrorCodeType err, String msg) {
@@ -462,55 +528,58 @@ class _LiveRoomScreenState extends State<LiveRoomScreen>
             _rtcJoined = true;
             _isRtcConnecting = false;
           });
+          if (!widget.isHost && expectedHostUid != 0) {
+            setupRemoteHostController(expectedHostUid, connection);
+          }
         },
         onFirstRemoteVideoDecoded: (RtcConnection connection, int remoteUid, int width, int height, int elapsed) {
-          debugPrint('[LiveRoomScreen] First remote video decoded in ${elapsed}ms');
+          debugPrint('[LiveRoomScreen] First remote video decoded: uid=$remoteUid in ${elapsed}ms');
           if (!mounted || remoteUid == 0) return;
-          if (!widget.isHost && (_remoteHostUid == null || _remoteHostUid == remoteUid)) {
-            setState(() {
-              _remoteHostUid = remoteUid;
-              _remoteHostVideoOn = true;
-              _remoteHostController?.dispose();
-              _remoteHostController = VideoViewController.remote(
-                rtcEngine: engine,
-                canvas: VideoCanvas(
-                  uid: remoteUid,
-                  renderMode: RenderModeType.renderModeHidden,
-                ),
-                connection: connection,
-              );
-            });
+          if (!widget.isHost && (_remoteHostUid == null || _remoteHostUid == remoteUid || remoteUid == expectedHostUid)) {
+            setupRemoteHostController(remoteUid, connection);
+          }
+        },
+        onFirstRemoteVideoFrame: (RtcConnection connection, int remoteUid, int width, int height, int elapsed) {
+          debugPrint('[LiveRoomScreen] First remote video frame: uid=$remoteUid in ${elapsed}ms');
+          if (!mounted || remoteUid == 0) return;
+          if (!widget.isHost && (_remoteHostUid == null || _remoteHostUid == remoteUid || remoteUid == expectedHostUid)) {
+            setupRemoteHostController(remoteUid, connection);
+          }
+        },
+        onRemoteVideoStateChanged: (RtcConnection connection, int remoteUid, RemoteVideoState state, RemoteVideoStateReason reason, int elapsed) {
+          if (!mounted || remoteUid == 0) return;
+          if (!widget.isHost && (_remoteHostUid == null || _remoteHostUid == remoteUid || remoteUid == expectedHostUid)) {
+            final isVideoActive = state != RemoteVideoState.remoteVideoStateStopped &&
+                state != RemoteVideoState.remoteVideoStateFailed;
+            if (isVideoActive) {
+              setupRemoteHostController(remoteUid, connection);
+            } else if (state == RemoteVideoState.remoteVideoStateStopped) {
+              setState(() => _remoteHostVideoOn = false);
+            }
           }
         },
         onUserJoined: (RtcConnection connection, int remoteUid, int elapsed) {
           if (!mounted || remoteUid == 0) return;
-          setState(() {
-            if (!widget.isHost && _remoteHostUid == null) {
-              _remoteHostUid = remoteUid;
-              _remoteHostVideoOn = true;
-              _remoteHostController?.dispose();
-              _remoteHostController = VideoViewController.remote(
-                rtcEngine: engine,
-                canvas: VideoCanvas(
-                  uid: remoteUid,
-                  renderMode: RenderModeType.renderModeHidden,
-                ),
-                connection: connection,
-              );
-            } else {
-              // Remote Co-Host / Multi-guest broadcaster
+          if (!widget.isHost && (_remoteHostUid == null || _remoteHostUid == remoteUid || remoteUid == expectedHostUid)) {
+            setupRemoteHostController(remoteUid, connection);
+          } else {
+            // Remote Co-Host / Multi-guest broadcaster
+            if (!_remoteBroadcasters.containsKey(remoteUid)) {
               _remoteBroadcasters[remoteUid]?.dispose();
-              _remoteBroadcasters[remoteUid] = VideoViewController.remote(
-                rtcEngine: engine,
-                canvas: VideoCanvas(
-                  uid: remoteUid,
-                  renderMode: RenderModeType.renderModeHidden,
-                ),
-                connection: connection,
-              );
-              _isPkMatchActive = true;
+              setState(() {
+                _remoteBroadcasters[remoteUid] = VideoViewController.remote(
+                  rtcEngine: engine,
+                  canvas: VideoCanvas(
+                    uid: remoteUid,
+                    renderMode: RenderModeType.renderModeHidden,
+                  ),
+                  connection: connection,
+                  useFlutterTexture: _shouldUseFlutterTexture,
+                );
+                _isPkMatchActive = true;
+              });
             }
-          });
+          }
         },
         onUserOffline: (
           RtcConnection connection,
@@ -572,6 +641,9 @@ class _LiveRoomScreenState extends State<LiveRoomScreen>
       );
 
       if (hostRole == ClientRoleType.clientRoleBroadcaster) {
+        await engine.enableLocalVideo(true);
+        await engine.muteLocalVideoStream(false);
+        await engine.muteLocalAudioStream(false);
         try {
           final videoConfig = kIsWeb
               ? const VideoEncoderConfiguration(
@@ -603,8 +675,33 @@ class _LiveRoomScreenState extends State<LiveRoomScreen>
                 uid: 0,
                 renderMode: RenderModeType.renderModeHidden,
               ),
+              useFlutterTexture: _shouldUseFlutterTexture,
             );
           });
+        }
+      } else {
+        // Audience role: Strictly prevent local camera and mic from engaging (removes yellow mic dot on iOS)
+        await engine.enableLocalVideo(false);
+        await engine.muteLocalVideoStream(true);
+        await engine.muteLocalAudioStream(true);
+
+        // Eagerly un-mute remote streams
+        await engine.muteAllRemoteVideoStreams(false);
+        await engine.muteAllRemoteAudioStreams(false);
+
+        if (expectedHostUid != 0) {
+          _remoteHostUid = expectedHostUid;
+          _remoteHostVideoOn = true;
+          _remoteHostController?.dispose();
+          _remoteHostController = VideoViewController.remote(
+            rtcEngine: engine,
+            canvas: VideoCanvas(
+              uid: expectedHostUid,
+              renderMode: RenderModeType.renderModeHidden,
+            ),
+            connection: RtcConnection(channelId: creds.channelName),
+            useFlutterTexture: _shouldUseFlutterTexture,
+          );
         }
       }
 
@@ -620,6 +717,10 @@ class _LiveRoomScreenState extends State<LiveRoomScreen>
               hostRole == ClientRoleType.clientRoleBroadcaster,
           autoSubscribeAudio: true,
           autoSubscribeVideo: true,
+          audienceLatencyLevel:
+              AudienceLatencyLevelType.audienceLatencyLevelUltraLowLatency,
+          isInteractiveAudience: true,
+          defaultVideoStreamType: VideoStreamType.videoStreamHigh,
         ),
       );
     } catch (e) {
@@ -800,6 +901,9 @@ class _LiveRoomScreenState extends State<LiveRoomScreen>
               setState(() {
                 if (id.isNotEmpty) _commentIds.add(id);
                 _comments.add(row);
+                if (_comments.length > 200) {
+                  _comments.removeRange(0, _comments.length - 150);
+                }
               });
               _scrollToBottom();
             },
@@ -951,6 +1055,60 @@ class _LiveRoomScreenState extends State<LiveRoomScreen>
     });
   }
 
+  void _triggerDoubleTapHeart(Offset tapPosition) {
+    if (!mounted || _isEnded) return;
+    HapticFeedback.lightImpact();
+
+    final colors = const [
+      Color(0xFFFF2D55),
+      Color(0xFFFF3B30),
+      Color(0xFFFF9500),
+      Color(0xFFAF52DE),
+      Color(0xFF00C7BE),
+      Color(0xFFFF2D85),
+      Color(0xFFFFD600),
+      Color(0xFF38EF7D),
+    ];
+    final color = colors[_random.nextInt(colors.length)];
+    final id = '${DateTime.now().microsecondsSinceEpoch}_${_random.nextInt(9999)}';
+    final drift = (_random.nextDouble() - 0.5) * 60;
+    final angle = (_random.nextDouble() - 0.5) * 0.4;
+    final size = 32.0 + _random.nextDouble() * 14.0;
+
+    setState(() {
+      _reactionTotal++;
+      _flyingHearts.add(_FlyingHeartItem(
+        id: id,
+        position: tapPosition,
+        color: color,
+        size: size,
+        angle: angle,
+        drift: drift,
+      ));
+      if (_flyingHearts.length > 30) {
+        _flyingHearts.removeAt(0);
+      }
+    });
+
+    Future.delayed(const Duration(milliseconds: 1400), () {
+      if (!mounted) return;
+      setState(() {
+        _flyingHearts.removeWhere((h) => h.id == id);
+      });
+    });
+
+    _sendReactionThrottled();
+  }
+
+  void _sendReactionThrottled() {
+    final now = DateTime.now();
+    if (_lastHeartSentTime == null ||
+        now.difference(_lastHeartSentTime!).inMilliseconds > 500) {
+      _lastHeartSentTime = now;
+      _sendReaction('❤️');
+    }
+  }
+
   void _scrollToBottom() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!_scrollCtrl.hasClients) return;
@@ -994,6 +1152,9 @@ class _LiveRoomScreenState extends State<LiveRoomScreen>
           if (id.isNotEmpty && !_commentIds.contains(id)) {
             _commentIds.add(id);
             _comments.add(row);
+            if (_comments.length > 200) {
+              _comments.removeRange(0, _comments.length - 150);
+            }
           }
           _isSendingComment = false;
         });
@@ -2012,6 +2173,7 @@ class _LiveRoomScreenState extends State<LiveRoomScreen>
               uid: 0,
               renderMode: RenderModeType.renderModeHidden,
             ),
+            useFlutterTexture: _shouldUseFlutterTexture,
           );
         });
         _showToast('You are now live on stage!');
@@ -2029,6 +2191,8 @@ class _LiveRoomScreenState extends State<LiveRoomScreen>
     try {
       await eng.stopPreview();
       await eng.enableLocalVideo(false);
+      await eng.muteLocalVideoStream(true);
+      await eng.muteLocalAudioStream(true);
       await eng.setClientRole(role: ClientRoleType.clientRoleAudience);
       if (mounted) {
         setState(() {
@@ -2744,6 +2908,9 @@ class _LiveRoomScreenState extends State<LiveRoomScreen>
       if (mounted) {
         setState(() {
           _comments.add(giftComment);
+          if (_comments.length > 200) {
+            _comments.removeRange(0, _comments.length - 150);
+          }
         });
         _scrollToBottom();
       }
@@ -3242,10 +3409,19 @@ class _LiveRoomScreenState extends State<LiveRoomScreen>
           children: [
             // 1. Fullscreen Agora Live Video Stage (or 50/50 Multi-Live PK split screen)
             Positioned.fill(
-              child: _buildFullscreenVideoStage(
-                hostAvatar: hostAvatar,
-                hostUsername: hostUsername,
-                thumbnailUrl: thumbnailUrl,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onDoubleTapDown: (details) {
+                  _triggerDoubleTapHeart(details.localPosition);
+                },
+                onTap: () {
+                  FocusScope.of(context).unfocus();
+                },
+                child: _buildFullscreenVideoStage(
+                  hostAvatar: hostAvatar,
+                  hostUsername: hostUsername,
+                  thumbnailUrl: thumbnailUrl,
+                ),
               ),
             ),
 
@@ -3337,6 +3513,20 @@ class _LiveRoomScreenState extends State<LiveRoomScreen>
                       }).toList(),
                     );
                   },
+                ),
+              ),
+            ),
+
+            // 5b. TikTok-style Multi-colored Floating Flying Hearts Layer
+            Positioned.fill(
+              child: IgnorePointer(
+                child: Stack(
+                  children: _flyingHearts.map((heart) {
+                    return _FlyingHeartWidget(
+                      key: ValueKey(heart.id),
+                      item: heart,
+                    );
+                  }).toList(),
                 ),
               ),
             ),
@@ -3995,8 +4185,8 @@ class _LiveRoomScreenState extends State<LiveRoomScreen>
                         iconColor: const Color(0xFFFF2D55),
                         backgroundColor: Colors.black.withValues(alpha: 0.50),
                         onTap: () {
-                          HapticFeedback.lightImpact();
-                          _sendReaction('❤️');
+                          final sz = MediaQuery.of(context).size;
+                          _triggerDoubleTapHeart(Offset(sz.width - 36, sz.height - 80));
                         },
                       ),
                     ],
@@ -4644,6 +4834,66 @@ class _AnimatedReactionParticle extends StatelessWidget {
           ],
         ),
         child: Text(emoji, style: const TextStyle(fontSize: 22)),
+      ),
+    );
+  }
+}
+
+class _FlyingHeartWidget extends StatelessWidget {
+  final _FlyingHeartItem item;
+
+  const _FlyingHeartWidget({
+    super.key,
+    required this.item,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0.0, end: 1.0),
+      duration: const Duration(milliseconds: 1400),
+      curve: Curves.easeOutCubic,
+      builder: (context, t, child) {
+        final scale = t < 0.22
+            ? (t / 0.22) * 1.35
+            : (1.35 - (t - 0.22) * 0.45).clamp(0.8, 1.35);
+
+        final dx = math.sin(t * math.pi * 2.5) * item.drift;
+        final dy = -(t * 290.0);
+        final opacity =
+            t < 0.65 ? 1.0 : (1.0 - (t - 0.65) / 0.35).clamp(0.0, 1.0);
+
+        return Positioned(
+          left: (item.position.dx - item.size / 2) + dx,
+          top: (item.position.dy - item.size / 2) + dy,
+          child: Opacity(
+            opacity: opacity,
+            child: Transform.rotate(
+              angle: item.angle + (math.sin(t * math.pi) * 0.15),
+              child: Transform.scale(
+                scale: scale,
+                child: child,
+              ),
+            ),
+          ),
+        );
+      },
+      child: Container(
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          boxShadow: [
+            BoxShadow(
+              color: item.color.withValues(alpha: 0.55),
+              blurRadius: 10,
+              spreadRadius: 2,
+            ),
+          ],
+        ),
+        child: Icon(
+          Icons.favorite_rounded,
+          color: item.color,
+          size: item.size,
+        ),
       ),
     );
   }
