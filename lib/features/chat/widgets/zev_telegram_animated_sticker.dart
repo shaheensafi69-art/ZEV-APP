@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:lottie/lottie.dart';
 
 import '../models/zev_sticker_model.dart';
+import '../utils/tgs_decoder.dart';
 
 /// Flagship Telegram-Grade Live Animated Sticker Renderer for ZEV.
 /// - 60 FPS buttery smooth procedural vector & physics animation
@@ -18,6 +19,7 @@ class ZevTelegramAnimatedSticker extends StatefulWidget {
   final String? emoji;
   final TelegramAnimStyle? animStyle;
   final String? lottieUrl;
+  final String? localAsset;
   final double size;
   final bool isInteractive;
   final VoidCallback? onTap;
@@ -28,6 +30,7 @@ class ZevTelegramAnimatedSticker extends StatefulWidget {
     this.emoji,
     this.animStyle,
     this.lottieUrl,
+    this.localAsset,
     required this.size,
     this.isInteractive = true,
     this.onTap,
@@ -99,18 +102,68 @@ class _ZevTelegramAnimatedStickerState extends State<ZevTelegramAnimatedSticker>
     final animStyle = widget.animStyle ??
         sticker?.animStyle ??
         TelegramAnimStyle.levitateFloat;
-    final lottie = widget.lottieUrl ?? sticker?.lottieUrl ?? '';
+    final source = widget.localAsset ??
+        sticker?.localAsset ??
+        widget.lottieUrl ??
+        sticker?.lottieUrl ??
+        '';
 
     Widget content;
-    if (lottie.isNotEmpty && !lottie.startsWith('telegram://')) {
-      content = Lottie.network(
-        lottie,
-        fit: BoxFit.contain,
-        animate: true,
-        repeat: true,
-        errorBuilder: (ctx, err, stack) =>
-            _buildProceduralSticker(emoji, animStyle),
-      );
+    final lowerSource = source.toLowerCase();
+    final isTgs = lowerSource.endsWith('.tgs') ||
+        lowerSource.contains('/stikers/') ||
+        lowerSource.contains('/stickers/');
+
+    if (isTgs) {
+      final cachedBytes = TgsDecoder.getCached(source);
+      if (cachedBytes != null) {
+        content = Lottie.memory(
+          cachedBytes,
+          fit: BoxFit.contain,
+          animate: true,
+          repeat: true,
+          errorBuilder: (ctx, err, stack) =>
+              _buildProceduralSticker(emoji, animStyle),
+        );
+      } else {
+        content = FutureBuilder<Uint8List?>(
+          future: TgsDecoder.decode(source),
+          builder: (context, snapshot) {
+            if (snapshot.connectionState == ConnectionState.done &&
+                snapshot.data != null) {
+              return Lottie.memory(
+                snapshot.data!,
+                fit: BoxFit.contain,
+                animate: true,
+                repeat: true,
+                errorBuilder: (ctx, err, stack) =>
+                    _buildProceduralSticker(emoji, animStyle),
+              );
+            }
+            return _buildProceduralSticker(emoji, animStyle);
+          },
+        );
+      }
+    } else if (source.isNotEmpty && !source.startsWith('telegram://')) {
+      if (source.startsWith('assets/')) {
+        content = Lottie.asset(
+          source,
+          fit: BoxFit.contain,
+          animate: true,
+          repeat: true,
+          errorBuilder: (ctx, err, stack) =>
+              _buildProceduralSticker(emoji, animStyle),
+        );
+      } else {
+        content = Lottie.network(
+          source,
+          fit: BoxFit.contain,
+          animate: true,
+          repeat: true,
+          errorBuilder: (ctx, err, stack) =>
+              _buildProceduralSticker(emoji, animStyle),
+        );
+      }
     } else {
       content = _buildProceduralSticker(emoji, animStyle);
     }

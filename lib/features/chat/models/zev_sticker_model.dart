@@ -36,7 +36,16 @@ class ZevSticker {
   final String? localAsset;
   final TelegramAnimStyle animStyle;
 
-  String get animationUrl => lottieUrl.isNotEmpty ? lottieUrl : 'telegram://';
+  String get animationUrl {
+    if (localAsset != null && localAsset!.isNotEmpty) return localAsset!;
+    if (lottieUrl.isNotEmpty) return lottieUrl;
+    return 'telegram://$id';
+  }
+
+  bool get isTgs =>
+      (localAsset != null && localAsset!.toLowerCase().endsWith('.tgs')) ||
+      lottieUrl.toLowerCase().endsWith('.tgs') ||
+      animationUrl.toLowerCase().endsWith('.tgs');
 
   const ZevSticker({
     required this.id,
@@ -54,6 +63,7 @@ class ZevSticker {
         'emoji': emoji,
         'lottieUrl': lottieUrl,
         'packId': packId,
+        if (localAsset != null) 'localAsset': localAsset,
         'animStyle': animStyle.name,
       };
 
@@ -62,7 +72,7 @@ class ZevSticker {
       id: map['id']?.toString() ?? '',
       name: map['name']?.toString() ?? '',
       emoji: map['emoji']?.toString() ?? '⚡',
-      lottieUrl: map['lottieUrl']?.toString() ?? '',
+      lottieUrl: map['lottieUrl']?.toString() ?? map['url']?.toString() ?? '',
       packId: map['packId']?.toString() ?? 'reactions',
       localAsset: map['localAsset']?.toString(),
       animStyle: TelegramAnimStyle.fromString(map['animStyle']?.toString()),
@@ -76,13 +86,51 @@ class ZevStickerPack {
   final String title;
   final String iconEmoji;
   final List<ZevSticker> stickers;
+  final bool isAnimated;
+  final bool isRemote;
 
   const ZevStickerPack({
     required this.id,
     required this.title,
     required this.iconEmoji,
     required this.stickers,
+    this.isAnimated = true,
+    this.isRemote = false,
   });
+
+  Map<String, dynamic> toMap() => {
+        'id': id,
+        'title': title,
+        'iconEmoji': iconEmoji,
+        'isAnimated': isAnimated,
+        'isRemote': isRemote,
+        'stickers': stickers.map((s) => s.toMap()).toList(),
+      };
+
+  factory ZevStickerPack.fromMap(Map<String, dynamic> map) {
+    final rawStickers = map['stickers'] as List<dynamic>? ?? [];
+    final packId = map['id']?.toString() ?? 'custom_pack';
+    final parsedStickers = <ZevSticker>[];
+
+    for (final s in rawStickers) {
+      if (s is Map<String, dynamic>) {
+        final stickerMap = Map<String, dynamic>.from(s);
+        if (!stickerMap.containsKey('packId')) {
+          stickerMap['packId'] = packId;
+        }
+        parsedStickers.add(ZevSticker.fromMap(stickerMap));
+      }
+    }
+
+    return ZevStickerPack(
+      id: packId,
+      title: map['title']?.toString() ?? map['name']?.toString() ?? packId,
+      iconEmoji: map['iconEmoji']?.toString() ?? map['icon']?.toString() ?? '✨',
+      stickers: parsedStickers,
+      isAnimated: map['isAnimated'] as bool? ?? true,
+      isRemote: map['isRemote'] as bool? ?? false,
+    );
+  }
 }
 
 /// Curated Telegram-grade animated sticker collection for ZEV.

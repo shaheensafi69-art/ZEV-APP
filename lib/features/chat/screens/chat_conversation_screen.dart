@@ -2734,7 +2734,14 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
     }
 
     final type = msg.effectiveType;
-    final isSticker = type == 'sticker';
+    final isSticker = type == 'sticker' ||
+        msg.messageType == 'sticker' ||
+        msg.attachmentType == 'sticker' ||
+        (msg.attachmentUrl != null &&
+            (msg.attachmentUrl!.toLowerCase().endsWith('.tgs') ||
+                msg.attachmentUrl!.contains('/stikers/') ||
+                msg.attachmentUrl!.contains('/stickers/') ||
+                msg.attachmentUrl!.startsWith('telegram://')));
     final isVideoNote = type == 'video_note' ||
         msg.messageType == 'video_note' ||
         msg.attachmentType == 'video_note' ||

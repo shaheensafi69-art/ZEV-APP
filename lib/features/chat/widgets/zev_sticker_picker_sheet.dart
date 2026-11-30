@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../models/zev_sticker_model.dart';
+import '../services/zev_dynamic_sticker_service.dart';
 import '../../../core/theme/zev_theme.dart';
 import 'zev_telegram_animated_sticker.dart';
 
@@ -41,16 +42,64 @@ class ZevStickerPickerSheet extends StatefulWidget {
 class _ZevStickerPickerSheetState extends State<ZevStickerPickerSheet>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
-  final List<ZevStickerPack> _packs = ZevStickerRepository.packs;
+  List<ZevStickerPack> _packs = [];
+  bool _isSyncing = false;
 
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: _packs.length, vsync: this);
+    _packs = ZevDynamicStickerService.instance.packs;
+    final tabCount = _packs.isEmpty ? 1 : _packs.length;
+    _tabController = TabController(length: tabCount, vsync: this);
+
+    ZevDynamicStickerService.instance.addListener(_onServiceUpdated);
+    ZevDynamicStickerService.instance.init();
+  }
+
+  Future<void> _syncPacks() async {
+    if (_isSyncing) return;
+    setState(() => _isSyncing = true);
+    HapticFeedback.lightImpact();
+    await ZevDynamicStickerService.instance.syncRemotePacks();
+    if (mounted) {
+      setState(() => _isSyncing = false);
+      final totalStickers =
+          _packs.fold<int>(0, (sum, p) => sum + p.stickers.length);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            '${_packs.length} بسته استیکر لایو فعال است ($totalStickers استیکر متحرک)',
+            style: const TextStyle(fontWeight: FontWeight.w700),
+          ),
+          duration: const Duration(seconds: 2),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
+  }
+
+  void _onServiceUpdated() {
+    if (!mounted) return;
+    final updatedPacks = ZevDynamicStickerService.instance.packs;
+    if (updatedPacks.length != _packs.length ||
+        !listEquals(updatedPacks.map((p) => p.id).toList(), _packs.map((p) => p.id).toList())) {
+      final oldIndex = _tabController.index;
+      _tabController.dispose();
+      final newCount = updatedPacks.isEmpty ? 1 : updatedPacks.length;
+      _tabController = TabController(
+        length: newCount,
+        vsync: this,
+        initialIndex: oldIndex.clamp(0, newCount - 1),
+      );
+    }
+    setState(() {
+      _packs = updatedPacks;
+    });
   }
 
   @override
   void dispose() {
+    ZevDynamicStickerService.instance.removeListener(_onServiceUpdated);
     _tabController.dispose();
     super.dispose();
   }
@@ -128,6 +177,24 @@ class _ZevStickerPickerSheetState extends State<ZevStickerPickerSheet>
                       ),
                     ),
                     const Spacer(),
+                    IconButton(
+                      tooltip: 'بروزرسانی از کلودفلر',
+                      icon: _isSyncing
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: ZevColors.primaryBlue,
+                              ),
+                            )
+                          : const Icon(
+                              Icons.cloud_sync_rounded,
+                              size: 22,
+                              color: ZevColors.primaryBlue,
+                            ),
+                      onPressed: _isSyncing ? null : _syncPacks,
+                    ),
                     IconButton(
                       icon: const Icon(Icons.close_rounded, size: 20),
                       color: const Color(0xFF64748B),
@@ -256,6 +323,7 @@ class _StickerGridTile extends StatelessWidget {
         child: Center(
           child: ZevTelegramAnimatedSticker(
             sticker: sticker,
+            localAsset: sticker.localAsset,
             size: 62,
             isInteractive: false, // Handled by tile's InkWell
           ),

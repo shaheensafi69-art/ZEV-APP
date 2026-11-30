@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../models/zev_sticker_model.dart';
+import '../services/zev_dynamic_sticker_service.dart';
 import 'zev_telegram_animated_sticker.dart';
 
 /// Telegram-grade Live Animated Vector/Physics Sticker Bubble for ZEV Chat.
@@ -28,8 +29,10 @@ class ZevAnimatedStickerBubble extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const double size = kIsWeb ? 165.0 : 155.0;
-    final matchedSticker = ZevStickerRepository.findByIdOrUrl(stickerUrl);
+    final matchedSticker = ZevDynamicStickerService.instance.findByIdOrUrl(stickerUrl);
     final effectiveUrl = matchedSticker?.lottieUrl ?? stickerUrl;
+    final localAsset = matchedSticker?.localAsset ??
+        (stickerUrl.startsWith('assets/') ? stickerUrl : null);
     final emoji = matchedSticker?.emoji ?? emojiFallback ?? '⚡';
 
     return Container(
@@ -46,6 +49,7 @@ class ZevAnimatedStickerBubble extends StatelessWidget {
             emoji: emoji,
             animStyle: matchedSticker?.animStyle ?? TelegramAnimStyle.levitateFloat,
             lottieUrl: effectiveUrl,
+            localAsset: localAsset,
             size: size,
             isInteractive: true,
           ),

@@ -57,6 +57,7 @@ dependencies:
   flutter_svg: ^2.5.0
   camera: ^0.12.2
   lottie: ^3.8.2
+  archive: ^4.0.2
 
 dev_dependencies:
   flutter_test:
@@ -72,6 +73,10 @@ flutter:
     - assets/flags/
     - assets/icon/
     - assets/audio/
+    - assets/stikers/
+    - assets/stikers/FunkyGoose/
+    - assets/stikers/HotCherry/
+    - assets/stikers/SweetyStrawberry/
 
 flutter_launcher_icons:
   image_path: "assets/icon/icon-1024x1024.png"
