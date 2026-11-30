@@ -248,8 +248,8 @@ class _ZevStickerPickerSheetState extends State<ZevStickerPickerSheet>
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Text(pack.iconEmoji, style: const TextStyle(fontSize: 15)),
-                            const SizedBox(width: 6),
+                            _buildPackTabIcon(pack),
+                            const SizedBox(width: 8),
                             Text('${pack.title} (${pack.stickers.length})'),
                           ],
                         ),
@@ -293,6 +293,64 @@ class _ZevStickerPickerSheetState extends State<ZevStickerPickerSheet>
         ),
       ),
     );
+  }
+
+  Widget _buildPackTabIcon(ZevStickerPack pack) {
+    if (pack.id == 'user_saved_stickers_pack') {
+      return const Text('⭐', style: TextStyle(fontSize: 15));
+    }
+    final cover = pack.effectiveCoverUrl;
+    if (cover != null && cover.isNotEmpty) {
+      final lower = cover.toLowerCase();
+      final isImage = lower.endsWith('.webp') ||
+          lower.endsWith('.png') ||
+          lower.endsWith('.jpg') ||
+          lower.endsWith('.jpeg') ||
+          lower.endsWith('.gif');
+      if (isImage) {
+        if (cover.startsWith('assets/')) {
+          return ClipRRect(
+            borderRadius: BorderRadius.circular(4),
+            child: Image.asset(
+              cover,
+              width: 20,
+              height: 20,
+              fit: BoxFit.contain,
+              errorBuilder: (ctx, err, stack) => _buildFallbackEmoji(pack.iconEmoji),
+            ),
+          );
+        } else {
+          return ClipRRect(
+            borderRadius: BorderRadius.circular(4),
+            child: Image.network(
+              cover,
+              width: 20,
+              height: 20,
+              fit: BoxFit.contain,
+              errorBuilder: (ctx, err, stack) => _buildFallbackEmoji(pack.iconEmoji),
+            ),
+          );
+        }
+      } else {
+        // TGS or Lottie vector
+        return SizedBox(
+          width: 20,
+          height: 20,
+          child: ZevTelegramAnimatedSticker(
+            localAsset: cover.startsWith('assets/') ? cover : null,
+            lottieUrl: !cover.startsWith('assets/') ? cover : null,
+            size: 20,
+            isInteractive: false,
+          ),
+        );
+      }
+    }
+    return _buildFallbackEmoji(pack.iconEmoji);
+  }
+
+  Widget _buildFallbackEmoji(String emoji) {
+    final display = (emoji.isEmpty || emoji == '✨') ? '🎨' : emoji;
+    return Text(display, style: const TextStyle(fontSize: 15));
   }
 }
 

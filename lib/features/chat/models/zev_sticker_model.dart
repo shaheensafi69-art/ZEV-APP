@@ -85,14 +85,30 @@ class ZevStickerPack {
   final String id;
   final String title;
   final String iconEmoji;
+  final String? coverUrl;
   final List<ZevSticker> stickers;
   final bool isAnimated;
   final bool isRemote;
+
+  String? get effectiveCoverUrl {
+    if (coverUrl != null && coverUrl!.isNotEmpty) return coverUrl;
+    if (stickers.isNotEmpty) {
+      final first = stickers.first;
+      if (first.localAsset != null && first.localAsset!.isNotEmpty) {
+        return first.localAsset;
+      }
+      if (first.lottieUrl.isNotEmpty) {
+        return first.lottieUrl;
+      }
+    }
+    return null;
+  }
 
   const ZevStickerPack({
     required this.id,
     required this.title,
     required this.iconEmoji,
+    this.coverUrl,
     required this.stickers,
     this.isAnimated = true,
     this.isRemote = false,
@@ -102,6 +118,7 @@ class ZevStickerPack {
         'id': id,
         'title': title,
         'iconEmoji': iconEmoji,
+        if (coverUrl != null) 'coverUrl': coverUrl,
         'isAnimated': isAnimated,
         'isRemote': isRemote,
         'stickers': stickers.map((s) => s.toMap()).toList(),
@@ -126,6 +143,7 @@ class ZevStickerPack {
       id: packId,
       title: map['title']?.toString() ?? map['name']?.toString() ?? packId,
       iconEmoji: map['iconEmoji']?.toString() ?? map['icon']?.toString() ?? '✨',
+      coverUrl: map['coverUrl']?.toString() ?? map['cover_url']?.toString(),
       stickers: parsedStickers,
       isAnimated: map['isAnimated'] as bool? ?? true,
       isRemote: map['isRemote'] as bool? ?? false,

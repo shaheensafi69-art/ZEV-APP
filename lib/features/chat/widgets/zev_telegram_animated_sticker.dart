@@ -110,9 +110,12 @@ class _ZevTelegramAnimatedStickerState extends State<ZevTelegramAnimatedSticker>
 
     Widget content;
     final lowerSource = source.toLowerCase();
-    final isTgs = lowerSource.endsWith('.tgs') ||
-        lowerSource.contains('/stikers/') ||
-        lowerSource.contains('/stickers/');
+    final isTgs = lowerSource.endsWith('.tgs');
+    final isImage = lowerSource.endsWith('.webp') ||
+        lowerSource.endsWith('.png') ||
+        lowerSource.endsWith('.jpg') ||
+        lowerSource.endsWith('.jpeg') ||
+        lowerSource.endsWith('.gif');
 
     if (isTgs) {
       final cachedBytes = TgsDecoder.getCached(source);
@@ -142,6 +145,22 @@ class _ZevTelegramAnimatedStickerState extends State<ZevTelegramAnimatedSticker>
             }
             return _buildProceduralSticker(emoji, animStyle);
           },
+        );
+      }
+    } else if (isImage) {
+      if (source.startsWith('assets/')) {
+        content = Image.asset(
+          source,
+          fit: BoxFit.contain,
+          errorBuilder: (ctx, err, stack) =>
+              _buildProceduralSticker(emoji, animStyle),
+        );
+      } else {
+        content = Image.network(
+          source,
+          fit: BoxFit.contain,
+          errorBuilder: (ctx, err, stack) =>
+              _buildProceduralSticker(emoji, animStyle),
         );
       }
     } else if (source.isNotEmpty && !source.startsWith('telegram://')) {

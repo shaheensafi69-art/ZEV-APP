@@ -385,6 +385,7 @@ class ZevDynamicStickerService extends ChangeNotifier {
               id: folderName,
               title: packTitle,
               iconEmoji: packEmoji,
+              coverUrl: stickers.first.animationUrl,
               stickers: stickers,
               isAnimated: true,
               isRemote: false,
@@ -468,7 +469,7 @@ class ZevDynamicStickerService extends ChangeNotifier {
   Future<void> _syncFromSupabaseDatabase() async {
     try {
       final url = Uri.parse(
-        '${AppConfig.supabaseUrl}/rest/v1/sticker_packs?select=id,name,title,icon_emoji,stickers(id,name,emoji,url,file_name,local_asset,is_animated,sort_order)&order=created_at.desc',
+        '${AppConfig.supabaseUrl}/rest/v1/sticker_packs?select=id,name,title,icon_emoji,cover_url,stickers(id,name,emoji,url,file_name,local_asset,is_animated,sort_order)&order=created_at.desc',
       );
       final res = await http.get(
         url,
@@ -500,6 +501,7 @@ class ZevDynamicStickerService extends ChangeNotifier {
               'id': p['id'],
               'title': p['title'] ?? p['name'],
               'iconEmoji': p['icon_emoji'] ?? '✨',
+              'coverUrl': p['cover_url'],
               'isAnimated': true,
               'stickersCount': stickersList.length,
               'stickers': stickersList,
@@ -547,7 +549,8 @@ class ZevDynamicStickerService extends ChangeNotifier {
 
           if (existingIdx != -1) {
             // Update if changed
-            if (_packs[existingIdx].stickers.length != remotePack.stickers.length) {
+            if (_packs[existingIdx].stickers.length != remotePack.stickers.length ||
+                _packs[existingIdx].coverUrl != remotePack.coverUrl) {
               _packs[existingIdx] = remotePack;
               hasChanges = true;
             }
