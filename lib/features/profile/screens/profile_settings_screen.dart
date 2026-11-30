@@ -26,6 +26,7 @@ import 'zev_coins_screen.dart';
 import 'zev_payout_screen.dart';
 import '../../chat/screens/saved_messages_screen.dart';
 import '../../communities/screens/communities_list_screen.dart';
+import 'admin_stickers_screen.dart';
 
 /// Full-Screen, 100% Claymorphic "Settings and Activity" Hub for ZEV.
 /// Every section links to a dedicated standalone screen instead of bottom sheets.
@@ -736,6 +737,17 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
               title: "Notifications",
               subtitle: "Pause, sound, and push notification alerts",
               onTap: () => NotificationSettingsScreen.open(context),
+            ),
+            const SizedBox(height: 18),
+
+            // Admin & Sticker Tools
+            _buildSectionHeader("Admin & Content Management"),
+            _buildSettingsTile(
+              icon: Icons.auto_awesome_motion_rounded,
+              title: "Sticker Packs Manager",
+              subtitle: "Upload animated packs, sync with Cloudflare R2 & run manifest generator",
+              iconColor: const Color(0xFF6366F1),
+              onTap: () => AdminStickersScreen.open(context),
             ),
             const SizedBox(height: 18),
 

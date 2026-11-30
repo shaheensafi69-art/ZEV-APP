@@ -39,6 +39,12 @@ class ZevDynamicStickerService extends ChangeNotifier {
 
   bool get isSyncing => _isSyncing;
 
+  /// Reloads all packs from scratch (local bundle + cache + remote sync).
+  Future<void> reloadPacks() async {
+    _isInitialized = false;
+    await init();
+  }
+
   /// Initializes local bundled packs and background-syncs remote Cloudflare packs.
   Future<void> init() async {
     if (_isInitialized) return;

@@ -168,23 +168,31 @@ class _ZevTelegramAnimatedStickerState extends State<ZevTelegramAnimatedSticker>
       content = _buildProceduralSticker(emoji, animStyle);
     }
 
+    final body = AnimatedBuilder(
+      animation: _springAnim,
+      builder: (context, child) {
+        return Transform.scale(
+          scale: _springAnim.value,
+          child: child,
+        );
+      },
+      child: SizedBox(
+        width: widget.size,
+        height: widget.size,
+        child: content,
+      ),
+    );
+
+    // If not interactive and no tap handler, return plain body so parent
+    // gesture detectors and InkWells receive pointer events without interference.
+    if (!widget.isInteractive && widget.onTap == null) {
+      return body;
+    }
+
     return GestureDetector(
       onTap: _handleTap,
       behavior: HitTestBehavior.opaque,
-      child: AnimatedBuilder(
-        animation: _springAnim,
-        builder: (context, child) {
-          return Transform.scale(
-            scale: _springAnim.value,
-            child: child,
-          );
-        },
-        child: SizedBox(
-          width: widget.size,
-          height: widget.size,
-          child: content,
-        ),
-      ),
+      child: body,
     );
   }
 

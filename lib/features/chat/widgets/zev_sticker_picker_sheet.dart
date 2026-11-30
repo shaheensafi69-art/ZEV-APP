@@ -43,7 +43,6 @@ class _ZevStickerPickerSheetState extends State<ZevStickerPickerSheet>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
   List<ZevStickerPack> _packs = [];
-  bool _isSyncing = false;
 
   @override
   void initState() {
@@ -53,29 +52,8 @@ class _ZevStickerPickerSheetState extends State<ZevStickerPickerSheet>
     _tabController = TabController(length: tabCount, vsync: this);
 
     ZevDynamicStickerService.instance.addListener(_onServiceUpdated);
+    // Silent background load and sync
     ZevDynamicStickerService.instance.init();
-  }
-
-  Future<void> _syncPacks() async {
-    if (_isSyncing) return;
-    setState(() => _isSyncing = true);
-    HapticFeedback.lightImpact();
-    await ZevDynamicStickerService.instance.syncRemotePacks();
-    if (mounted) {
-      setState(() => _isSyncing = false);
-      final totalStickers =
-          _packs.fold<int>(0, (sum, p) => sum + p.stickers.length);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            '${_packs.length} بسته استیکر لایو فعال است ($totalStickers استیکر متحرک)',
-            style: const TextStyle(fontWeight: FontWeight.w700),
-          ),
-          duration: const Duration(seconds: 2),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-    }
   }
 
   void _onServiceUpdated() {
@@ -177,24 +155,6 @@ class _ZevStickerPickerSheetState extends State<ZevStickerPickerSheet>
                       ),
                     ),
                     const Spacer(),
-                    IconButton(
-                      tooltip: 'بروزرسانی از کلودفلر',
-                      icon: _isSyncing
-                          ? const SizedBox(
-                              width: 18,
-                              height: 18,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: ZevColors.primaryBlue,
-                              ),
-                            )
-                          : const Icon(
-                              Icons.cloud_sync_rounded,
-                              size: 22,
-                              color: ZevColors.primaryBlue,
-                            ),
-                      onPressed: _isSyncing ? null : _syncPacks,
-                    ),
                     IconButton(
                       icon: const Icon(Icons.close_rounded, size: 20),
                       color: const Color(0xFF64748B),
@@ -303,29 +263,36 @@ class _StickerGridTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
-      child: Container(
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: const Color(0xFFE2E8F0), width: 1),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.03),
-              blurRadius: 6,
-              offset: const Offset(0, 2),
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        splashColor: ZevColors.primaryBlue.withValues(alpha: 0.12),
+        highlightColor: ZevColors.primaryBlue.withValues(alpha: 0.06),
+        child: Container(
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: const Color(0xFFE2E8F0), width: 1),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.03),
+                blurRadius: 6,
+                offset: const Offset(0, 2),
+              ),
+            ],
+          ),
+          padding: const EdgeInsets.all(4),
+          child: Center(
+            child: IgnorePointer(
+              child: ZevTelegramAnimatedSticker(
+                sticker: sticker,
+                localAsset: sticker.localAsset,
+                size: 62,
+                isInteractive: false,
+              ),
             ),
-          ],
-        ),
-        padding: const EdgeInsets.all(4),
-        child: Center(
-          child: ZevTelegramAnimatedSticker(
-            sticker: sticker,
-            localAsset: sticker.localAsset,
-            size: 62,
-            isInteractive: false, // Handled by tile's InkWell
           ),
         ),
       ),

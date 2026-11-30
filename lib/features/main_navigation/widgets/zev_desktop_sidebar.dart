@@ -256,7 +256,7 @@ class _ZevDesktopSidebarState extends State<ZevDesktopSidebar> {
                       index: 15,
                       icon: Icons.monetization_on_outlined,
                       activeIcon: Icons.monetization_on_rounded,
-                      label: "خرید کوین 🪙",
+                      label: "Buy Coins 🪙",
                       accentColor: const Color(0xFFF59E0B),
                       isExpanded: isExpanded,
                       isReels: isReels,
