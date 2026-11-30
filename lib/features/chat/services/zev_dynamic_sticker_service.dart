@@ -432,6 +432,9 @@ class ZevDynamicStickerService extends ChangeNotifier {
         final jsonStr = successfulResponse.body;
         final decoded = json.decode(jsonStr) as Map<String, dynamic>;
         await _applyRemoteManifest(decoded, saveCache: true, rawJson: jsonStr);
+      } else {
+        // Fallback to direct Supabase PostgreSQL REST query
+        await _syncFromSupabaseDatabase();
       }
     } catch (e) {
       if (kDebugMode) {
@@ -439,6 +442,60 @@ class ZevDynamicStickerService extends ChangeNotifier {
       }
     } finally {
       _isSyncing = false;
+    }
+  }
+
+  /// Syncs packs directly from Supabase PostgreSQL tables `sticker_packs` and `stickers`
+  Future<void> _syncFromSupabaseDatabase() async {
+    try {
+      final url = Uri.parse(
+        '${AppConfig.supabaseUrl}/rest/v1/sticker_packs?select=id,name,title,icon_emoji,stickers(id,name,emoji,url,file_name,local_asset,is_animated,sort_order)&order=created_at.desc',
+      );
+      final res = await http.get(
+        url,
+        headers: {
+          'apikey': AppConfig.supabasePublishableKey,
+          'Authorization': 'Bearer ${AppConfig.supabasePublishableKey}',
+        },
+      ).timeout(const Duration(seconds: 6));
+
+      if (res.statusCode == 200 && res.body.trim().startsWith('[')) {
+        final decodedPacks = json.decode(res.body) as List<dynamic>;
+        final formattedPacks = <Map<String, dynamic>>[];
+        for (final p in decodedPacks) {
+          if (p is Map<String, dynamic>) {
+            final rawStickers = p['stickers'] as List<dynamic>? ?? [];
+            final stickersList = rawStickers.map((s) {
+              final sm = s as Map<String, dynamic>;
+              return {
+                'id': sm['id'],
+                'name': sm['name'],
+                'emoji': sm['emoji'] ?? p['icon_emoji'] ?? '✨',
+                'url': sm['url'],
+                'localAsset': sm['local_asset'],
+                'isAnimated': sm['is_animated'] ?? true,
+              };
+            }).toList();
+
+            formattedPacks.add({
+              'id': p['id'],
+              'title': p['title'] ?? p['name'],
+              'iconEmoji': p['icon_emoji'] ?? '✨',
+              'isAnimated': true,
+              'stickersCount': stickersList.length,
+              'stickers': stickersList,
+            });
+          }
+        }
+
+        if (formattedPacks.isNotEmpty) {
+          await _applyRemoteManifest({'packs': formattedPacks}, saveCache: true);
+        }
+      }
+    } catch (e) {
+      if (kDebugMode) {
+        print('[ZevDynamicStickerService] Supabase DB sync fallback notice: $e');
+      }
     }
   }
 
