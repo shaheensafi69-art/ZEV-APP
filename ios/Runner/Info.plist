@@ -23,13 +23,15 @@
 	<key>io.flutter.embedded_views_preview</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
-	<string>ZEV requires camera access to record reels and take photos for stories.</string>
+	<string>ZEV requires camera access to take photos, stream live video, and record video notes.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>ZEV requires photo library access to select media for posts and reels.</string>
+	<string>ZEV requires photo library access to select media for posts, reels, and chat messages.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
-	<string>ZEV requires photo library access to save photos and reels to your device.</string>
+	<string>ZEV requires photo library access to save photos, reels, and videos to your device.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>ZEV requires microphone access to record audio for reels and voice messages.</string>
+	<string>ZEV requires microphone access for voice messages, video calls, live streaming, and video notes.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>ZEV uses speech recognition for voice-to-text messaging.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>ZEV uses Face ID to securely unlock your account.</string>
 	<key>GADApplicationIdentifier</key>
