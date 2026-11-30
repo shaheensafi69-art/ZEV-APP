@@ -25,8 +25,12 @@ class ZevDynamicStickerService extends ChangeNotifier {
   static final ZevDynamicStickerService instance = ZevDynamicStickerService._();
 
   static const String _cachedRemoteManifestKey = 'zev_cached_remote_stickers_v1';
+  static const String _userSavedStickersKey = 'zev_user_saved_stickers_v2';
+  static const String _userPersonalPacksKey = 'zev_user_personal_packs_v2';
 
   final List<ZevStickerPack> _packs = [];
+  final List<ZevSticker> _savedStickers = [];
+  final List<ZevStickerPack> _personalPacks = [];
   bool _isInitialized = false;
   bool _isSyncing = false;
 
@@ -35,6 +39,20 @@ class ZevDynamicStickerService extends ChangeNotifier {
       init();
     }
     return List.unmodifiable(_packs);
+  }
+
+  List<ZevSticker> get savedStickers {
+    if (!_isInitialized) {
+      init();
+    }
+    return List.unmodifiable(_savedStickers);
+  }
+
+  List<ZevStickerPack> get personalPacks {
+    if (!_isInitialized) {
+      init();
+    }
+    return List.unmodifiable(_personalPacks);
   }
 
   bool get isSyncing => _isSyncing;
@@ -53,23 +71,228 @@ class ZevDynamicStickerService extends ChangeNotifier {
     // 1. Seed with built-in procedural/vector packs
     _packs.clear();
 
-    // 2. Load cached remote packs from persistent storage first (instant zero-delay)
+    // 2. Load user personal and saved stickers (WhatsApp-style private storage)
+    await _loadUserSavedAndPersonalStickers();
+
+    // 3. Load cached remote packs from persistent storage first (instant zero-delay)
     await _loadCachedRemotePacks();
 
-    // 3. Scan and dynamically discover all folders under `assets/stikers/`
+    // 4. Scan and dynamically discover all folders under `assets/stikers/`
     await _discoverBundledAssetPacks();
 
-    // 4. Append procedural repository packs if not already present
+    // 5. Append procedural repository packs if not already present
     for (final repoPack in ZevStickerRepository.packs) {
       if (!_packs.any((p) => p.id == repoPack.id)) {
         _packs.add(repoPack);
       }
     }
 
+    // 6. Prepend user personal packs
+    for (final personalPack in _personalPacks) {
+      if (!_packs.any((p) => p.id == personalPack.id)) {
+        _packs.insert(0, personalPack);
+      }
+    }
+
     notifyListeners();
 
-    // 5. In background, sync latest packs from Cloudflare CDN (zero-update)
+    // 7. In background, sync latest packs from Cloudflare CDN (zero-update)
     syncRemotePacks().ignore();
+  }
+
+  /// Loads WhatsApp-style user saved stickers and personal custom packs.
+  Future<void> _loadUserSavedAndPersonalStickers() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final savedJson = prefs.getString(_userSavedStickersKey);
+      if (savedJson != null && savedJson.isNotEmpty) {
+        final decoded = json.decode(savedJson) as List<dynamic>;
+        _savedStickers.clear();
+        for (final item in decoded) {
+          if (item is Map<String, dynamic>) {
+            _savedStickers.add(ZevSticker.fromMap(item));
+          }
+        }
+      }
+
+      final personalJson = prefs.getString(_userPersonalPacksKey);
+      if (personalJson != null && personalJson.isNotEmpty) {
+        final decoded = json.decode(personalJson) as List<dynamic>;
+        _personalPacks.clear();
+        for (final item in decoded) {
+          if (item is Map<String, dynamic>) {
+            _personalPacks.add(ZevStickerPack.fromMap(item));
+          }
+        }
+      }
+    } catch (e) {
+      if (kDebugMode) {
+        print('[ZevDynamicStickerService] Load saved stickers error: $e');
+      }
+    }
+  }
+
+  /// Checks if a sticker is saved in user's WhatsApp-style favorites library.
+  bool isStickerSaved(String identifier) {
+    if (identifier.isEmpty) return false;
+    final clean = identifier.startsWith('telegram://')
+        ? identifier.substring('telegram://'.length)
+        : identifier;
+
+    return _savedStickers.any((s) =>
+        s.id == clean ||
+        s.id == identifier ||
+        s.lottieUrl == identifier ||
+        s.localAsset == identifier ||
+        s.animationUrl == identifier);
+  }
+
+  /// Saves a sticker to user's favorites library (WhatsApp style).
+  Future<bool> saveSticker(ZevSticker sticker) async {
+    if (isStickerSaved(sticker.id) || isStickerSaved(sticker.animationUrl)) {
+      return true;
+    }
+    _savedStickers.insert(0, sticker);
+    await _persistSavedStickers();
+    notifyListeners();
+    return true;
+  }
+
+  /// Removes a saved sticker from user's favorites library.
+  Future<bool> removeSavedSticker(String identifier) async {
+    final clean = identifier.startsWith('telegram://')
+        ? identifier.substring('telegram://'.length)
+        : identifier;
+
+    _savedStickers.removeWhere((s) =>
+        s.id == clean ||
+        s.id == identifier ||
+        s.lottieUrl == identifier ||
+        s.localAsset == identifier ||
+        s.animationUrl == identifier);
+    await _persistSavedStickers();
+    notifyListeners();
+    return true;
+  }
+
+  /// Saves an entire pack to user's saved collection.
+  Future<bool> saveFullPack(ZevStickerPack pack) async {
+    for (final sticker in pack.stickers) {
+      if (!isStickerSaved(sticker.id) && !isStickerSaved(sticker.animationUrl)) {
+        _savedStickers.add(sticker);
+      }
+    }
+    await _persistSavedStickers();
+
+    if (!_personalPacks.any((p) => p.id == pack.id)) {
+      _personalPacks.add(pack);
+      await _persistPersonalPacks();
+      if (!_packs.any((p) => p.id == pack.id)) {
+        _packs.insert(0, pack);
+      }
+    }
+    notifyListeners();
+    return true;
+  }
+
+  /// Adds a personal user sticker (strictly private to user, not uploaded to public manifest).
+  Future<bool> addPersonalCustomSticker({
+    required String name,
+    required String emoji,
+    required String filePathOrUrl,
+    String packTitle = 'My Custom Stickers',
+  }) async {
+    final packId = 'personal_pack_${packTitle.toLowerCase().replaceAll(' ', '_')}';
+    final stickerId = 'personal_${DateTime.now().millisecondsSinceEpoch}';
+
+    final newSticker = ZevSticker(
+      id: stickerId,
+      name: name,
+      emoji: emoji,
+      lottieUrl: filePathOrUrl,
+      localAsset: filePathOrUrl.startsWith('assets/') ? filePathOrUrl : null,
+      packId: packId,
+    );
+
+    // Find or create the personal pack
+    final packIdx = _personalPacks.indexWhere((p) => p.id == packId);
+    if (packIdx != -1) {
+      final existing = _personalPacks[packIdx];
+      final updatedList = List<ZevSticker>.from(existing.stickers)..add(newSticker);
+      _personalPacks[packIdx] = ZevStickerPack(
+        id: existing.id,
+        title: existing.title,
+        iconEmoji: existing.iconEmoji,
+        stickers: updatedList,
+        isAnimated: true,
+      );
+    } else {
+      _personalPacks.add(
+        ZevStickerPack(
+          id: packId,
+          title: packTitle,
+          iconEmoji: emoji,
+          stickers: [newSticker],
+          isAnimated: true,
+        ),
+      );
+    }
+
+    // Also auto-save to favorites
+    if (!isStickerSaved(newSticker.id)) {
+      _savedStickers.insert(0, newSticker);
+      await _persistSavedStickers();
+    }
+
+    await _persistPersonalPacks();
+
+    // Ensure it shows in _packs
+    final publicPackIdx = _packs.indexWhere((p) => p.id == packId);
+    final targetPack = _personalPacks.firstWhere((p) => p.id == packId);
+    if (publicPackIdx != -1) {
+      _packs[publicPackIdx] = targetPack;
+    } else {
+      _packs.insert(0, targetPack);
+    }
+
+    notifyListeners();
+    return true;
+  }
+
+  Future<void> _persistSavedStickers() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final encoded = json.encode(_savedStickers.map((s) => s.toMap()).toList());
+      await prefs.setString(_userSavedStickersKey, encoded);
+    } catch (_) {}
+  }
+
+  Future<void> _persistPersonalPacks() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final encoded = json.encode(_personalPacks.map((p) => p.toMap()).toList());
+      await prefs.setString(_userPersonalPacksKey, encoded);
+    } catch (_) {}
+  }
+
+  /// Locates parent pack for a given sticker identifier
+  ZevStickerPack? findPackForSticker(String identifier) {
+    if (identifier.isEmpty) return null;
+    final clean = identifier.startsWith('telegram://')
+        ? identifier.substring('telegram://'.length)
+        : identifier;
+
+    for (final pack in _packs) {
+      if (pack.stickers.any((s) =>
+          s.id == clean ||
+          s.id == identifier ||
+          s.lottieUrl == identifier ||
+          s.localAsset == identifier ||
+          s.animationUrl == identifier)) {
+        return pack;
+      }
+    }
+    return null;
   }
 
   /// Scans `assets/stikers/` using AssetManifest.
