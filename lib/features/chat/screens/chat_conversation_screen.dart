@@ -624,11 +624,68 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
             });
           }
         },
+      ).onBroadcast(
+        event: 'read_receipt',
+        callback: (raw) {
+          final inner = raw['payload'] is Map
+              ? Map<String, dynamic>.from(raw['payload'] as Map)
+              : raw;
+          final readerId = inner['reader_id']?.toString() ?? '';
+          if (readerId.isEmpty || readerId == myId) return;
+          if (!mounted) return;
+          bool changed = false;
+          final now = DateTime.now();
+          for (int i = 0; i < _messages.length; i++) {
+            if (_messages[i].senderId == myId && !_messages[i].isRead) {
+              _messages[i] = _messages[i].copyWith(
+                isRead: true,
+                isDelivered: true,
+                readAt: _messages[i].readAt ?? now,
+              );
+              changed = true;
+            }
+          }
+          if (changed && mounted) {
+            setState(() {});
+          }
+        },
+      ).onBroadcast(
+        event: 'delivered_receipt',
+        callback: (raw) {
+          final inner = raw['payload'] is Map
+              ? Map<String, dynamic>.from(raw['payload'] as Map)
+              : raw;
+          final sender = inner['user_id']?.toString() ?? '';
+          if (sender.isEmpty || sender == myId) return;
+          if (!mounted) return;
+          bool changed = false;
+          for (int i = 0; i < _messages.length; i++) {
+            if (_messages[i].senderId == myId && !_messages[i].isDelivered) {
+              _messages[i] = _messages[i].copyWith(isDelivered: true);
+              changed = true;
+            }
+          }
+          if (mounted && (changed || !_isPeerOnline)) {
+            setState(() {
+              _isPeerOnline = true;
+            });
+          }
+        },
       );
 
       _chatChannel = ch
         ..subscribe((status, [error]) {
-          if (status == RealtimeSubscribeStatus.timedOut ||
+          if (status == RealtimeSubscribeStatus.subscribed) {
+            try {
+              _chatChannel?.sendBroadcastMessage(
+                event: 'delivered_receipt',
+                payload: {
+                  'user_id': myId,
+                  'conversation_id': _conversationId,
+                },
+              );
+            } catch (_) {}
+          } else if (status == RealtimeSubscribeStatus.timedOut ||
               status == RealtimeSubscribeStatus.channelError) {
             debugPrint('[Chat] Realtime channel $status, re-subscribing...');
             Future.delayed(const Duration(seconds: 2), () {
@@ -772,6 +829,18 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
       peerId: widget.peerId,
     );
     BadgeCounterService.instance.scheduleRefresh();
+
+    // Broadcast instant read receipt so peer screen turns ticks double blue in real time!
+    try {
+      _chatChannel?.sendBroadcastMessage(
+        event: 'read_receipt',
+        payload: {
+          'reader_id': myId,
+          'conversation_id': _conversationId,
+          'read_at': DateTime.now().toUtc().toIso8601String(),
+        },
+      );
+    } catch (_) {}
   }
 
   Future<void> _fetchMessages() async {
@@ -1745,252 +1814,329 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
         !msg.id.startsWith('temp_') &&
         msg.effectiveType == 'text' &&
         msg.messageText.isNotEmpty;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
-      builder: (ctx) => Container(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 26),
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-        ),
-        child: SafeArea(
-          top: false,
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 38,
-                  height: 4.5,
+      barrierColor: Colors.black.withValues(alpha: 0.45),
+      isScrollControlled: true,
+      builder: (ctx) {
+        Widget buildMenuTile({
+          required IconData icon,
+          required Color iconColor,
+          required Color iconBg,
+          required String title,
+          required VoidCallback onTap,
+          Color? textColor,
+          bool isDestructive = false,
+        }) {
+          return Padding(
+            padding: const EdgeInsets.symmetric(vertical: 2.5),
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(16),
+                onTap: onTap,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 9.5,
+                  ),
                   decoration: BoxDecoration(
-                    color: ZevColors.border,
-                    borderRadius: BorderRadius.circular(4),
+                    color: isDestructive
+                        ? const Color(0xFFEF4444).withValues(alpha: 0.06)
+                        : Colors.transparent,
+                    borderRadius: BorderRadius.circular(16),
+                    border: isDestructive
+                        ? Border.all(
+                            color: const Color(0xFFEF4444).withValues(alpha: 0.16),
+                          )
+                        : null,
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 36,
+                        height: 36,
+                        decoration: BoxDecoration(
+                          color: iconBg,
+                          borderRadius: BorderRadius.circular(11),
+                        ),
+                        child: Icon(icon, color: iconColor, size: 19),
+                      ),
+                      const SizedBox(width: 13),
+                      Expanded(
+                        child: Text(
+                          title,
+                          style: TextStyle(
+                            fontSize: 14.5,
+                            fontWeight: FontWeight.w700,
+                            color: textColor ??
+                                (isDark ? Colors.white : ZevColors.deepNavy),
+                          ),
+                        ),
+                      ),
+                      Icon(
+                        Icons.chevron_right_rounded,
+                        size: 18,
+                        color: (textColor ??
+                                (isDark ? Colors.white38 : ZevColors.textMuted))
+                            .withValues(alpha: 0.35),
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(height: 14),
-                if (!msg.isDeletedForEveryone && !msg.id.startsWith('temp_'))
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 8,
-                    ),
-                    decoration: BoxDecoration(
-                      color: ZevColors.softSurface,
-                      borderRadius: BorderRadius.circular(30),
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceAround,
-                      children: ['❤️', '😂', '😮', '😢', '👍', '🔥'].map((em) {
-                        return GestureDetector(
-                          onTap: () {
-                            Navigator.pop(ctx);
-                            _toggleReaction(msg, em);
-                          },
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 6,
-                              vertical: 4,
-                            ),
-                            child: Text(em, style: const TextStyle(fontSize: 25)),
-                          ),
-                        );
-                      }).toList(),
-                    ),
-                  ),
-                const SizedBox(height: 10),
-                if (msg.isFailed && isMine)
-                  ListTile(
-                    leading: const Icon(
-                      Icons.refresh_rounded,
-                      color: ZevColors.secondaryBlue,
-                    ),
-                    title: const Text(
-                      'Retry Send',
-                      style: TextStyle(fontWeight: FontWeight.w700),
-                    ),
-                    onTap: () {
-                      Navigator.pop(ctx);
-                      _retryFailedMessage(msg);
-                    },
-                  ),
-                if (!msg.isDeletedForEveryone && !msg.id.startsWith('temp_')) ...[
-                  ListTile(
-                    leading: const Icon(
-                      Icons.reply_rounded,
-                      color: ZevColors.deepNavy,
-                    ),
-                    title: const Text(
-                      'Reply',
-                      style: TextStyle(fontWeight: FontWeight.w700),
-                    ),
-                    onTap: () {
-                      Navigator.pop(ctx);
-                      setState(() {
-                        _editingMessage = null;
-                        _replyingTo = msg;
-                      });
-                    },
-                  ),
-                  ListTile(
-                    leading: const Icon(
-                      Icons.forward_rounded,
-                      color: ZevColors.deepNavy,
-                    ),
-                    title: const Text(
-                      'Forward',
-                      style: TextStyle(fontWeight: FontWeight.w700),
-                    ),
-                    onTap: () {
-                      Navigator.pop(ctx);
-                      ForwardPickerSheet.show(context, message: msg);
-                    },
+              ),
+            ),
+          );
+        }
+
+        return ClipRRect(
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 28, sigmaY: 28),
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 26),
+              decoration: BoxDecoration(
+                color: isDark
+                    ? const Color(0xFF0F172A).withValues(alpha: 0.90)
+                    : Colors.white.withValues(alpha: 0.94),
+                borderRadius:
+                    const BorderRadius.vertical(top: Radius.circular(32)),
+                border: Border.all(
+                  color: isDark
+                      ? Colors.white.withValues(alpha: 0.12)
+                      : Colors.white.withValues(alpha: 0.95),
+                  width: 1.5,
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: const Color(0xFF0F172A).withValues(alpha: 0.16),
+                    blurRadius: 36,
+                    offset: const Offset(0, -8),
                   ),
                 ],
-                if (canEdit)
-                  ListTile(
-                    leading: const Icon(
-                      Icons.edit_outlined,
-                      color: ZevColors.deepNavy,
-                    ),
-                    title: const Text(
-                      'Edit Message',
-                      style: TextStyle(fontWeight: FontWeight.w700),
-                    ),
-                    onTap: () {
-                      Navigator.pop(ctx);
-                      setState(() {
-                        _replyingTo = null;
-                        _editingMessage = msg;
-                        _textCtrl.text = msg.messageText;
-                      });
-                    },
-                  ),
-                if (!msg.isDeletedForEveryone &&
-                    msg.messageText.isNotEmpty &&
-                    msg.effectiveType != 'audio')
-                  ListTile(
-                    leading: const Icon(
-                      Icons.copy_rounded,
-                      color: ZevColors.deepNavy,
-                    ),
-                    title: const Text(
-                      'Copy Text',
-                      style: TextStyle(fontWeight: FontWeight.w700),
-                    ),
-                    onTap: () {
-                      Navigator.pop(ctx);
-                      Clipboard.setData(ClipboardData(text: msg.messageText));
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('Copied to clipboard'),
-                          duration: Duration(seconds: 1),
-                          behavior: SnackBarBehavior.floating,
+              ),
+              child: SafeArea(
+                top: false,
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 44,
+                        height: 5,
+                        decoration: BoxDecoration(
+                          color: isDark
+                              ? Colors.white.withValues(alpha: 0.25)
+                              : const Color(0xFFCBD5E1),
+                          borderRadius: BorderRadius.circular(10),
                         ),
-                      );
-                    },
-                  ),
-                if (isMine && !msg.isDeletedForEveryone && !msg.id.startsWith('temp_'))
-                  ListTile(
-                    leading: const Icon(
-                      Icons.info_outline_rounded,
-                      color: ZevColors.secondaryBlue,
-                    ),
-                    title: const Text(
-                      'Message Info',
-                      style: TextStyle(fontWeight: FontWeight.w700),
-                    ),
-                    onTap: () {
-                      Navigator.pop(ctx);
-                      _showMessageInfoSheet(msg);
-                    },
-                  ),
-                if (!isMine && !msg.isDeletedForEveryone && !msg.id.startsWith('temp_'))
-                  ListTile(
-                    leading: const Icon(
-                      Icons.flag_outlined,
-                      color: ZevColors.errorRed,
-                    ),
-                    title: const Text(
-                      'Report Message',
-                      style: TextStyle(
-                        color: ZevColors.errorRed,
-                        fontWeight: FontWeight.w700,
                       ),
-                    ),
-                    onTap: () {
-                      Navigator.pop(ctx);
-                      SocialGraphService.instance.showReportSheet(
-                        context,
-                        targetType: 'message',
-                        targetId: msg.id,
-                        reportedUserId: msg.senderId,
-                        targetLabel: 'Message',
-                      );
-                    },
-                  ),
-                ListTile(
-                  leading: const Icon(
-                    Icons.delete_outline_rounded,
-                    color: ZevColors.deepNavy,
-                  ),
-                  title: const Text(
-                    'Delete for Me',
-                    style: TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                  onTap: () async {
-                    Navigator.pop(ctx);
-                    setState(() => _messages.removeWhere((m) => m.id == msg.id));
-                    await ChatService.instance.deleteMessageForMe(
-                      conversationId: _conversationId,
-                      messageId: msg.id,
-                    );
-                  },
-                ),
-                if (isMine && !msg.isDeletedForEveryone)
-                  ListTile(
-                    leading: const Icon(
-                      Icons.delete_forever_rounded,
-                      color: ZevColors.errorRed,
-                    ),
-                    title: const Text(
-                      'Delete for Everyone',
-                      style: TextStyle(
-                        color: ZevColors.errorRed,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    onTap: () async {
-                      Navigator.pop(ctx);
-                      await ChatService.instance.deleteMessageForEveryone(
-                        conversationId: _conversationId,
-                        message: msg,
-                      );
-                      if (mounted) {
-                        setState(() {
-                          final idx =
-                              _messages.indexWhere((m) => m.id == msg.id);
-                          if (idx != -1) {
-                            if (msg.id.startsWith('temp_')) {
-                              _messages.removeAt(idx);
-                            } else {
-                              _messages[idx] = _messages[idx].copyWith(
-                                deletedAt: DateTime.now().toUtc(),
-                                messageText: '',
-                                attachmentUrl: null,
+                      const SizedBox(height: 14),
+                      if (!msg.isDeletedForEveryone && !msg.id.startsWith('temp_'))
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 8,
+                          ),
+                          decoration: BoxDecoration(
+                            color: isDark
+                                ? Colors.white.withValues(alpha: 0.08)
+                                : const Color(0xFFF1F5F9).withValues(alpha: 0.85),
+                            borderRadius: BorderRadius.circular(30),
+                            border: Border.all(
+                              color: isDark
+                                  ? Colors.white.withValues(alpha: 0.15)
+                                  : Colors.white,
+                              width: 1.2,
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.05),
+                                blurRadius: 10,
+                                offset: const Offset(0, 3),
+                              ),
+                            ],
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceAround,
+                            children: ['❤️', '😂', '😮', '😢', '👍', '🔥'].map((em) {
+                              return GestureDetector(
+                                onTap: () {
+                                  Navigator.pop(ctx);
+                                  _toggleReaction(msg, em);
+                                },
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 6,
+                                    vertical: 4,
+                                  ),
+                                  child: Text(em,
+                                      style: const TextStyle(fontSize: 26)),
+                                ),
                               );
+                            }).toList(),
+                          ),
+                        ),
+                      const SizedBox(height: 10),
+                      if (msg.isFailed && isMine)
+                        buildMenuTile(
+                          icon: Icons.refresh_rounded,
+                          iconColor: ZevColors.secondaryBlue,
+                          iconBg: const Color(0xFF0284C7).withValues(alpha: 0.12),
+                          title: 'Retry Send',
+                          onTap: () {
+                            Navigator.pop(ctx);
+                            _retryFailedMessage(msg);
+                          },
+                        ),
+                      if (!msg.isDeletedForEveryone && !msg.id.startsWith('temp_')) ...[
+                        buildMenuTile(
+                          icon: Icons.reply_rounded,
+                          iconColor: const Color(0xFF6366F1),
+                          iconBg: const Color(0xFF6366F1).withValues(alpha: 0.12),
+                          title: 'Reply',
+                          onTap: () {
+                            Navigator.pop(ctx);
+                            setState(() {
+                              _editingMessage = null;
+                              _replyingTo = msg;
+                            });
+                          },
+                        ),
+                        buildMenuTile(
+                          icon: Icons.forward_rounded,
+                          iconColor: const Color(0xFF0EA5E9),
+                          iconBg: const Color(0xFF0EA5E9).withValues(alpha: 0.12),
+                          title: 'Forward',
+                          onTap: () {
+                            Navigator.pop(ctx);
+                            ForwardPickerSheet.show(context, message: msg);
+                          },
+                        ),
+                      ],
+                      if (canEdit)
+                        buildMenuTile(
+                          icon: Icons.edit_outlined,
+                          iconColor: const Color(0xFF8B5CF6),
+                          iconBg: const Color(0xFF8B5CF6).withValues(alpha: 0.12),
+                          title: 'Edit Message',
+                          onTap: () {
+                            Navigator.pop(ctx);
+                            setState(() {
+                              _replyingTo = null;
+                              _editingMessage = msg;
+                              _textCtrl.text = msg.messageText;
+                            });
+                          },
+                        ),
+                      if (!msg.isDeletedForEveryone &&
+                          msg.messageText.isNotEmpty &&
+                          msg.effectiveType != 'audio')
+                        buildMenuTile(
+                          icon: Icons.copy_rounded,
+                          iconColor: const Color(0xFF10B981),
+                          iconBg: const Color(0xFF10B981).withValues(alpha: 0.12),
+                          title: 'Copy Text',
+                          onTap: () {
+                            Navigator.pop(ctx);
+                            Clipboard.setData(ClipboardData(text: msg.messageText));
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('Copied to clipboard'),
+                                duration: Duration(seconds: 1),
+                                behavior: SnackBarBehavior.floating,
+                              ),
+                            );
+                          },
+                        ),
+                      if (isMine && !msg.isDeletedForEveryone && !msg.id.startsWith('temp_'))
+                        buildMenuTile(
+                          icon: Icons.info_outline_rounded,
+                          iconColor: const Color(0xFF0284C7),
+                          iconBg: const Color(0xFF0284C7).withValues(alpha: 0.12),
+                          title: 'Message Info',
+                          onTap: () {
+                            Navigator.pop(ctx);
+                            _showMessageInfoSheet(msg);
+                          },
+                        ),
+                      if (!isMine && !msg.isDeletedForEveryone && !msg.id.startsWith('temp_'))
+                        buildMenuTile(
+                          icon: Icons.flag_outlined,
+                          iconColor: ZevColors.errorRed,
+                          iconBg: ZevColors.errorRed.withValues(alpha: 0.12),
+                          title: 'Report Message',
+                          isDestructive: true,
+                          textColor: ZevColors.errorRed,
+                          onTap: () {
+                            Navigator.pop(ctx);
+                            SocialGraphService.instance.showReportSheet(
+                              context,
+                              targetType: 'message',
+                              targetId: msg.id,
+                              reportedUserId: msg.senderId,
+                              targetLabel: 'Message',
+                            );
+                          },
+                        ),
+                      buildMenuTile(
+                        icon: Icons.delete_outline_rounded,
+                        iconColor: const Color(0xFF64748B),
+                        iconBg: const Color(0xFF64748B).withValues(alpha: 0.12),
+                        title: 'Delete for Me',
+                        onTap: () async {
+                          Navigator.pop(ctx);
+                          setState(() => _messages.removeWhere((m) => m.id == msg.id));
+                          await ChatService.instance.deleteMessageForMe(
+                            conversationId: _conversationId,
+                            messageId: msg.id,
+                          );
+                        },
+                      ),
+                      if (isMine && !msg.isDeletedForEveryone)
+                        buildMenuTile(
+                          icon: Icons.delete_forever_rounded,
+                          iconColor: ZevColors.errorRed,
+                          iconBg: ZevColors.errorRed.withValues(alpha: 0.12),
+                          title: 'Delete for Everyone',
+                          isDestructive: true,
+                          textColor: ZevColors.errorRed,
+                          onTap: () async {
+                            Navigator.pop(ctx);
+                            await ChatService.instance.deleteMessageForEveryone(
+                              conversationId: _conversationId,
+                              message: msg,
+                            );
+                            if (mounted) {
+                              setState(() {
+                                final idx =
+                                    _messages.indexWhere((m) => m.id == msg.id);
+                                if (idx != -1) {
+                                  if (msg.id.startsWith('temp_')) {
+                                    _messages.removeAt(idx);
+                                  } else {
+                                    _messages[idx] = _messages[idx].copyWith(
+                                      deletedAt: DateTime.now().toUtc(),
+                                      messageText: '',
+                                      attachmentUrl: null,
+                                    );
+                                  }
+                                }
+                              });
                             }
-                          }
-                        });
-                      }
-                    },
+                          },
+                        ),
+                    ],
                   ),
-              ],
+                ),
+              ),
             ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 
@@ -3123,6 +3269,9 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                     isMine: isMine,
                     timeText: _formatTime(msg.createdAt),
                     sendState: msg.localSendState,
+                    isRead: msg.isRead,
+                    isDelivered: msg.isDelivered,
+                    isPeerOnline: _isPeerOnline,
                     onTap: () => _showStickerDetailsModal(msg),
                   ),
                   if (reactions.isNotEmpty)
@@ -3498,6 +3647,9 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                             isMine: isMine,
                             timeText: _formatTime(msg.createdAt),
                             sendState: msg.localSendState,
+                            isRead: msg.isRead,
+                            isDelivered: msg.isDelivered,
+                            isPeerOnline: _isPeerOnline,
                             onTap: () => _showStickerDetailsModal(msg),
                           ),
                         ] else if (type == 'image' &&
@@ -3755,197 +3907,249 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
 
   void _showMessageInfoSheet(DirectMessageModel msg) {
     HapticFeedback.selectionClick();
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
-      builder: (ctx) => Container(
-        padding: const EdgeInsets.fromLTRB(20, 14, 20, 28),
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-        ),
-        child: SafeArea(
-          top: false,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 4.5,
-                  decoration: BoxDecoration(
-                    color: ZevColors.border,
-                    borderRadius: BorderRadius.circular(4),
+      barrierColor: Colors.black.withValues(alpha: 0.45),
+      isScrollControlled: true,
+      builder: (ctx) => ClipRRect(
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 28, sigmaY: 28),
+          child: Container(
+            padding: EdgeInsets.fromLTRB(
+              20,
+              14,
+              20,
+              MediaQuery.of(context).viewPadding.bottom + 24,
+            ),
+            decoration: BoxDecoration(
+              color: isDark
+                  ? const Color(0xFF0F172A).withValues(alpha: 0.90)
+                  : Colors.white.withValues(alpha: 0.94),
+              borderRadius:
+                  const BorderRadius.vertical(top: Radius.circular(32)),
+              border: Border.all(
+                color: isDark
+                    ? Colors.white.withValues(alpha: 0.14)
+                    : Colors.white.withValues(alpha: 0.95),
+                width: 1.5,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: isDark ? 0.45 : 0.12),
+                  blurRadius: 36,
+                  offset: const Offset(0, -10),
+                ),
+              ],
+            ),
+            child: SafeArea(
+              top: false,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 44,
+                      height: 5,
+                      decoration: BoxDecoration(
+                        color: isDark
+                            ? Colors.white.withValues(alpha: 0.22)
+                            : Colors.black.withValues(alpha: 0.15),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
                   ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              const Text(
-                'Message Info',
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w800,
-                  color: ZevColors.deepNavy,
-                  letterSpacing: -0.3,
-                ),
-              ),
-              const SizedBox(height: 14),
-              // Message preview
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: ZevColors.softSurface,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: ZevColors.border),
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        msg.messageText.isNotEmpty
-                            ? msg.messageText
-                            : (msg.fileName ??
-                                (msg.effectiveType == 'sticker'
-                                    ? '🎨 Sticker'
-                                    : 'Attachment')),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                          color: ZevColors.deepNavy,
+                  const SizedBox(height: 18),
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF6366F1).withValues(alpha: 0.12),
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(
+                          Icons.info_outline_rounded,
+                          color: Color(0xFF6366F1),
+                          size: 20,
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      _formatTime(msg.createdAt),
-                      style: const TextStyle(
-                        fontSize: 11,
-                        color: ZevColors.textSecondary,
-                        fontWeight: FontWeight.w500,
+                      const SizedBox(width: 10),
+                      Text(
+                        'Message Info',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                          color: isDark ? Colors.white : ZevColors.deepNavy,
+                          letterSpacing: -0.3,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  // Message preview card with claymorphic border
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: isDark
+                          ? const Color(0xFF1E293B).withValues(alpha: 0.6)
+                          : ZevColors.softSurface.withValues(alpha: 0.8),
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(
+                        color: isDark
+                            ? Colors.white.withValues(alpha: 0.08)
+                            : ZevColors.border.withValues(alpha: 0.7),
                       ),
                     ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 16),
-              // Read Tile (2 Blue ticks)
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: Container(
-                  width: 38,
-                  height: 38,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF38BDF8).withValues(alpha: 0.12),
-                    shape: BoxShape.circle,
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            msg.messageText.isNotEmpty
+                                ? msg.messageText
+                                : (msg.fileName ??
+                                    (msg.effectiveType == 'sticker'
+                                        ? '🎨 Sticker'
+                                        : 'Attachment')),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                              color: isDark ? Colors.white : ZevColors.deepNavy,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          _formatTime(msg.createdAt),
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: isDark
+                                ? const Color(0xFF94A3B8)
+                                : ZevColors.textSecondary,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                  child: const Icon(
-                    Icons.done_all_rounded,
-                    color: Color(0xFF0284C7),
-                    size: 20,
-                  ),
-                ),
-                title: const Text(
-                  'Read',
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                    color: ZevColors.deepNavy,
-                  ),
-                ),
-                subtitle: Text(
-                  msg.isRead
-                      ? (msg.readAt != null
-                          ? _formatDateTime(msg.readAt!)
-                          : 'Read')
-                      : 'Not read yet',
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: msg.isRead
+                  const SizedBox(height: 16),
+                  // Read Tile (2 Blue ticks)
+                  _buildClearmorphicStatusRow(
+                    icon: Icons.done_all_rounded,
+                    iconColor: const Color(0xFF0284C7),
+                    iconBg: const Color(0xFF38BDF8).withValues(alpha: 0.15),
+                    title: 'Read',
+                    subtitle: msg.isRead
+                        ? (msg.readAt != null
+                            ? _formatDateTime(msg.readAt!)
+                            : 'Read by recipient')
+                        : 'Not read yet',
+                    subtitleColor: msg.isRead
                         ? const Color(0xFF0284C7)
-                        : ZevColors.textSecondary,
-                    fontWeight: msg.isRead ? FontWeight.w600 : FontWeight.w500,
+                        : (isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary),
+                    isDark: isDark,
                   ),
-                ),
+                  const SizedBox(height: 8),
+                  // Delivered Tile (2 Grey ticks)
+                  _buildClearmorphicStatusRow(
+                    icon: Icons.done_all_rounded,
+                    iconColor: const Color(0xFF64748B),
+                    iconBg: const Color(0xFF94A3B8).withValues(alpha: 0.15),
+                    title: 'Delivered',
+                    subtitle: msg.deliveredAt != null
+                        ? _formatDateTime(msg.deliveredAt!)
+                        : (msg.isDelivered || _isPeerOnline
+                            ? 'Delivered to device'
+                            : 'Pending delivery'),
+                    subtitleColor: isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary,
+                    isDark: isDark,
+                  ),
+                  const SizedBox(height: 8),
+                  // Sent Tile (1 Grey tick)
+                  _buildClearmorphicStatusRow(
+                    icon: Icons.done_rounded,
+                    iconColor: const Color(0xFF64748B),
+                    iconBg: const Color(0xFF94A3B8).withValues(alpha: 0.15),
+                    title: 'Sent',
+                    subtitle: _formatDateTime(msg.createdAt),
+                    subtitleColor: isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary,
+                    isDark: isDark,
+                  ),
+                ],
               ),
-              const Divider(height: 1),
-              // Delivered Tile (2 Grey ticks)
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: Container(
-                  width: 38,
-                  height: 38,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF94A3B8).withValues(alpha: 0.15),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    Icons.done_all_rounded,
-                    color: Color(0xFF64748B),
-                    size: 20,
-                  ),
-                ),
-                title: const Text(
-                  'Delivered',
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                    color: ZevColors.deepNavy,
-                  ),
-                ),
-                subtitle: Text(
-                  msg.deliveredAt != null
-                      ? _formatDateTime(msg.deliveredAt!)
-                      : (msg.isDelivered || _isPeerOnline
-                          ? 'Delivered'
-                          : 'Sent to server'),
-                  style: const TextStyle(
-                    fontSize: 13,
-                    color: ZevColors.textSecondary,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ),
-              const Divider(height: 1),
-              // Sent Tile (1 Grey tick)
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: Container(
-                  width: 38,
-                  height: 38,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF94A3B8).withValues(alpha: 0.15),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    Icons.done_rounded,
-                    color: Color(0xFF64748B),
-                    size: 20,
-                  ),
-                ),
-                title: const Text(
-                  'Sent',
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                    color: ZevColors.deepNavy,
-                  ),
-                ),
-                subtitle: Text(
-                  _formatDateTime(msg.createdAt),
-                  style: const TextStyle(
-                    fontSize: 13,
-                    color: ZevColors.textSecondary,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ),
-            ],
+            ),
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildClearmorphicStatusRow({
+    required IconData icon,
+    required Color iconColor,
+    required Color iconBg,
+    required String title,
+    required String subtitle,
+    required Color subtitleColor,
+    required bool isDark,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: isDark
+            ? const Color(0xFF1E293B).withValues(alpha: 0.45)
+            : Colors.white.withValues(alpha: 0.65),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: isDark
+              ? Colors.white.withValues(alpha: 0.06)
+              : Colors.black.withValues(alpha: 0.04),
+        ),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              color: iconBg,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(icon, color: iconColor, size: 20),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: isDark ? Colors.white : ZevColors.deepNavy,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  subtitle,
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: subtitleColor,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

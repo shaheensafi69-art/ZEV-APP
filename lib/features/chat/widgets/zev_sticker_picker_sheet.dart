@@ -9,7 +9,7 @@ import '../../../core/theme/zev_theme.dart';
 import 'zev_telegram_animated_sticker.dart';
 
 /// Flagship Telegram-grade Clearmorphic Live Sticker Picker Sheet for ZEV Chat.
-/// Displays live animated vector stickers arranged by curated packs (50+ stickers per section).
+/// Displays live animated vector & Cloudflare R2 stickers arranged by curated packs.
 class ZevStickerPickerSheet extends StatefulWidget {
   final ValueChanged<ZevSticker> onStickerSelected;
 
@@ -28,7 +28,7 @@ class ZevStickerPickerSheet extends StatefulWidget {
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       elevation: 0,
-      barrierColor: Colors.black.withValues(alpha: 0.35),
+      barrierColor: Colors.black.withValues(alpha: 0.45),
       builder: (ctx) => ZevStickerPickerSheet(
         onStickerSelected: onStickerSelected,
       ),
@@ -70,13 +70,15 @@ class _ZevStickerPickerSheetState extends State<ZevStickerPickerSheet>
     ZevDynamicStickerService.instance.addListener(_onServiceUpdated);
     // Silent background load and sync
     ZevDynamicStickerService.instance.init();
+    ZevDynamicStickerService.instance.syncRemotePacks().ignore();
   }
 
   void _onServiceUpdated() {
     if (!mounted) return;
     final updatedPacks = _computeEffectivePacks();
     if (updatedPacks.length != _packs.length ||
-        !listEquals(updatedPacks.map((p) => p.id).toList(), _packs.map((p) => p.id).toList())) {
+        !listEquals(updatedPacks.map((p) => p.id).toList(),
+            _packs.map((p) => p.id).toList())) {
       final oldIndex = _tabController.index;
       _tabController.dispose();
       final newCount = updatedPacks.isEmpty ? 1 : updatedPacks.length;
@@ -100,58 +102,69 @@ class _ZevStickerPickerSheetState extends State<ZevStickerPickerSheet>
 
   void _selectSticker(ZevSticker sticker) {
     HapticFeedback.mediumImpact();
-    Navigator.pop(context);
+    // 1. Invoke selection callback first so optimistic send begins immediately
     widget.onStickerSelected(sticker);
+    // 2. Dismiss picker
+    if (mounted) {
+      Navigator.of(context).pop();
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final height = MediaQuery.of(context).size.height * (kIsWeb ? 0.68 : 0.62);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final height = MediaQuery.of(context).size.height * (kIsWeb ? 0.70 : 0.65);
 
     return ClipRRect(
-      borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
       child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+        filter: ImageFilter.blur(sigmaX: 28, sigmaY: 28),
         child: Container(
           height: height,
           decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.96),
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+            color: isDark
+                ? const Color(0xFF0F172A).withValues(alpha: 0.90)
+                : Colors.white.withValues(alpha: 0.94),
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
             border: Border.all(
-              color: Colors.white.withValues(alpha: 0.8),
+              color: isDark
+                  ? Colors.white.withValues(alpha: 0.14)
+                  : Colors.white.withValues(alpha: 0.95),
               width: 1.5,
             ),
             boxShadow: [
               BoxShadow(
-                color: ZevColors.deepNavy.withValues(alpha: 0.15),
-                blurRadius: 30,
-                offset: const Offset(0, -6),
+                color: Colors.black.withValues(alpha: isDark ? 0.50 : 0.14),
+                blurRadius: 36,
+                offset: const Offset(0, -10),
               ),
             ],
           ),
           child: Column(
             children: [
               // Top drag pill
-              const SizedBox(height: 10),
+              const SizedBox(height: 12),
               Container(
-                width: 40,
-                height: 4.5,
+                width: 44,
+                height: 5,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFCBD5E1),
+                  color: isDark
+                      ? Colors.white.withValues(alpha: 0.22)
+                      : Colors.black.withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(10),
                 ),
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 12),
 
               // Sheet Header
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 18),
+                padding: const EdgeInsets.symmetric(horizontal: 20),
                 child: Row(
                   children: [
                     Container(
-                      padding: const EdgeInsets.all(6),
+                      padding: const EdgeInsets.all(7),
                       decoration: BoxDecoration(
-                        color: ZevColors.primaryBlue.withValues(alpha: 0.12),
+                        color: ZevColors.primaryBlue.withValues(alpha: 0.14),
                         shape: BoxShape.circle,
                       ),
                       child: const Icon(
@@ -161,31 +174,41 @@ class _ZevStickerPickerSheetState extends State<ZevStickerPickerSheet>
                       ),
                     ),
                     const SizedBox(width: 10),
-                    const Text(
+                    Text(
                       'Live Animated Stickers',
                       style: TextStyle(
-                        fontSize: 16,
+                        fontSize: 16.5,
                         fontWeight: FontWeight.w900,
-                        color: ZevColors.deepNavy,
+                        color: isDark ? Colors.white : ZevColors.deepNavy,
                         letterSpacing: -0.2,
                       ),
                     ),
                     const Spacer(),
                     IconButton(
                       icon: const Icon(Icons.close_rounded, size: 20),
-                      color: const Color(0xFF64748B),
-                      onPressed: () => Navigator.pop(context),
+                      color: isDark
+                          ? const Color(0xFF94A3B8)
+                          : const Color(0xFF64748B),
+                      onPressed: () => Navigator.of(context).pop(),
                     ),
                   ],
                 ),
               ),
 
-              // Tab Bar for sticker packs (50+ stickers per section)
+              // Clearmorphic Tab Bar capsule for sticker packs
               Container(
-                margin: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                padding: const EdgeInsets.all(3),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF1F5F9),
-                  borderRadius: BorderRadius.circular(16),
+                  color: isDark
+                      ? const Color(0xFF1E293B).withValues(alpha: 0.60)
+                      : const Color(0xFFF1F5F9).withValues(alpha: 0.85),
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(
+                    color: isDark
+                        ? Colors.white.withValues(alpha: 0.08)
+                        : Colors.black.withValues(alpha: 0.04),
+                  ),
                 ),
                 child: TabBar(
                   controller: _tabController,
@@ -194,35 +217,39 @@ class _ZevStickerPickerSheetState extends State<ZevStickerPickerSheet>
                   indicatorSize: TabBarIndicatorSize.tab,
                   dividerColor: Colors.transparent,
                   indicator: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(14),
+                    color: isDark
+                        ? const Color(0xFF334155)
+                        : Colors.white,
+                    borderRadius: BorderRadius.circular(15),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.06),
-                        blurRadius: 6,
+                        color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.06),
+                        blurRadius: 8,
                         offset: const Offset(0, 2),
                       ),
                     ],
                   ),
-                  labelColor: ZevColors.secondaryBlue,
-                  unselectedLabelColor: const Color(0xFF64748B),
+                  labelColor: isDark ? Colors.white : ZevColors.secondaryBlue,
+                  unselectedLabelColor: isDark
+                      ? const Color(0xFF94A3B8)
+                      : const Color(0xFF64748B),
                   labelStyle: const TextStyle(
-                    fontSize: 12.5,
+                    fontSize: 13,
                     fontWeight: FontWeight.w800,
                   ),
                   unselectedLabelStyle: const TextStyle(
-                    fontSize: 12.5,
+                    fontSize: 13,
                     fontWeight: FontWeight.w600,
                   ),
                   tabs: _packs.map((pack) {
                     return Tab(
                       child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Text(pack.iconEmoji, style: const TextStyle(fontSize: 14)),
-                            const SizedBox(width: 5),
+                            Text(pack.iconEmoji, style: const TextStyle(fontSize: 15)),
+                            const SizedBox(width: 6),
                             Text('${pack.title} (${pack.stickers.length})'),
                           ],
                         ),
@@ -232,20 +259,20 @@ class _ZevStickerPickerSheetState extends State<ZevStickerPickerSheet>
                 ),
               ),
 
-              const Divider(height: 1, color: Color(0xFFE2E8F0)),
+              const SizedBox(height: 4),
 
-              // Tab Views containing sticker grid (50+ items each)
+              // Tab Views containing sticker grid
               Expanded(
                 child: TabBarView(
                   controller: _tabController,
                   children: _packs.map((pack) {
                     return GridView.builder(
-                      padding: const EdgeInsets.all(14),
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
                       physics: const BouncingScrollPhysics(),
                       gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                         crossAxisCount: kIsWeb ? 6 : 4,
-                        crossAxisSpacing: 10,
-                        mainAxisSpacing: 10,
+                        crossAxisSpacing: 12,
+                        mainAxisSpacing: 12,
                         childAspectRatio: 1.0,
                       ),
                       itemCount: pack.stickers.length,
@@ -253,6 +280,7 @@ class _ZevStickerPickerSheetState extends State<ZevStickerPickerSheet>
                         final sticker = pack.stickers[index];
                         return _StickerGridTile(
                           sticker: sticker,
+                          isDark: isDark,
                           onTap: () => _selectSticker(sticker),
                         );
                       },
@@ -270,39 +298,53 @@ class _ZevStickerPickerSheetState extends State<ZevStickerPickerSheet>
 
 class _StickerGridTile extends StatelessWidget {
   final ZevSticker sticker;
+  final bool isDark;
   final VoidCallback onTap;
 
   const _StickerGridTile({
     required this.sticker,
+    required this.isDark,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: Container(
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: const Color(0xFFE2E8F0), width: 1),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.03),
-              blurRadius: 6,
-              offset: const Offset(0, 2),
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: onTap,
+        splashColor: const Color(0xFF6366F1).withValues(alpha: 0.15),
+        highlightColor: const Color(0xFF6366F1).withValues(alpha: 0.08),
+        child: Container(
+          decoration: BoxDecoration(
+            color: isDark
+                ? const Color(0xFF1E293B).withValues(alpha: 0.70)
+                : Colors.white.withValues(alpha: 0.90),
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(
+              color: isDark
+                  ? Colors.white.withValues(alpha: 0.08)
+                  : const Color(0xFFE2E8F0),
+              width: 1,
             ),
-          ],
-        ),
-        padding: const EdgeInsets.all(4),
-        child: Center(
-          child: IgnorePointer(
-            child: ZevTelegramAnimatedSticker(
-              sticker: sticker,
-              localAsset: sticker.localAsset,
-              size: 62,
-              isInteractive: false,
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: isDark ? 0.25 : 0.04),
+                blurRadius: 8,
+                offset: const Offset(0, 3),
+              ),
+            ],
+          ),
+          padding: const EdgeInsets.all(6),
+          child: Center(
+            child: IgnorePointer(
+              child: ZevTelegramAnimatedSticker(
+                sticker: sticker,
+                localAsset: sticker.localAsset,
+                size: 64,
+                isInteractive: false,
+              ),
             ),
           ),
         ),

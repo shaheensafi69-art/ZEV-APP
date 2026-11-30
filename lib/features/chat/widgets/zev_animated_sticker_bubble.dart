@@ -16,6 +16,9 @@ class ZevAnimatedStickerBubble extends StatelessWidget {
   final bool isMine;
   final String? timeText;
   final String? sendState; // 'sending', 'failed', 'sent'
+  final bool isRead;
+  final bool isDelivered;
+  final bool isPeerOnline;
   final VoidCallback? onTap;
 
   const ZevAnimatedStickerBubble({
@@ -25,6 +28,9 @@ class ZevAnimatedStickerBubble extends StatelessWidget {
     required this.isMine,
     this.timeText,
     this.sendState,
+    this.isRead = false,
+    this.isDelivered = false,
+    this.isPeerOnline = false,
     this.onTap,
   });
 
@@ -103,11 +109,23 @@ class ZevAnimatedStickerBubble extends StatelessWidget {
                           size: 10,
                           color: Color(0xFFEF4444),
                         )
-                      else
+                      else if (isRead)
                         const Icon(
                           Icons.done_all_rounded,
-                          size: 11,
+                          size: 12,
                           color: Color(0xFF38BDF8),
+                        )
+                      else if (isDelivered || isPeerOnline)
+                        const Icon(
+                          Icons.done_all_rounded,
+                          size: 12,
+                          color: Color(0xFF94A3B8),
+                        )
+                      else
+                        const Icon(
+                          Icons.done_rounded,
+                          size: 12,
+                          color: Color(0xFF94A3B8),
                         ),
                     ],
                   ],

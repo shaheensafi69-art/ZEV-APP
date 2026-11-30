@@ -155,7 +155,8 @@ class ZevRtcService {
   static final ZevRtcService instance = ZevRtcService._();
 
   /// Master switch for calling subsystem. Set to true for live production calls.
-  static const bool isCallSystemActive = true;
+  /// Temporarily disabled per user request (Live/PK RTC remain fully functional).
+  static const bool isCallSystemActive = false;
 
   final _supabase = Supabase.instance.client;
 

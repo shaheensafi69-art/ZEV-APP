@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/config/app_config.dart';
 import '../models/zev_sticker_model.dart';
@@ -96,7 +97,25 @@ class ZevDynamicStickerService extends ChangeNotifier {
 
     notifyListeners();
 
-    // 7. In background, sync latest packs from Cloudflare CDN (zero-update)
+    // 7. Subscribe to Supabase Realtime changes for zero-refresh dynamic updates
+    try {
+      Supabase.instance.client
+          .channel('public:sticker_packs_sync')
+          .onPostgresChanges(
+            event: PostgresChangeEvent.all,
+            schema: 'public',
+            table: 'sticker_packs',
+            callback: (payload) {
+              if (kDebugMode) {
+                print('[ZevDynamicStickerService] Realtime sync trigger on sticker_packs');
+              }
+              syncRemotePacks().ignore();
+            },
+          )
+          .subscribe();
+    } catch (_) {}
+
+    // 8. In background, sync latest packs from Cloudflare CDN (zero-update)
     syncRemotePacks().ignore();
   }
 
