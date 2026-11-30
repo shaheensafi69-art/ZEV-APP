@@ -903,6 +903,18 @@ class _LiveRoomScreenState extends State<LiveRoomScreen>
       );
 
       if (hostRole == ClientRoleType.clientRoleBroadcaster) {
+        if (!kIsWeb) {
+          try {
+            await engine.setCameraCapturerConfiguration(
+              const CameraCapturerConfiguration(
+                cameraDirection: CameraDirection.cameraFront,
+                followEncodeDimensionRatio: true,
+              ),
+            );
+          } catch (e) {
+            debugPrint('[LiveRoomScreen] Host camera capturer config error: $e');
+          }
+        }
         await engine.enableLocalVideo(true);
         await engine.muteLocalVideoStream(false);
         await engine.muteLocalAudioStream(false);
@@ -931,11 +943,23 @@ class _LiveRoomScreenState extends State<LiveRoomScreen>
         try {
           await engine.startPreview();
         } catch (_) {}
+        if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) {
+          try {
+            final isTorchSupported = await engine.isCameraTorchSupported();
+            if (isTorchSupported) {
+              await engine.switchCamera();
+            }
+          } catch (_) {}
+        }
         if (mounted) {
           setState(() {
             _localBroadcasterController = VideoViewController(
               rtcEngine: engine,
-              canvas: VideoCanvas(uid: 0, renderMode: _effectiveRenderMode),
+              canvas: VideoCanvas(
+                uid: 0,
+                renderMode: _effectiveRenderMode,
+                mirrorMode: VideoMirrorModeType.videoMirrorModeAuto,
+              ),
               useFlutterTexture: false,
             );
           });
@@ -1000,6 +1024,16 @@ class _LiveRoomScreenState extends State<LiveRoomScreen>
     try {
       await _rtcEngine?.muteLocalVideoStream(nextOff);
       await _rtcEngine?.enableLocalVideo(!nextOff);
+      if (!nextOff && !kIsWeb) {
+        try {
+          await _rtcEngine?.setCameraCapturerConfiguration(
+            const CameraCapturerConfiguration(
+              cameraDirection: CameraDirection.cameraFront,
+              followEncodeDimensionRatio: true,
+            ),
+          );
+        } catch (_) {}
+      }
     } catch (_) {}
   }
 
@@ -2913,6 +2947,18 @@ class _LiveRoomScreenState extends State<LiveRoomScreen>
         ),
       );
       await eng.setClientRole(role: ClientRoleType.clientRoleBroadcaster);
+      if (!kIsWeb) {
+        try {
+          await eng.setCameraCapturerConfiguration(
+            const CameraCapturerConfiguration(
+              cameraDirection: CameraDirection.cameraFront,
+              followEncodeDimensionRatio: true,
+            ),
+          );
+        } catch (e) {
+          debugPrint('[LiveRoomScreen] Guest camera capturer config error: $e');
+        }
+      }
       await eng.enableLocalAudio(true);
       await eng.enableLocalVideo(true);
       await eng.muteLocalVideoStream(false);
@@ -2920,6 +2966,14 @@ class _LiveRoomScreenState extends State<LiveRoomScreen>
       try {
         await eng.startPreview();
       } catch (_) {}
+      if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) {
+        try {
+          final isTorchSupported = await eng.isCameraTorchSupported();
+          if (isTorchSupported) {
+            await eng.switchCamera();
+          }
+        } catch (_) {}
+      }
 
       if (mounted) {
         setState(() {
@@ -2927,7 +2981,11 @@ class _LiveRoomScreenState extends State<LiveRoomScreen>
           _hasPendingStageRequest = false;
           _localBroadcasterController = VideoViewController(
             rtcEngine: eng,
-            canvas: VideoCanvas(uid: 0, renderMode: _effectiveRenderMode),
+            canvas: VideoCanvas(
+              uid: 0,
+              renderMode: _effectiveRenderMode,
+              mirrorMode: VideoMirrorModeType.videoMirrorModeAuto,
+            ),
             useFlutterTexture: false,
           );
         });
@@ -3494,10 +3552,10 @@ class _LiveRoomScreenState extends State<LiveRoomScreen>
               child: const Icon(
                 Icons.videocam_rounded,
                 color: Color(0xFF10B981),
-                size: 40,
+                size: 38,
               ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 10),
             const Text(
               'You are live on stage!',
               style: TextStyle(
@@ -3506,12 +3564,69 @@ class _LiveRoomScreenState extends State<LiveRoomScreen>
                 fontWeight: FontWeight.w900,
               ),
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 4),
             const Text(
-              'Your video and mic are active in the live room.',
+              'Your video and mic are broadcasting live.',
               style: TextStyle(color: Colors.white70, fontSize: 12.5),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 18),
+            // Quick guest tools row
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                OutlinedButton.icon(
+                  onPressed: () {
+                    _switchLiveCamera();
+                  },
+                  icon: const Icon(Icons.flip_camera_ios_rounded, size: 16),
+                  label: const Text('Flip Camera'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: Colors.white,
+                    side: BorderSide(
+                      color: Colors.white.withValues(alpha: 0.25),
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 10,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                OutlinedButton.icon(
+                  onPressed: () {
+                    _toggleLiveMic();
+                    setSheetState(() {});
+                  },
+                  icon: Icon(
+                    _isMicMuted
+                        ? Icons.mic_off_rounded
+                        : Icons.mic_rounded,
+                    size: 16,
+                    color: _isMicMuted
+                        ? const Color(0xFFFF2D55)
+                        : const Color(0xFF10B981),
+                  ),
+                  label: Text(_isMicMuted ? 'Unmute' : 'Mute'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: Colors.white,
+                    side: BorderSide(
+                      color: Colors.white.withValues(alpha: 0.25),
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 10,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
             ElevatedButton.icon(
               onPressed: () {
                 Navigator.pop(context);
@@ -3524,6 +3639,10 @@ class _LiveRoomScreenState extends State<LiveRoomScreen>
                 foregroundColor: Colors.white,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
+                ),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 24,
+                  vertical: 10,
                 ),
               ),
             ),
@@ -5201,6 +5320,28 @@ class _LiveRoomScreenState extends State<LiveRoomScreen>
                           badge: _isGuestOnStage ? 'Live' : null,
                           onTap: _openStageManagementSheet,
                         ),
+                        if (_isGuestOnStage) ...[
+                          _buildRoundActionButton(
+                            icon: Icons.flip_camera_ios_rounded,
+                            iconColor: Colors.white,
+                            backgroundColor:
+                                Colors.white.withValues(alpha: 0.08),
+                            badge: 'Flip',
+                            onTap: _switchLiveCamera,
+                          ),
+                          _buildRoundActionButton(
+                            icon: _isMicMuted
+                                ? Icons.mic_off_rounded
+                                : Icons.mic_rounded,
+                            iconColor: _isMicMuted
+                                ? const Color(0xFFFF2D55)
+                                : const Color(0xFF10B981),
+                            backgroundColor:
+                                Colors.white.withValues(alpha: 0.08),
+                            badge: _isMicMuted ? 'Muted' : 'Mic',
+                            onTap: _toggleLiveMic,
+                          ),
+                        ],
                         // Rose
                         _buildRoundActionButton(
                           icon: Icons.local_florist_rounded,
@@ -6084,6 +6225,34 @@ class _LiveRoomScreenState extends State<LiveRoomScreen>
                         onTap: _openStageManagementSheet,
                       ),
                       const SizedBox(width: 6),
+
+                      if (_isGuestOnStage) ...[
+                        // Quick Guest Flip Camera
+                        _buildRoundActionButton(
+                          icon: Icons.flip_camera_ios_rounded,
+                          iconColor: Colors.white,
+                          backgroundColor:
+                              Colors.black.withValues(alpha: 0.50),
+                          badge: 'Flip',
+                          onTap: _switchLiveCamera,
+                        ),
+                        const SizedBox(width: 6),
+
+                        // Quick Guest Mic Mute/Unmute
+                        _buildRoundActionButton(
+                          icon: _isMicMuted
+                              ? Icons.mic_off_rounded
+                              : Icons.mic_rounded,
+                          iconColor: _isMicMuted
+                              ? const Color(0xFFFF2D55)
+                              : const Color(0xFF10B981),
+                          backgroundColor:
+                              Colors.black.withValues(alpha: 0.50),
+                          badge: _isMicMuted ? 'Muted' : 'Mic',
+                          onTap: _toggleLiveMic,
+                        ),
+                        const SizedBox(width: 6),
+                      ],
 
                       // 2. Share
                       _buildRoundActionButton(

@@ -341,6 +341,16 @@ class ZevRtcService {
           audioScenario: AudioScenarioType.audioScenarioGameStreaming,
         ),
       );
+      if (!kIsWeb) {
+        try {
+          await engine.setCameraCapturerConfiguration(
+            const CameraCapturerConfiguration(
+              cameraDirection: CameraDirection.cameraFront,
+              followEncodeDimensionRatio: true,
+            ),
+          );
+        } catch (_) {}
+      }
       _warmEngine = engine;
       return engine;
     } finally {
