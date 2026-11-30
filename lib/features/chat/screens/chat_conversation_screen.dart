@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:ui';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:file_picker/file_picker.dart';
@@ -26,6 +27,7 @@ import '../models/direct_message_model.dart';
 import '../services/chat_cache_service.dart';
 import '../services/chat_service.dart';
 import '../models/zev_sticker_model.dart';
+import '../services/zev_dynamic_sticker_service.dart';
 import '../widgets/chat_modals.dart';
 import '../widgets/circular_video_note_recorder.dart';
 import '../widgets/video_note_bubble.dart';
@@ -33,6 +35,7 @@ import '../widgets/view_once_bubble.dart';
 import '../widgets/zev_animated_sticker_bubble.dart';
 import '../widgets/zev_clearmorphic_media_picker.dart';
 import '../widgets/zev_sticker_picker_sheet.dart';
+import '../widgets/zev_telegram_animated_sticker.dart';
 
 /// Light Clearmorphic Direct & Group Chat Conversation Screen for ZEV.
 class ChatConversationScreen extends StatefulWidget {
@@ -129,6 +132,12 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
   bool _isPeerVerified = false;
   GroupConversationDetails? _groupDetails;
   Map<String, GroupMemberInfo> _memberById = {};
+
+  String get _effectivePeerId {
+    if (_peerId.trim().isNotEmpty) return _peerId.trim();
+    if (widget.peerId.trim().isNotEmpty) return widget.peerId.trim();
+    return '';
+  }
 
   bool _isLoading = true;
   bool _isLoadingMore = false;
@@ -886,9 +895,10 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
     String? mimeType,
     String? localFilePath,
   }) async {
-    if (_conversationId.isEmpty && widget.peerId.isNotEmpty) {
+    final effectivePeer = _effectivePeerId;
+    if (_conversationId.isEmpty && effectivePeer.isNotEmpty) {
       final resolved = await ChatService.instance
-          .ensureDirectConversation(widget.peerId);
+          .ensureDirectConversation(effectivePeer);
       if (resolved != null) _conversationId = resolved;
     }
     if (_conversationId.isEmpty) return;
@@ -909,7 +919,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
       id: tempId,
       conversationId: _conversationId,
       senderId: myId,
-      receiverId: _isGroup ? '' : widget.peerId,
+      receiverId: _isGroup ? '' : effectivePeer,
       messageText: messageText,
       messageType: messageType,
       attachmentType: attachmentType,
@@ -929,7 +939,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
     final result = await ChatService.instance.sendMessage(
       conversationId: _conversationId,
       isGroup: _isGroup,
-      peerId: widget.peerId,
+      peerId: effectivePeer,
       messageText: messageText,
       messageType: messageType,
       attachmentType: attachmentType,
@@ -963,7 +973,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
     final retried = await ChatService.instance.sendMessage(
       conversationId: _conversationId,
       isGroup: _isGroup,
-      peerId: widget.peerId.isNotEmpty ? widget.peerId : failedMsg.receiverId,
+      peerId: _effectivePeerId.isNotEmpty ? _effectivePeerId : failedMsg.receiverId,
       messageText: failedMsg.messageText,
       messageType: failedMsg.messageType,
       attachmentUrl: failedMsg.attachmentUrl,
@@ -1366,9 +1376,10 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
   }
 
   Future<void> _sendSticker(ZevSticker sticker) async {
-    if (_conversationId.isEmpty && widget.peerId.isNotEmpty) {
+    final effectivePeer = _effectivePeerId;
+    if (_conversationId.isEmpty && effectivePeer.isNotEmpty) {
       final resolved = await ChatService.instance
-          .ensureDirectConversation(widget.peerId);
+          .ensureDirectConversation(effectivePeer);
       if (resolved != null) _conversationId = resolved;
     }
     if (_conversationId.isEmpty) return;
@@ -1382,7 +1393,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
       id: tempId,
       conversationId: _conversationId,
       senderId: myId,
-      receiverId: _isGroup ? '' : widget.peerId,
+      receiverId: _isGroup ? '' : effectivePeer,
       messageText: sticker.emoji,
       messageType: 'sticker',
       attachmentType: 'sticker',
@@ -1401,7 +1412,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
       final result = await ChatService.instance.sendMessage(
         conversationId: _conversationId,
         isGroup: _isGroup,
-        peerId: widget.peerId,
+        peerId: effectivePeer,
         messageText: sticker.emoji,
         messageType: 'sticker',
         attachmentType: 'sticker',
@@ -1429,6 +1440,302 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
         });
       }
     }
+  }
+
+  void _showStickerDetailsModal(DirectMessageModel msg) {
+    HapticFeedback.mediumImpact();
+    final stickerUrl = msg.attachmentUrl ?? '';
+    final matchedSticker =
+        ZevDynamicStickerService.instance.findByIdOrUrl(stickerUrl);
+    final parentPack =
+        ZevDynamicStickerService.instance.findPackForSticker(stickerUrl);
+
+    final stickerName = matchedSticker?.name ??
+        (msg.fileName?.isNotEmpty == true ? msg.fileName! : 'Sticker');
+    final stickerEmoji = matchedSticker?.emoji ??
+        (msg.messageText.isNotEmpty ? msg.messageText : '✨');
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => StatefulBuilder(
+        builder: (sheetCtx, setModalState) {
+          final currentlySaved =
+              ZevDynamicStickerService.instance.isStickerSaved(stickerUrl);
+
+          return ClipRRect(
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+              child: Container(
+                padding: EdgeInsets.only(
+                  top: 14,
+                  left: 20,
+                  right: 20,
+                  bottom: MediaQuery.of(context).viewPadding.bottom + 20,
+                ),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.96),
+                  borderRadius:
+                      const BorderRadius.vertical(top: Radius.circular(28)),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.8),
+                    width: 1.5,
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: ZevColors.deepNavy.withValues(alpha: 0.15),
+                      blurRadius: 30,
+                      offset: const Offset(0, -6),
+                    ),
+                  ],
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // Handle pill
+                    Container(
+                      width: 40,
+                      height: 4.5,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFCBD5E1),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+
+                    // Animated Sticker Preview (Large 130px)
+                    Center(
+                      child: Container(
+                        width: 130,
+                        height: 130,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF8FAFC),
+                          borderRadius: BorderRadius.circular(24),
+                          border: Border.all(
+                            color: const Color(0xFFE2E8F0),
+                            width: 1,
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.04),
+                              blurRadius: 10,
+                              offset: const Offset(0, 4),
+                            ),
+                          ],
+                        ),
+                        child: Center(
+                          child: ZevTelegramAnimatedSticker(
+                            sticker: matchedSticker,
+                            emoji: stickerEmoji,
+                            animStyle: matchedSticker?.animStyle ??
+                                TelegramAnimStyle.levitateFloat,
+                            lottieUrl: matchedSticker?.lottieUrl ?? stickerUrl,
+                            localAsset: matchedSticker?.localAsset ??
+                                (stickerUrl.startsWith('assets/')
+                                    ? stickerUrl
+                                    : null),
+                            size: 110,
+                            isInteractive: true,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+
+                    // Sticker Title & Emoji
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(stickerEmoji, style: const TextStyle(fontSize: 20)),
+                        const SizedBox(width: 8),
+                        Text(
+                          stickerName,
+                          style: const TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w800,
+                            color: ZevColors.deepNavy,
+                            letterSpacing: -0.3,
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (parentPack != null) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        '${parentPack.iconEmoji} ${parentPack.title} • ${parentPack.stickers.length} stickers',
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFF64748B),
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 20),
+
+                    // Action: Add to Stickers / Already in collection
+                    if (currentlySaved) ...[
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 16, vertical: 12),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFECFDF5),
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(
+                            color: const Color(0xFFA7F3D0),
+                            width: 1,
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: const [
+                            Icon(Icons.check_circle_rounded,
+                                color: Color(0xFF10B981), size: 20),
+                            SizedBox(width: 8),
+                            Text(
+                              'Already in your stickers collection ✓',
+                              style: TextStyle(
+                                color: Color(0xFF047857),
+                                fontWeight: FontWeight.w700,
+                                fontSize: 14,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      TextButton.icon(
+                        style: TextButton.styleFrom(
+                          foregroundColor: const Color(0xFFEF4444),
+                        ),
+                        icon: const Icon(Icons.delete_outline_rounded, size: 18),
+                        label: const Text(
+                          'Remove from Saved Stickers',
+                          style: TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                        onPressed: () async {
+                          HapticFeedback.mediumImpact();
+                          await ZevDynamicStickerService.instance
+                              .removeSavedSticker(stickerUrl);
+                          setModalState(() {});
+                          if (mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('Removed from your stickers'),
+                                duration: Duration(seconds: 2),
+                              ),
+                            );
+                          }
+                        },
+                      ),
+                    ] else ...[
+                      SizedBox(
+                        width: double.infinity,
+                        height: 48,
+                        child: ElevatedButton.icon(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFF6366F1),
+                            foregroundColor: Colors.white,
+                            elevation: 0,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                          ),
+                          icon: const Icon(Icons.star_rounded, size: 20),
+                          label: const Text(
+                            'Add to Stickers ⭐',
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          onPressed: () async {
+                            HapticFeedback.mediumImpact();
+                            final newSticker = matchedSticker ??
+                                ZevSticker(
+                                  id: 'saved_${DateTime.now().millisecondsSinceEpoch}',
+                                  name: stickerName,
+                                  emoji: stickerEmoji,
+                                  lottieUrl: stickerUrl,
+                                  localAsset: stickerUrl.startsWith('assets/')
+                                      ? stickerUrl
+                                      : null,
+                                  packId: parentPack?.id ?? 'saved',
+                                );
+                            await ZevDynamicStickerService.instance
+                                .saveSticker(newSticker);
+                            setModalState(() {});
+                            if (mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text(
+                                      'Sticker added to your collection ⭐'),
+                                  backgroundColor: Color(0xFF10B981),
+                                  duration: Duration(seconds: 2),
+                                ),
+                              );
+                            }
+                          },
+                        ),
+                      ),
+                    ],
+
+                    // Action: Add entire pack (if sticker belongs to a pack)
+                    if (parentPack != null) ...[
+                      const SizedBox(height: 10),
+                      SizedBox(
+                        width: double.infinity,
+                        height: 46,
+                        child: OutlinedButton.icon(
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: const Color(0xFF334155),
+                            side: const BorderSide(
+                              color: Color(0xFFCBD5E1),
+                              width: 1.2,
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                          ),
+                          icon: const Icon(Icons.all_inclusive_rounded, size: 18),
+                          label: Text(
+                            'Add Entire Pack (${parentPack.title} • ${parentPack.stickers.length})',
+                            style: const TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          onPressed: () async {
+                            HapticFeedback.mediumImpact();
+                            await ZevDynamicStickerService.instance
+                                .saveFullPack(parentPack);
+                            if (ctx.mounted) {
+                              Navigator.pop(ctx);
+                            }
+                            if (mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                      'Added entire "${parentPack.title}" pack to your stickers 📦'),
+                                  backgroundColor: const Color(0xFF10B981),
+                                  duration: const Duration(seconds: 2),
+                                ),
+                              );
+                            }
+                          },
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
   }
 
   void _showMessageActionMenu(DirectMessageModel msg, bool isMine) {
@@ -1582,6 +1889,21 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                           behavior: SnackBarBehavior.floating,
                         ),
                       );
+                    },
+                  ),
+                if (isMine && !msg.isDeletedForEveryone && !msg.id.startsWith('temp_'))
+                  ListTile(
+                    leading: const Icon(
+                      Icons.info_outline_rounded,
+                      color: ZevColors.secondaryBlue,
+                    ),
+                    title: const Text(
+                      'Message Info',
+                      style: TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                    onTap: () {
+                      Navigator.pop(ctx);
+                      _showMessageInfoSheet(msg);
                     },
                   ),
                 if (!isMine && !msg.isDeletedForEveryone && !msg.id.startsWith('temp_'))
@@ -2801,6 +3123,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                     isMine: isMine,
                     timeText: _formatTime(msg.createdAt),
                     sendState: msg.localSendState,
+                    onTap: () => _showStickerDetailsModal(msg),
                   ),
                   if (reactions.isNotEmpty)
                     Positioned(
@@ -2916,7 +3239,9 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        _formatTime(msg.createdAt),
+                        isMine && msg.isRead && msg.readAt != null
+                            ? '${_formatTime(msg.createdAt)} • Seen ${_formatTime(msg.readAt!)}'
+                            : _formatTime(msg.createdAt),
                         style: const TextStyle(
                           fontSize: 10.5,
                           fontWeight: FontWeight.w600,
@@ -3173,6 +3498,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                             isMine: isMine,
                             timeText: _formatTime(msg.createdAt),
                             sendState: msg.localSendState,
+                            onTap: () => _showStickerDetailsModal(msg),
                           ),
                         ] else if (type == 'image' &&
                             (msg.attachmentUrl ?? '').isNotEmpty) ...[
@@ -3332,7 +3658,9 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                               ),
                             ],
                             Text(
-                              _formatTime(msg.createdAt),
+                              isMine && msg.isRead && msg.readAt != null
+                                  ? '${_formatTime(msg.createdAt)} • Seen ${_formatTime(msg.readAt!)}'
+                                  : _formatTime(msg.createdAt),
                               style: TextStyle(
                                 fontSize: 10.5,
                                 fontWeight: FontWeight.w600,
@@ -3410,39 +3738,262 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
     );
   }
 
+  String _formatDateTime(DateTime dt) {
+    final local = dt.toLocal();
+    final now = DateTime.now();
+    final isToday =
+        local.year == now.year && local.month == now.month && local.day == now.day;
+    final timeStr = _formatTime(dt);
+    if (isToday) return 'Today at $timeStr';
+    final yesterday = now.subtract(const Duration(days: 1));
+    final isYesterday = local.year == yesterday.year &&
+        local.month == yesterday.month &&
+        local.day == yesterday.day;
+    if (isYesterday) return 'Yesterday at $timeStr';
+    return '${local.month}/${local.day}/${local.year} at $timeStr';
+  }
+
+  void _showMessageInfoSheet(DirectMessageModel msg) {
+    HapticFeedback.selectionClick();
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => Container(
+        padding: const EdgeInsets.fromLTRB(20, 14, 20, 28),
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        ),
+        child: SafeArea(
+          top: false,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4.5,
+                  decoration: BoxDecoration(
+                    color: ZevColors.border,
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              const Text(
+                'Message Info',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                  color: ZevColors.deepNavy,
+                  letterSpacing: -0.3,
+                ),
+              ),
+              const SizedBox(height: 14),
+              // Message preview
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: ZevColors.softSurface,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: ZevColors.border),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        msg.messageText.isNotEmpty
+                            ? msg.messageText
+                            : (msg.fileName ??
+                                (msg.effectiveType == 'sticker'
+                                    ? '🎨 Sticker'
+                                    : 'Attachment')),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: ZevColors.deepNavy,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      _formatTime(msg.createdAt),
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: ZevColors.textSecondary,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+              // Read Tile (2 Blue ticks)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF38BDF8).withValues(alpha: 0.12),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.done_all_rounded,
+                    color: Color(0xFF0284C7),
+                    size: 20,
+                  ),
+                ),
+                title: const Text(
+                  'Read',
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: ZevColors.deepNavy,
+                  ),
+                ),
+                subtitle: Text(
+                  msg.isRead
+                      ? (msg.readAt != null
+                          ? _formatDateTime(msg.readAt!)
+                          : 'Read')
+                      : 'Not read yet',
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: msg.isRead
+                        ? const Color(0xFF0284C7)
+                        : ZevColors.textSecondary,
+                    fontWeight: msg.isRead ? FontWeight.w600 : FontWeight.w500,
+                  ),
+                ),
+              ),
+              const Divider(height: 1),
+              // Delivered Tile (2 Grey ticks)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF94A3B8).withValues(alpha: 0.15),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.done_all_rounded,
+                    color: Color(0xFF64748B),
+                    size: 20,
+                  ),
+                ),
+                title: const Text(
+                  'Delivered',
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: ZevColors.deepNavy,
+                  ),
+                ),
+                subtitle: Text(
+                  msg.deliveredAt != null
+                      ? _formatDateTime(msg.deliveredAt!)
+                      : (msg.isDelivered || _isPeerOnline
+                          ? 'Delivered'
+                          : 'Sent to server'),
+                  style: const TextStyle(
+                    fontSize: 13,
+                    color: ZevColors.textSecondary,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+              const Divider(height: 1),
+              // Sent Tile (1 Grey tick)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF94A3B8).withValues(alpha: 0.15),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.done_rounded,
+                    color: Color(0xFF64748B),
+                    size: 20,
+                  ),
+                ),
+                title: const Text(
+                  'Sent',
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: ZevColors.deepNavy,
+                  ),
+                ),
+                subtitle: Text(
+                  _formatDateTime(msg.createdAt),
+                  style: const TextStyle(
+                    fontSize: 13,
+                    color: ZevColors.textSecondary,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildTickStatus(DirectMessageModel msg) {
+    Widget icon;
     if (msg.isFailed) {
-      return const Icon(
+      icon = const Icon(
         Icons.error_outline_rounded,
         size: 14,
-        color: Color(0xFFFEE2E2),
+        color: Color(0xFFEF4444),
       );
-    }
-    if (msg.isPending) {
-      return Icon(
+    } else if (msg.isPending) {
+      icon = Icon(
         Icons.schedule_rounded,
         size: 13,
         color: Colors.white.withValues(alpha: 0.75),
       );
-    }
-    if (msg.isRead) {
-      return const Icon(
+    } else if (msg.isRead) {
+      icon = const Icon(
         Icons.done_all_rounded,
-        size: 15,
-        color: Colors.white,
+        size: 16,
+        color: Color(0xFF38BDF8),
       );
-    } else if (msg.isDelivered) {
-      return Icon(
+    } else if (msg.isDelivered || _isPeerOnline) {
+      icon = const Icon(
         Icons.done_all_rounded,
-        size: 15,
-        color: Colors.white.withValues(alpha: 0.72),
+        size: 16,
+        color: Color(0xFF94A3B8),
+      );
+    } else {
+      icon = const Icon(
+        Icons.done_rounded,
+        size: 16,
+        color: Color(0xFF94A3B8),
       );
     }
-    return Icon(
-      Icons.done_rounded,
-      size: 15,
-      color: Colors.white.withValues(alpha: 0.72),
-    );
+
+    final myId = Supabase.instance.client.auth.currentUser?.id;
+    final isMine = myId != null && msg.isMine(myId);
+    if (isMine && !msg.isPending && !msg.isFailed) {
+      return GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => _showMessageInfoSheet(msg),
+        child: icon,
+      );
+    }
+    return icon;
   }
 
   String _formatTime(DateTime dt) {

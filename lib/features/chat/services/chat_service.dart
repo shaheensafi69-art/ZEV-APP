@@ -783,10 +783,30 @@ class ChatService {
         );
       }
 
+      String? effectiveReceiverId = isGroup
+          ? null
+          : (peerId.trim().isNotEmpty ? peerId.trim() : null);
+
+      if (!isGroup && effectiveReceiverId == null && conversationId.isNotEmpty) {
+        try {
+          final members = await _supabase
+              .from('conversation_members')
+              .select('user_id')
+              .eq('conversation_id', conversationId);
+          for (final m in (members as List)) {
+            final uid = m['user_id']?.toString() ?? '';
+            if (uid.isNotEmpty && uid != myId) {
+              effectiveReceiverId = uid;
+              break;
+            }
+          }
+        } catch (_) {}
+      }
+
       final Map<String, dynamic> payload = {
         'conversation_id': conversationId,
         'sender_id': myId,
-        'receiver_id': isGroup ? null : peerId,
+        'receiver_id': effectiveReceiverId,
         'message_text': messageText,
         'message_type': messageType,
         'attachment_url': finalUrl,
@@ -1055,6 +1075,24 @@ class ChatService {
           );
         } catch (_) {}
       }
+    }
+
+    // Direct database update guarantee so read_at & is_read are permanently recorded
+    try {
+      final nowStr = DateTime.now().toUtc().toIso8601String();
+      await _supabase
+          .from('direct_messages')
+          .update({
+            'is_read': true,
+            'read_at': nowStr,
+            'is_delivered': true,
+            'delivered_at': nowStr,
+          })
+          .eq('conversation_id', conversationId)
+          .neq('sender_id', myId)
+          .eq('is_read', false);
+    } catch (e) {
+      debugPrint('[ChatService] direct mark read update notice: $e');
     }
   }
 

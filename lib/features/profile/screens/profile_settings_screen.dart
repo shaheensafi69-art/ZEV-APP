@@ -26,6 +26,7 @@ import 'zev_coins_screen.dart';
 import 'zev_payout_screen.dart';
 import '../../chat/screens/saved_messages_screen.dart';
 import '../../communities/screens/communities_list_screen.dart';
+import 'personal_stickers_screen.dart';
 
 /// Full-Screen, 100% Claymorphic "Settings and Activity" Hub for ZEV.
 /// Every section links to a dedicated standalone screen instead of bottom sheets.
@@ -48,8 +49,6 @@ class ProfileSettingsScreen extends StatefulWidget {
 class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
   late Map<String, dynamic> _profile;
   String _searchQuery = '';
-
-  get AdminStickersScreen => null;
 
   @override
   void initState() {
@@ -776,15 +775,15 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
                   ),
                   const SizedBox(height: 18),
 
-                  // Admin & Sticker Tools
-                  _buildSectionHeader("Admin & Content Management"),
+                  // Stickers & Personal Expression
+                  _buildSectionHeader("Stickers & Expression"),
                   _buildSettingsTile(
                     icon: Icons.auto_awesome_motion_rounded,
-                    title: "Sticker Packs Manager",
+                    title: "My Stickers",
                     subtitle:
-                        "Upload animated packs, sync with Cloudflare R2 & run manifest generator",
+                        "Saved WhatsApp-style stickers & your private custom packs",
                     iconColor: const Color(0xFF6366F1),
-                    onTap: () => AdminStickersScreen.open(context),
+                    onTap: () => PersonalStickersScreen.open(context),
                   ),
                   const SizedBox(height: 18),
 

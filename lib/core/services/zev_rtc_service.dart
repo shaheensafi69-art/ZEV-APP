@@ -154,8 +154,8 @@ class ZevRtcService {
   ZevRtcService._();
   static final ZevRtcService instance = ZevRtcService._();
 
-  /// Master switch for calling subsystem. Set to false to temporarily pause calls during infrastructure upgrades.
-  static const bool isCallSystemActive = false;
+  /// Master switch for calling subsystem. Set to true for live production calls.
+  static const bool isCallSystemActive = true;
 
   final _supabase = Supabase.instance.client;
 

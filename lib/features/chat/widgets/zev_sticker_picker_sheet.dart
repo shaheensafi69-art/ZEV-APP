@@ -44,10 +44,26 @@ class _ZevStickerPickerSheetState extends State<ZevStickerPickerSheet>
   late TabController _tabController;
   List<ZevStickerPack> _packs = [];
 
+  List<ZevStickerPack> _computeEffectivePacks() {
+    final basePacks = ZevDynamicStickerService.instance.packs;
+    final saved = ZevDynamicStickerService.instance.savedStickers;
+    if (saved.isNotEmpty) {
+      final savedPack = ZevStickerPack(
+        id: 'user_saved_stickers_pack',
+        title: 'Saved',
+        iconEmoji: '⭐',
+        stickers: saved,
+        isAnimated: true,
+      );
+      return [savedPack, ...basePacks];
+    }
+    return basePacks;
+  }
+
   @override
   void initState() {
     super.initState();
-    _packs = ZevDynamicStickerService.instance.packs;
+    _packs = _computeEffectivePacks();
     final tabCount = _packs.isEmpty ? 1 : _packs.length;
     _tabController = TabController(length: tabCount, vsync: this);
 
@@ -58,7 +74,7 @@ class _ZevStickerPickerSheetState extends State<ZevStickerPickerSheet>
 
   void _onServiceUpdated() {
     if (!mounted) return;
-    final updatedPacks = ZevDynamicStickerService.instance.packs;
+    final updatedPacks = _computeEffectivePacks();
     if (updatedPacks.length != _packs.length ||
         !listEquals(updatedPacks.map((p) => p.id).toList(), _packs.map((p) => p.id).toList())) {
       final oldIndex = _tabController.index;
@@ -263,35 +279,30 @@ class _StickerGridTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
-        splashColor: ZevColors.primaryBlue.withValues(alpha: 0.12),
-        highlightColor: ZevColors.primaryBlue.withValues(alpha: 0.06),
-        child: Container(
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: const Color(0xFFE2E8F0), width: 1),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.03),
-                blurRadius: 6,
-                offset: const Offset(0, 2),
-              ),
-            ],
-          ),
-          padding: const EdgeInsets.all(4),
-          child: Center(
-            child: IgnorePointer(
-              child: ZevTelegramAnimatedSticker(
-                sticker: sticker,
-                localAsset: sticker.localAsset,
-                size: 62,
-                isInteractive: false,
-              ),
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: Container(
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: const Color(0xFFE2E8F0), width: 1),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.03),
+              blurRadius: 6,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
+        padding: const EdgeInsets.all(4),
+        child: Center(
+          child: IgnorePointer(
+            child: ZevTelegramAnimatedSticker(
+              sticker: sticker,
+              localAsset: sticker.localAsset,
+              size: 62,
+              isInteractive: false,
             ),
           ),
         ),

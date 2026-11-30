@@ -16,6 +16,7 @@ class ZevAnimatedStickerBubble extends StatelessWidget {
   final bool isMine;
   final String? timeText;
   final String? sendState; // 'sending', 'failed', 'sent'
+  final VoidCallback? onTap;
 
   const ZevAnimatedStickerBubble({
     super.key,
@@ -24,6 +25,7 @@ class ZevAnimatedStickerBubble extends StatelessWidget {
     required this.isMine,
     this.timeText,
     this.sendState,
+    this.onTap,
   });
 
   @override
@@ -52,6 +54,7 @@ class ZevAnimatedStickerBubble extends StatelessWidget {
             localAsset: localAsset,
             size: size,
             isInteractive: true,
+            onTap: onTap,
           ),
 
           // Translucent floating timestamp pill (Telegram-style)
