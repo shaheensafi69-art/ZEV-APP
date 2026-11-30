@@ -188,23 +188,31 @@ class _VideoNoteBubblePlayerState extends State<VideoNoteBubblePlayer> {
                         )
                       : _hasError
                           ? Center(
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: const [
-                                  Icon(
-                                    Icons.error_outline_rounded,
-                                    color: Colors.white70,
-                                    size: 28,
+                              child: InkWell(
+                                onTap: _initVideo,
+                                borderRadius: BorderRadius.circular(20),
+                                child: Padding(
+                                  padding: const EdgeInsets.all(12),
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: const [
+                                      Icon(
+                                        Icons.refresh_rounded,
+                                        color: Colors.white70,
+                                        size: 30,
+                                      ),
+                                      SizedBox(height: 6),
+                                      Text(
+                                        'Tap to reload',
+                                        style: TextStyle(
+                                          color: Colors.white70,
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ],
                                   ),
-                                  SizedBox(height: 4),
-                                  Text(
-                                    'Unavailable',
-                                    style: TextStyle(
-                                      color: Colors.white70,
-                                      fontSize: 11,
-                                    ),
-                                  ),
-                                ],
+                                ),
                               ),
                             )
                           : const Center(
