@@ -7,6 +7,8 @@ import '../../../core/services/multi_account_service.dart';
 import '../../../core/theme/zev_theme.dart';
 import '../../ads/screens/ads_manager_screen.dart';
 import '../../feed/screens/drafts_scheduled_screen.dart';
+import '../../main_navigation/screens/zev_main_layout.dart';
+import '../../main_navigation/widgets/zev_desktop_sidebar.dart';
 import 'creator_insights_screen.dart';
 import 'edit_profile_screen.dart';
 import 'help_support_screen.dart';
@@ -320,13 +322,16 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
         "${_profile['first_name'] ?? ''} ${_profile['last_name'] ?? ''}".trim();
     final username = _profile['username'] ?? 'user';
     final avatarUrl = _profile['avatar_url'] ?? '';
-    final isDesktop = MediaQuery.of(context).size.width >= 720;
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final isDesktop = screenWidth >= 720;
+    final isPushedStandalone = Navigator.canPop(context);
+    final showDesktopSidebar = isDesktop && isPushedStandalone;
     final accountType =
         (_profile['account_type'] ?? 'personal').toString().toLowerCase();
     final isProfessional =
         accountType == 'creator' || accountType == 'business';
 
-    return Scaffold(
+    final mainScaffold = Scaffold(
       backgroundColor: ZevColors.softSurface,
       appBar: AppBar(
         backgroundColor: ZevColors.white,
@@ -767,7 +772,28 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
   ),
 ),
 );
-}
+
+    if (!showDesktopSidebar) {
+      return mainScaffold;
+    }
+
+    return Scaffold(
+      backgroundColor: const Color(0xFFF1F5F9),
+      body: Row(
+        children: [
+          ZevDesktopSidebar(
+            activeIndex: 11,
+            isExpanded: screenWidth >= 960,
+            onTabSelected: (idx) {
+              Navigator.of(context).pop();
+              ZevMainLayout.switchTab(idx);
+            },
+          ),
+          Expanded(child: mainScaffold),
+        ],
+      ),
+    );
+  }
 
   Widget _buildSectionHeader(String title) {
     return Padding(

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
@@ -11,6 +12,8 @@ import '../../../core/theme/zev_theme.dart';
 import '../../../core/utils/time_ago.dart';
 import '../../../core/widgets/zev_cached_image.dart';
 import '../../../core/widgets/zev_skeleton.dart';
+import '../../main_navigation/screens/zev_main_layout.dart';
+import '../../main_navigation/widgets/zev_desktop_sidebar.dart';
 import '../../profile/screens/profile_screen.dart';
 import 'live_room_screen.dart';
 
@@ -555,6 +558,8 @@ class _LiveRoomsScreenState extends State<LiveRoomsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final isDesktop = kIsWeb && screenWidth >= 720;
     final me = _supabase.auth.currentUser?.id;
     final filteredRooms = _selectedCategory == 'All'
         ? _rooms
@@ -566,7 +571,7 @@ class _LiveRoomsScreenState extends State<LiveRoomsScreen> {
             )
             .toList();
 
-    return Scaffold(
+    final mainScaffold = Scaffold(
       backgroundColor: ZevColors.softSurface,
       appBar: AppBar(
         backgroundColor: ZevColors.white,
@@ -616,12 +621,17 @@ class _LiveRoomsScreenState extends State<LiveRoomsScreen> {
       body: RefreshIndicator(
         color: ZevColors.primaryBlue,
         onRefresh: () => _loadRooms(),
-        child: ListView(
-          physics: const AlwaysScrollableScrollPhysics(
-            parent: BouncingScrollPhysics(),
-          ),
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
-          children: [
+        child: Center(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth: isDesktop ? 880 : double.infinity,
+            ),
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(
+                parent: BouncingScrollPhysics(),
+              ),
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
+              children: [
             // Explicit Interactive Realtime Capability Header
             Container(
               padding: const EdgeInsets.all(16),
@@ -828,6 +838,38 @@ class _LiveRoomsScreenState extends State<LiveRoomsScreen> {
             ],
           ],
         ),
+      ),
+    ),
+  ),
+);
+
+    if (!isDesktop) {
+      return mainScaffold;
+    }
+
+    return Scaffold(
+      backgroundColor: const Color(0xFFF1F5F9),
+      body: Row(
+        children: [
+          ZevDesktopSidebar(
+            activeIndex: 1,
+            isExpanded: screenWidth >= 960,
+            onTabSelected: (idx) {
+              if (Navigator.canPop(context)) {
+                Navigator.of(context).pop();
+                ZevMainLayout.switchTab(idx);
+              } else {
+                Navigator.of(context).pushAndRemoveUntil(
+                  MaterialPageRoute(
+                    builder: (_) => ZevMainLayout(initialIndex: idx),
+                  ),
+                  (route) => false,
+                );
+              }
+            },
+          ),
+          Expanded(child: mainScaffold),
+        ],
       ),
     );
   }

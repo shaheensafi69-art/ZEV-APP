@@ -4,6 +4,8 @@ import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher_string.dart';
 import '../../../core/theme/zev_theme.dart';
+import '../../main_navigation/screens/zev_main_layout.dart';
+import '../../main_navigation/widgets/zev_desktop_sidebar.dart';
 import 'zev_payout_screen.dart';
 
 class ZevCoinsScreen extends StatefulWidget {
@@ -180,9 +182,10 @@ class _ZevCoinsScreenState extends State<ZevCoinsScreen>
 
   @override
   Widget build(BuildContext context) {
-    final isDesktop = MediaQuery.sizeOf(context).width >= 720;
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final isDesktop = screenWidth >= 720;
 
-    return Scaffold(
+    final mainScaffold = Scaffold(
       backgroundColor: const Color(0xFFF3F6FB),
       appBar: PreferredSize(
         preferredSize: const Size.fromHeight(114),
@@ -372,6 +375,36 @@ class _ZevCoinsScreenState extends State<ZevCoinsScreen>
               ),
             ),
           ),
+        ],
+      ),
+    );
+
+    if (!isDesktop) {
+      return mainScaffold;
+    }
+
+    return Scaffold(
+      backgroundColor: const Color(0xFFF1F5F9),
+      body: Row(
+        children: [
+          ZevDesktopSidebar(
+            activeIndex: 15,
+            isExpanded: screenWidth >= 960,
+            onTabSelected: (idx) {
+              if (Navigator.canPop(context)) {
+                Navigator.of(context).pop();
+                ZevMainLayout.switchTab(idx);
+              } else {
+                Navigator.of(context).pushAndRemoveUntil(
+                  MaterialPageRoute(
+                    builder: (_) => ZevMainLayout(initialIndex: idx),
+                  ),
+                  (route) => false,
+                );
+              }
+            },
+          ),
+          Expanded(child: mainScaffold),
         ],
       ),
     );

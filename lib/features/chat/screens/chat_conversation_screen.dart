@@ -2735,13 +2735,200 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
 
     final type = msg.effectiveType;
     final isSticker = type == 'sticker';
-    final isVideoNote = type == 'video_note';
+    final isVideoNote = type == 'video_note' ||
+        msg.messageType == 'video_note' ||
+        msg.attachmentType == 'video_note' ||
+        (msg.fileName != null &&
+            msg.fileName!.toLowerCase().startsWith('videonote'));
     final isTransparentMedia = isSticker || isVideoNote;
     final isAudio = type == 'audio';
     final isHighlighted = _highlightedMsgId == msg.id;
     final senderInfo = _isGroup ? _memberById[msg.senderId] : null;
     final senderAvatar =
         _isGroup ? (senderInfo?.avatarUrl ?? '') : widget.peerAvatar;
+
+    // Dedicated clean layout for live animated stickers without container constraints
+    if (isSticker) {
+      return Padding(
+        padding: EdgeInsets.only(bottom: reactions.isNotEmpty ? 22 : 6),
+        child: GestureDetector(
+          onLongPress: () => _showMessageActionMenu(msg, isMine),
+          onDoubleTap: () => _toggleReaction(msg, '❤️'),
+          child: Row(
+            mainAxisAlignment:
+                isMine ? MainAxisAlignment.end : MainAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              if (!isMine) ...[
+                GestureDetector(
+                  onTap: () {
+                    if (msg.senderId.isNotEmpty) {
+                      ProfileScreen.open(context, userId: msg.senderId);
+                    }
+                  },
+                  child: CircleAvatar(
+                    radius: 14,
+                    backgroundColor: ZevColors.border,
+                    backgroundImage: senderAvatar.isNotEmpty
+                        ? CachedNetworkImageProvider(senderAvatar)
+                        : null,
+                    child: senderAvatar.isEmpty
+                        ? const Icon(
+                            Icons.person,
+                            size: 14,
+                            color: ZevColors.textMuted,
+                          )
+                        : null,
+                  ),
+                ),
+                const SizedBox(width: 6),
+              ],
+              Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  ZevAnimatedStickerBubble(
+                    stickerUrl: msg.attachmentUrl ?? '',
+                    emojiFallback: msg.messageText.isNotEmpty
+                        ? msg.messageText
+                        : '⚡',
+                    isMine: isMine,
+                    timeText: _formatTime(msg.createdAt),
+                    sendState: msg.localSendState,
+                  ),
+                  if (reactions.isNotEmpty)
+                    Positioned(
+                      bottom: -10,
+                      right: isMine ? 8 : null,
+                      left: isMine ? null : 8,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 7,
+                          vertical: 2.5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(14),
+                          border:
+                              Border.all(color: ZevColors.border, width: 1.2),
+                          boxShadow: [
+                            BoxShadow(
+                              color: ZevColors.deepNavy.withValues(alpha: 0.1),
+                              blurRadius: 6,
+                              offset: const Offset(0, 2),
+                            ),
+                          ],
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: reactions.map((r) {
+                            return GestureDetector(
+                              onTap: () => _toggleReaction(msg, r.emoji),
+                              child: Padding(
+                                padding:
+                                    const EdgeInsets.symmetric(horizontal: 2.5),
+                                child: Text(
+                                  r.count > 1
+                                      ? '${r.emoji} ${r.count}'
+                                      : r.emoji,
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    fontWeight: r.reactedByMe
+                                        ? FontWeight.w800
+                                        : FontWeight.w600,
+                                    color: r.reactedByMe
+                                        ? ZevColors.primaryBlue
+                                        : ZevColors.deepNavy,
+                                  ),
+                                ),
+                              ),
+                            );
+                          }).toList(),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    // Dedicated clean layout for circular video notes (Telegram style)
+    if (isVideoNote) {
+      return Padding(
+        padding: EdgeInsets.only(bottom: reactions.isNotEmpty ? 22 : 6),
+        child: GestureDetector(
+          onLongPress: () => _showMessageActionMenu(msg, isMine),
+          onDoubleTap: () => _toggleReaction(msg, '❤️'),
+          child: Row(
+            mainAxisAlignment:
+                isMine ? MainAxisAlignment.end : MainAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              if (!isMine) ...[
+                GestureDetector(
+                  onTap: () {
+                    if (msg.senderId.isNotEmpty) {
+                      ProfileScreen.open(context, userId: msg.senderId);
+                    }
+                  },
+                  child: CircleAvatar(
+                    radius: 14,
+                    backgroundColor: ZevColors.border,
+                    backgroundImage: senderAvatar.isNotEmpty
+                        ? CachedNetworkImageProvider(senderAvatar)
+                        : null,
+                    child: senderAvatar.isEmpty
+                        ? const Icon(
+                            Icons.person,
+                            size: 14,
+                            color: ZevColors.textMuted,
+                          )
+                        : null,
+                  ),
+                ),
+                const SizedBox(width: 6),
+              ],
+              Column(
+                crossAxisAlignment:
+                    isMine ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SizedBox(
+                    width: 200,
+                    height: 200,
+                    child: VideoNoteBubblePlayer(
+                      videoUrl: msg.attachmentUrl ?? '',
+                      localFilePath: msg.localFilePath,
+                      isMine: isMine,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        _formatTime(msg.createdAt),
+                        style: const TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w600,
+                          color: ZevColors.textMuted,
+                        ),
+                      ),
+                      if (isMine && !msg.isDeletedForEveryone) ...[
+                        const SizedBox(width: 4),
+                        _buildTickStatus(msg),
+                      ],
+                    ],
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      );
+    }
 
     return Padding(
       padding: EdgeInsets.only(bottom: reactions.isNotEmpty ? 16 : 7),

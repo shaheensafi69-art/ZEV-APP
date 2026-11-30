@@ -24,6 +24,7 @@ import '../../notifications/screens/notifications_screen.dart';
 import '../../chat/screens/chat_list_screen.dart';
 import '../../discover/screens/discover_screen.dart';
 import '../../live/screens/live_rooms_screen.dart';
+import '../../live/screens/live_room_screen.dart';
 import '../../main_navigation/screens/zev_main_layout.dart';
 import '../../reels/models/reel_item.dart';
 import 'create_post_screen.dart';
@@ -65,6 +66,8 @@ class _FeedViewerScreenState extends State<FeedViewerScreen> {
   List<ActiveFriendStory> _stories = [];
   List<Map<String, dynamic>> _suggestedUsers = [];
   List<ReelItem> _suggestedReels = [];
+  List<Map<String, dynamic>> _activeLiveStreams = [];
+  Map<String, Map<String, dynamic>> _liveHostProfiles = {};
   final Set<String> _followedSuggestedIds = {};
   final Set<String> _requestedSuggestedIds = {};
   bool _dismissSuggestedCarousel = false;
@@ -89,7 +92,10 @@ class _FeedViewerScreenState extends State<FeedViewerScreen> {
       if (mounted) unawaited(_fetchStories());
     });
     _liveSub = ZevRealtimeSyncService.instance.onLiveStreamUpdate.listen((_) {
-      if (mounted) unawaited(_fetchStories());
+      if (mounted) {
+        unawaited(_fetchStories());
+        unawaited(_fetchActiveLiveStreams());
+      }
     });
     _postSub = ZevRealtimeSyncService.instance.onPostUpdate.listen((event) {
       if (mounted && (event.action == 'delete' || event.authorId == supabase.auth.currentUser?.id)) {
@@ -137,6 +143,7 @@ class _FeedViewerScreenState extends State<FeedViewerScreen> {
         _fetchPosts(),
         _fetchSuggestedUsers(),
         _fetchSuggestedReels(),
+        _fetchActiveLiveStreams(),
       ]);
     } catch (e) {
       debugPrint("Feed data fetch warning: $e");
@@ -291,6 +298,53 @@ class _FeedViewerScreenState extends State<FeedViewerScreen> {
       }
     } catch (e) {
       debugPrint("Suggested reels fetch error: $e");
+    }
+  }
+
+  Future<void> _fetchActiveLiveStreams() async {
+    try {
+      final safety = await SocialGraphService.instance.fetchSafetyFilters();
+      final res = await supabase
+          .from('live_streams')
+          .select()
+          .eq('status', 'live')
+          .order('started_at', ascending: false)
+          .limit(20);
+
+      final rawRooms = (res as List)
+          .whereType<Map>()
+          .map((e) => Map<String, dynamic>.from(e))
+          .where((r) {
+            final hostId = r['host_id']?.toString() ?? '';
+            return hostId.isNotEmpty && !safety.blockedUserIds.contains(hostId);
+          })
+          .toList();
+
+      final hostIds = rawRooms
+          .map((r) => r['host_id']?.toString() ?? '')
+          .where((id) => id.isNotEmpty)
+          .toSet()
+          .toList();
+
+      Map<String, Map<String, dynamic>> profilesMap = {};
+      if (hostIds.isNotEmpty) {
+        final profRes = await supabase
+            .from('profiles')
+            .select('id, username, first_name, last_name, avatar_url, is_verified')
+            .inFilter('id', hostIds);
+        for (final p in (profRes as List)) {
+          profilesMap[p['id'].toString()] = Map<String, dynamic>.from(p);
+        }
+      }
+
+      if (mounted) {
+        setState(() {
+          _activeLiveStreams = rawRooms;
+          _liveHostProfiles = profilesMap;
+        });
+      }
+    } catch (e) {
+      debugPrint("Active live streams fetch error: $e");
     }
   }
 
@@ -1134,6 +1188,423 @@ class _FeedViewerScreenState extends State<FeedViewerScreen> {
     );
   }
 
+  Widget _buildLiveStreamsCarousel() {
+    if (_activeLiveStreams.isEmpty) {
+      return const SizedBox.shrink();
+    }
+
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+      padding: const EdgeInsets.symmetric(vertical: 14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(
+          color: Colors.white.withValues(alpha: 0.95),
+          width: 1.8,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF0F172A).withValues(alpha: 0.05),
+            blurRadius: 18,
+            offset: const Offset(0, 5),
+          ),
+          const BoxShadow(
+            color: Colors.white,
+            blurRadius: 8,
+            offset: Offset(0, -2),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3.5,
+                      ),
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          colors: [Color(0xFFFF0055), Color(0xFFE11D48)],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
+                        borderRadius: BorderRadius.circular(8),
+                        boxShadow: [
+                          BoxShadow(
+                            color: const Color(0xFFFF0055).withValues(alpha: 0.3),
+                            blurRadius: 8,
+                            offset: const Offset(0, 2),
+                          ),
+                        ],
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: 6,
+                            height: 6,
+                            decoration: const BoxDecoration(
+                              color: Colors.white,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          const Text(
+                            "LIVE",
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 10,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: 0.5,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    const Text(
+                      "Live Broadcasts",
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w800,
+                        color: ZevColors.deepNavy,
+                        letterSpacing: -0.2,
+                      ),
+                    ),
+                  ],
+                ),
+                GestureDetector(
+                  onTap: () {
+                    HapticFeedback.lightImpact();
+                    LiveRoomsScreen.open(context);
+                  },
+                  behavior: HitTestBehavior.opaque,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF1F5F9),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: const Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          "View all",
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: ZevColors.primaryBlue,
+                          ),
+                        ),
+                        SizedBox(width: 3),
+                        Icon(
+                          Icons.arrow_forward_ios_rounded,
+                          size: 10,
+                          color: ZevColors.primaryBlue,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          SizedBox(
+            height: 230,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              itemCount: _activeLiveStreams.length,
+              separatorBuilder: (context, index) => const SizedBox(width: 12),
+              itemBuilder: (context, i) {
+                final stream = _activeLiveStreams[i];
+                final hostId = stream['host_id']?.toString() ?? '';
+                final hostProfile = _liveHostProfiles[hostId] ?? {};
+                return _buildLiveStreamCard(stream, hostProfile);
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildLiveStreamCard(
+    Map<String, dynamic> stream,
+    Map<String, dynamic> hostProfile,
+  ) {
+    final title = (stream['title']?.toString() ?? '').trim();
+    final viewerCount = (stream['viewer_count'] as num?)?.toInt() ?? 0;
+    final username = hostProfile['username']?.toString() ?? 'host';
+    final avatarUrl = hostProfile['avatar_url']?.toString() ?? '';
+    final isVerified = hostProfile['is_verified'] == true;
+
+    return GestureDetector(
+      onTap: () {
+        HapticFeedback.lightImpact();
+        LiveRoomScreen.open(
+          context,
+          stream: stream,
+          hostProfile: hostProfile,
+          isHost: false,
+        );
+      },
+      child: Container(
+        width: 154,
+        height: 230,
+        decoration: BoxDecoration(
+          color: const Color(0xFF0F172A),
+          borderRadius: BorderRadius.circular(20),
+          boxShadow: [
+            BoxShadow(
+              color: const Color(0xFF0F172A).withValues(alpha: 0.14),
+              blurRadius: 12,
+              offset: const Offset(0, 5),
+            ),
+          ],
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            if (avatarUrl.isNotEmpty)
+              ZevCachedImage(
+                imageUrl: avatarUrl,
+                fit: BoxFit.cover,
+                placeholder: Container(
+                  color: const Color(0xFF1E293B),
+                ),
+                errorWidget: Container(
+                  color: const Color(0xFF1E293B),
+                ),
+              )
+            else
+              Container(
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [Color(0xFF0F172A), Color(0xFF1E1B4B)],
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                  ),
+                ),
+              ),
+            Container(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [
+                    Colors.black.withValues(alpha: 0.4),
+                    Colors.black.withValues(alpha: 0.2),
+                    Colors.black.withValues(alpha: 0.85),
+                  ],
+                  stops: const [0.0, 0.4, 1.0],
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                ),
+              ),
+            ),
+            Positioned(
+              top: 10,
+              left: 10,
+              right: 10,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 2.5,
+                    ),
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        colors: [Color(0xFFFF0055), Color(0xFFE11D48)],
+                      ),
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: const Text(
+                      "LIVE",
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 9.5,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 0.4,
+                      ),
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 2.5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.6),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.2),
+                        width: 0.8,
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.visibility_rounded,
+                          size: 11,
+                          color: Colors.white,
+                        ),
+                        const SizedBox(width: 3),
+                        Text(
+                          _formatNumberCount(viewerCount),
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Center(
+              child: Container(
+                width: 60,
+                height: 60,
+                padding: const EdgeInsets.all(2.5),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: const LinearGradient(
+                    colors: [Color(0xFFFF0055), Color(0xFF00D4FF), Color(0xFF7928CA)],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: const Color(0xFFFF0055).withValues(alpha: 0.4),
+                      blurRadius: 10,
+                    ),
+                  ],
+                ),
+                child: Container(
+                  decoration: const BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Colors.black,
+                  ),
+                  padding: const EdgeInsets.all(1.5),
+                  child: ClipOval(
+                    child: avatarUrl.isNotEmpty
+                        ? ZevCachedImage.avatar(
+                            imageUrl: avatarUrl,
+                            size: 54,
+                          )
+                        : const Icon(
+                            Icons.person,
+                            color: Colors.white70,
+                            size: 32,
+                          ),
+                  ),
+                ),
+              ),
+            ),
+            Positioned(
+              bottom: 10,
+              left: 10,
+              right: 10,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          username,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800,
+                            shadows: [
+                              Shadow(color: Colors.black, blurRadius: 4),
+                            ],
+                          ),
+                        ),
+                      ),
+                      if (isVerified) ...[
+                        const SizedBox(width: 3),
+                        const Icon(
+                          Icons.verified_rounded,
+                          color: Color(0xFF00D4FF),
+                          size: 12,
+                        ),
+                      ],
+                    ],
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    title.isNotEmpty ? title : "Interactive Live",
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: Colors.white.withValues(alpha: 0.8),
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w500,
+                      shadows: const [
+                        Shadow(color: Colors.black, blurRadius: 4),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        colors: [Color(0xFF00D4FF), Color(0xFF536DFE)],
+                      ),
+                      borderRadius: BorderRadius.circular(8),
+                      boxShadow: [
+                        BoxShadow(
+                          color: const Color(0xFF00D4FF).withValues(alpha: 0.3),
+                          blurRadius: 6,
+                          offset: const Offset(0, 2),
+                        ),
+                      ],
+                    ),
+                    child: const Center(
+                      child: Text(
+                        "Watch Live",
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   void _showSuggestedReelsMenu() {
     HapticFeedback.lightImpact();
     showModalBottomSheet(
@@ -1696,6 +2167,18 @@ class _FeedViewerScreenState extends State<FeedViewerScreen> {
               ),
             ),
           ),
+
+              // 2.1 Live Streams Shelf (Dynamically rendered only when live broadcasts exist)
+              SliverToBoxAdapter(
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth: isDesktop ? 630 : double.infinity,
+                    ),
+                    child: _buildLiveStreamsCarousel(),
+                  ),
+                ),
+              ),
 
               // 3. Posts Stream / Feed List
               if (_isLoading)

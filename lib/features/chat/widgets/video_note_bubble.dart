@@ -162,39 +162,26 @@ class _VideoNoteBubblePlayerState extends State<VideoNoteBubblePlayer> {
             // Video circular content
             Padding(
               padding: const EdgeInsets.all(5.0),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular((size - 10) / 2),
-                clipBehavior: Clip.antiAlias,
+              child: ClipOval(
+                clipBehavior: Clip.antiAliasWithSaveLayer,
                 child: Container(
                   width: size - 10,
                   height: size - 10,
                   color: const Color(0xFF0F172A),
                   child: _initialized && _controller != null
-                      ? SizedBox.expand(
+                      ? SizedBox(
+                          width: size - 10,
+                          height: size - 10,
                           child: FittedBox(
                             fit: BoxFit.cover,
                             clipBehavior: Clip.hardEdge,
                             child: SizedBox(
-                              width: kIsWeb
-                                  ? ((_controller!.value.aspectRatio >= 1.0)
-                                      ? (size - 10) *
-                                          (_controller!.value.aspectRatio > 0
-                                              ? _controller!.value.aspectRatio
-                                              : 1.0)
-                                      : (size - 10))
-                                  : (_controller!.value.size.width > 0
-                                      ? _controller!.value.size.width
-                                      : size),
-                              height: kIsWeb
-                                  ? ((_controller!.value.aspectRatio >= 1.0)
-                                      ? (size - 10)
-                                      : (size - 10) /
-                                          (_controller!.value.aspectRatio > 0
-                                              ? _controller!.value.aspectRatio
-                                              : 1.0))
-                                  : (_controller!.value.size.height > 0
-                                      ? _controller!.value.size.height
-                                      : size),
+                              width: _controller!.value.size.width > 0
+                                  ? _controller!.value.size.width
+                                  : (size - 10),
+                              height: _controller!.value.size.height > 0
+                                  ? _controller!.value.size.height
+                                  : (size - 10),
                               child: VideoPlayer(_controller!),
                             ),
                           ),

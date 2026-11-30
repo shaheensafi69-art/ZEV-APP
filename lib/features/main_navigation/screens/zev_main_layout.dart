@@ -28,6 +28,7 @@ import '../../profile/screens/profile_screen.dart';
 import '../../profile/screens/profile_settings_screen.dart';
 import '../../profile/screens/user_activity_screen.dart';
 import '../../profile/screens/zev_blue_verification_screen.dart';
+import '../../profile/screens/zev_coins_screen.dart';
 import '../../reels/screens/create_reel_screen.dart';
 import '../../reels/screens/reels_viewer_screen.dart';
 import '../../stories/screens/create_story_screen.dart';
@@ -697,6 +698,17 @@ class _ZevMainLayoutState extends State<ZevMainLayout> {
                       isExpanded: isExpanded,
                       isReels: isReels,
                     ),
+                    const SizedBox(height: 4),
+                    _buildSidebarNavItem(
+                      index: 15,
+                      icon: Icons.monetization_on_outlined,
+                      activeIcon: Icons.monetization_on_rounded,
+                      label: "خرید کوین 🪙",
+                      accentColor: const Color(0xFFF59E0B),
+                      isExpanded: isExpanded,
+                      isReels: isReels,
+                      onCustomTap: () => ZevCoinsScreen.open(context),
+                    ),
                   ],
                 ),
               ),
@@ -726,6 +738,7 @@ class _ZevMainLayoutState extends State<ZevMainLayout> {
     required bool isReels,
     int badgeCount = 0,
     Color? accentColor,
+    VoidCallback? onCustomTap,
   }) {
     final isSelected = _currentIndex == index;
     final inactiveColor =
@@ -740,7 +753,7 @@ class _ZevMainLayoutState extends State<ZevMainLayout> {
         color: Colors.transparent,
         child: InkWell(
           borderRadius: BorderRadius.circular(16),
-          onTap: () => _onTabTapped(index),
+          onTap: onCustomTap ?? () => _onTabTapped(index),
           hoverColor: (isReels ? Colors.white : ZevColors.primaryBlue)
               .withValues(alpha: 0.06),
           child: AnimatedContainer(

@@ -251,6 +251,17 @@ class _ZevDesktopSidebarState extends State<ZevDesktopSidebar> {
                       isExpanded: isExpanded,
                       isReels: isReels,
                     ),
+                    const SizedBox(height: 4),
+                    _buildNavItem(
+                      index: 15,
+                      icon: Icons.monetization_on_outlined,
+                      activeIcon: Icons.monetization_on_rounded,
+                      label: "خرید کوین 🪙",
+                      accentColor: const Color(0xFFF59E0B),
+                      isExpanded: isExpanded,
+                      isReels: isReels,
+                      onTap: () => ZevCoinsScreen.open(context),
+                    ),
                   ],
                 ),
               ),
@@ -281,6 +292,7 @@ class _ZevDesktopSidebarState extends State<ZevDesktopSidebar> {
     required bool isReels,
     int badgeCount = 0,
     Color? accentColor,
+    VoidCallback? onTap,
   }) {
     final isSelected = widget.activeIndex == index;
     final inactiveColor =
@@ -295,7 +307,7 @@ class _ZevDesktopSidebarState extends State<ZevDesktopSidebar> {
         color: Colors.transparent,
         child: InkWell(
           borderRadius: BorderRadius.circular(16),
-          onTap: () => _handleTabTap(index),
+          onTap: onTap ?? () => _handleTabTap(index),
           hoverColor: (isReels ? Colors.white : ZevColors.primaryBlue)
               .withValues(alpha: 0.06),
           child: AnimatedContainer(

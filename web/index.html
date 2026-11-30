@@ -253,6 +253,17 @@
       font-weight: 700;
       cursor: pointer;
     }
+
+    /* Flutter Web CanvasKit / HTML Platform View containment for video note bubbles and players */
+    flt-platform-view {
+      overflow: hidden !important;
+      background: transparent !important;
+    }
+    flt-platform-view video {
+      background: transparent !important;
+      object-fit: cover !important;
+      border-radius: inherit !important;
+    }
   </style>
 </head>
 

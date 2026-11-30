@@ -44,7 +44,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   String? get currentUserId => supabase.auth.currentUser?.id;
 
   static List<NotificationItem> _staticCache = [];
-  static const String _prefsCacheKey = 'zev_notifications_cache_v4';
+  static const String _prefsCacheKey = 'zev_notifications_cache_v5';
 
   static bool _isExcludedNotification(
     String nType,
@@ -63,6 +63,13 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         t == 'direct_message' ||
         t == 'group_message' ||
         t == 'dm' ||
+        t.contains('message') ||
+        t.contains('chat') ||
+        tit.contains('message') ||
+        tit.contains('sent you a message') ||
+        msg.contains('sent you a message') ||
+        tit.contains('پیام') ||
+        msg.contains('پیام') ||
         link.startsWith('/chat/') ||
         link.startsWith('chat/')) {
       return true;
@@ -75,25 +82,12 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         t == 'missed_call' ||
         t == 'missed_audio_call' ||
         t == 'missed_video_call' ||
-        link.startsWith('/call/') ||
-        link.startsWith('call/')) {
-      return true;
-    }
-
-    if (tit.contains('call on zev') ||
-        tit.contains('video call') ||
-        tit.contains('voice call') ||
-        tit.contains('incoming video') ||
-        tit.contains('incoming voice') ||
-        tit.contains('missed call') ||
-        tit.contains('missed audio call') ||
-        tit.contains('missed video call') ||
-        msg.contains('call on zev') ||
-        msg.contains('video call') ||
-        msg.contains('voice call') ||
-        msg.contains('incoming video') ||
-        msg.contains('incoming voice') ||
-        msg.contains('missed call')) {
+        t.contains('تماس') ||
+        tit.contains('call') ||
+        tit.contains('تماس') ||
+        msg.contains('call') ||
+        msg.contains('تماس') ||
+        link.contains('call')) {
       return true;
     }
 
@@ -104,6 +98,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
     return false;
   }
+
   static const int _pageSize = 60;
 
   bool _isLoading = true;
@@ -156,9 +151,20 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
   Future<void> _loadCacheFirst() async {
     if (_staticCache.isNotEmpty) {
+      final sanitized = _staticCache
+          .where(
+            (item) => !_isExcludedNotification(
+              item.notificationType,
+              item.title,
+              item.message,
+              item.linkUrl ?? '',
+            ),
+          )
+          .toList();
       if (mounted) {
         setState(() {
-          _notifications = List.from(_staticCache);
+          _notifications = sanitized;
+          _staticCache = sanitized;
           _isLoading = false;
         });
       }
@@ -172,12 +178,14 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         final List decoded = jsonDecode(cachedJson);
         final list = decoded
             .map((e) => NotificationItem.fromMap(Map<String, dynamic>.from(e)))
-            .where((item) => !_isExcludedNotification(
-                  item.notificationType,
-                  item.title,
-                  item.message,
-                  item.linkUrl ?? '',
-                ))
+            .where(
+              (item) => !_isExcludedNotification(
+                item.notificationType,
+                item.title,
+                item.message,
+                item.linkUrl ?? '',
+              ),
+            )
             .toList();
         if (list.isNotEmpty && mounted) {
           setState(() {
@@ -1060,9 +1068,11 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     setState(() {
       _busyRequestIds.add(item.id);
       if (_pendingRequestsCount > 0) _pendingRequestsCount -= 1;
-      _notifications.removeWhere((n) =>
-          n.id == item.id ||
-          (n.senderId == item.senderId && n.isFollowRequest));
+      _notifications.removeWhere(
+        (n) =>
+            n.id == item.id ||
+            (n.senderId == item.senderId && n.isFollowRequest),
+      );
     });
 
     try {
@@ -1114,22 +1124,30 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   }
 
   List<NotificationItem> get _filteredNotifications {
-    if (_selectedFilter == 'All') return _notifications;
+    final sanitized = _notifications
+        .where(
+          (n) => !_isExcludedNotification(
+            n.notificationType,
+            n.title,
+            n.message,
+            n.linkUrl ?? '',
+          ),
+        )
+        .toList();
+    if (_selectedFilter == 'All') return sanitized;
     if (_selectedFilter == 'Follows') {
-      return _notifications
-          .where((n) => n.isFollow || n.isFollowRequest)
-          .toList();
+      return sanitized.where((n) => n.isFollow || n.isFollowRequest).toList();
     }
     if (_selectedFilter == 'Likes') {
-      return _notifications.where((n) => n.isLike).toList();
+      return sanitized.where((n) => n.isLike).toList();
     }
     if (_selectedFilter == 'Comments') {
-      return _notifications.where((n) => n.isComment).toList();
+      return sanitized.where((n) => n.isComment).toList();
     }
     if (_selectedFilter == 'Mentions') {
-      return _notifications.where((n) => n.isMention).toList();
+      return sanitized.where((n) => n.isMention).toList();
     }
-    return _notifications;
+    return sanitized;
   }
 
   /// Groups notifications chronologically AND coalesces repeated same-type likes/reposts on the same target.
@@ -1738,10 +1756,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(18),
-              border: Border.all(
-                color: const Color(0xFFE2E8F0),
-                width: 1.2,
-              ),
+              border: Border.all(color: const Color(0xFFE2E8F0), width: 1.2),
               boxShadow: [
                 BoxShadow(
                   color: const Color(0xFF0F172A).withValues(alpha: 0.04),
@@ -1773,8 +1788,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                         _pendingRequestsCount == 1
                             ? '1 person wants to follow you'
                             : (_pendingRequestsCount == 0
-                                ? 'No pending requests'
-                                : '$_pendingRequestsCount people want to follow you'),
+                                  ? 'No pending requests'
+                                  : '$_pendingRequestsCount people want to follow you'),
                         style: const TextStyle(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w500,
@@ -1789,7 +1804,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                 if (_pendingRequestsCount > 0) ...[
                   const SizedBox(width: 10),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 9,
+                      vertical: 4,
+                    ),
                     decoration: BoxDecoration(
                       gradient: ZevColors.brandGradient,
                       borderRadius: BorderRadius.circular(12),
@@ -1870,10 +1888,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             fit: BoxFit.cover,
             memCacheWidth: 120,
             memCacheHeight: 120,
-            errorWidget: (_, _, _) => const Icon(
-              Icons.person,
-              color: ZevColors.textMuted,
-            ),
+            errorWidget: (_, _, _) =>
+                const Icon(Icons.person, color: ZevColors.textMuted),
           ),
         ),
       );
