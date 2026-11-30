@@ -113,6 +113,14 @@ class _LiveRoomScreenState extends State<LiveRoomScreen>
   final List<Map<String, dynamic>> _stageRequests = [];
   final List<Map<String, dynamic>> _audioGuests = [];
 
+  // Floating Sleek Toast State (Top-positioned, non-blocking)
+  String? _activeToastMessage;
+  bool _activeToastIsError = false;
+  Timer? _activeToastTimer;
+
+  // Processed Gift Ids to prevent duplicate processing / double scoring
+  final Set<String> _processedGiftIds = {};
+
   // Stream Total Coins & Leaderboard
   int _streamTotalCoins = 0;
 
@@ -190,7 +198,9 @@ class _LiveRoomScreenState extends State<LiveRoomScreen>
   }
 
   RenderModeType get _effectiveRenderMode {
-    if (_isRemoteLandscape || (widget.isHost && kIsWeb)) {
+    if (_isCurrentStreamLandscape ||
+        _isRemoteLandscape ||
+        (widget.isHost && kIsWeb)) {
       return RenderModeType.renderModeFit;
     }
     if (kIsWeb) return RenderModeType.renderModeFit;
@@ -265,9 +275,13 @@ class _LiveRoomScreenState extends State<LiveRoomScreen>
 
   bool get _isCurrentStreamLandscape {
     if (_isRemoteLandscape) return true;
-    if (_remoteVideoAspectRatio > 1.1) return true;
+    if (_remoteVideoAspectRatio > 1.05) return true;
     if (widget.isHost && kIsWeb) return true;
     if (widget.stream['is_landscape'] == true) return true;
+    final orientation = widget.stream['orientation']?.toString().toLowerCase();
+    if (orientation == 'landscape') return true;
+    final platform = widget.stream['platform']?.toString().toLowerCase();
+    if (platform == 'web') return true;
     return false;
   }
 
@@ -391,6 +405,7 @@ class _LiveRoomScreenState extends State<LiveRoomScreen>
 
   @override
   void dispose() {
+    _activeToastTimer?.cancel();
     _pulseCtrl.dispose();
     _pkTimer?.cancel();
     _giftBannerTimer?.cancel();
@@ -677,25 +692,27 @@ class _LiveRoomScreenState extends State<LiveRoomScreen>
               );
               if (!mounted || remoteUid == 0) return;
               if (width > 0 && height > 0) {
+                final isLandscape = width > height;
+                final changed = _isRemoteLandscape != isLandscape;
                 setState(() {
                   _remoteVideoAspectRatio = width / height;
-                  _isRemoteLandscape = width > height;
+                  _isRemoteLandscape = isLandscape;
                 });
-              }
-              final effConn =
-                  (connection.channelId != null &&
-                          connection.channelId!.isNotEmpty)
-                      ? connection
-                      : RtcConnection(
-                        channelId: creds.channelName,
-                        localUid: creds.uid,
-                      );
-              if (!widget.isHost &&
-                  (_remoteHostUid == null ||
-                      _remoteHostUid == remoteUid ||
-                      remoteUid == expectedHostUid)) {
-                if (_remoteHostController == null) {
-                  setupRemoteHostController(remoteUid, effConn, forceRecreate: true);
+                final effConn =
+                    (connection.channelId != null &&
+                            connection.channelId!.isNotEmpty)
+                        ? connection
+                        : RtcConnection(
+                          channelId: creds.channelName,
+                          localUid: creds.uid,
+                        );
+                if (!widget.isHost &&
+                    (_remoteHostUid == null ||
+                        _remoteHostUid == remoteUid ||
+                        remoteUid == expectedHostUid)) {
+                  if (_remoteHostController == null || (changed && isLandscape)) {
+                    setupRemoteHostController(remoteUid, effConn, forceRecreate: true);
+                  }
                 }
               }
             },
@@ -715,10 +732,43 @@ class _LiveRoomScreenState extends State<LiveRoomScreen>
               final effW = (rotation == 90 || rotation == 270) ? height : width;
               final effH = (rotation == 90 || rotation == 270) ? width : height;
               if (effW > 0 && effH > 0) {
+                final isLandscape = effW > effH;
+                final changed = _isRemoteLandscape != isLandscape;
                 setState(() {
                   _remoteVideoAspectRatio = effW / effH;
-                  _isRemoteLandscape = effW > effH;
+                  _isRemoteLandscape = isLandscape;
                 });
+                if (changed) {
+                  final effConn =
+                      (connection.channelId != null &&
+                              connection.channelId!.isNotEmpty)
+                          ? connection
+                          : RtcConnection(
+                            channelId: creds.channelName,
+                            localUid: creds.uid,
+                          );
+                  if (!widget.isHost &&
+                      (_remoteHostUid == null ||
+                          _remoteHostUid == uid ||
+                          uid == expectedHostUid)) {
+                    setupRemoteHostController(uid, effConn, forceRecreate: true);
+                  } else if (_remoteBroadcasters.containsKey(uid)) {
+                    _remoteBroadcasters[uid]?.dispose();
+                    setState(() {
+                      _remoteBroadcastersEpoch[uid] =
+                          (_remoteBroadcastersEpoch[uid] ?? 0) + 1;
+                      _remoteBroadcasters[uid] = VideoViewController.remote(
+                        rtcEngine: engine,
+                        canvas: VideoCanvas(
+                          uid: uid,
+                          renderMode: _effectiveRenderMode,
+                        ),
+                        connection: effConn,
+                        useFlutterTexture: false,
+                      );
+                    });
+                  }
+                }
               }
             },
         onRemoteVideoStateChanged:
@@ -1402,6 +1452,29 @@ class _LiveRoomScreenState extends State<LiveRoomScreen>
               final payload = raw['payload'] is Map
                   ? Map<String, dynamic>.from(raw['payload'] as Map)
                   : raw;
+              final giftId = payload['gift_id']?.toString() ?? '';
+              final senderId = payload['sender_id']?.toString() ?? '';
+              final myId = _supabase.auth.currentUser?.id;
+
+              // Prevent double counting / echo if this client is the sender or already processed this gift
+              if ((senderId.isNotEmpty && senderId == myId) ||
+                  (giftId.isNotEmpty && _processedGiftIds.contains(giftId))) {
+                if (payload['stream_total_coins'] is num) {
+                  setState(() {
+                    _streamTotalCoins =
+                        (payload['stream_total_coins'] as num).toInt();
+                  });
+                }
+                return;
+              }
+
+              if (giftId.isNotEmpty) {
+                _processedGiftIds.add(giftId);
+                if (_processedGiftIds.length > 500) {
+                  _processedGiftIds.clear();
+                }
+              }
+
               final senderName = payload['sender_name']?.toString() ?? 'Fan';
               final senderAvatar = payload['sender_avatar']?.toString() ?? '';
               final giftName = payload['gift_name']?.toString() ?? 'Rose';
@@ -1758,7 +1831,7 @@ class _LiveRoomScreenState extends State<LiveRoomScreen>
     final size = MediaQuery.sizeOf(context);
     final isWide = kIsWeb || size.width > 700 || size.aspectRatio > 1.0;
 
-    if (!isWide) {
+    if (!isWide && !_isCurrentStreamLandscape) {
       return child;
     }
 
@@ -2039,9 +2112,17 @@ class _LiveRoomScreenState extends State<LiveRoomScreen>
         ? _remoteBroadcasters[opponentUid]
         : null;
 
-    final totalScore = math.max(1, _pkRedScore + _pkBlueScore);
-    final redFlex = math.max(1, (_pkRedScore * 100) ~/ totalScore);
-    final blueFlex = math.max(1, 100 - redFlex);
+    final int redFlex;
+    final int blueFlex;
+    if (_pkRedScore == 0 && _pkBlueScore == 0) {
+      redFlex = 50;
+      blueFlex = 50;
+    } else {
+      final total = _pkRedScore + _pkBlueScore;
+      final rawRed = ((_pkRedScore / total) * 100).round();
+      redFlex = rawRed.clamp(12, 88);
+      blueFlex = 100 - redFlex;
+    }
 
     final isDesktop = kIsWeb && MediaQuery.of(context).size.width >= 720;
     final screenHeight = MediaQuery.of(context).size.height;
@@ -2385,124 +2466,154 @@ class _LiveRoomScreenState extends State<LiveRoomScreen>
         ? _remoteBroadcasters[opponentUid]
         : null;
 
-    return Stack(
-      fit: StackFit.expand,
+    final isDesktop = kIsWeb && MediaQuery.of(context).size.width >= 720;
+    final screenHeight = MediaQuery.of(context).size.height;
+    final stageHeight = isDesktop
+        ? (screenHeight * 0.70).clamp(460.0, 720.0)
+        : (screenHeight * 0.44).clamp(320.0, 440.0);
+
+    final videoRow = Row(
       children: [
-        Row(
-          children: [
-            // Broadcaster 1 (Left Tile: Host)
-            Expanded(
-              child: Container(
-                color: const Color(0xFF0F172A),
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    if (showHostLocal)
-                      AgoraVideoView(
-                        key: const ValueKey('live_host_local_split'),
-                        controller: _localBroadcasterController!,
-                      )
-                    else if (showRemoteVideo)
-                      AgoraVideoView(
-                        key: ValueKey(
-                          'live_remote_split_${_remoteHostUid}_$_remoteHostEpoch',
-                        ),
-                        controller: _remoteHostController!,
-                      )
-                    else
-                      _buildWaitingPlaceholder(
-                        avatar: hostAvatar,
-                        username: hostUsername,
-                        label: 'Host',
+        // Broadcaster 1 (Left Tile: Host)
+        Expanded(
+          child: Container(
+            margin: const EdgeInsets.only(left: 8, right: 3),
+            decoration: BoxDecoration(
+              color: const Color(0xFF0F172A),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                color: Colors.white.withValues(alpha: 0.15),
+                width: 1.2,
+              ),
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(15),
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  if (showHostLocal)
+                    AgoraVideoView(
+                      key: const ValueKey('live_host_local_split'),
+                      controller: _localBroadcasterController!,
+                    )
+                  else if (showRemoteVideo)
+                    AgoraVideoView(
+                      key: ValueKey(
+                        'live_remote_split_${_remoteHostUid}_$_remoteHostEpoch',
                       ),
-                    Positioned(
-                      bottom: 8,
-                      left: 8,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 3,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.black.withValues(alpha: 0.6),
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                        child: Text(
-                          '@$hostUsername',
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w800,
-                          ),
+                      controller: _remoteHostController!,
+                    )
+                  else
+                    _buildWaitingPlaceholder(
+                      avatar: hostAvatar,
+                      username: hostUsername,
+                      label: 'Host',
+                    ),
+                  Positioned(
+                    bottom: 8,
+                    left: 8,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.black.withValues(alpha: 0.65),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(
+                        '@$hostUsername',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w800,
                         ),
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
-            Container(width: 1.5, color: Colors.black.withValues(alpha: 0.5)),
-            // Broadcaster 2 (Right Tile: Guest)
-            Expanded(
-              child: Container(
-                color: const Color(0xFF1E293B),
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    if (opponentController != null)
-                      AgoraVideoView(
-                        key: ValueKey(
-                          'live_remote_guest_${opponentUid}_${_remoteBroadcastersEpoch[opponentUid] ?? 0}',
-                        ),
-                        controller: opponentController,
-                      )
-                    else if (_isGuestOnStage &&
-                        _localBroadcasterController != null &&
-                        !_isCameraOff)
-                      AgoraVideoView(
-                        key: const ValueKey('live_guest_local_split'),
-                        controller: _localBroadcasterController!,
-                      )
-                    else
-                      _buildWaitingPlaceholder(
-                        avatar: '',
-                        username: 'Co-Host',
-                        label: 'Guest',
-                      ),
-                    Positioned(
-                      bottom: 8,
-                      right: 8,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 3,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.black.withValues(alpha: 0.6),
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                        child: const Text(
-                          'Co-Host',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
-        if (_audioGuests.isNotEmpty)
-          Positioned(
-            left: 12,
-            bottom: 310,
-            child: _buildActiveAudioGuestChips(),
           ),
+        ),
+        // Broadcaster 2 (Right Tile: Guest)
+        Expanded(
+          child: Container(
+            margin: const EdgeInsets.only(left: 3, right: 8),
+            decoration: BoxDecoration(
+              color: const Color(0xFF1E293B),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                color: Colors.white.withValues(alpha: 0.15),
+                width: 1.2,
+              ),
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(15),
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  if (opponentController != null)
+                    AgoraVideoView(
+                      key: ValueKey(
+                        'live_remote_guest_${opponentUid}_${_remoteBroadcastersEpoch[opponentUid] ?? 0}',
+                      ),
+                      controller: opponentController,
+                    )
+                  else if (_isGuestOnStage &&
+                      _localBroadcasterController != null &&
+                      !_isCameraOff)
+                    AgoraVideoView(
+                      key: const ValueKey('live_guest_local_split'),
+                      controller: _localBroadcasterController!,
+                    )
+                  else
+                    _buildWaitingPlaceholder(
+                      avatar: '',
+                      username: 'Co-Host',
+                      label: 'Guest',
+                    ),
+                  Positioned(
+                    bottom: 8,
+                    right: 8,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.black.withValues(alpha: 0.65),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: const Text(
+                        'Co-Host',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+
+    return Column(
+      mainAxisSize: isDesktop ? MainAxisSize.max : MainAxisSize.min,
+      children: [
+        SizedBox(
+          height: isDesktop ? 12 : MediaQuery.of(context).padding.top + 76,
+        ),
+        if (isDesktop)
+          Expanded(child: videoRow)
+        else
+          SizedBox(height: stageHeight, child: videoRow),
+        if (_audioGuests.isNotEmpty) _buildActiveAudioGuestChips(),
       ],
     );
   }
@@ -3953,74 +4064,81 @@ class _LiveRoomScreenState extends State<LiveRoomScreen>
     if (banner == null) return const SizedBox.shrink();
 
     final isDesktop = kIsWeb && MediaQuery.of(context).size.width >= 720;
+    final topPos = isDesktop
+        ? 20.0
+        : (_isPkMatchActive
+            ? MediaQuery.of(context).padding.top + 130
+            : MediaQuery.of(context).padding.top + 60);
 
     return Positioned(
-      top: isDesktop ? 20 : MediaQuery.of(context).padding.top + 60,
+      top: topPos,
       left: 16,
       right: 16,
-      child: TweenAnimationBuilder<double>(
-        tween: Tween(begin: 0.0, end: 1.0),
-        duration: const Duration(milliseconds: 350),
-        curve: Curves.elasticOut,
-        builder: (context, val, child) {
-          return Transform.scale(
-            scale: 0.8 + (0.2 * val),
-            child: Opacity(opacity: val.clamp(0.0, 1.0), child: child),
-          );
-        },
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [Color(0xFFFF2D55), Color(0xFFFF8A00), Color(0xFFFFD600)],
-            ),
-            borderRadius: BorderRadius.circular(999),
-            boxShadow: [
-              BoxShadow(
-                color: const Color(0xFFFF2D55).withValues(alpha: 0.6),
-                blurRadius: 18,
-                spreadRadius: 2,
+      child: IgnorePointer(
+        child: TweenAnimationBuilder<double>(
+          tween: Tween(begin: 0.0, end: 1.0),
+          duration: const Duration(milliseconds: 350),
+          curve: Curves.elasticOut,
+          builder: (context, val, child) {
+            return Transform.scale(
+              scale: 0.8 + (0.2 * val),
+              child: Opacity(opacity: val.clamp(0.0, 1.0), child: child),
+            );
+          },
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                colors: [Color(0xFFFF2D55), Color(0xFFFF8A00), Color(0xFFFFD600)],
               ),
-            ],
-            border: Border.all(color: Colors.white, width: 1.5),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              ZevCachedImage.avatar(
-                imageUrl: banner['avatar']?.toString() ?? '',
-                size: 28,
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      '${banner['sender']} sent ${banner['gift']}!',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w900,
-                        shadows: [Shadow(color: Colors.black54, blurRadius: 4)],
-                      ),
-                    ),
-                    Text(
-                      '+${banner['points']} points to host',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 10,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ],
+              borderRadius: BorderRadius.circular(999),
+              boxShadow: [
+                BoxShadow(
+                  color: const Color(0xFFFF2D55).withValues(alpha: 0.6),
+                  blurRadius: 18,
+                  spreadRadius: 2,
                 ),
-              ),
-              Text('${banner['emoji']}', style: const TextStyle(fontSize: 26)),
-            ],
+              ],
+              border: Border.all(color: Colors.white, width: 1.5),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ZevCachedImage.avatar(
+                  imageUrl: banner['avatar']?.toString() ?? '',
+                  size: 28,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        '${banner['sender']} sent ${banner['gift']}!',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w900,
+                          shadows: [Shadow(color: Colors.black54, blurRadius: 4)],
+                        ),
+                      ),
+                      Text(
+                        '+${banner['points']} points to host',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Text('${banner['emoji']}', style: const TextStyle(fontSize: 26)),
+              ],
+            ),
           ),
         ),
       ),
@@ -4307,14 +4425,18 @@ class _LiveRoomScreenState extends State<LiveRoomScreen>
 
   void _showToast(String msg, {bool isError = false}) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(msg, style: const TextStyle(fontWeight: FontWeight.w700)),
-        backgroundColor: isError ? ZevColors.errorRed : ZevColors.deepNavy,
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-      ),
-    );
+    _activeToastTimer?.cancel();
+    setState(() {
+      _activeToastMessage = msg;
+      _activeToastIsError = isError;
+    });
+    _activeToastTimer = Timer(const Duration(milliseconds: 2400), () {
+      if (mounted) {
+        setState(() {
+          _activeToastMessage = null;
+        });
+      }
+    });
   }
 
   @override
@@ -4347,19 +4469,11 @@ class _LiveRoomScreenState extends State<LiveRoomScreen>
       child: Scaffold(
         backgroundColor: Colors.black,
         resizeToAvoidBottomInset: false,
-        body: isWideWeb
-            ? _buildWebDesktopLayout(
-                hostId: hostId,
-                hostUsername: hostUsername,
-                hostFullName: hostFullName,
-                hostAvatar: hostAvatar,
-                hostVerified: hostVerified,
-                roomTitle: roomTitle,
-                category: category,
-                thumbnailUrl: thumbnailUrl,
-              )
-            : (_isCurrentStreamLandscape
-                  ? _buildMobileLandscapeLayout(
+        body: Stack(
+          children: [
+            Positioned.fill(
+              child: isWideWeb
+                  ? _buildWebDesktopLayout(
                       hostId: hostId,
                       hostUsername: hostUsername,
                       hostFullName: hostFullName,
@@ -4368,19 +4482,83 @@ class _LiveRoomScreenState extends State<LiveRoomScreen>
                       roomTitle: roomTitle,
                       category: category,
                       thumbnailUrl: thumbnailUrl,
-                      startedAt: startedAt,
                     )
-                  : _buildMobilePortraitLayout(
-                      hostId: hostId,
-                      hostUsername: hostUsername,
-                      hostFullName: hostFullName,
-                      hostAvatar: hostAvatar,
-                      hostVerified: hostVerified,
-                      roomTitle: roomTitle,
-                      category: category,
-                      thumbnailUrl: thumbnailUrl,
-                      startedAt: startedAt,
-                    )),
+                  : (_isCurrentStreamLandscape
+                        ? _buildMobileLandscapeLayout(
+                            hostId: hostId,
+                            hostUsername: hostUsername,
+                            hostFullName: hostFullName,
+                            hostAvatar: hostAvatar,
+                            hostVerified: hostVerified,
+                            roomTitle: roomTitle,
+                            category: category,
+                            thumbnailUrl: thumbnailUrl,
+                            startedAt: startedAt,
+                          )
+                        : _buildMobilePortraitLayout(
+                            hostId: hostId,
+                            hostUsername: hostUsername,
+                            hostFullName: hostFullName,
+                            hostAvatar: hostAvatar,
+                            hostVerified: hostVerified,
+                            roomTitle: roomTitle,
+                            category: category,
+                            thumbnailUrl: thumbnailUrl,
+                            startedAt: startedAt,
+                          )),
+            ),
+            if (_activeToastMessage != null)
+              Positioned(
+                top: isWideWeb ? 24 : MediaQuery.of(context).padding.top + 64,
+                left: 24,
+                right: 24,
+                child: Center(
+                  child: IgnorePointer(
+                    child: AnimatedOpacity(
+                      opacity: _activeToastMessage != null ? 1.0 : 0.0,
+                      duration: const Duration(milliseconds: 200),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 9,
+                        ),
+                        decoration: BoxDecoration(
+                          color: (_activeToastIsError
+                                  ? const Color(0xFFEF4444)
+                                  : const Color(0xFF0F172A))
+                              .withValues(alpha: 0.82),
+                          borderRadius: BorderRadius.circular(24),
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.18),
+                            width: 0.8,
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.35),
+                              blurRadius: 14,
+                              offset: const Offset(0, 4),
+                            ),
+                          ],
+                        ),
+                        child: Text(
+                          _activeToastMessage!,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                            decoration: TextDecoration.none,
+                          ),
+                          textAlign: TextAlign.center,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
