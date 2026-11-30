@@ -85,7 +85,7 @@ class _ZevStickerPickerSheetState extends State<ZevStickerPickerSheet>
       _tabController = TabController(
         length: newCount,
         vsync: this,
-        initialIndex: oldIndex.clamp(0, newCount - 1),
+        initialIndex: updatedPacks.isEmpty ? 0 : oldIndex.clamp(0, newCount - 1),
       );
     }
     setState(() {
@@ -195,99 +195,128 @@ class _ZevStickerPickerSheetState extends State<ZevStickerPickerSheet>
                 ),
               ),
 
-              // Clearmorphic Tab Bar capsule for sticker packs
-              Container(
-                margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                padding: const EdgeInsets.all(3),
-                decoration: BoxDecoration(
-                  color: isDark
-                      ? const Color(0xFF1E293B).withValues(alpha: 0.60)
-                      : const Color(0xFFF1F5F9).withValues(alpha: 0.85),
-                  borderRadius: BorderRadius.circular(18),
-                  border: Border.all(
-                    color: isDark
-                        ? Colors.white.withValues(alpha: 0.08)
-                        : Colors.black.withValues(alpha: 0.04),
-                  ),
-                ),
-                child: TabBar(
-                  controller: _tabController,
-                  isScrollable: true,
-                  tabAlignment: TabAlignment.start,
-                  indicatorSize: TabBarIndicatorSize.tab,
-                  dividerColor: Colors.transparent,
-                  indicator: BoxDecoration(
-                    color: isDark
-                        ? const Color(0xFF334155)
-                        : Colors.white,
-                    borderRadius: BorderRadius.circular(15),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.06),
-                        blurRadius: 8,
-                        offset: const Offset(0, 2),
-                      ),
-                    ],
-                  ),
-                  labelColor: isDark ? Colors.white : ZevColors.secondaryBlue,
-                  unselectedLabelColor: isDark
-                      ? const Color(0xFF94A3B8)
-                      : const Color(0xFF64748B),
-                  labelStyle: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w800,
-                  ),
-                  unselectedLabelStyle: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                  ),
-                  tabs: _packs.map((pack) {
-                    return Tab(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            _buildPackTabIcon(pack),
-                            const SizedBox(width: 8),
-                            Text('${pack.title} (${pack.stickers.length})'),
-                          ],
+              if (_packs.isEmpty)
+                Expanded(
+                  child: Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const SizedBox(
+                          width: 26,
+                          height: 26,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2.5,
+                            color: ZevColors.primaryBlue,
+                          ),
                         ),
-                      ),
-                    );
-                  }).toList(),
+                        const SizedBox(height: 14),
+                        Text(
+                          'Syncing sticker packs...',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: isDark ? Colors.white70 : const Color(0xFF64748B),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                )
+              else ...[
+                // Clearmorphic Tab Bar capsule for sticker packs
+                Container(
+                  margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  padding: const EdgeInsets.all(3),
+                  decoration: BoxDecoration(
+                    color: isDark
+                        ? const Color(0xFF1E293B).withValues(alpha: 0.60)
+                        : const Color(0xFFF1F5F9).withValues(alpha: 0.85),
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(
+                      color: isDark
+                          ? Colors.white.withValues(alpha: 0.08)
+                          : Colors.black.withValues(alpha: 0.04),
+                    ),
+                  ),
+                  child: TabBar(
+                    controller: _tabController,
+                    isScrollable: true,
+                    tabAlignment: TabAlignment.start,
+                    indicatorSize: TabBarIndicatorSize.tab,
+                    dividerColor: Colors.transparent,
+                    indicator: BoxDecoration(
+                      color: isDark
+                          ? const Color(0xFF334155)
+                          : Colors.white,
+                      borderRadius: BorderRadius.circular(15),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.06),
+                          blurRadius: 8,
+                          offset: const Offset(0, 2),
+                        ),
+                      ],
+                    ),
+                    labelColor: isDark ? Colors.white : ZevColors.secondaryBlue,
+                    unselectedLabelColor: isDark
+                        ? const Color(0xFF94A3B8)
+                        : const Color(0xFF64748B),
+                    labelStyle: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w800,
+                    ),
+                    unselectedLabelStyle: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
+                    tabs: _packs.map((pack) {
+                      return Tab(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              _buildPackTabIcon(pack),
+                              const SizedBox(width: 8),
+                              Text('${pack.title} (${pack.stickers.length})'),
+                            ],
+                          ),
+                        ),
+                      );
+                    }).toList(),
+                  ),
                 ),
-              ),
 
-              const SizedBox(height: 4),
+                const SizedBox(height: 4),
 
-              // Tab Views containing sticker grid
-              Expanded(
-                child: TabBarView(
-                  controller: _tabController,
-                  children: _packs.map((pack) {
-                    return GridView.builder(
-                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
-                      physics: const BouncingScrollPhysics(),
-                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: kIsWeb ? 6 : 4,
-                        crossAxisSpacing: 12,
-                        mainAxisSpacing: 12,
-                        childAspectRatio: 1.0,
-                      ),
-                      itemCount: pack.stickers.length,
-                      itemBuilder: (context, index) {
-                        final sticker = pack.stickers[index];
-                        return _StickerGridTile(
-                          sticker: sticker,
-                          isDark: isDark,
-                          onTap: () => _selectSticker(sticker),
-                        );
-                      },
-                    );
-                  }).toList(),
+                // Tab Views containing sticker grid
+                Expanded(
+                  child: TabBarView(
+                    controller: _tabController,
+                    children: _packs.map((pack) {
+                      return GridView.builder(
+                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
+                        physics: const BouncingScrollPhysics(),
+                        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: kIsWeb ? 6 : 4,
+                          crossAxisSpacing: 12,
+                          mainAxisSpacing: 12,
+                          childAspectRatio: 1.0,
+                        ),
+                        itemCount: pack.stickers.length,
+                        itemBuilder: (context, index) {
+                          final sticker = pack.stickers[index];
+                          return _StickerGridTile(
+                            sticker: sticker,
+                            isDark: isDark,
+                            onTap: () => _selectSticker(sticker),
+                          );
+                        },
+                      );
+                    }).toList(),
+                  ),
                 ),
-              ),
+              ],
             ],
           ),
         ),
