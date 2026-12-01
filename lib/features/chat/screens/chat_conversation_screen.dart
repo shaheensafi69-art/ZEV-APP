@@ -853,9 +853,16 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
         playsInline: true,
         strictRelatedVideos: false,
         privacyEnhancedMode: false,
+        origin: 'https://www.youtube.com',
       ),
     );
-    _ytListenCtrl = ctrl;
+    if (mounted) {
+      setState(() {
+        _ytListenCtrl = ctrl;
+      });
+    } else {
+      _ytListenCtrl = ctrl;
+    }
 
     // 3. Listen for video playback position
     _ytVideoStateSub = ctrl.videoStateStream.listen((state) {
@@ -964,7 +971,23 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
     int startPositionMs = 0,
     bool broadcast = true,
   }) async {
-    // 1. Instantly activate Listen Together in this frame so AppBar MiniPill and ExpandedCard mount immediately!
+    // 1. If YouTube track, set up controller first so that when setState triggers build,
+    // _ytListenCtrl is already present and ZevListenTogetherExpandedCard mounts YoutubePlayer immediately!
+    if (youtubeId != null && youtubeId.isNotEmpty) {
+      if (_listenPlayer != null) {
+        try {
+          unawaited(_listenPlayer!.stop());
+        } catch (_) {}
+      }
+      _setupYouTubeController(
+        videoId: youtubeId,
+        startPositionMs: startPositionMs,
+        autoPlay: true,
+        broadcastOnPlay: broadcast,
+      );
+    }
+
+    // 2. Instantly activate Listen Together in this frame so AppBar MiniPill and ExpandedCard mount immediately!
     setState(() {
       _isListenActive = true;
       _isListenLoading = true;
@@ -992,24 +1015,11 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
       );
     }
 
+    if (youtubeId != null && youtubeId.isNotEmpty) {
+      return;
+    }
+
     try {
-      // 2. If track is YouTube-based
-      if (youtubeId != null && youtubeId.isNotEmpty) {
-        if (_listenPlayer != null) {
-          try {
-            await _listenPlayer!.stop();
-          } catch (_) {}
-        }
-
-        _setupYouTubeController(
-          videoId: youtubeId,
-          startPositionMs: startPositionMs,
-          autoPlay: true,
-          broadcastOnPlay: broadcast,
-        );
-        return;
-      }
-
       // 3. Direct MP3/Audio stream
       if (_ytListenCtrl != null) {
         try {
@@ -1050,33 +1060,42 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
   Future<void> _toggleListenPlayPause() async {
     if (!_isListenActive) return;
 
-    if (_listenYoutubeId != null && _ytListenCtrl != null) {
-      if (_isListenPlaying) {
-        await _ytListenCtrl!.pauseVideo();
-        if (!mounted) return;
-        setState(() => _isListenPlaying = false);
-        _broadcastListenSync(
-          action: 'pause',
-          url: _listenUrl,
-          title: _listenTitle,
-          artist: _listenArtist,
-          youtubeId: _listenYoutubeId,
-          thumbnailUrl: _listenThumbnailUrl,
-          positionMs: _listenPos.inMilliseconds,
+    if (_listenYoutubeId != null) {
+      if (_ytListenCtrl == null) {
+        _setupYouTubeController(
+          videoId: _listenYoutubeId!,
+          startPositionMs: _listenPos.inMilliseconds,
+          autoPlay: true,
+          broadcastOnPlay: true,
         );
       } else {
-        await _ytListenCtrl!.playVideo();
-        if (!mounted) return;
-        setState(() => _isListenPlaying = true);
-        _broadcastListenSync(
-          action: 'play',
-          url: _listenUrl,
-          title: _listenTitle,
-          artist: _listenArtist,
-          youtubeId: _listenYoutubeId,
-          thumbnailUrl: _listenThumbnailUrl,
-          positionMs: _listenPos.inMilliseconds,
-        );
+        if (_isListenPlaying) {
+          await _ytListenCtrl!.pauseVideo();
+          if (!mounted) return;
+          setState(() => _isListenPlaying = false);
+          _broadcastListenSync(
+            action: 'pause',
+            url: _listenUrl,
+            title: _listenTitle,
+            artist: _listenArtist,
+            youtubeId: _listenYoutubeId,
+            thumbnailUrl: _listenThumbnailUrl,
+            positionMs: _listenPos.inMilliseconds,
+          );
+        } else {
+          await _ytListenCtrl!.playVideo();
+          if (!mounted) return;
+          setState(() => _isListenPlaying = true);
+          _broadcastListenSync(
+            action: 'play',
+            url: _listenUrl,
+            title: _listenTitle,
+            artist: _listenArtist,
+            youtubeId: _listenYoutubeId,
+            thumbnailUrl: _listenThumbnailUrl,
+            positionMs: _listenPos.inMilliseconds,
+          );
+        }
       }
       return;
     }
@@ -1275,6 +1294,14 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
     if (action == 'stop') {
       await _closeListenTogether(broadcast: false);
     } else if (action == 'loading') {
+      if (ytId != null && ytId.isNotEmpty) {
+        _setupYouTubeController(
+          videoId: ytId,
+          startPositionMs: posMs,
+          autoPlay: false,
+          broadcastOnPlay: false,
+        );
+      }
       setState(() {
         _isListenActive = true;
         _isListenLoading = true;
@@ -1287,18 +1314,10 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
         _listenThumbnailUrl = thumb;
         _listenPos = Duration(milliseconds: posMs);
       });
-      if (ytId != null && ytId.isNotEmpty) {
-        _setupYouTubeController(
-          videoId: ytId,
-          startPositionMs: posMs,
-          autoPlay: false,
-          broadcastOnPlay: false,
-        );
-      }
     } else if (action == 'play') {
       final isNewTrack = !_isListenActive ||
-          (ytId != null && ytId.isNotEmpty && ytId != _listenYoutubeId) ||
-          ((ytId == null || ytId.isEmpty) && _listenUrl != url);
+          (ytId != null && ytId.isNotEmpty && (ytId != _listenYoutubeId || _ytListenCtrl == null)) ||
+          ((ytId == null || ytId.isEmpty) && (_listenUrl != url || _listenPlayer == null));
 
       if (isNewTrack) {
         await _startListenTogether(
@@ -2818,30 +2837,23 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
         children: [
           if (_showSearchBar) _buildInChatSearchBar(),
           if (_hasPendingRequest) _buildMessageRequestBanner(),
-          if (_isListenActive)
-            Offstage(
-              offstage: !_isListenExpanded,
-              child: AnimatedSize(
-                duration: const Duration(milliseconds: 280),
-                curve: Curves.easeOutCubic,
-                child: ZevListenTogetherExpandedCard(
-                  title: _listenTitle,
-                  artist: _listenArtist,
-                  thumbnailUrl: _listenThumbnailUrl,
-                  youtubeId: _listenYoutubeId,
-                  ytController: _ytListenCtrl,
-                  isPlaying: _isListenPlaying,
-                  isLoading: _isListenLoading,
-                  position: _listenPos,
-                  duration: _listenDur,
-                  onTogglePlayPause: _toggleListenPlayPause,
-                  onPrevious: _previousListenTogether,
-                  onNext: _nextListenTogether,
-                  onMinimize: () => setState(() => _isListenExpanded = false),
-                  onClose: () => _closeListenTogether(broadcast: true),
-                  onSeek: (pos) => _seekListenTogether(pos),
-                ),
-              ),
+          if (_isListenActive && _isListenExpanded)
+            ZevListenTogetherExpandedCard(
+              title: _listenTitle,
+              artist: _listenArtist,
+              thumbnailUrl: _listenThumbnailUrl,
+              youtubeId: _listenYoutubeId,
+              ytController: _ytListenCtrl,
+              isPlaying: _isListenPlaying,
+              isLoading: _isListenLoading,
+              position: _listenPos,
+              duration: _listenDur,
+              onTogglePlayPause: _toggleListenPlayPause,
+              onPrevious: _previousListenTogether,
+              onNext: _nextListenTogether,
+              onMinimize: () => setState(() => _isListenExpanded = false),
+              onClose: () => _closeListenTogether(broadcast: true),
+              onSeek: (pos) => _seekListenTogether(pos),
             ),
           Expanded(
             child: _isLoading && _messages.isEmpty

@@ -282,7 +282,8 @@ class ZevAudioExtractorService {
   ];
 
   /// Backward compatible default list
-  static List<AudioTrackInfo> get topYouTubeTracks => allYouTubeTracks.take(8).toList();
+  static List<AudioTrackInfo> get topYouTubeTracks =>
+      allYouTubeTracks.take(8).toList();
 
   /// Returns a fresh randomized/shuffled selection of songs each time!
   List<AudioTrackInfo> getRandomizedTracks({int count = 10}) {
@@ -293,7 +294,9 @@ class ZevAudioExtractorService {
 
   /// Picks a random track from the entire catalog (different from [excludeYtId])
   AudioTrackInfo getRandomTrack({String? excludeYtId}) {
-    final list = allYouTubeTracks.where((t) => t.youtubeId != excludeYtId).toList();
+    final list = allYouTubeTracks
+        .where((t) => t.youtubeId != excludeYtId)
+        .toList();
     if (list.isEmpty) return allYouTubeTracks.first;
     list.shuffle(math.Random());
     return list.first;
@@ -308,7 +311,10 @@ class ZevAudioExtractorService {
 
     // Remove bidirectional / RTL formatting Unicode marks and control chars
     String clean = raw
-        .replaceAll(RegExp(r'[\u200E\u200F\u202A-\u202E\uFEFF\u061C\u2066-\u2069]'), '')
+        .replaceAll(
+          RegExp(r'[\u200E\u200F\u202A-\u202E\uFEFF\u061C\u2066-\u2069]'),
+          '',
+        )
         .trim();
 
     // Clean common prefixes introduced by RTL keyboards or pasting errors
@@ -327,7 +333,9 @@ class ZevAudioExtractorService {
     // Pattern 2: When user pastes ID with query parameter like eYeAcu-8Rcl?si=...
     if (clean.contains('?')) {
       final beforeQuery = clean.split('?').first;
-      final lastPart = beforeQuery.contains('/') ? beforeQuery.split('/').last : beforeQuery;
+      final lastPart = beforeQuery.contains('/')
+          ? beforeQuery.split('/').last
+          : beforeQuery;
       final candidate = lastPart.replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '');
       if (candidate.length == 11) {
         return candidate;
@@ -364,7 +372,10 @@ class ZevAudioExtractorService {
   /// Instant resolver: returns in 0 milliseconds WITHOUT blocking HTTP waits!
   Future<AudioTrackInfo> resolveUrl(String rawUrl) async {
     final cleanInput = rawUrl
-        .replaceAll(RegExp(r'[\u200E\u200F\u202A-\u202E\uFEFF\u061C\u2066-\u2069]'), '')
+        .replaceAll(
+          RegExp(r'[\u200E\u200F\u202A-\u202E\uFEFF\u061C\u2066-\u2069]'),
+          '',
+        )
         .trim();
 
     if (cleanInput.isEmpty) {
@@ -409,7 +420,9 @@ class ZevAudioExtractorService {
         final uri = Uri.parse(cleanInput);
         final last = uri.pathSegments.isNotEmpty ? uri.pathSegments.last : '';
         if (last.isNotEmpty) {
-          guessedTitle = Uri.decodeComponent(last).replaceAll(RegExp(r'\.[a-zA-Z0-9]+$'), '');
+          guessedTitle = Uri.decodeComponent(
+            last,
+          ).replaceAll(RegExp(r'\.[a-zA-Z0-9]+$'), '');
         }
       } catch (_) {}
 
@@ -432,7 +445,9 @@ class ZevAudioExtractorService {
       final oembedUri = Uri.parse(
         'https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=$ytId&format=json',
       );
-      final resp = await http.get(oembedUri).timeout(const Duration(seconds: 2));
+      final resp = await http
+          .get(oembedUri)
+          .timeout(const Duration(seconds: 2));
       if (resp.statusCode == 200) {
         final data = jsonDecode(resp.body) as Map<String, dynamic>;
         final title = data['title']?.toString();
