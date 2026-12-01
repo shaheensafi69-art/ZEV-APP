@@ -39,6 +39,13 @@ class _ZevListenTogetherSheetState extends State<ZevListenTogetherSheet> {
   final _urlCtrl = TextEditingController();
   bool _isLoadingLink = false;
   String? _errorMessage;
+  late List<AudioTrackInfo> _displayedTracks;
+
+  @override
+  void initState() {
+    super.initState();
+    _displayedTracks = ZevAudioExtractorService.instance.getRandomizedTracks(count: 12);
+  }
 
   @override
   void dispose() {
@@ -371,42 +378,94 @@ class _ZevListenTogetherSheetState extends State<ZevListenTogetherSheet> {
                         ),
                       ],
                     ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFFF0000).withValues(alpha: 0.10),
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(
-                          color: const Color(0xFFFF0000).withValues(alpha: 0.30),
-                          width: 0.8,
-                        ),
-                      ),
-                      child: const Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.play_circle_fill_rounded,
-                            color: Color(0xFFFF0000),
-                            size: 13,
-                          ),
-                          SizedBox(width: 4),
-                          Text(
-                            'YOUTUBE',
-                            style: TextStyle(
-                              color: Color(0xFFFF0000),
-                              fontSize: 9.5,
-                              fontWeight: FontWeight.w900,
-                              letterSpacing: 0.5,
+                    Row(
+                      children: [
+                        // Shuffle / Randomize Button
+                        GestureDetector(
+                          onTap: () {
+                            HapticFeedback.selectionClick();
+                            setState(() {
+                              _displayedTracks = ZevAudioExtractorService.instance
+                                  .getRandomizedTracks(count: 12);
+                            });
+                          },
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: ZevColors.primaryBlue.withValues(alpha: 0.08),
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(
+                                color: ZevColors.primaryBlue.withValues(alpha: 0.25),
+                                width: 0.8,
+                              ),
+                            ),
+                            child: const Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.shuffle_rounded,
+                                  color: ZevColors.primaryBlue,
+                                  size: 13,
+                                ),
+                                SizedBox(width: 4),
+                                Text(
+                                  'SHUFFLE',
+                                  style: TextStyle(
+                                    color: ZevColors.primaryBlue,
+                                    fontSize: 9.5,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: 0.5,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
-                        ],
-                      ),
+                        ),
+                        const SizedBox(width: 6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 9,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFFF0000).withValues(alpha: 0.10),
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(
+                              color: const Color(0xFFFF0000).withValues(alpha: 0.30),
+                              width: 0.8,
+                            ),
+                          ),
+                          child: const Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.play_circle_fill_rounded,
+                                color: Color(0xFFFF0000),
+                                size: 13,
+                              ),
+                              SizedBox(width: 4),
+                              Text(
+                                'YOUTUBE',
+                                style: TextStyle(
+                                  color: Color(0xFFFF0000),
+                                  fontSize: 9.5,
+                                  fontWeight: FontWeight.w900,
+                                  letterSpacing: 0.5,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
                 const SizedBox(height: 12),
 
-                // Real Top YouTube Songs List
+                // Real Top YouTube Songs List (Randomized & Dynamic)
                 ConstrainedBox(
                   constraints: BoxConstraints(
                     maxHeight: MediaQuery.of(context).size.height * 0.42,
@@ -414,10 +473,10 @@ class _ZevListenTogetherSheetState extends State<ZevListenTogetherSheet> {
                   child: ListView.separated(
                     shrinkWrap: true,
                     physics: const BouncingScrollPhysics(),
-                    itemCount: ZevAudioExtractorService.topYouTubeTracks.length,
+                    itemCount: _displayedTracks.length,
                     separatorBuilder: (context, index) => const SizedBox(height: 9),
                     itemBuilder: (context, index) {
-                      final track = ZevAudioExtractorService.topYouTubeTracks[index];
+                      final track = _displayedTracks[index];
                       return Container(
                         decoration: BoxDecoration(
                           color: Colors.white,

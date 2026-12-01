@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:io';
-import 'dart:math' as math;
 import 'dart:ui';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -857,18 +856,23 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
         _ytVideoStateSub?.cancel();
         _ytPlayerStateSub?.cancel();
 
-        // Create or configure controller
+        // Create or configure controller using fromVideoId with autoPlay enabled
         _ytListenCtrl?.close();
-        _ytListenCtrl = yt_iframe.YoutubePlayerController(
+        _ytListenCtrl = yt_iframe.YoutubePlayerController.fromVideoId(
+          videoId: youtubeId,
+          autoPlay: true,
+          startSeconds: startPositionMs > 0 ? (startPositionMs / 1000.0) : null,
           params: const yt_iframe.YoutubePlayerParams(
             mute: false,
-            showControls: false,
-            showFullscreenButton: false,
+            showControls: true,
+            showFullscreenButton: true,
             loop: false,
             showVideoAnnotations: false,
             enableCaption: false,
             playsInline: true,
-            strictRelatedVideos: true,
+            strictRelatedVideos: false,
+            privacyEnhancedMode: false,
+            origin: 'https://www.youtube.com',
           ),
         );
 
@@ -885,10 +889,11 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
           if (!mounted) return;
           final isPlaying = val.playerState == yt_iframe.PlayerState.playing;
           final isBuffering = val.playerState == yt_iframe.PlayerState.buffering;
+          final isEnded = val.playerState == yt_iframe.PlayerState.ended;
           final dur = val.metaData.duration;
           setState(() {
             _isListenPlaying = isPlaying;
-            if (isPlaying || dur > Duration.zero) {
+            if (isPlaying || dur > Duration.zero || val.playerState == yt_iframe.PlayerState.cued) {
               _isListenLoading = false;
             } else if (isBuffering) {
               _isListenLoading = true;
@@ -897,7 +902,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
               _listenDur = dur;
             }
             if (val.metaData.title.isNotEmpty &&
-                (_listenTitle.isEmpty || _listenTitle.startsWith('YouTube Video'))) {
+                (_listenTitle.isEmpty || _listenTitle == 'YouTube Video')) {
               _listenTitle = val.metaData.title;
             }
             if (val.metaData.author.isNotEmpty &&
@@ -905,21 +910,26 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
               _listenArtist = val.metaData.author;
             }
           });
+
+          // Auto-play next random track when current finishes
+          if (isEnded) {
+            _nextListenTogether();
+          }
         });
 
-        // Small pause to allow Flutter tree to mount YoutubePlayer widget & WebView
-        await Future.delayed(const Duration(milliseconds: 150));
+        // Auto-dismiss loading overlay after 3 seconds max so user is never stuck in infinite loading
+        Future.delayed(const Duration(milliseconds: 3000), () {
+          if (mounted && _isListenLoading) {
+            setState(() {
+              _isListenLoading = false;
+            });
+          }
+        });
 
-        final startSec = startPositionMs > 0 ? (startPositionMs / 1000.0) : null;
+        // Trigger play without blocking UI thread
         try {
-          await _ytListenCtrl!.loadVideoById(
-            videoId: youtubeId,
-            startSeconds: startSec,
-          ).timeout(const Duration(seconds: 8));
-          await _ytListenCtrl!.playVideo().timeout(const Duration(seconds: 4));
-        } catch (e) {
-          debugPrint('[ListenTogether] YouTube command note: $e');
-        }
+          _ytListenCtrl!.playVideo();
+        } catch (_) {}
 
         if (broadcast) {
           _broadcastListenSync(
@@ -1080,49 +1090,28 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
       await _seekListenTogether(Duration.zero);
       return;
     }
-    final top = ZevAudioExtractorService.topYouTubeTracks;
-    final idx = top.indexWhere(
-      (t) => (t.youtubeId != null && t.youtubeId == _listenYoutubeId) || t.audioUrl == _listenUrl,
+    final prevTrack = ZevAudioExtractorService.instance.getRandomTrack(excludeYtId: _listenYoutubeId);
+    await _startListenTogether(
+      title: prevTrack.title,
+      artist: prevTrack.artist,
+      url: prevTrack.audioUrl,
+      youtubeId: prevTrack.youtubeId,
+      thumbnailUrl: prevTrack.thumbnailUrl,
+      broadcast: true,
     );
-    if (idx != -1) {
-      final prevIdx = (idx - 1 + top.length) % top.length;
-      final prevTrack = top[prevIdx];
-      await _startListenTogether(
-        title: prevTrack.title,
-        artist: prevTrack.artist,
-        url: prevTrack.audioUrl,
-        youtubeId: prevTrack.youtubeId,
-        thumbnailUrl: prevTrack.thumbnailUrl,
-        broadcast: true,
-      );
-    } else {
-      final newMs = math.max(0, _listenPos.inMilliseconds - 10000);
-      await _seekListenTogether(Duration(milliseconds: newMs));
-    }
   }
 
   Future<void> _nextListenTogether() async {
     if (!_isListenActive) return;
-    final top = ZevAudioExtractorService.topYouTubeTracks;
-    final idx = top.indexWhere(
-      (t) => (t.youtubeId != null && t.youtubeId == _listenYoutubeId) || t.audioUrl == _listenUrl,
+    final nextTrack = ZevAudioExtractorService.instance.getRandomTrack(excludeYtId: _listenYoutubeId);
+    await _startListenTogether(
+      title: nextTrack.title,
+      artist: nextTrack.artist,
+      url: nextTrack.audioUrl,
+      youtubeId: nextTrack.youtubeId,
+      thumbnailUrl: nextTrack.thumbnailUrl,
+      broadcast: true,
     );
-    if (idx != -1) {
-      final nextIdx = (idx + 1) % top.length;
-      final nextTrack = top[nextIdx];
-      await _startListenTogether(
-        title: nextTrack.title,
-        artist: nextTrack.artist,
-        url: nextTrack.audioUrl,
-        youtubeId: nextTrack.youtubeId,
-        thumbnailUrl: nextTrack.thumbnailUrl,
-        broadcast: true,
-      );
-    } else {
-      final maxMs = _listenDur.inMilliseconds > 0 ? _listenDur.inMilliseconds : 1000000;
-      final newMs = math.min(maxMs, _listenPos.inMilliseconds + 10000);
-      await _seekListenTogether(Duration(milliseconds: newMs));
-    }
   }
 
   Future<void> _closeListenTogether({bool broadcast = true}) async {

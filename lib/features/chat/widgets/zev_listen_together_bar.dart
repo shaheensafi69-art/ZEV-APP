@@ -394,36 +394,39 @@ class _ZevListenTogetherExpandedCardState
                           child: AspectRatio(
                             aspectRatio: 16 / 9,
                             child: YoutubePlayer(
+                              key: ValueKey('yt_player_${widget.youtubeId}_${widget.ytController?.hashCode}'),
                               controller: widget.ytController!,
                               aspectRatio: 16 / 9,
                             ),
                           ),
                         ),
                         if (widget.isLoading)
-                          Container(
-                            color: Colors.black.withValues(alpha: 0.45),
-                            padding: const EdgeInsets.all(12),
-                            child: const Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                SizedBox(
-                                  width: 28,
-                                  height: 28,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 3,
-                                    color: Colors.white,
+                          IgnorePointer(
+                            child: Container(
+                              color: Colors.black.withValues(alpha: 0.40),
+                              padding: const EdgeInsets.all(12),
+                              child: const Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  SizedBox(
+                                    width: 28,
+                                    height: 28,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 3,
+                                      color: Colors.white,
+                                    ),
                                   ),
-                                ),
-                                SizedBox(height: 8),
-                                Text(
-                                  'Connecting stream...',
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w700,
+                                  SizedBox(height: 8),
+                                  Text(
+                                    'Connecting stream...',
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w700,
+                                    ),
                                   ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
                           ),
                       ],
