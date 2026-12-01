@@ -852,73 +852,92 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
           } catch (_) {}
         }
 
-        // Cancel previous YouTube stream listeners
-        _ytVideoStateSub?.cancel();
-        _ytPlayerStateSub?.cancel();
+        // Fast video switch if controller is already alive
+        if (_ytListenCtrl != null) {
+          try {
+            _ytListenCtrl!.loadVideoById(
+              videoId: youtubeId,
+              startSeconds: startPositionMs > 0 ? (startPositionMs / 1000.0) : 0,
+            );
+            _ytListenCtrl!.playVideo();
+          } catch (_) {}
+        } else {
+          // Cancel previous YouTube stream listeners
+          _ytVideoStateSub?.cancel();
+          _ytPlayerStateSub?.cancel();
 
-        // Create or configure controller using fromVideoId with autoPlay enabled
-        _ytListenCtrl?.close();
-        _ytListenCtrl = yt_iframe.YoutubePlayerController.fromVideoId(
-          videoId: youtubeId,
-          autoPlay: true,
-          startSeconds: startPositionMs > 0 ? (startPositionMs / 1000.0) : null,
-          params: const yt_iframe.YoutubePlayerParams(
-            mute: false,
-            showControls: true,
-            showFullscreenButton: true,
-            loop: false,
-            showVideoAnnotations: false,
-            enableCaption: false,
-            playsInline: true,
-            strictRelatedVideos: false,
-            privacyEnhancedMode: false,
-            origin: 'https://www.youtube.com',
-          ),
-        );
+          // Create new controller using fromVideoId with privacyEnhancedMode
+          _ytListenCtrl = yt_iframe.YoutubePlayerController.fromVideoId(
+            videoId: youtubeId,
+            autoPlay: true,
+            startSeconds: startPositionMs > 0 ? (startPositionMs / 1000.0) : null,
+            params: const yt_iframe.YoutubePlayerParams(
+              mute: false,
+              showControls: true,
+              showFullscreenButton: true,
+              loop: false,
+              showVideoAnnotations: false,
+              enableCaption: false,
+              playsInline: true,
+              strictRelatedVideos: false,
+              privacyEnhancedMode: true,
+            ),
+          );
 
-        // Listen for video progress
-        _ytVideoStateSub = _ytListenCtrl!.videoStateStream.listen((state) {
-          if (!mounted) return;
-          setState(() {
-            _listenPos = state.position;
-          });
-        });
-
-        // Listen for player state (playing, buffering, ended, duration, metadata)
-        _ytPlayerStateSub = _ytListenCtrl!.stream.listen((val) {
-          if (!mounted) return;
-          final isPlaying = val.playerState == yt_iframe.PlayerState.playing;
-          final isBuffering = val.playerState == yt_iframe.PlayerState.buffering;
-          final isEnded = val.playerState == yt_iframe.PlayerState.ended;
-          final dur = val.metaData.duration;
-          setState(() {
-            _isListenPlaying = isPlaying;
-            if (isPlaying || dur > Duration.zero || val.playerState == yt_iframe.PlayerState.cued) {
-              _isListenLoading = false;
-            } else if (isBuffering) {
-              _isListenLoading = true;
-            }
-            if (dur > Duration.zero) {
-              _listenDur = dur;
-            }
-            if (val.metaData.title.isNotEmpty &&
-                (_listenTitle.isEmpty || _listenTitle == 'YouTube Video')) {
-              _listenTitle = val.metaData.title;
-            }
-            if (val.metaData.author.isNotEmpty &&
-                (_listenArtist.isEmpty || _listenArtist == 'YouTube Stream')) {
-              _listenArtist = val.metaData.author;
-            }
+          // Listen for video progress
+          _ytVideoStateSub = _ytListenCtrl!.videoStateStream.listen((state) {
+            if (!mounted) return;
+            setState(() {
+              _listenPos = state.position;
+            });
           });
 
-          // Auto-play next random track when current finishes
-          if (isEnded) {
-            _nextListenTogether();
-          }
-        });
+          // Listen for player state (playing, buffering, ended, duration, metadata)
+          _ytPlayerStateSub = _ytListenCtrl!.stream.listen((val) {
+            if (!mounted) return;
+            final isPlaying = val.playerState == yt_iframe.PlayerState.playing;
+            final isBuffering = val.playerState == yt_iframe.PlayerState.buffering;
+            final isEnded = val.playerState == yt_iframe.PlayerState.ended;
+            final isCued = val.playerState == yt_iframe.PlayerState.cued;
+            final isUnstarted = val.playerState == yt_iframe.PlayerState.unStarted;
+            final dur = val.metaData.duration;
 
-        // Auto-dismiss loading overlay after 3 seconds max so user is never stuck in infinite loading
-        Future.delayed(const Duration(milliseconds: 3000), () {
+            // Auto-trigger play if cued or unstarted (bypasses browser autoplay restrictions)
+            if (isCued || isUnstarted) {
+              try {
+                _ytListenCtrl?.playVideo();
+              } catch (_) {}
+            }
+
+            setState(() {
+              _isListenPlaying = isPlaying;
+              if (isPlaying || dur > Duration.zero || isCued) {
+                _isListenLoading = false;
+              } else if (isBuffering) {
+                _isListenLoading = true;
+              }
+              if (dur > Duration.zero) {
+                _listenDur = dur;
+              }
+              if (val.metaData.title.isNotEmpty &&
+                  (_listenTitle.isEmpty || _listenTitle == 'YouTube Video')) {
+                _listenTitle = val.metaData.title;
+              }
+              if (val.metaData.author.isNotEmpty &&
+                  (_listenArtist.isEmpty || _listenArtist == 'YouTube Stream')) {
+                _listenArtist = val.metaData.author;
+              }
+            });
+
+            // Auto-play next random track when current finishes
+            if (isEnded) {
+              _nextListenTogether();
+            }
+          });
+        }
+
+        // Fast auto-dismiss loading overlay after 1200ms so user is never blocked
+        Future.delayed(const Duration(milliseconds: 1200), () {
           if (mounted && _isListenLoading) {
             setState(() {
               _isListenLoading = false;
@@ -926,10 +945,17 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
           }
         });
 
-        // Trigger play without blocking UI thread
-        try {
-          _ytListenCtrl!.playVideo();
-        } catch (_) {}
+        // Trigger immediate play calls at 200ms and 600ms to guarantee playback
+        Future.delayed(const Duration(milliseconds: 200), () {
+          try {
+            _ytListenCtrl?.playVideo();
+          } catch (_) {}
+        });
+        Future.delayed(const Duration(milliseconds: 600), () {
+          try {
+            _ytListenCtrl?.playVideo();
+          } catch (_) {}
+        });
 
         if (broadcast) {
           _broadcastListenSync(
@@ -1964,6 +1990,9 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
   }
 
   Future<void> _sendSticker(ZevSticker sticker) async {
+    // Record into user's recent sticker history (capped at 30)
+    ZevDynamicStickerService.instance.recordUsedSticker(sticker).ignore();
+
     final effectivePeer = _effectivePeerId;
     if (_conversationId.isEmpty && effectivePeer.isNotEmpty) {
       final resolved = await ChatService.instance

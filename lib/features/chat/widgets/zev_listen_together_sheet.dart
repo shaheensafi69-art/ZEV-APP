@@ -102,11 +102,10 @@ class _ZevListenTogetherSheetState extends State<ZevListenTogetherSheet> {
             padding: const EdgeInsets.fromLTRB(20, 14, 20, 32),
             decoration: BoxDecoration(
               color: Colors.white.withValues(alpha: 0.96),
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
-              border: Border.all(
-                color: ZevColors.border,
-                width: 1.2,
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(32),
               ),
+              border: Border.all(color: ZevColors.border, width: 1.2),
               boxShadow: [
                 BoxShadow(
                   color: Colors.black.withValues(alpha: 0.08),
@@ -144,14 +143,19 @@ class _ZevListenTogetherSheetState extends State<ZevListenTogetherSheet> {
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
                         gradient: const LinearGradient(
-                          colors: [ZevColors.primaryBlue, ZevColors.secondaryBlue],
+                          colors: [
+                            ZevColors.primaryBlue,
+                            ZevColors.secondaryBlue,
+                          ],
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
                         ),
                         borderRadius: BorderRadius.circular(16),
                         boxShadow: [
                           BoxShadow(
-                            color: ZevColors.primaryBlue.withValues(alpha: 0.35),
+                            color: ZevColors.primaryBlue.withValues(
+                              alpha: 0.35,
+                            ),
                             blurRadius: 12,
                             offset: const Offset(0, 4),
                           ),
@@ -228,7 +232,9 @@ class _ZevListenTogetherSheetState extends State<ZevListenTogetherSheet> {
                       Container(
                         padding: const EdgeInsets.all(6),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFFF0000).withValues(alpha: 0.12),
+                          color: const Color(
+                            0xFFFF0000,
+                          ).withValues(alpha: 0.12),
                           shape: BoxShape.circle,
                         ),
                         child: const Icon(
@@ -295,7 +301,9 @@ class _ZevListenTogetherSheetState extends State<ZevListenTogetherSheet> {
                                     shape: BoxShape.circle,
                                     boxShadow: [
                                       BoxShadow(
-                                        color: ZevColors.primaryBlue.withValues(alpha: 0.35),
+                                        color: ZevColors.primaryBlue.withValues(
+                                          alpha: 0.35,
+                                        ),
                                         blurRadius: 8,
                                         offset: const Offset(0, 2),
                                       ),
@@ -318,7 +326,10 @@ class _ZevListenTogetherSheetState extends State<ZevListenTogetherSheet> {
                 if (_errorMessage != null) ...[
                   const SizedBox(height: 10),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
                     decoration: BoxDecoration(
                       color: const Color(0xFFFEF2F2),
                       borderRadius: BorderRadius.circular(12),
@@ -474,7 +485,8 @@ class _ZevListenTogetherSheetState extends State<ZevListenTogetherSheet> {
                     shrinkWrap: true,
                     physics: const BouncingScrollPhysics(),
                     itemCount: _displayedTracks.length,
-                    separatorBuilder: (context, index) => const SizedBox(height: 9),
+                    separatorBuilder: (context, index) =>
+                        const SizedBox(height: 9),
                     itemBuilder: (context, index) {
                       final track = _displayedTracks[index];
                       return Container(
@@ -521,16 +533,22 @@ class _ZevListenTogetherSheetState extends State<ZevListenTogetherSheet> {
                                             width: 62,
                                             height: 48,
                                             fit: BoxFit.cover,
-                                            errorBuilder: (context, error, stackTrace) => Container(
-                                              width: 62,
-                                              height: 48,
-                                              color: ZevColors.softSurface,
-                                              child: const Icon(
-                                                Icons.music_note_rounded,
-                                                color: ZevColors.primaryBlue,
-                                                size: 24,
-                                              ),
-                                            ),
+                                            errorBuilder:
+                                                (
+                                                  context,
+                                                  error,
+                                                  stackTrace,
+                                                ) => Container(
+                                                  width: 62,
+                                                  height: 48,
+                                                  color: ZevColors.softSurface,
+                                                  child: const Icon(
+                                                    Icons.music_note_rounded,
+                                                    color:
+                                                        ZevColors.primaryBlue,
+                                                    size: 24,
+                                                  ),
+                                                ),
                                           )
                                         else
                                           Container(
@@ -547,7 +565,9 @@ class _ZevListenTogetherSheetState extends State<ZevListenTogetherSheet> {
                                         Container(
                                           padding: const EdgeInsets.all(4),
                                           decoration: BoxDecoration(
-                                            color: Colors.black.withValues(alpha: 0.55),
+                                            color: Colors.black.withValues(
+                                              alpha: 0.55,
+                                            ),
                                             shape: BoxShape.circle,
                                           ),
                                           child: const Icon(
@@ -564,7 +584,8 @@ class _ZevListenTogetherSheetState extends State<ZevListenTogetherSheet> {
                                   // Track title, artist, and views tag
                                   Expanded(
                                     child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
                                       children: [
                                         Text(
                                           track.title,
@@ -621,7 +642,8 @@ class _ZevListenTogetherSheetState extends State<ZevListenTogetherSheet> {
                                       borderRadius: BorderRadius.circular(20),
                                       boxShadow: [
                                         BoxShadow(
-                                          color: ZevColors.primaryBlue.withValues(alpha: 0.35),
+                                          color: ZevColors.primaryBlue
+                                              .withValues(alpha: 0.35),
                                           blurRadius: 8,
                                           offset: const Offset(0, 2),
                                         ),

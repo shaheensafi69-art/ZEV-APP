@@ -29,9 +29,12 @@ class ZevDynamicStickerService extends ChangeNotifier {
   static const String _cachedRemoteManifestKey = 'zev_cached_remote_stickers_v2';
   static const String _userSavedStickersKey = 'zev_user_saved_stickers_v2';
   static const String _userPersonalPacksKey = 'zev_user_personal_packs_v2';
+  static const String _userRecentStickersKey = 'zev_user_recent_stickers_v2';
+  static const int maxRecentStickers = 30;
 
   final List<ZevStickerPack> _packs = [];
   final List<ZevSticker> _savedStickers = [];
+  final List<ZevSticker> _recentStickers = [];
   final List<ZevStickerPack> _personalPacks = [];
   bool _isInitialized = false;
   bool _isSyncing = false;
@@ -49,6 +52,13 @@ class ZevDynamicStickerService extends ChangeNotifier {
       init();
     }
     return List.unmodifiable(_savedStickers);
+  }
+
+  List<ZevSticker> get recentStickers {
+    if (!_isInitialized) {
+      init();
+    }
+    return List.unmodifiable(_recentStickers);
   }
 
   List<ZevStickerPack> get personalPacks {
@@ -76,6 +86,7 @@ class ZevDynamicStickerService extends ChangeNotifier {
 
     // 1. Load user personal and saved stickers (WhatsApp-style private storage)
     await _loadUserSavedAndPersonalStickers();
+    await _loadUserRecentStickers();
 
     // 2. Load cached remote packs from persistent storage (instant offline fallback)
     await _loadCachedRemotePacks();
@@ -613,6 +624,76 @@ class ZevDynamicStickerService extends ChangeNotifier {
     } catch (_) {}
   }
 
+  /// Loads WhatsApp/Telegram-style recent stickers (capped at maxRecentStickers = 30).
+  Future<void> _loadUserRecentStickers() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final recentJson = prefs.getString(_userRecentStickersKey);
+      if (recentJson != null && recentJson.isNotEmpty) {
+        final decoded = json.decode(recentJson) as List<dynamic>;
+        _recentStickers.clear();
+        for (final item in decoded) {
+          if (item is Map<String, dynamic>) {
+            _recentStickers.add(ZevSticker.fromMap(item));
+          }
+        }
+        if (_recentStickers.length > maxRecentStickers) {
+          _recentStickers.removeRange(maxRecentStickers, _recentStickers.length);
+        }
+      }
+    } catch (e) {
+      if (kDebugMode) {
+        print('[ZevDynamicStickerService] Load recent stickers notice: $e');
+      }
+    }
+  }
+
+  /// Records a sticker as recently used (like WhatsApp & Telegram).
+  /// Deduplicates, prepends to index 0, and enforces maximum 30 stickers limit.
+  Future<void> recordUsedSticker(ZevSticker sticker) async {
+    try {
+      // Remove any existing instance of this sticker to avoid duplicates
+      _recentStickers.removeWhere(
+        (s) =>
+            s.id == sticker.id ||
+            (s.animationUrl.isNotEmpty && s.animationUrl == sticker.animationUrl) ||
+            (s.localAsset != null && s.localAsset == sticker.localAsset) ||
+            (s.lottieUrl.isNotEmpty && s.lottieUrl == sticker.lottieUrl),
+      );
+
+      // Prepend to recent list
+      _recentStickers.insert(0, sticker);
+
+      // Enforce strict limit: max 30 stickers
+      if (_recentStickers.length > maxRecentStickers) {
+        _recentStickers.removeRange(maxRecentStickers, _recentStickers.length);
+      }
+
+      await _persistRecentStickers();
+      notifyListeners();
+    } catch (e) {
+      if (kDebugMode) {
+        print('[ZevDynamicStickerService] recordUsedSticker error: $e');
+      }
+    }
+  }
+
+  /// Clears recent stickers history.
+  Future<void> clearRecentStickers() async {
+    _recentStickers.clear();
+    await _persistRecentStickers();
+    notifyListeners();
+  }
+
+  Future<void> _persistRecentStickers() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final encoded =
+          json.encode(_recentStickers.map((s) => s.toMap()).toList());
+      await prefs.setString(_userRecentStickersKey, encoded);
+    } catch (_) {}
+  }
+
   /// Locates parent pack for a given sticker identifier.
   ZevStickerPack? findPackForSticker(String identifier) {
     if (identifier.isEmpty) return null;
@@ -659,6 +740,17 @@ class ZevDynamicStickerService extends ChangeNotifier {
 
     // 2. Search in user's saved stickers
     for (final s in _savedStickers) {
+      if (s.id == cleanId ||
+          s.id == identifier ||
+          s.lottieUrl == identifier ||
+          s.localAsset == identifier ||
+          s.animationUrl == identifier) {
+        return s;
+      }
+    }
+
+    // 2.5 Search in user's recent stickers
+    for (final s in _recentStickers) {
       if (s.id == cleanId ||
           s.id == identifier ||
           s.lottieUrl == identifier ||

@@ -46,18 +46,36 @@ class _ZevStickerPickerSheetState extends State<ZevStickerPickerSheet>
 
   List<ZevStickerPack> _computeEffectivePacks() {
     final basePacks = ZevDynamicStickerService.instance.packs;
+    final recents = ZevDynamicStickerService.instance.recentStickers;
     final saved = ZevDynamicStickerService.instance.savedStickers;
-    if (saved.isNotEmpty) {
-      final savedPack = ZevStickerPack(
-        id: 'user_saved_stickers_pack',
-        title: 'Saved',
-        iconEmoji: '⭐',
-        stickers: saved,
+    final List<ZevStickerPack> result = [];
+
+    // 1. WhatsApp / Telegram style Recent Stickers pack (up to 30)
+    result.add(
+      ZevStickerPack(
+        id: 'user_recent_stickers_pack',
+        title: 'Recent',
+        iconEmoji: '🕒',
+        stickers: recents,
         isAnimated: true,
+      ),
+    );
+
+    // 2. Saved / Favorite stickers pack
+    if (saved.isNotEmpty) {
+      result.add(
+        ZevStickerPack(
+          id: 'user_saved_stickers_pack',
+          title: 'Saved',
+          iconEmoji: '⭐',
+          stickers: saved,
+          isAnimated: true,
+        ),
       );
-      return [savedPack, ...basePacks];
     }
-    return basePacks;
+
+    result.addAll(basePacks);
+    return result;
   }
 
   @override
@@ -65,7 +83,14 @@ class _ZevStickerPickerSheetState extends State<ZevStickerPickerSheet>
     super.initState();
     _packs = _computeEffectivePacks();
     final tabCount = _packs.isEmpty ? 1 : _packs.length;
-    _tabController = TabController(length: tabCount, vsync: this);
+    final recents = ZevDynamicStickerService.instance.recentStickers;
+    // Default to Recent if has items, otherwise start on first sticker pack (index 1)
+    final initialIdx = (recents.isNotEmpty || _packs.length <= 1) ? 0 : 1;
+    _tabController = TabController(
+      length: tabCount,
+      vsync: this,
+      initialIndex: initialIdx.clamp(0, tabCount - 1),
+    );
 
     ZevDynamicStickerService.instance.addListener(_onServiceUpdated);
     // Silent background load and sync
@@ -102,6 +127,8 @@ class _ZevStickerPickerSheetState extends State<ZevStickerPickerSheet>
 
   void _selectSticker(ZevSticker sticker) {
     HapticFeedback.mediumImpact();
+    // Record into recent history (dedupes, moves to index 0, capped at 30)
+    ZevDynamicStickerService.instance.recordUsedSticker(sticker).ignore();
     // 1. Invoke selection callback first so optimistic send begins immediately
     widget.onStickerSelected(sticker);
     // 2. Dismiss picker
@@ -294,6 +321,52 @@ class _ZevStickerPickerSheetState extends State<ZevStickerPickerSheet>
                   child: TabBarView(
                     controller: _tabController,
                     children: _packs.map((pack) {
+                      if (pack.stickers.isEmpty) {
+                        return Center(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.all(16),
+                                decoration: BoxDecoration(
+                                  color: isDark
+                                      ? Colors.white.withValues(alpha: 0.05)
+                                      : ZevColors.primaryBlue.withValues(alpha: 0.08),
+                                  shape: BoxShape.circle,
+                                ),
+                                child: Icon(
+                                  pack.id == 'user_recent_stickers_pack'
+                                      ? Icons.history_rounded
+                                      : Icons.auto_awesome_rounded,
+                                  size: 36,
+                                  color: isDark ? Colors.white60 : ZevColors.primaryBlue,
+                                ),
+                              ),
+                              const SizedBox(height: 12),
+                              Text(
+                                pack.id == 'user_recent_stickers_pack'
+                                    ? 'No Recent Stickers'
+                                    : 'No stickers yet',
+                                style: TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w700,
+                                  color: isDark ? Colors.white : const Color(0xFF1E293B),
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                pack.id == 'user_recent_stickers_pack'
+                                    ? 'Stickers you send will appear here (up to 30)'
+                                    : 'Check back soon for new additions',
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  color: isDark ? Colors.white60 : const Color(0xFF64748B),
+                                ),
+                              ),
+                            ],
+                          ),
+                        );
+                      }
                       return GridView.builder(
                         padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
                         physics: const BouncingScrollPhysics(),
@@ -325,6 +398,13 @@ class _ZevStickerPickerSheetState extends State<ZevStickerPickerSheet>
   }
 
   Widget _buildPackTabIcon(ZevStickerPack pack) {
+    if (pack.id == 'user_recent_stickers_pack') {
+      return const Icon(
+        Icons.history_rounded,
+        size: 19,
+        color: ZevColors.primaryBlue,
+      );
+    }
     if (pack.id == 'user_saved_stickers_pack') {
       return const Text('⭐', style: TextStyle(fontSize: 15));
     }

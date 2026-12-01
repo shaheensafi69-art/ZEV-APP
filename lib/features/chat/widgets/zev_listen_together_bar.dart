@@ -369,67 +369,44 @@ class _ZevListenTogetherExpandedCardState
                     ),
                   ],
                 ),
+                if (widget.isLoading) ...[
+                  const SizedBox(height: 8),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(2),
+                    child: const LinearProgressIndicator(
+                      minHeight: 2.5,
+                      backgroundColor: Colors.transparent,
+                      color: ZevColors.primaryBlue,
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 12),
 
                 // Video Player or Cover Thumbnail (if YouTube or has cover)
                 if (widget.ytController != null) ...[
                   ClipRRect(
                     borderRadius: BorderRadius.circular(18),
-                    child: Stack(
-                      alignment: Alignment.center,
-                      children: [
-                        Container(
-                          width: double.infinity,
-                          decoration: BoxDecoration(
-                            color: Colors.black,
-                            borderRadius: BorderRadius.circular(18),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withValues(alpha: 0.12),
-                                blurRadius: 10,
-                                offset: const Offset(0, 4),
-                              ),
-                            ],
+                    child: Container(
+                      width: double.infinity,
+                      decoration: BoxDecoration(
+                        color: Colors.black,
+                        borderRadius: BorderRadius.circular(18),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.12),
+                            blurRadius: 10,
+                            offset: const Offset(0, 4),
                           ),
-                          child: AspectRatio(
-                            aspectRatio: 16 / 9,
-                            child: YoutubePlayer(
-                              key: ValueKey('yt_player_${widget.youtubeId}_${widget.ytController?.hashCode}'),
-                              controller: widget.ytController!,
-                              aspectRatio: 16 / 9,
-                            ),
-                          ),
+                        ],
+                      ),
+                      child: AspectRatio(
+                        aspectRatio: 16 / 9,
+                        child: YoutubePlayer(
+                          key: const ValueKey('zev_active_yt_player'),
+                          controller: widget.ytController!,
+                          aspectRatio: 16 / 9,
                         ),
-                        if (widget.isLoading)
-                          IgnorePointer(
-                            child: Container(
-                              color: Colors.black.withValues(alpha: 0.40),
-                              padding: const EdgeInsets.all(12),
-                              child: const Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  SizedBox(
-                                    width: 28,
-                                    height: 28,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 3,
-                                      color: Colors.white,
-                                    ),
-                                  ),
-                                  SizedBox(height: 8),
-                                  Text(
-                                    'Connecting stream...',
-                                    style: TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                      ],
+                      ),
                     ),
                   ),
                   const SizedBox(height: 12),
