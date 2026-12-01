@@ -29,15 +29,18 @@ class ZevStreakInfo {
     this.remainingTimeBeforeGraceLoss,
   });
 
-  /// Whether streak is currently active and shining (1 or more days)
-  bool get isActive => count > 0 && !isBroken;
+  /// Whether streak is unlocked (requires at least 3 consecutive days of messaging)
+  bool get isUnlocked => count >= 3;
+
+  /// Whether streak is currently active and shining (3 or more days and not broken)
+  bool get isActive => count >= 3 && !isBroken;
 
   /// Human-friendly display text
   String get displayBadgeText {
-    if (isBroken && canRestore) {
+    if (isBroken && canRestore && isUnlocked) {
       return '⏳ Restore ($restoreChancesRemaining/3)';
     }
-    if (isBroken) {
+    if (isBroken && isUnlocked) {
       return '💔 Lost';
     }
     if (isActive) {
@@ -215,6 +218,33 @@ class ZevStreakService {
 
     final now = DateTime.now().toUtc();
     final diff = now.difference(info.lastInteractionAt!);
+
+    // If streak has not unlocked yet (under 3 days):
+    if (info.count < 3) {
+      if (diff.inHours > 36) {
+        // Missed consecutive window before reaching 3-day threshold; resets progress
+        return ZevStreakInfo(
+          threadKey: info.threadKey,
+          count: 0,
+          lastInteractionAt: null,
+          brokenAt: null,
+          restoreChancesRemaining: 3,
+          isBroken: false,
+          canRestore: false,
+          isExpiringSoon: false,
+        );
+      }
+      return ZevStreakInfo(
+        threadKey: info.threadKey,
+        count: info.count,
+        lastInteractionAt: info.lastInteractionAt,
+        brokenAt: null,
+        restoreChancesRemaining: 3,
+        isBroken: false,
+        canRestore: false,
+        isExpiringSoon: false,
+      );
+    }
 
     // If streak was already marked broken:
     if (info.brokenAt != null) {

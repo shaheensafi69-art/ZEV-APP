@@ -2993,7 +2993,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                                 ? _conversationId
                                 : 'direct_$_effectivePeerId';
                             final streak = ZevStreakService.instance.getStreakSync(threadKey);
-                            if (streak.count == 0 && !streak.canRestore) {
+                            if (!streak.isActive && !streak.canRestore) {
                               return const SizedBox.shrink();
                             }
                             return GestureDetector(

@@ -2305,39 +2305,52 @@ class _ChatListScreenState extends State<ChatListScreen> {
       senderPrefix = '${item.lastSenderName}: ';
     }
 
-    return Container(
-      decoration: BoxDecoration(
-        color: isSelected
-            ? const Color(0xFFF1F5F9)
-            : Colors.white.withValues(alpha: 0.94),
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(
-          color: isSelected
-              ? ZevColors.primaryBlue.withValues(alpha: 0.8)
-              : (hasUnread
-                  ? ZevColors.primaryBlue.withValues(alpha: 0.4)
-                  : Colors.white),
-          width: isSelected ? 1.8 : 1.5,
-        ),
-        boxShadow: [
-          BoxShadow(
+    final initialStreak = ZevStreakService.instance.getStreakSync(item.threadKey);
+    return StreamBuilder<ZevStreakInfo>(
+      stream: ZevStreakService.instance.onStreakUpdated
+          .where((s) => s.threadKey == item.threadKey),
+      initialData: initialStreak,
+      builder: (context, streakSnapshot) {
+        final streak = streakSnapshot.data ?? initialStreak;
+        final hasActiveStreak = streak.isActive;
+
+        final cardWidget = Container(
+          decoration: BoxDecoration(
             color: isSelected
-                ? ZevColors.primaryBlue.withValues(alpha: 0.12)
-                : (hasUnread
-                    ? ZevColors.primaryBlue.withValues(alpha: 0.08)
-                    : ZevColors.deepNavy.withValues(alpha: 0.04)),
-            blurRadius: 14,
-            offset: const Offset(0, 4),
+                ? const Color(0xFFF1F5F9)
+                : Colors.white.withValues(alpha: 0.94),
+            borderRadius: BorderRadius.circular(hasActiveStreak ? 20.2 : 22),
+            border: hasActiveStreak
+                ? Border.all(color: Colors.transparent, width: 0)
+                : Border.all(
+                    color: isSelected
+                        ? ZevColors.primaryBlue.withValues(alpha: 0.8)
+                        : (hasUnread
+                            ? ZevColors.primaryBlue.withValues(alpha: 0.4)
+                            : Colors.white),
+                    width: isSelected ? 1.8 : 1.5,
+                  ),
+            boxShadow: hasActiveStreak
+                ? null
+                : [
+                    BoxShadow(
+                      color: isSelected
+                          ? ZevColors.primaryBlue.withValues(alpha: 0.12)
+                          : (hasUnread
+                              ? ZevColors.primaryBlue.withValues(alpha: 0.08)
+                              : ZevColors.deepNavy.withValues(alpha: 0.04)),
+                      blurRadius: 14,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
           ),
-        ],
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(22),
-          onTap: () => _openConversation(item),
-          onLongPress: () => _showConversationOptionsMenu(item),
-          child: Padding(
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(hasActiveStreak ? 20.2 : 22),
+              onTap: () => _openConversation(item),
+              onLongPress: () => _showConversationOptionsMenu(item),
+              child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             child: Column(
               children: [
@@ -2437,54 +2450,60 @@ class _ChatListScreenState extends State<ChatListScreen> {
                                   color: Color(0xFF0284C7),
                                 ),
                               ],
-                              FutureBuilder<ZevStreakInfo>(
-                                future: ZevStreakService.instance.getStreak(item.threadKey),
-                                builder: (context, snapshot) {
-                                  final streak = snapshot.data;
-                                  if (streak == null || (!streak.isActive && !streak.canRestore)) {
-                                    return const SizedBox.shrink();
-                                  }
-                                  return GestureDetector(
-                                    onTap: () {
-                                      ZevStreakSheet.show(
-                                        context,
-                                        threadKey: item.threadKey,
-                                        peerName: item.displayTitle,
-                                        peerAvatar: item.displayAvatar,
-                                      );
-                                    },
-                                    child: Container(
-                                      margin: const EdgeInsets.only(left: 6),
-                                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                      decoration: BoxDecoration(
-                                        gradient: LinearGradient(
-                                          colors: streak.isBroken
-                                              ? [const Color(0xFFEF4444), const Color(0xFFB91C1C)]
-                                              : (streak.isExpiringSoon
-                                                  ? [const Color(0xFFF59E0B), const Color(0xFFD97706)]
-                                                  : [const Color(0xFFFF5252), const Color(0xFFFF7A00)]),
-                                        ),
-                                        borderRadius: BorderRadius.circular(999),
-                                        boxShadow: [
-                                          BoxShadow(
-                                            color: const Color(0xFFFF7A00).withValues(alpha: 0.35),
-                                            blurRadius: 6,
-                                            offset: const Offset(0, 2),
-                                          ),
-                                        ],
+                              if (streak.isActive || streak.canRestore) ...[
+                                GestureDetector(
+                                  onTap: () {
+                                    ZevStreakSheet.show(
+                                      context,
+                                      threadKey: item.threadKey,
+                                      peerName: item.displayTitle,
+                                      peerAvatar: item.displayAvatar,
+                                    );
+                                  },
+                                  child: Container(
+                                    margin: const EdgeInsets.only(left: 6),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 6.5,
+                                      vertical: 2,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      gradient: LinearGradient(
+                                        colors: streak.isBroken
+                                            ? [
+                                                const Color(0xFFEF4444),
+                                                const Color(0xFFB91C1C)
+                                              ]
+                                            : (streak.isExpiringSoon
+                                                ? [
+                                                    const Color(0xFFF59E0B),
+                                                    const Color(0xFFD97706)
+                                                  ]
+                                                : [
+                                                    const Color(0xFFFF3D00),
+                                                    const Color(0xFFFF9100)
+                                                  ]),
                                       ),
-                                      child: Text(
-                                        streak.displayBadgeText,
-                                        style: const TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 10.5,
-                                          fontWeight: FontWeight.w900,
+                                      borderRadius: BorderRadius.circular(999),
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: const Color(0xFFFF7A00)
+                                              .withValues(alpha: 0.35),
+                                          blurRadius: 6,
+                                          offset: const Offset(0, 2),
                                         ),
+                                      ],
+                                    ),
+                                    child: Text(
+                                      streak.displayBadgeText,
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 10.5,
+                                        fontWeight: FontWeight.w900,
                                       ),
                                     ),
-                                  );
-                                },
-                              ),
+                                  ),
+                                ),
+                              ],
                               const Spacer(),
                               Text(
                                 TimeAgo.format(item.lastMessageAt),
@@ -2670,6 +2689,40 @@ class _ChatListScreenState extends State<ChatListScreen> {
           ),
         ),
       ),
+    );
+
+    if (hasActiveStreak) {
+      return Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(22),
+          gradient: const LinearGradient(
+            colors: [
+              Color(0xFFFF3D00),
+              Color(0xFFFF9100),
+              Color(0xFFFF5722),
+            ],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: const Color(0xFFFF5722).withValues(alpha: 0.32),
+              blurRadius: 14,
+              spreadRadius: 1,
+              offset: const Offset(0, 3),
+            ),
+          ],
+        ),
+        padding: const EdgeInsets.all(1.8),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(20.2),
+          child: cardWidget,
+        ),
+      );
+    }
+
+    return cardWidget;
+      },
     );
   }
 
