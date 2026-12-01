@@ -1,26 +1,12 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-
-class ListenTogetherTrack {
-  final String title;
-  final String artist;
-  final String icon;
-  final String audioUrl;
-  final Color accentColor;
-
-  const ListenTogetherTrack({
-    required this.title,
-    required this.artist,
-    required this.icon,
-    required this.audioUrl,
-    required this.accentColor,
-  });
-}
+import '../../../core/theme/zev_theme.dart';
+import '../services/zev_audio_extractor_service.dart';
 
 class ZevListenTogetherSheet extends StatefulWidget {
   final String peerUsername;
-  final Function(ListenTogetherTrack track) onTrackSelected;
+  final Function(AudioTrackInfo track) onTrackSelected;
 
   const ZevListenTogetherSheet({
     super.key,
@@ -31,7 +17,7 @@ class ZevListenTogetherSheet extends StatefulWidget {
   static Future<void> show(
     BuildContext context, {
     required String peerUsername,
-    required Function(ListenTogetherTrack track) onTrackSelected,
+    required Function(AudioTrackInfo track) onTrackSelected,
   }) {
     HapticFeedback.lightImpact();
     return showModalBottomSheet(
@@ -51,49 +37,8 @@ class ZevListenTogetherSheet extends StatefulWidget {
 
 class _ZevListenTogetherSheetState extends State<ZevListenTogetherSheet> {
   final _urlCtrl = TextEditingController();
-
-  static const List<ListenTogetherTrack> _presetTracks = [
-    ListenTogetherTrack(
-      title: 'Midnight Lo-Fi Chill',
-      artist: 'ZEV Curated Beats',
-      icon: '🌙',
-      audioUrl:
-          'https://cdn.pixabay.com/download/audio/2022/05/27/audio_1808fbf07a.mp3?filename=lofi-study-112191.mp3',
-      accentColor: Color(0xFF6366F1),
-    ),
-    ListenTogetherTrack(
-      title: 'Deep Focus & Piano',
-      artist: 'Acoustic Sessions',
-      icon: '🎹',
-      audioUrl:
-          'https://cdn.pixabay.com/download/audio/2022/01/18/audio_d0a13f69d2.mp3?filename=ambient-piano-amp-strings-10711.mp3',
-      accentColor: Color(0xFF06B6D4),
-    ),
-    ListenTogetherTrack(
-      title: 'Sunset Acoustic Vibe',
-      artist: 'Golden Hour Trio',
-      icon: '🎸',
-      audioUrl:
-          'https://cdn.pixabay.com/download/audio/2022/03/15/audio_c8c8a73467.mp3?filename=acoustic-guitar-ambient-20239.mp3',
-      accentColor: Color(0xFFFF7A00),
-    ),
-    ListenTogetherTrack(
-      title: 'Cyberpunk Synthwave',
-      artist: 'Neon Nightride',
-      icon: '⚡',
-      audioUrl:
-          'https://cdn.pixabay.com/download/audio/2022/11/06/audio_c2be232924.mp3?filename=cyberpunk-2099-10701.mp3',
-      accentColor: Color(0xFFFF2D55),
-    ),
-    ListenTogetherTrack(
-      title: 'Gentle Rain & Lo-Fi',
-      artist: 'Calm Spaces',
-      icon: '🌧️',
-      audioUrl:
-          'https://cdn.pixabay.com/download/audio/2021/09/06/audio_276bc113b5.mp3?filename=rain-and-nostalgia-version-60s-10820.mp3',
-      accentColor: Color(0xFF10B981),
-    ),
-  ];
+  bool _isLoadingLink = false;
+  String? _errorMessage;
 
   @override
   void dispose() {
@@ -101,195 +46,467 @@ class _ZevListenTogetherSheetState extends State<ZevListenTogetherSheet> {
     super.dispose();
   }
 
-  void _submitCustomUrl() {
-    final text = _urlCtrl.text.trim();
-    if (text.isEmpty) return;
-    Navigator.of(context).pop();
-    widget.onTrackSelected(
-      ListenTogetherTrack(
-        title: 'Custom Audio Stream',
-        artist: 'Shared Link',
-        icon: '🔗',
-        audioUrl: text,
-        accentColor: const Color(0xFF8B5CF6),
-      ),
-    );
+  Future<void> _pasteFromClipboard() async {
+    final data = await Clipboard.getData(Clipboard.kTextPlain);
+    if (data != null && data.text != null && data.text!.trim().isNotEmpty) {
+      setState(() {
+        _urlCtrl.text = data.text!.trim();
+        _errorMessage = null;
+      });
+      HapticFeedback.selectionClick();
+    }
+  }
+
+  Future<void> _submitUrl() async {
+    final rawUrl = _urlCtrl.text.trim();
+    if (rawUrl.isEmpty) return;
+
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _isLoadingLink = true;
+      _errorMessage = null;
+    });
+
+    try {
+      final track = await ZevAudioExtractorService.instance.resolveUrl(rawUrl);
+      if (!mounted) return;
+      Navigator.of(context).pop();
+      widget.onTrackSelected(track);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isLoadingLink = false;
+        _errorMessage = e.toString().replaceAll('Exception: ', '');
+      });
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    return ClipRRect(
-      borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
-          decoration: BoxDecoration(
-            color: const Color(0xFF0F172A).withValues(alpha: 0.90),
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-            border: Border.all(
-              color: Colors.white.withValues(alpha: 0.15),
-              width: 1.2,
+    final bottomInset = MediaQuery.of(context).viewInsets.bottom;
+
+    return Padding(
+      padding: EdgeInsets.only(bottom: bottomInset),
+      child: ClipRRect(
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 30, sigmaY: 30),
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(20, 14, 20, 32),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [
+                  const Color(0xFF080D1A).withValues(alpha: 0.94),
+                  const Color(0xFF0F172A).withValues(alpha: 0.92),
+                ],
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+              ),
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
+              border: Border.all(
+                color: Colors.white.withValues(alpha: 0.18),
+                width: 1.2,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: ZevColors.primaryBlue.withValues(alpha: 0.15),
+                  blurRadius: 30,
+                  offset: const Offset(0, -8),
+                ),
+              ],
             ),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Pill
-              Center(
-                child: Container(
-                  width: 44,
-                  height: 4.5,
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.28),
-                    borderRadius: BorderRadius.circular(99),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Top drag pill
+                Center(
+                  child: Container(
+                    width: 46,
+                    height: 5,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.35),
+                      borderRadius: BorderRadius.circular(99),
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 18),
+                const SizedBox(height: 18),
 
-              // Title
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [Color(0xFF6366F1), Color(0xFF06B6D4)],
-                      ),
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: const Icon(Icons.headphones_rounded,
-                        color: Colors.white, size: 22),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'Listen Together 🎧',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 18,
-                            fontWeight: FontWeight.w900,
-                          ),
+                // Header with luxury glowing headphones icon
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(11),
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          colors: [ZevColors.primaryBlue, ZevColors.secondaryBlue],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
                         ),
-                        Text(
-                          'Synchronized real-time audio with @${widget.peerUsername}',
-                          style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.65),
-                            fontSize: 12,
+                        borderRadius: BorderRadius.circular(16),
+                        boxShadow: [
+                          BoxShadow(
+                            color: ZevColors.primaryBlue.withValues(alpha: 0.40),
+                            blurRadius: 14,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
+                      ),
+                      child: const Icon(
+                        Icons.headphones_rounded,
+                        color: Colors.white,
+                        size: 24,
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Row(
+                            children: [
+                              Text(
+                                'Listen Together',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 19,
+                                  fontWeight: FontWeight.w900,
+                                  letterSpacing: 0.3,
+                                ),
+                              ),
+                              SizedBox(width: 6),
+                              Icon(
+                                Icons.verified_rounded,
+                                color: ZevColors.primaryBlue,
+                                size: 16,
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'Real-time synchronized audio with @${widget.peerUsername}',
+                            style: TextStyle(
+                              color: Colors.white.withValues(alpha: 0.70),
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 20),
+
+                // Glassmorphic Link / YouTube Input
+                Container(
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                      color: _errorMessage != null
+                          ? Colors.redAccent.withValues(alpha: 0.6)
+                          : ZevColors.primaryBlue.withValues(alpha: 0.35),
+                      width: 1.2,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.25),
+                        blurRadius: 10,
+                        offset: const Offset(0, 3),
+                      ),
+                    ],
+                  ),
+                  child: Row(
+                    children: [
+                      const SizedBox(width: 12),
+                      Container(
+                        padding: const EdgeInsets.all(6),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.1),
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(
+                          Icons.play_circle_outline_rounded,
+                          color: ZevColors.primaryBlue,
+                          size: 20,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: TextField(
+                          controller: _urlCtrl,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                          decoration: const InputDecoration(
+                            hintText: 'Paste YouTube or Audio link...',
+                            hintStyle: TextStyle(
+                              color: Colors.white38,
+                              fontSize: 13,
+                              fontWeight: FontWeight.normal,
+                            ),
+                            border: InputBorder.none,
+                            isDense: true,
+                          ),
+                          onSubmitted: (_) => _submitUrl(),
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: 'Paste from clipboard',
+                        icon: const Icon(
+                          Icons.content_paste_rounded,
+                          color: Colors.white70,
+                          size: 20,
+                        ),
+                        onPressed: _pasteFromClipboard,
+                      ),
+                      Container(
+                        margin: const EdgeInsets.only(right: 6),
+                        child: _isLoadingLink
+                            ? const Padding(
+                                padding: EdgeInsets.all(10),
+                                child: SizedBox(
+                                  width: 22,
+                                  height: 22,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2.5,
+                                    color: ZevColors.primaryBlue,
+                                  ),
+                                ),
+                              )
+                            : IconButton(
+                                icon: Container(
+                                  padding: const EdgeInsets.all(6),
+                                  decoration: const BoxDecoration(
+                                    gradient: LinearGradient(
+                                      colors: [
+                                        ZevColors.primaryBlue,
+                                        ZevColors.secondaryBlue,
+                                      ],
+                                    ),
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: const Icon(
+                                    Icons.play_arrow_rounded,
+                                    color: Colors.white,
+                                    size: 18,
+                                  ),
+                                ),
+                                onPressed: _submitUrl,
+                              ),
+                      ),
+                    ],
+                  ),
+                ),
+
+                if (_errorMessage != null) ...[
+                  const SizedBox(height: 8),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.error_outline_rounded,
+                            color: Colors.redAccent, size: 14),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            _errorMessage!,
+                            style: const TextStyle(
+                              color: Colors.redAccent,
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
                       ],
                     ),
                   ),
                 ],
-              ),
-              const SizedBox(height: 20),
 
-              // Custom Audio URL input
-              Container(
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.07),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
-                ),
-                child: Row(
+                const SizedBox(height: 20),
+
+                // Section title
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const SizedBox(width: 12),
-                    const Icon(Icons.link_rounded, color: Colors.white54, size: 20),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: TextField(
-                        controller: _urlCtrl,
-                        style: const TextStyle(color: Colors.white, fontSize: 13),
-                        decoration: const InputDecoration(
-                          hintText: 'Paste audio stream / MP3 link...',
-                          hintStyle: TextStyle(color: Colors.white38, fontSize: 13),
-                          border: InputBorder.none,
-                          isDense: true,
-                        ),
-                        onSubmitted: (_) => _submitCustomUrl(),
+                    const Text(
+                      'Featured Vibes & Beats',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 0.5,
                       ),
                     ),
-                    IconButton(
-                      icon: const Icon(Icons.play_circle_fill_rounded,
-                          color: Color(0xFF06B6D4), size: 26),
-                      onPressed: _submitCustomUrl,
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: ZevColors.primaryBlue.withValues(alpha: 0.15),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(
+                          color: ZevColors.primaryBlue.withValues(alpha: 0.35),
+                          width: 0.8,
+                        ),
+                      ),
+                      child: const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.bolt_rounded,
+                              color: ZevColors.primaryBlue, size: 12),
+                          SizedBox(width: 3),
+                          Text(
+                            'LIVE SYNC',
+                            style: TextStyle(
+                              color: ZevColors.primaryBlue,
+                              fontSize: 9.5,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: 0.5,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ],
                 ),
-              ),
-              const SizedBox(height: 16),
+                const SizedBox(height: 12),
 
-              const Text(
-                'Featured Vibes & Tracks',
-                style: TextStyle(
-                  color: Colors.white70,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 0.5,
-                ),
-              ),
-              const SizedBox(height: 10),
+                // Curated Tracks List with Real Icons and Frosted Glass
+                ...ZevAudioExtractorService.curatedTracks.map((track) {
+                  return Container(
+                    margin: const EdgeInsets.only(bottom: 9),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.06),
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.10),
+                        width: 1,
+                      ),
+                    ),
+                    child: Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(16),
+                        onTap: () {
+                          HapticFeedback.lightImpact();
+                          Navigator.of(context).pop();
+                          widget.onTrackSelected(track);
+                        },
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 14, vertical: 11),
+                          child: Row(
+                            children: [
+                              // Real Icon with glowing glass container
+                              Container(
+                                width: 44,
+                                height: 44,
+                                decoration: BoxDecoration(
+                                  gradient: LinearGradient(
+                                    colors: [
+                                      track.accentColor.withValues(alpha: 0.35),
+                                      track.accentColor.withValues(alpha: 0.10),
+                                    ],
+                                    begin: Alignment.topLeft,
+                                    end: Alignment.bottomRight,
+                                  ),
+                                  borderRadius: BorderRadius.circular(13),
+                                  border: Border.all(
+                                    color: track.accentColor
+                                        .withValues(alpha: 0.50),
+                                    width: 1.2,
+                                  ),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: track.accentColor
+                                          .withValues(alpha: 0.25),
+                                      blurRadius: 10,
+                                      offset: const Offset(0, 2),
+                                    ),
+                                  ],
+                                ),
+                                child: Center(
+                                  child: Icon(
+                                    track.icon,
+                                    color: track.accentColor,
+                                    size: 22,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 14),
 
-              // Tracks list
-              ..._presetTracks.map((track) {
-                return Container(
-                  margin: const EdgeInsets.only(bottom: 8),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.05),
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
-                  ),
-                  child: ListTile(
-                    contentPadding:
-                        const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
-                    leading: Container(
-                      width: 42,
-                      height: 42,
-                      decoration: BoxDecoration(
-                        color: track.accentColor.withValues(alpha: 0.2),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: track.accentColor.withValues(alpha: 0.4),
+                              // Track info
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      track.title,
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 14.5,
+                                        fontWeight: FontWeight.w800,
+                                        letterSpacing: 0.2,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 3),
+                                    Text(
+                                      track.artist,
+                                      style: TextStyle(
+                                        color: Colors.white
+                                            .withValues(alpha: 0.60),
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+
+                              // Play pill button
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 12, vertical: 6),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withValues(alpha: 0.10),
+                                  borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(
+                                    color: Colors.white.withValues(alpha: 0.18),
+                                  ),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      Icons.play_arrow_rounded,
+                                      color: track.accentColor,
+                                      size: 16,
+                                    ),
+                                    const SizedBox(width: 3),
+                                    Text(
+                                      'PLAY',
+                                      style: TextStyle(
+                                        color: track.accentColor,
+                                        fontSize: 10.5,
+                                        fontWeight: FontWeight.w900,
+                                        letterSpacing: 0.5,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
-                      child: Center(
-                        child: Text(track.icon, style: const TextStyle(fontSize: 20)),
-                      ),
                     ),
-                    title: Text(
-                      track.title,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    subtitle: Text(
-                      track.artist,
-                      style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.5),
-                        fontSize: 11.5,
-                      ),
-                    ),
-                    trailing: const Icon(
-                      Icons.play_arrow_rounded,
-                      color: Colors.white70,
-                      size: 26,
-                    ),
-                    onTap: () {
-                      Navigator.of(context).pop();
-                      widget.onTrackSelected(track);
-                    },
-                  ),
-                );
-              }),
-            ],
+                  );
+                }),
+              ],
+            ),
           ),
         ),
       ),

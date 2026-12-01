@@ -58,6 +58,7 @@ dependencies:
   camera: ^0.12.2
   lottie: ^3.8.2
   archive: ^4.0.2
+  youtube_explode_dart: ^3.1.0
 
 dev_dependencies:
   flutter_test:

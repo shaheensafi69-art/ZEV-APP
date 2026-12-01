@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:ui';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -29,6 +30,7 @@ import '../services/chat_service.dart';
 import '../models/zev_sticker_model.dart';
 import '../services/zev_dynamic_sticker_service.dart';
 import '../services/zev_streak_service.dart';
+import '../services/zev_audio_extractor_service.dart';
 import '../widgets/chat_modals.dart';
 import '../widgets/circular_video_note_recorder.dart';
 import '../widgets/video_note_bubble.dart';
@@ -185,6 +187,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
   AudioPlayer? _listenPlayer;
   bool _isListenActive = false;
   bool _isListenPlaying = false;
+  bool _isListenExpanded = true;
   String _listenTitle = '';
   String _listenArtist = '';
   String _listenUrl = '';
@@ -821,6 +824,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
       setState(() {
         _isListenActive = true;
         _isListenPlaying = true;
+        _isListenExpanded = true;
         _listenTitle = title;
         _listenArtist = artist;
         _listenUrl = url;
@@ -866,6 +870,65 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
     }
   }
 
+  Future<void> _seekListenTogether(Duration pos, {bool broadcast = true}) async {
+    if (_listenPlayer == null || !_isListenActive) return;
+    await _listenPlayer!.seek(pos);
+    if (!mounted) return;
+    setState(() => _listenPos = pos);
+    if (broadcast) {
+      _broadcastListenSync(
+        action: 'seek',
+        url: _listenUrl,
+        title: _listenTitle,
+        artist: _listenArtist,
+        positionMs: pos.inMilliseconds,
+      );
+    }
+  }
+
+  Future<void> _previousListenTogether() async {
+    if (!_isListenActive) return;
+    if (_listenPos.inSeconds > 4) {
+      await _seekListenTogether(Duration.zero);
+      return;
+    }
+    final curated = ZevAudioExtractorService.curatedTracks;
+    final idx = curated.indexWhere((t) => t.audioUrl == _listenUrl);
+    if (idx != -1) {
+      final prevIdx = (idx - 1 + curated.length) % curated.length;
+      final prevTrack = curated[prevIdx];
+      await _startListenTogether(
+        title: prevTrack.title,
+        artist: prevTrack.artist,
+        url: prevTrack.audioUrl,
+        broadcast: true,
+      );
+    } else {
+      final newMs = math.max(0, _listenPos.inMilliseconds - 10000);
+      await _seekListenTogether(Duration(milliseconds: newMs));
+    }
+  }
+
+  Future<void> _nextListenTogether() async {
+    if (!_isListenActive) return;
+    final curated = ZevAudioExtractorService.curatedTracks;
+    final idx = curated.indexWhere((t) => t.audioUrl == _listenUrl);
+    if (idx != -1) {
+      final nextIdx = (idx + 1) % curated.length;
+      final nextTrack = curated[nextIdx];
+      await _startListenTogether(
+        title: nextTrack.title,
+        artist: nextTrack.artist,
+        url: nextTrack.audioUrl,
+        broadcast: true,
+      );
+    } else {
+      final maxMs = _listenDur.inMilliseconds > 0 ? _listenDur.inMilliseconds : 1000000;
+      final newMs = math.min(maxMs, _listenPos.inMilliseconds + 10000);
+      await _seekListenTogether(Duration(milliseconds: newMs));
+    }
+  }
+
   Future<void> _closeListenTogether({bool broadcast = true}) async {
     if (_listenPlayer != null) {
       await _listenPlayer!.stop();
@@ -874,6 +937,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
     setState(() {
       _isListenActive = false;
       _isListenPlaying = false;
+      _isListenExpanded = false;
       _listenTitle = '';
       _listenArtist = '';
       _listenUrl = '';
@@ -963,6 +1027,11 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
         await _listenPlayer!.pause();
       }
       if (mounted) setState(() => _isListenPlaying = false);
+    } else if (action == 'seek') {
+      if (_listenPlayer != null) {
+        await _listenPlayer!.seek(Duration(milliseconds: posMs));
+      }
+      if (mounted) setState(() => _listenPos = Duration(milliseconds: posMs));
     }
   }
 
@@ -2438,18 +2507,23 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
         children: [
           if (_showSearchBar) _buildInChatSearchBar(),
           if (_hasPendingRequest) _buildMessageRequestBanner(),
-          if (_isListenActive)
-            ZevListenTogetherBar(
-              title: _listenTitle,
-              artist: _listenArtist,
-              isPlaying: _isListenPlaying,
-              position: _listenPos,
-              duration: _listenDur,
-              onTogglePlayPause: _toggleListenPlayPause,
-              onClose: () => _closeListenTogether(broadcast: true),
-              onSeek: (pos) {
-                _listenPlayer?.seek(pos);
-              },
+          if (_isListenActive && _isListenExpanded)
+            AnimatedSize(
+              duration: const Duration(milliseconds: 280),
+              curve: Curves.easeOutCubic,
+              child: ZevListenTogetherExpandedCard(
+                title: _listenTitle,
+                artist: _listenArtist,
+                isPlaying: _isListenPlaying,
+                position: _listenPos,
+                duration: _listenDur,
+                onTogglePlayPause: _toggleListenPlayPause,
+                onPrevious: _previousListenTogether,
+                onNext: _nextListenTogether,
+                onMinimize: () => setState(() => _isListenExpanded = false),
+                onClose: () => _closeListenTogether(broadcast: true),
+                onSeek: (pos) => _seekListenTogether(pos),
+              ),
             ),
           Expanded(
             child: _isLoading && _messages.isEmpty
@@ -2776,153 +2850,167 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
             onPressed: () => _startCallWithPeer(isVideo: true),
           ),
         ],
-        IconButton(
-          tooltip: 'Listen Together 🎧',
-          icon: const Icon(
-            Icons.headphones_rounded,
-            color: ZevColors.primaryBlue,
-            size: 22,
+        if (_isListenActive) ...[
+          Padding(
+            padding: const EdgeInsets.only(right: 6),
+            child: ZevListenTogetherMiniPill(
+              title: _listenTitle,
+              isPlaying: _isListenPlaying,
+              onTap: () {
+                setState(() => _isListenExpanded = !_isListenExpanded);
+              },
+              onTogglePlayPause: _toggleListenPlayPause,
+            ),
           ),
-          onPressed: _openListenTogetherSelector,
-        ),
-        IconButton(
-          tooltip: 'Search Messages',
-          icon: const Icon(
-            Icons.search_rounded,
-            color: ZevColors.deepNavy,
-            size: 21,
-          ),
-          onPressed: () {
-            setState(() {
-              _showSearchBar = !_showSearchBar;
-              if (!_showSearchBar) {
-                _searchCtrl.clear();
-                _searchHits = [];
-              }
-            });
-          },
-        ),
-        if (_isGroup)
+        ] else ...[
           IconButton(
-            tooltip: 'Group Info',
+            tooltip: 'Listen Together 🎧',
             icon: const Icon(
-              Icons.info_outline_rounded,
+              Icons.headphones_rounded,
+              color: ZevColors.primaryBlue,
+              size: 22,
+            ),
+            onPressed: _openListenTogetherSelector,
+          ),
+          IconButton(
+            tooltip: 'Search Messages',
+            icon: const Icon(
+              Icons.search_rounded,
               color: ZevColors.deepNavy,
               size: 21,
             ),
             onPressed: () {
-              if (_conversationId.isNotEmpty) {
-                GroupInfoSheet.show(
-                  context,
-                  conversationId: _conversationId,
-                  onGroupUpdated: _fetchGroupDetails,
-                  onLeftGroup: () {
-                    if (widget.isEmbedded) {
-                      widget.onCloseEmbedded?.call();
-                    } else if (Navigator.of(context).canPop()) {
-                      Navigator.of(context).pop();
-                    }
-                  },
-                );
-              }
+              setState(() {
+                _showSearchBar = !_showSearchBar;
+                if (!_showSearchBar) {
+                  _searchCtrl.clear();
+                  _searchHits = [];
+                }
+              });
             },
-          )
-        else
-          PopupMenuButton<String>(
-            icon: const Icon(
-              Icons.more_vert_rounded,
-              color: ZevColors.deepNavy,
-            ),
-            onSelected: (val) async {
-              final threadKey = widget.conversationId.isNotEmpty ? widget.conversationId : 'direct_${widget.peerId}';
-              if (val == 'lock') {
+          ),
+          if (_isGroup)
+            IconButton(
+              tooltip: 'Group Info',
+              icon: const Icon(
+                Icons.info_outline_rounded,
+                color: ZevColors.deepNavy,
+                size: 21,
+              ),
+              onPressed: () {
+                if (_conversationId.isNotEmpty) {
+                  GroupInfoSheet.show(
+                    context,
+                    conversationId: _conversationId,
+                    onGroupUpdated: _fetchGroupDetails,
+                    onLeftGroup: () {
+                      if (widget.isEmbedded) {
+                        widget.onCloseEmbedded?.call();
+                      } else if (Navigator.of(context).canPop()) {
+                        Navigator.of(context).pop();
+                      }
+                    },
+                  );
+                }
+              },
+            )
+          else
+            PopupMenuButton<String>(
+              icon: const Icon(
+                Icons.more_vert_rounded,
+                color: ZevColors.deepNavy,
+              ),
+              onSelected: (val) async {
+                final threadKey = widget.conversationId.isNotEmpty ? widget.conversationId : 'direct_${widget.peerId}';
+                if (val == 'lock') {
+                  final isLocked = ChatLockService.instance.isChatLocked(threadKey);
+                  final allowed = await ChatLockService.instance.authenticate(
+                    context,
+                    reason: isLocked ? 'Authenticate to unlock chat' : 'Authenticate to lock chat',
+                  );
+                  if (allowed) {
+                    await ChatLockService.instance.setChatLock(threadKey, !isLocked);
+                    if (mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            !isLocked
+                                ? 'Chat is now locked with Face ID / Fingerprint / PIN.'
+                                : 'Chat lock removed.',
+                            style: const TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                          backgroundColor: ZevColors.deepNavy,
+                        ),
+                      );
+                      setState(() {});
+                    }
+                  }
+                } else if (val == 'profile') {
+                  ProfileScreen.open(context, userId: widget.peerId);
+                } else if (val == 'block') {
+                  final ok = _iBlockedPeer
+                      ? await SocialGraphService.instance
+                          .unblockUser(widget.peerId)
+                      : await SocialGraphService.instance
+                          .blockUser(widget.peerId);
+                  if (ok) await _fetchPolicyAndRequestState();
+                } else if (val == 'report') {
+                  await SocialGraphService.instance.showReportSheet(
+                    context,
+                    targetType: 'user',
+                    targetId: widget.peerId,
+                    reportedUserId: widget.peerId,
+                    targetLabel: '@${widget.peerUsername}',
+                  );
+                }
+              },
+              itemBuilder: (_) {
+                final threadKey = widget.conversationId.isNotEmpty ? widget.conversationId : 'direct_${widget.peerId}';
                 final isLocked = ChatLockService.instance.isChatLocked(threadKey);
-                final allowed = await ChatLockService.instance.authenticate(
-                  context,
-                  reason: isLocked ? 'Authenticate to unlock chat' : 'Authenticate to lock chat',
-                );
-                if (allowed) {
-                  await ChatLockService.instance.setChatLock(threadKey, !isLocked);
-                  if (mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          !isLocked
-                              ? 'Chat is now locked with Face ID / Fingerprint / PIN.'
-                              : 'Chat lock removed.',
+                return [
+                  PopupMenuItem(
+                    value: 'lock',
+                    child: Row(
+                      children: [
+                        Icon(
+                          isLocked ? Icons.lock_open_rounded : Icons.lock_rounded,
+                          size: 18,
+                          color: ZevColors.primaryBlue,
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          isLocked ? 'Unlock Chat' : 'Lock Chat (Face ID / PIN)',
                           style: const TextStyle(fontWeight: FontWeight.w700),
                         ),
-                        backgroundColor: ZevColors.deepNavy,
-                      ),
-                    );
-                    setState(() {});
-                  }
-                }
-              } else if (val == 'profile') {
-                ProfileScreen.open(context, userId: widget.peerId);
-              } else if (val == 'block') {
-                final ok = _iBlockedPeer
-                    ? await SocialGraphService.instance
-                        .unblockUser(widget.peerId)
-                    : await SocialGraphService.instance
-                        .blockUser(widget.peerId);
-                if (ok) await _fetchPolicyAndRequestState();
-              } else if (val == 'report') {
-                await SocialGraphService.instance.showReportSheet(
-                  context,
-                  targetType: 'user',
-                  targetId: widget.peerId,
-                  reportedUserId: widget.peerId,
-                  targetLabel: '@${widget.peerUsername}',
-                );
-              }
-            },
-            itemBuilder: (_) {
-              final threadKey = widget.conversationId.isNotEmpty ? widget.conversationId : 'direct_${widget.peerId}';
-              final isLocked = ChatLockService.instance.isChatLocked(threadKey);
-              return [
+                      ],
+                    ),
+                  ),
+                  const PopupMenuItem(
+                    value: 'profile',
+                    child: Text('View Profile'),
+                  ),
                 PopupMenuItem(
-                  value: 'lock',
-                  child: Row(
-                    children: [
-                      Icon(
-                        isLocked ? Icons.lock_open_rounded : Icons.lock_rounded,
-                        size: 18,
-                        color: ZevColors.primaryBlue,
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        isLocked ? 'Unlock Chat' : 'Lock Chat (Face ID / PIN)',
-                        style: const TextStyle(fontWeight: FontWeight.w700),
-                      ),
-                    ],
+                  value: 'block',
+                  child: Text(
+                    _iBlockedPeer ? 'Unblock User' : 'Block User',
+                    style: TextStyle(
+                      color: _iBlockedPeer
+                          ? ZevColors.secondaryBlue
+                          : ZevColors.errorRed,
+                    ),
                   ),
                 ),
                 const PopupMenuItem(
-                  value: 'profile',
-                  child: Text('View Profile'),
-                ),
-              PopupMenuItem(
-                value: 'block',
-                child: Text(
-                  _iBlockedPeer ? 'Unblock User' : 'Block User',
-                  style: TextStyle(
-                    color: _iBlockedPeer
-                        ? ZevColors.secondaryBlue
-                        : ZevColors.errorRed,
+                  value: 'report',
+                  child: Text(
+                    'Report User',
+                    style: TextStyle(color: ZevColors.errorRed),
                   ),
                 ),
-              ),
-              const PopupMenuItem(
-                value: 'report',
-                child: Text(
-                  'Report User',
-                  style: TextStyle(color: ZevColors.errorRed),
-                ),
-              ),
-            ];
-          },
-        ),
+              ];
+            },
+          ),
+        ],
         if (widget.onCloseEmbedded != null)
           IconButton(
             tooltip: 'Close Chat',
