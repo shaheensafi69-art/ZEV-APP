@@ -37,6 +37,7 @@ import '../widgets/video_note_bubble.dart';
 import '../widgets/view_once_bubble.dart';
 import '../widgets/zev_animated_sticker_bubble.dart';
 import '../widgets/zev_clearmorphic_media_picker.dart';
+import 'package:youtube_player_iframe/youtube_player_iframe.dart' as yt_iframe;
 import '../widgets/zev_listen_together_bar.dart';
 import '../widgets/zev_listen_together_sheet.dart';
 import '../widgets/zev_sticker_picker_sheet.dart';
@@ -185,17 +186,22 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
 
   // Listen Together (Synchronized Audio Player)
   AudioPlayer? _listenPlayer;
+  yt_iframe.YoutubePlayerController? _ytListenCtrl;
   bool _isListenActive = false;
   bool _isListenPlaying = false;
   bool _isListenExpanded = true;
   String _listenTitle = '';
   String _listenArtist = '';
   String _listenUrl = '';
+  String? _listenYoutubeId;
+  String? _listenThumbnailUrl;
   Duration _listenPos = Duration.zero;
   Duration _listenDur = Duration.zero;
   StreamSubscription? _listenPlayerStateSub;
   StreamSubscription? _listenPosSub;
   StreamSubscription? _listenDurSub;
+  StreamSubscription? _ytVideoStateSub;
+  StreamSubscription? _ytPlayerStateSub;
 
   @override
   void initState() {
@@ -281,6 +287,9 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
     _listenPlayerStateSub?.cancel();
     _listenPosSub?.cancel();
     _listenDurSub?.cancel();
+    _ytVideoStateSub?.cancel();
+    _ytPlayerStateSub?.cancel();
+    _ytListenCtrl?.close();
     _listenPlayer?.dispose();
     _audioRecorder.dispose();
     super.dispose();
@@ -814,11 +823,105 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
     required String title,
     required String artist,
     required String url,
+    String? youtubeId,
+    String? thumbnailUrl,
+    int startPositionMs = 0,
     bool broadcast = true,
   }) async {
-    _initListenPlayerIfNeeded();
     try {
+      // 1. If track is YouTube-based
+      if (youtubeId != null && youtubeId.isNotEmpty) {
+        if (_listenPlayer != null) {
+          try {
+            await _listenPlayer!.stop();
+          } catch (_) {}
+        }
+
+        // Cancel previous YouTube stream listeners
+        _ytVideoStateSub?.cancel();
+        _ytPlayerStateSub?.cancel();
+
+        // Create or reuse controller
+        _ytListenCtrl?.close();
+        _ytListenCtrl = yt_iframe.YoutubePlayerController(
+          params: const yt_iframe.YoutubePlayerParams(
+            mute: false,
+            showControls: false,
+            showFullscreenButton: false,
+            loop: false,
+            showVideoAnnotations: false,
+            enableCaption: false,
+            playsInline: true,
+            strictRelatedVideos: true,
+          ),
+        );
+
+        // Listen for video progress
+        _ytVideoStateSub = _ytListenCtrl!.videoStateStream.listen((state) {
+          if (!mounted) return;
+          setState(() {
+            _listenPos = state.position;
+          });
+        });
+
+        // Listen for player state (playing, paused, ended, duration)
+        _ytPlayerStateSub = _ytListenCtrl!.stream.listen((val) {
+          if (!mounted) return;
+          final playing = val.playerState == yt_iframe.PlayerState.playing;
+          final dur = val.metaData.duration;
+          setState(() {
+            _isListenPlaying = playing;
+            if (dur > Duration.zero) {
+              _listenDur = dur;
+            }
+          });
+        });
+
+        final startSec = startPositionMs > 0 ? (startPositionMs / 1000.0) : null;
+        await _ytListenCtrl!.loadVideoById(
+          videoId: youtubeId,
+          startSeconds: startSec,
+        );
+        await _ytListenCtrl!.playVideo();
+
+        if (!mounted) return;
+        setState(() {
+          _isListenActive = true;
+          _isListenPlaying = true;
+          _isListenExpanded = true;
+          _listenTitle = title;
+          _listenArtist = artist;
+          _listenUrl = url;
+          _listenYoutubeId = youtubeId;
+          _listenThumbnailUrl = thumbnailUrl;
+        });
+
+        if (broadcast) {
+          _broadcastListenSync(
+            action: 'play',
+            url: url,
+            title: title,
+            artist: artist,
+            youtubeId: youtubeId,
+            thumbnailUrl: thumbnailUrl,
+            positionMs: startPositionMs,
+          );
+        }
+        return;
+      }
+
+      // 2. Direct MP3/Audio stream
+      if (_ytListenCtrl != null) {
+        try {
+          await _ytListenCtrl!.stopVideo();
+        } catch (_) {}
+      }
+
+      _initListenPlayerIfNeeded();
       await _listenPlayer!.stop();
+      if (startPositionMs > 0) {
+        await _listenPlayer!.seek(Duration(milliseconds: startPositionMs));
+      }
       await _listenPlayer!.play(UrlSource(url));
       if (!mounted) return;
       setState(() {
@@ -828,6 +931,8 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
         _listenTitle = title;
         _listenArtist = artist;
         _listenUrl = url;
+        _listenYoutubeId = null;
+        _listenThumbnailUrl = thumbnailUrl;
       });
       if (broadcast) {
         _broadcastListenSync(
@@ -835,7 +940,9 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
           url: url,
           title: title,
           artist: artist,
-          positionMs: 0,
+          youtubeId: null,
+          thumbnailUrl: thumbnailUrl,
+          positionMs: startPositionMs,
         );
       }
     } catch (e) {
@@ -844,7 +951,40 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
   }
 
   Future<void> _toggleListenPlayPause() async {
-    if (_listenPlayer == null || !_isListenActive) return;
+    if (!_isListenActive) return;
+
+    if (_listenYoutubeId != null && _ytListenCtrl != null) {
+      if (_isListenPlaying) {
+        await _ytListenCtrl!.pauseVideo();
+        if (!mounted) return;
+        setState(() => _isListenPlaying = false);
+        _broadcastListenSync(
+          action: 'pause',
+          url: _listenUrl,
+          title: _listenTitle,
+          artist: _listenArtist,
+          youtubeId: _listenYoutubeId,
+          thumbnailUrl: _listenThumbnailUrl,
+          positionMs: _listenPos.inMilliseconds,
+        );
+      } else {
+        await _ytListenCtrl!.playVideo();
+        if (!mounted) return;
+        setState(() => _isListenPlaying = true);
+        _broadcastListenSync(
+          action: 'play',
+          url: _listenUrl,
+          title: _listenTitle,
+          artist: _listenArtist,
+          youtubeId: _listenYoutubeId,
+          thumbnailUrl: _listenThumbnailUrl,
+          positionMs: _listenPos.inMilliseconds,
+        );
+      }
+      return;
+    }
+
+    if (_listenPlayer == null) return;
     if (_isListenPlaying) {
       await _listenPlayer!.pause();
       if (!mounted) return;
@@ -854,6 +994,8 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
         url: _listenUrl,
         title: _listenTitle,
         artist: _listenArtist,
+        youtubeId: null,
+        thumbnailUrl: _listenThumbnailUrl,
         positionMs: _listenPos.inMilliseconds,
       );
     } else {
@@ -865,13 +1007,35 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
         url: _listenUrl,
         title: _listenTitle,
         artist: _listenArtist,
+        youtubeId: null,
+        thumbnailUrl: _listenThumbnailUrl,
         positionMs: _listenPos.inMilliseconds,
       );
     }
   }
 
   Future<void> _seekListenTogether(Duration pos, {bool broadcast = true}) async {
-    if (_listenPlayer == null || !_isListenActive) return;
+    if (!_isListenActive) return;
+
+    if (_listenYoutubeId != null && _ytListenCtrl != null) {
+      await _ytListenCtrl!.seekTo(seconds: pos.inSeconds.toDouble(), allowSeekAhead: true);
+      if (!mounted) return;
+      setState(() => _listenPos = pos);
+      if (broadcast) {
+        _broadcastListenSync(
+          action: 'seek',
+          url: _listenUrl,
+          title: _listenTitle,
+          artist: _listenArtist,
+          youtubeId: _listenYoutubeId,
+          thumbnailUrl: _listenThumbnailUrl,
+          positionMs: pos.inMilliseconds,
+        );
+      }
+      return;
+    }
+
+    if (_listenPlayer == null) return;
     await _listenPlayer!.seek(pos);
     if (!mounted) return;
     setState(() => _listenPos = pos);
@@ -881,6 +1045,8 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
         url: _listenUrl,
         title: _listenTitle,
         artist: _listenArtist,
+        youtubeId: null,
+        thumbnailUrl: _listenThumbnailUrl,
         positionMs: pos.inMilliseconds,
       );
     }
@@ -892,15 +1058,19 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
       await _seekListenTogether(Duration.zero);
       return;
     }
-    final curated = ZevAudioExtractorService.curatedTracks;
-    final idx = curated.indexWhere((t) => t.audioUrl == _listenUrl);
+    final top = ZevAudioExtractorService.topYouTubeTracks;
+    final idx = top.indexWhere(
+      (t) => (t.youtubeId != null && t.youtubeId == _listenYoutubeId) || t.audioUrl == _listenUrl,
+    );
     if (idx != -1) {
-      final prevIdx = (idx - 1 + curated.length) % curated.length;
-      final prevTrack = curated[prevIdx];
+      final prevIdx = (idx - 1 + top.length) % top.length;
+      final prevTrack = top[prevIdx];
       await _startListenTogether(
         title: prevTrack.title,
         artist: prevTrack.artist,
         url: prevTrack.audioUrl,
+        youtubeId: prevTrack.youtubeId,
+        thumbnailUrl: prevTrack.thumbnailUrl,
         broadcast: true,
       );
     } else {
@@ -911,15 +1081,19 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
 
   Future<void> _nextListenTogether() async {
     if (!_isListenActive) return;
-    final curated = ZevAudioExtractorService.curatedTracks;
-    final idx = curated.indexWhere((t) => t.audioUrl == _listenUrl);
+    final top = ZevAudioExtractorService.topYouTubeTracks;
+    final idx = top.indexWhere(
+      (t) => (t.youtubeId != null && t.youtubeId == _listenYoutubeId) || t.audioUrl == _listenUrl,
+    );
     if (idx != -1) {
-      final nextIdx = (idx + 1) % curated.length;
-      final nextTrack = curated[nextIdx];
+      final nextIdx = (idx + 1) % top.length;
+      final nextTrack = top[nextIdx];
       await _startListenTogether(
         title: nextTrack.title,
         artist: nextTrack.artist,
         url: nextTrack.audioUrl,
+        youtubeId: nextTrack.youtubeId,
+        thumbnailUrl: nextTrack.thumbnailUrl,
         broadcast: true,
       );
     } else {
@@ -930,8 +1104,15 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
   }
 
   Future<void> _closeListenTogether({bool broadcast = true}) async {
+    if (_ytListenCtrl != null) {
+      try {
+        await _ytListenCtrl!.stopVideo();
+      } catch (_) {}
+    }
     if (_listenPlayer != null) {
-      await _listenPlayer!.stop();
+      try {
+        await _listenPlayer!.stop();
+      } catch (_) {}
     }
     if (!mounted) return;
     setState(() {
@@ -941,6 +1122,8 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
       _listenTitle = '';
       _listenArtist = '';
       _listenUrl = '';
+      _listenYoutubeId = null;
+      _listenThumbnailUrl = null;
       _listenPos = Duration.zero;
       _listenDur = Duration.zero;
     });
@@ -950,6 +1133,8 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
         url: '',
         title: '',
         artist: '',
+        youtubeId: null,
+        thumbnailUrl: null,
         positionMs: 0,
       );
     }
@@ -960,6 +1145,8 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
     required String url,
     required String title,
     required String artist,
+    String? youtubeId,
+    String? thumbnailUrl,
     required int positionMs,
   }) {
     final myId = ChatService.instance.currentUserId;
@@ -970,6 +1157,8 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
       'url': url,
       'title': title,
       'artist': artist,
+      'youtube_id': youtubeId,
+      'thumbnail_url': thumbnailUrl,
       'position_ms': positionMs,
       'timestamp': DateTime.now().millisecondsSinceEpoch,
     };
@@ -1002,33 +1191,52 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
     final url = payload['url']?.toString() ?? '';
     final title = payload['title']?.toString() ?? '';
     final artist = payload['artist']?.toString() ?? '';
+    final ytId = payload['youtube_id']?.toString();
+    final thumb = payload['thumbnail_url']?.toString();
     final posMs = (payload['position_ms'] as num?)?.toInt() ?? 0;
 
     if (action == 'stop') {
       await _closeListenTogether(broadcast: false);
     } else if (action == 'play') {
-      if (!_isListenActive || _listenUrl != url) {
+      final isNewTrack = !_isListenActive ||
+          (ytId != null && ytId.isNotEmpty && ytId != _listenYoutubeId) ||
+          ((ytId == null || ytId.isEmpty) && _listenUrl != url);
+
+      if (isNewTrack) {
         await _startListenTogether(
           title: title,
           artist: artist,
           url: url,
+          youtubeId: ytId,
+          thumbnailUrl: thumb,
+          startPositionMs: posMs,
           broadcast: false,
         );
       } else {
-        _initListenPlayerIfNeeded();
-        if (posMs > 0) {
-          await _listenPlayer!.seek(Duration(milliseconds: posMs));
+        if (ytId != null && ytId.isNotEmpty && _ytListenCtrl != null) {
+          if (posMs > 0) {
+            await _ytListenCtrl!.seekTo(seconds: posMs / 1000.0, allowSeekAhead: true);
+          }
+          await _ytListenCtrl!.playVideo();
+        } else if (_listenPlayer != null) {
+          if (posMs > 0) {
+            await _listenPlayer!.seek(Duration(milliseconds: posMs));
+          }
+          await _listenPlayer!.resume();
         }
-        await _listenPlayer!.resume();
         if (mounted) setState(() => _isListenPlaying = true);
       }
     } else if (action == 'pause') {
-      if (_listenPlayer != null) {
+      if (_listenYoutubeId != null && _ytListenCtrl != null) {
+        await _ytListenCtrl!.pauseVideo();
+      } else if (_listenPlayer != null) {
         await _listenPlayer!.pause();
       }
       if (mounted) setState(() => _isListenPlaying = false);
     } else if (action == 'seek') {
-      if (_listenPlayer != null) {
+      if (_listenYoutubeId != null && _ytListenCtrl != null) {
+        await _ytListenCtrl!.seekTo(seconds: posMs / 1000.0, allowSeekAhead: true);
+      } else if (_listenPlayer != null) {
         await _listenPlayer!.seek(Duration(milliseconds: posMs));
       }
       if (mounted) setState(() => _listenPos = Duration(milliseconds: posMs));
@@ -1045,6 +1253,8 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
           title: track.title,
           artist: track.artist,
           url: track.audioUrl,
+          youtubeId: track.youtubeId,
+          thumbnailUrl: track.thumbnailUrl,
           broadcast: true,
         );
       },
@@ -2507,22 +2717,28 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
         children: [
           if (_showSearchBar) _buildInChatSearchBar(),
           if (_hasPendingRequest) _buildMessageRequestBanner(),
-          if (_isListenActive && _isListenExpanded)
-            AnimatedSize(
-              duration: const Duration(milliseconds: 280),
-              curve: Curves.easeOutCubic,
-              child: ZevListenTogetherExpandedCard(
-                title: _listenTitle,
-                artist: _listenArtist,
-                isPlaying: _isListenPlaying,
-                position: _listenPos,
-                duration: _listenDur,
-                onTogglePlayPause: _toggleListenPlayPause,
-                onPrevious: _previousListenTogether,
-                onNext: _nextListenTogether,
-                onMinimize: () => setState(() => _isListenExpanded = false),
-                onClose: () => _closeListenTogether(broadcast: true),
-                onSeek: (pos) => _seekListenTogether(pos),
+          if (_isListenActive)
+            Offstage(
+              offstage: !_isListenExpanded,
+              child: AnimatedSize(
+                duration: const Duration(milliseconds: 280),
+                curve: Curves.easeOutCubic,
+                child: ZevListenTogetherExpandedCard(
+                  title: _listenTitle,
+                  artist: _listenArtist,
+                  thumbnailUrl: _listenThumbnailUrl,
+                  youtubeId: _listenYoutubeId,
+                  ytController: _ytListenCtrl,
+                  isPlaying: _isListenPlaying,
+                  position: _listenPos,
+                  duration: _listenDur,
+                  onTogglePlayPause: _toggleListenPlayPause,
+                  onPrevious: _previousListenTogether,
+                  onNext: _nextListenTogether,
+                  onMinimize: () => setState(() => _isListenExpanded = false),
+                  onClose: () => _closeListenTogether(broadcast: true),
+                  onSeek: (pos) => _seekListenTogether(pos),
+                ),
               ),
             ),
           Expanded(

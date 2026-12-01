@@ -1,6 +1,7 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:youtube_player_iframe/youtube_player_iframe.dart';
 import '../../../core/theme/zev_theme.dart';
 
 /// Compact White Clearmorphic Mini Player Pill displayed in Chat AppBar
@@ -186,6 +187,9 @@ class _ZevListenTogetherMiniPillState extends State<ZevListenTogetherMiniPill>
 class ZevListenTogetherExpandedCard extends StatefulWidget {
   final String title;
   final String artist;
+  final String? thumbnailUrl;
+  final String? youtubeId;
+  final YoutubePlayerController? ytController;
   final bool isPlaying;
   final Duration position;
   final Duration duration;
@@ -200,6 +204,9 @@ class ZevListenTogetherExpandedCard extends StatefulWidget {
     super.key,
     required this.title,
     required this.artist,
+    this.thumbnailUrl,
+    this.youtubeId,
+    this.ytController,
     required this.isPlaying,
     required this.position,
     required this.duration,
@@ -333,6 +340,47 @@ class _ZevListenTogetherExpandedCardState
                   ],
                 ),
                 const SizedBox(height: 12),
+
+                // Video Player or Cover Thumbnail (if YouTube or has cover)
+                if (widget.ytController != null) ...[
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(18),
+                    child: Container(
+                      width: double.infinity,
+                      decoration: BoxDecoration(
+                        color: Colors.black,
+                        borderRadius: BorderRadius.circular(18),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.12),
+                            blurRadius: 10,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
+                      ),
+                      child: AspectRatio(
+                        aspectRatio: 16 / 9,
+                        child: YoutubePlayer(
+                          controller: widget.ytController!,
+                          aspectRatio: 16 / 9,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                ] else if (widget.thumbnailUrl != null && widget.thumbnailUrl!.isNotEmpty) ...[
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(18),
+                    child: Image.network(
+                      widget.thumbnailUrl!,
+                      height: 130,
+                      width: double.infinity,
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) => const SizedBox.shrink(),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                ],
 
                 // Title & Artist
                 Text(
