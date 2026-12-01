@@ -88,30 +88,28 @@ class _ZevListenTogetherSheetState extends State<ZevListenTogetherSheet> {
     return Padding(
       padding: EdgeInsets.only(bottom: bottomInset),
       child: ClipRRect(
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
         child: BackdropFilter(
           filter: ImageFilter.blur(sigmaX: 30, sigmaY: 30),
           child: Container(
             padding: const EdgeInsets.fromLTRB(20, 14, 20, 32),
             decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [
-                  const Color(0xFF080D1A).withValues(alpha: 0.94),
-                  const Color(0xFF0F172A).withValues(alpha: 0.92),
-                ],
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-              ),
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
+              color: Colors.white.withValues(alpha: 0.96),
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
               border: Border.all(
-                color: Colors.white.withValues(alpha: 0.18),
+                color: ZevColors.border,
                 width: 1.2,
               ),
               boxShadow: [
                 BoxShadow(
-                  color: ZevColors.primaryBlue.withValues(alpha: 0.15),
+                  color: Colors.black.withValues(alpha: 0.08),
                   blurRadius: 30,
-                  offset: const Offset(0, -8),
+                  offset: const Offset(0, -10),
+                ),
+                BoxShadow(
+                  color: ZevColors.primaryBlue.withValues(alpha: 0.08),
+                  blurRadius: 20,
+                  offset: const Offset(0, -4),
                 ),
               ],
             ),
@@ -119,24 +117,24 @@ class _ZevListenTogetherSheetState extends State<ZevListenTogetherSheet> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Top drag pill
+                // Top drag handle
                 Center(
                   child: Container(
-                    width: 46,
+                    width: 44,
                     height: 5,
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.35),
+                      color: const Color(0xFFCBD5E1),
                       borderRadius: BorderRadius.circular(99),
                     ),
                   ),
                 ),
                 const SizedBox(height: 18),
 
-                // Header with luxury glowing headphones icon
+                // Luxury Clearmorphic Header
                 Row(
                   children: [
                     Container(
-                      padding: const EdgeInsets.all(11),
+                      padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
                         gradient: const LinearGradient(
                           colors: [ZevColors.primaryBlue, ZevColors.secondaryBlue],
@@ -146,8 +144,8 @@ class _ZevListenTogetherSheetState extends State<ZevListenTogetherSheet> {
                         borderRadius: BorderRadius.circular(16),
                         boxShadow: [
                           BoxShadow(
-                            color: ZevColors.primaryBlue.withValues(alpha: 0.40),
-                            blurRadius: 14,
+                            color: ZevColors.primaryBlue.withValues(alpha: 0.35),
+                            blurRadius: 12,
                             offset: const Offset(0, 4),
                           ),
                         ],
@@ -168,10 +166,10 @@ class _ZevListenTogetherSheetState extends State<ZevListenTogetherSheet> {
                               Text(
                                 'Listen Together',
                                 style: TextStyle(
-                                  color: Colors.white,
+                                  color: ZevColors.deepNavy,
                                   fontSize: 19,
                                   fontWeight: FontWeight.w900,
-                                  letterSpacing: 0.3,
+                                  letterSpacing: 0.2,
                                 ),
                               ),
                               SizedBox(width: 6),
@@ -182,13 +180,13 @@ class _ZevListenTogetherSheetState extends State<ZevListenTogetherSheet> {
                               ),
                             ],
                           ),
-                          const SizedBox(height: 2),
+                          const SizedBox(height: 3),
                           Text(
-                            'Real-time synchronized audio with @${widget.peerUsername}',
-                            style: TextStyle(
-                              color: Colors.white.withValues(alpha: 0.70),
+                            'پخش همزمان و زنده موسیقی با @${widget.peerUsername}',
+                            style: const TextStyle(
+                              color: Color(0xFF64748B),
                               fontSize: 12.5,
-                              fontWeight: FontWeight.w500,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
                         ],
@@ -196,24 +194,24 @@ class _ZevListenTogetherSheetState extends State<ZevListenTogetherSheet> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: 18),
 
-                // Glassmorphic Link / YouTube Input
+                // Pure White Clearmorphic YouTube / Link Input Box
                 Container(
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.08),
+                    color: ZevColors.softSurface,
                     borderRadius: BorderRadius.circular(16),
                     border: Border.all(
                       color: _errorMessage != null
-                          ? Colors.redAccent.withValues(alpha: 0.6)
-                          : ZevColors.primaryBlue.withValues(alpha: 0.35),
+                          ? const Color(0xFFEF4444)
+                          : ZevColors.border,
                       width: 1.2,
                     ),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.25),
+                        color: Colors.black.withValues(alpha: 0.04),
                         blurRadius: 10,
-                        offset: const Offset(0, 3),
+                        offset: const Offset(0, 2),
                       ),
                     ],
                   ),
@@ -223,12 +221,12 @@ class _ZevListenTogetherSheetState extends State<ZevListenTogetherSheet> {
                       Container(
                         padding: const EdgeInsets.all(6),
                         decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.1),
+                          color: const Color(0xFFFF0000).withValues(alpha: 0.12),
                           shape: BoxShape.circle,
                         ),
                         child: const Icon(
-                          Icons.play_circle_outline_rounded,
-                          color: ZevColors.primaryBlue,
+                          Icons.play_arrow_rounded,
+                          color: Color(0xFFFF0000),
                           size: 20,
                         ),
                       ),
@@ -237,15 +235,15 @@ class _ZevListenTogetherSheetState extends State<ZevListenTogetherSheet> {
                         child: TextField(
                           controller: _urlCtrl,
                           style: const TextStyle(
-                            color: Colors.white,
+                            color: ZevColors.deepNavy,
                             fontSize: 13.5,
                             fontWeight: FontWeight.w600,
                           ),
                           decoration: const InputDecoration(
-                            hintText: 'Paste YouTube or Audio link...',
+                            hintText: 'لینک یوتیوب یا موزیک را اینجا پیست کنید...',
                             hintStyle: TextStyle(
-                              color: Colors.white38,
-                              fontSize: 13,
+                              color: Color(0xFF94A3B8),
+                              fontSize: 12.5,
                               fontWeight: FontWeight.normal,
                             ),
                             border: InputBorder.none,
@@ -258,7 +256,7 @@ class _ZevListenTogetherSheetState extends State<ZevListenTogetherSheet> {
                         tooltip: 'Paste from clipboard',
                         icon: const Icon(
                           Icons.content_paste_rounded,
-                          color: Colors.white70,
+                          color: Color(0xFF64748B),
                           size: 20,
                         ),
                         onPressed: _pasteFromClipboard,
@@ -279,20 +277,27 @@ class _ZevListenTogetherSheetState extends State<ZevListenTogetherSheet> {
                               )
                             : IconButton(
                                 icon: Container(
-                                  padding: const EdgeInsets.all(6),
-                                  decoration: const BoxDecoration(
-                                    gradient: LinearGradient(
+                                  padding: const EdgeInsets.all(7),
+                                  decoration: BoxDecoration(
+                                    gradient: const LinearGradient(
                                       colors: [
                                         ZevColors.primaryBlue,
                                         ZevColors.secondaryBlue,
                                       ],
                                     ),
                                     shape: BoxShape.circle,
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: ZevColors.primaryBlue.withValues(alpha: 0.35),
+                                        blurRadius: 8,
+                                        offset: const Offset(0, 2),
+                                      ),
+                                    ],
                                   ),
                                   child: const Icon(
-                                    Icons.play_arrow_rounded,
+                                    Icons.arrow_forward_rounded,
                                     color: Colors.white,
-                                    size: 18,
+                                    size: 17,
                                   ),
                                 ),
                                 onPressed: _submitUrl,
@@ -302,21 +307,33 @@ class _ZevListenTogetherSheetState extends State<ZevListenTogetherSheet> {
                   ),
                 ),
 
+                // Clean Persian Error Banner (No technical scary English crashes)
                 if (_errorMessage != null) ...[
-                  const SizedBox(height: 8),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                  const SizedBox(height: 10),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFEF2F2),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: const Color(0xFFFCA5A5),
+                        width: 1,
+                      ),
+                    ),
                     child: Row(
                       children: [
-                        const Icon(Icons.error_outline_rounded,
-                            color: Colors.redAccent, size: 14),
-                        const SizedBox(width: 6),
+                        const Icon(
+                          Icons.error_outline_rounded,
+                          color: Color(0xFFDC2626),
+                          size: 16,
+                        ),
+                        const SizedBox(width: 8),
                         Expanded(
                           child: Text(
                             _errorMessage!,
                             style: const TextStyle(
-                              color: Colors.redAccent,
-                              fontSize: 11.5,
+                              color: Color(0xFFDC2626),
+                              fontSize: 12,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
@@ -328,40 +345,55 @@ class _ZevListenTogetherSheetState extends State<ZevListenTogetherSheet> {
 
                 const SizedBox(height: 20),
 
-                // Section title
+                // Section Header: Top YouTube Songs
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text(
-                      'Featured Vibes & Beats',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 0.5,
-                      ),
+                    const Row(
+                      children: [
+                        Text(
+                          'اهنگ‌های تاپ یوتیوب',
+                          style: TextStyle(
+                            color: ZevColors.deepNavy,
+                            fontSize: 15,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: 0.2,
+                          ),
+                        ),
+                        SizedBox(width: 6),
+                        Text(
+                          'Top Hits',
+                          style: TextStyle(
+                            color: Color(0xFF64748B),
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
                     ),
                     Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 3),
+                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                       decoration: BoxDecoration(
-                        color: ZevColors.primaryBlue.withValues(alpha: 0.15),
+                        color: const Color(0xFFFF0000).withValues(alpha: 0.10),
                         borderRadius: BorderRadius.circular(8),
                         border: Border.all(
-                          color: ZevColors.primaryBlue.withValues(alpha: 0.35),
+                          color: const Color(0xFFFF0000).withValues(alpha: 0.30),
                           width: 0.8,
                         ),
                       ),
                       child: const Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(Icons.bolt_rounded,
-                              color: ZevColors.primaryBlue, size: 12),
-                          SizedBox(width: 3),
+                          Icon(
+                            Icons.play_circle_fill_rounded,
+                            color: Color(0xFFFF0000),
+                            size: 13,
+                          ),
+                          SizedBox(width: 4),
                           Text(
-                            'LIVE SYNC',
+                            'YOUTUBE',
                             style: TextStyle(
-                              color: ZevColors.primaryBlue,
+                              color: Color(0xFFFF0000),
                               fontSize: 9.5,
                               fontWeight: FontWeight.w900,
                               letterSpacing: 0.5,
@@ -374,137 +406,197 @@ class _ZevListenTogetherSheetState extends State<ZevListenTogetherSheet> {
                 ),
                 const SizedBox(height: 12),
 
-                // Curated Tracks List with Real Icons and Frosted Glass
-                ...ZevAudioExtractorService.curatedTracks.map((track) {
-                  return Container(
-                    margin: const EdgeInsets.only(bottom: 9),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.06),
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.10),
-                        width: 1,
-                      ),
-                    ),
-                    child: Material(
-                      color: Colors.transparent,
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(16),
-                        onTap: () {
-                          HapticFeedback.lightImpact();
-                          Navigator.of(context).pop();
-                          widget.onTrackSelected(track);
-                        },
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 14, vertical: 11),
-                          child: Row(
-                            children: [
-                              // Real Icon with glowing glass container
-                              Container(
-                                width: 44,
-                                height: 44,
-                                decoration: BoxDecoration(
-                                  gradient: LinearGradient(
-                                    colors: [
-                                      track.accentColor.withValues(alpha: 0.35),
-                                      track.accentColor.withValues(alpha: 0.10),
-                                    ],
-                                    begin: Alignment.topLeft,
-                                    end: Alignment.bottomRight,
-                                  ),
-                                  borderRadius: BorderRadius.circular(13),
-                                  border: Border.all(
-                                    color: track.accentColor
-                                        .withValues(alpha: 0.50),
-                                    width: 1.2,
-                                  ),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: track.accentColor
-                                          .withValues(alpha: 0.25),
-                                      blurRadius: 10,
-                                      offset: const Offset(0, 2),
-                                    ),
-                                  ],
-                                ),
-                                child: Center(
-                                  child: Icon(
-                                    track.icon,
-                                    color: track.accentColor,
-                                    size: 22,
-                                  ),
-                                ),
+                // Real Top YouTube Songs List with High-Res Covers & Instant 1-Tap Play
+                ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxHeight: MediaQuery.of(context).size.height * 0.42,
+                  ),
+                  child: ListView.separated(
+                    shrinkWrap: true,
+                    physics: const BouncingScrollPhysics(),
+                    itemCount: ZevAudioExtractorService.topYouTubeTracks.length,
+                    separatorBuilder: (context, index) => const SizedBox(height: 9),
+                    itemBuilder: (context, index) {
+                      final track = ZevAudioExtractorService.topYouTubeTracks[index];
+                      return Container(
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(
+                            color: ZevColors.border,
+                            width: 1.1,
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.03),
+                              blurRadius: 8,
+                              offset: const Offset(0, 2),
+                            ),
+                          ],
+                        ),
+                        child: Material(
+                          color: Colors.transparent,
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(16),
+                            onTap: () {
+                              HapticFeedback.lightImpact();
+                              Navigator.of(context).pop();
+                              widget.onTrackSelected(track);
+                            },
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 10,
                               ),
-                              const SizedBox(width: 14),
+                              child: Row(
+                                children: [
+                                  // YouTube Video Thumbnail with Red Badge
+                                  ClipRRect(
+                                    borderRadius: BorderRadius.circular(10),
+                                    child: Stack(
+                                      alignment: Alignment.center,
+                                      children: [
+                                        if (track.thumbnailUrl != null)
+                                          Image.network(
+                                            track.thumbnailUrl!,
+                                            width: 62,
+                                            height: 48,
+                                            fit: BoxFit.cover,
+                                            errorBuilder: (context, error, stackTrace) => Container(
+                                              width: 62,
+                                              height: 48,
+                                              color: ZevColors.softSurface,
+                                              child: const Icon(
+                                                Icons.music_note_rounded,
+                                                color: ZevColors.primaryBlue,
+                                                size: 24,
+                                              ),
+                                            ),
+                                          )
+                                        else
+                                          Container(
+                                            width: 62,
+                                            height: 48,
+                                            color: ZevColors.softSurface,
+                                            child: const Icon(
+                                              Icons.music_note_rounded,
+                                              color: ZevColors.primaryBlue,
+                                              size: 24,
+                                            ),
+                                          ),
+                                        // Red Play Icon Badge
+                                        Container(
+                                          padding: const EdgeInsets.all(4),
+                                          decoration: BoxDecoration(
+                                            color: Colors.black.withValues(alpha: 0.55),
+                                            shape: BoxShape.circle,
+                                          ),
+                                          child: const Icon(
+                                            Icons.play_arrow_rounded,
+                                            color: Colors.white,
+                                            size: 16,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(width: 12),
 
-                              // Track info
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      track.title,
-                                      style: const TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 14.5,
-                                        fontWeight: FontWeight.w800,
-                                        letterSpacing: 0.2,
-                                      ),
+                                  // Track title, artist, and views tag
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          track.title,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(
+                                            color: ZevColors.deepNavy,
+                                            fontSize: 13.5,
+                                            fontWeight: FontWeight.w800,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          track.artist,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(
+                                            color: Color(0xFF64748B),
+                                            fontSize: 11.5,
+                                            fontWeight: FontWeight.w500,
+                                          ),
+                                        ),
+                                        if (track.trendingTag != null) ...[
+                                          const SizedBox(height: 3),
+                                          Text(
+                                            track.trendingTag!,
+                                            style: const TextStyle(
+                                              color: Color(0xFF0284C7),
+                                              fontSize: 10.5,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
+                                        ],
+                                      ],
                                     ),
-                                    const SizedBox(height: 3),
-                                    Text(
-                                      track.artist,
-                                      style: TextStyle(
-                                        color: Colors.white
-                                            .withValues(alpha: 0.60),
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w500,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-
-                              // Play pill button
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 12, vertical: 6),
-                                decoration: BoxDecoration(
-                                  color: Colors.white.withValues(alpha: 0.10),
-                                  borderRadius: BorderRadius.circular(10),
-                                  border: Border.all(
-                                    color: Colors.white.withValues(alpha: 0.18),
                                   ),
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(
-                                      Icons.play_arrow_rounded,
-                                      color: track.accentColor,
-                                      size: 16,
+                                  const SizedBox(width: 8),
+
+                                  // Sleek "پخش / Play" Button Pill
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                      vertical: 6,
                                     ),
-                                    const SizedBox(width: 3),
-                                    Text(
-                                      'PLAY',
-                                      style: TextStyle(
-                                        color: track.accentColor,
-                                        fontSize: 10.5,
-                                        fontWeight: FontWeight.w900,
-                                        letterSpacing: 0.5,
+                                    decoration: BoxDecoration(
+                                      gradient: const LinearGradient(
+                                        colors: [
+                                          ZevColors.primaryBlue,
+                                          ZevColors.secondaryBlue,
+                                        ],
+                                        begin: Alignment.topLeft,
+                                        end: Alignment.bottomRight,
                                       ),
+                                      borderRadius: BorderRadius.circular(20),
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: ZevColors.primaryBlue.withValues(alpha: 0.35),
+                                          blurRadius: 8,
+                                          offset: const Offset(0, 2),
+                                        ),
+                                      ],
                                     ),
-                                  ],
-                                ),
+                                    child: const Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(
+                                          Icons.play_arrow_rounded,
+                                          color: Colors.white,
+                                          size: 15,
+                                        ),
+                                        SizedBox(width: 3),
+                                        Text(
+                                          'پخش',
+                                          style: TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w800,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
                               ),
-                            ],
+                            ),
                           ),
                         ),
-                      ),
-                    ),
-                  );
-                }),
+                      );
+                    },
+                  ),
+                ),
               ],
             ),
           ),
