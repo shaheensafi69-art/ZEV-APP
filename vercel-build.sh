@@ -43,6 +43,7 @@ echo "📋 Copying PWA assets (sw.js, manifest.json, offline.html, screenshots, 
 rm -rf build/web/screenshots
 cp -r web/screenshots build/web/ 2>/dev/null || true
 cp -r web/icons build/web/ 2>/dev/null || true
+cp -r web/widgets build/web/ 2>/dev/null || true
 cp web/apple-touch-icon*.png build/web/ 2>/dev/null || true
 cp web/favicon.png build/web/ 2>/dev/null || true
 cp web/sw.js build/web/ 2>/dev/null || true

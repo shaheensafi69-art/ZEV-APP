@@ -25,17 +25,14 @@
     ],
     "iarc_rating_id": "e84b072d-71b3-4d3e-86ae-31a8ce4e53b7",
     "prefer_related_applications": false,
-    "related_applications": [
-        {
-            "platform": "webapp",
-            "url": "https://web.zevapp.com/manifest.json"
-        }
-    ],
+    "related_applications": [],
     "scope_extensions": [
         {
+            "type": "origin",
             "origin": "https://zevapp.com"
         },
         {
+            "type": "origin",
             "origin": "https://web.zevapp.com"
         }
     ],
@@ -74,10 +71,11 @@
             "type": "application/json",
             "screenshots": [
                 {
-                    "src": "screenshots/8.jpeg",
-                    "sizes": "1600x800",
-                    "type": "image/jpeg",
-                    "label": "ZEV Widget Preview"
+                    "src": "screenshots/widget.png",
+                    "sizes": "300x304",
+                    "type": "image/png",
+                    "label": "ZEV Widget Preview",
+                    "platform": "windows"
                 }
             ],
             "icons": [
@@ -93,6 +91,18 @@
     },
     "edge_side_panel": {
         "preferred_width": 400
+    },
+    "tab_strip": {
+        "home_tab": {
+            "scope_patterns": [
+                {
+                    "pathname": "/"
+                }
+            ]
+        },
+        "new_tab_button": {
+            "url": "/?source=pwa_tab"
+        }
     },
     "shortcuts": [
         {
@@ -205,6 +215,7 @@
     "share_target": {
         "action": "/?source=share_target",
         "method": "GET",
+        "enctype": "application/x-www-form-urlencoded",
         "params": {
             "title": "title",
             "text": "text",

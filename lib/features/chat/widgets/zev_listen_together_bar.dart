@@ -109,10 +109,7 @@ class _ZevListenTogetherMiniPillState extends State<ZevListenTogetherMiniPill>
                   height: 25,
                   decoration: const BoxDecoration(
                     gradient: LinearGradient(
-                      colors: [
-                        ZevColors.primaryBlue,
-                        ZevColors.secondaryBlue,
-                      ],
+                      colors: [ZevColors.primaryBlue, ZevColors.secondaryBlue],
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                     ),
@@ -155,11 +152,15 @@ class _ZevListenTogetherMiniPillState extends State<ZevListenTogetherMiniPill>
               child: Text(
                 widget.isLoading
                     ? (widget.title.isNotEmpty ? widget.title : 'Connecting...')
-                    : (widget.title.isNotEmpty ? widget.title : 'Listen Together'),
+                    : (widget.title.isNotEmpty
+                          ? widget.title
+                          : 'Listen Together'),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  color: widget.isLoading ? const Color(0xFFD97706) : ZevColors.deepNavy,
+                  color: widget.isLoading
+                      ? const Color(0xFFD97706)
+                      : ZevColors.deepNavy,
                   fontSize: 12.5,
                   fontWeight: FontWeight.w800,
                   letterSpacing: 0.2,
@@ -177,16 +178,17 @@ class _ZevListenTogetherMiniPillState extends State<ZevListenTogetherMiniPill>
                 color: widget.isLoading
                     ? const Color(0xFFFF9F43)
                     : (widget.isPlaying
-                        ? const Color(0xFF10B981)
-                        : const Color(0xFF94A3B8)),
+                          ? const Color(0xFF10B981)
+                          : const Color(0xFF94A3B8)),
                 shape: BoxShape.circle,
                 boxShadow: (widget.isPlaying || widget.isLoading)
                     ? [
                         BoxShadow(
-                          color: (widget.isLoading
-                                  ? const Color(0xFFFF9F43)
-                                  : const Color(0xFF10B981))
-                              .withValues(alpha: 0.7),
+                          color:
+                              (widget.isLoading
+                                      ? const Color(0xFFFF9F43)
+                                      : const Color(0xFF10B981))
+                                  .withValues(alpha: 0.7),
                           blurRadius: 6,
                         ),
                       ]
@@ -281,10 +283,7 @@ class _ZevListenTogetherExpandedCardState
             decoration: BoxDecoration(
               color: Colors.white.withValues(alpha: 0.96),
               borderRadius: BorderRadius.circular(26),
-              border: Border.all(
-                color: ZevColors.border,
-                width: 1.2,
-              ),
+              border: Border.all(color: ZevColors.border, width: 1.2),
               boxShadow: [
                 BoxShadow(
                   color: Colors.black.withValues(alpha: 0.08),
@@ -311,7 +310,9 @@ class _ZevListenTogetherExpandedCardState
                         Container(
                           padding: const EdgeInsets.all(6),
                           decoration: BoxDecoration(
-                            color: ZevColors.primaryBlue.withValues(alpha: 0.12),
+                            color: ZevColors.primaryBlue.withValues(
+                              alpha: 0.12,
+                            ),
                             shape: BoxShape.circle,
                           ),
                           child: const Icon(
@@ -402,7 +403,9 @@ class _ZevListenTogetherExpandedCardState
                       child: AspectRatio(
                         aspectRatio: 16 / 9,
                         child: YoutubePlayer(
-                          key: ValueKey('zev_yt_${widget.youtubeId}_${widget.ytController.hashCode}'),
+                          key: ValueKey(
+                            'zev_yt_${widget.youtubeId}_${widget.ytController.hashCode}',
+                          ),
                           controller: widget.ytController!,
                           aspectRatio: 16 / 9,
                         ),
@@ -410,7 +413,8 @@ class _ZevListenTogetherExpandedCardState
                     ),
                   ),
                   const SizedBox(height: 12),
-                ] else if (widget.thumbnailUrl != null && widget.thumbnailUrl!.isNotEmpty) ...[
+                ] else if (widget.thumbnailUrl != null &&
+                    widget.thumbnailUrl!.isNotEmpty) ...[
                   ClipRRect(
                     borderRadius: BorderRadius.circular(18),
                     child: Image.network(
@@ -418,7 +422,8 @@ class _ZevListenTogetherExpandedCardState
                       height: 130,
                       width: double.infinity,
                       fit: BoxFit.cover,
-                      errorBuilder: (context, error, stackTrace) => const SizedBox.shrink(),
+                      errorBuilder: (context, error, stackTrace) =>
+                          const SizedBox.shrink(),
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -426,7 +431,9 @@ class _ZevListenTogetherExpandedCardState
 
                 // Title & Artist
                 Text(
-                  widget.title.isNotEmpty ? widget.title : 'Connecting to track...',
+                  widget.title.isNotEmpty
+                      ? widget.title
+                      : 'Connecting to track...',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
@@ -456,12 +463,16 @@ class _ZevListenTogetherExpandedCardState
                     activeTrackColor: const Color(0xFFFF9F43),
                     inactiveTrackColor: const Color(0xFFE2E8F0),
                     thumbColor: const Color(0xFFFF9F43),
-                    overlayColor: const Color(0xFFFF9F43).withValues(alpha: 0.20),
+                    overlayColor: const Color(
+                      0xFFFF9F43,
+                    ).withValues(alpha: 0.20),
                     thumbShape: const RoundSliderThumbShape(
                       enabledThumbRadius: 8.0,
                       elevation: 4,
                     ),
-                    overlayShape: const RoundSliderOverlayShape(overlayRadius: 16),
+                    overlayShape: const RoundSliderOverlayShape(
+                      overlayRadius: 16,
+                    ),
                   ),
                   child: Slider(
                     value: progress,
@@ -522,9 +533,7 @@ class _ZevListenTogetherExpandedCardState
                       decoration: BoxDecoration(
                         color: const Color(0xFFF1F5F9),
                         shape: BoxShape.circle,
-                        border: Border.all(
-                          color: ZevColors.border,
-                        ),
+                        border: Border.all(color: ZevColors.border),
                         boxShadow: [
                           BoxShadow(
                             color: Colors.black.withValues(alpha: 0.04),
@@ -553,17 +562,16 @@ class _ZevListenTogetherExpandedCardState
                       height: 58,
                       decoration: BoxDecoration(
                         gradient: const LinearGradient(
-                          colors: [
-                            Color(0xFFFF9F43),
-                            Color(0xFFFF6B6B),
-                          ],
+                          colors: [Color(0xFFFF9F43), Color(0xFFFF6B6B)],
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
                         ),
                         shape: BoxShape.circle,
                         boxShadow: [
                           BoxShadow(
-                            color: const Color(0xFFFF9F43).withValues(alpha: 0.45),
+                            color: const Color(
+                              0xFFFF9F43,
+                            ).withValues(alpha: 0.45),
                             blurRadius: 16,
                             offset: const Offset(0, 4),
                           ),
@@ -601,9 +609,7 @@ class _ZevListenTogetherExpandedCardState
                       decoration: BoxDecoration(
                         color: const Color(0xFFF1F5F9),
                         shape: BoxShape.circle,
-                        border: Border.all(
-                          color: ZevColors.border,
-                        ),
+                        border: Border.all(color: ZevColors.border),
                         boxShadow: [
                           BoxShadow(
                             color: Colors.black.withValues(alpha: 0.04),
