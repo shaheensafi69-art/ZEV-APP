@@ -30,62 +30,62 @@ class ZevAudioExtractorService {
   ZevAudioExtractorService._();
   static final ZevAudioExtractorService instance = ZevAudioExtractorService._();
 
-  /// Real Verified Top Trending YouTube Hits (اهنگ‌های تاپ یوتیوب با آیدی‌های واقعی و زنده)
+  /// Real Verified Top Trending YouTube Hits (Iranian & International)
   static const List<AudioTrackInfo> topYouTubeTracks = [
     AudioTrackInfo(
-      title: 'Behnam Bani - Bi Marefat (بی معرفت)',
-      artist: 'بهنام بانی (Behnam Bani)',
-      icon: Icons.local_fire_department_rounded,
-      audioUrl: 'https://www.youtube.com/watch?v=BdaZgQqw5hw',
-      thumbnailUrl: 'https://i.ytimg.com/vi/BdaZgQqw5hw/hqdefault.jpg',
-      youtubeId: 'BdaZgQqw5hw',
-      trendingTag: '🔥 ترند اول یوتیوب • 12M Views',
-      accentColor: Color(0xFFFF4757),
-      duration: Duration(minutes: 4, seconds: 45),
-    ),
-    AudioTrackInfo(
-      title: 'Shadmehr Aghili - Barandeh (برنده)',
-      artist: 'شادمهر عقیلی (Shadmehr Aghili)',
+      title: 'Shadmehr Aghili - Barandeh',
+      artist: 'Shadmehr Aghili',
       icon: Icons.music_note_rounded,
       audioUrl: 'https://www.youtube.com/watch?v=SjvrtG9WXNs',
       thumbnailUrl: 'https://i.ytimg.com/vi/SjvrtG9WXNs/hqdefault.jpg',
       youtubeId: 'SjvrtG9WXNs',
-      trendingTag: '🎵 تاپ هیتس یوتیوب • 8.4M Views',
+      trendingTag: '🔥 Trending Iranian Hit • 8.4M Views',
       accentColor: Color(0xFF00D4FF),
       duration: Duration(minutes: 3, seconds: 22),
     ),
     AudioTrackInfo(
-      title: 'Aron Afshar - Janam Bash (جانم باش)',
-      artist: 'آرون افشار (Aron Afshar)',
+      title: 'Behnam Bani - Bi Marefat',
+      artist: 'Behnam Bani',
+      icon: Icons.local_fire_department_rounded,
+      audioUrl: 'https://www.youtube.com/watch?v=BdaZgQqw5hw',
+      thumbnailUrl: 'https://i.ytimg.com/vi/BdaZgQqw5hw/hqdefault.jpg',
+      youtubeId: 'BdaZgQqw5hw',
+      trendingTag: '🔥 Trending Iranian Hit • 12M Views',
+      accentColor: Color(0xFFFF4757),
+      duration: Duration(minutes: 4, seconds: 45),
+    ),
+    AudioTrackInfo(
+      title: 'Aron Afshar - Janam Bash',
+      artist: 'Aron Afshar',
       icon: Icons.star_rounded,
       audioUrl: 'https://www.youtube.com/watch?v=gyW0-3XjW-o',
       thumbnailUrl: 'https://i.ytimg.com/vi/gyW0-3XjW-o/hqdefault.jpg',
       youtubeId: 'gyW0-3XjW-o',
-      trendingTag: '⭐ پرطرفدارترین • 15M Views',
+      trendingTag: '⭐ Top Iranian Hit • 15M Views',
       accentColor: Color(0xFFFF9F43),
       duration: Duration(minutes: 3, seconds: 41),
     ),
     AudioTrackInfo(
-      title: 'Moein - Safar (سفر)',
-      artist: 'معین (Moein)',
+      title: 'Mohsen Yeganeh - Behet Ghol Midam',
+      artist: 'Mohsen Yeganeh',
       icon: Icons.diamond_rounded,
+      audioUrl: 'https://www.youtube.com/watch?v=2mpqi8PBEjU',
+      thumbnailUrl: 'https://i.ytimg.com/vi/2mpqi8PBEjU/hqdefault.jpg',
+      youtubeId: '2mpqi8PBEjU',
+      trendingTag: '💎 All-Time Iranian Hit • 210M Views',
+      accentColor: Color(0xFF3B82F6),
+      duration: Duration(minutes: 5, seconds: 12),
+    ),
+    AudioTrackInfo(
+      title: 'Moein - Safar',
+      artist: 'Moein',
+      icon: Icons.auto_awesome_rounded,
       audioUrl: 'https://www.youtube.com/watch?v=Dw5EM1MqEWQ',
       thumbnailUrl: 'https://i.ytimg.com/vi/Dw5EM1MqEWQ/hqdefault.jpg',
       youtubeId: 'Dw5EM1MqEWQ',
-      trendingTag: '💎 شاهکار ماندگار • 22M Views',
-      accentColor: Color(0xFF536DFE),
+      trendingTag: '🎵 Timeless Persian Classic • 22M Views',
+      accentColor: Color(0xFF6366F1),
       duration: Duration(minutes: 4, seconds: 12),
-    ),
-    AudioTrackInfo(
-      title: 'Aryana Sayeed - Qahramaan (قهرمان)',
-      artist: 'آریانا سعید (Aryana Sayeed)',
-      icon: Icons.emoji_events_rounded,
-      audioUrl: 'https://www.youtube.com/watch?v=2e90bqxAmdY',
-      thumbnailUrl: 'https://i.ytimg.com/vi/2e90bqxAmdY/hqdefault.jpg',
-      youtubeId: '2e90bqxAmdY',
-      trendingTag: '🇦🇫 تاپ موزیک افغانی • 6.1M Views',
-      accentColor: Color(0xFF10B981),
-      duration: Duration(minutes: 3, seconds: 48),
     ),
     AudioTrackInfo(
       title: 'The Weeknd - Blinding Lights',
@@ -94,9 +94,31 @@ class ZevAudioExtractorService {
       audioUrl: 'https://www.youtube.com/watch?v=4NRXx6U8ABQ',
       thumbnailUrl: 'https://i.ytimg.com/vi/4NRXx6U8ABQ/hqdefault.jpg',
       youtubeId: '4NRXx6U8ABQ',
-      trendingTag: '🌍 World Hit • 3.2B Views',
+      trendingTag: '🌍 Global Billboard #1 • 3.2B Views',
       accentColor: Color(0xFFFF2D55),
       duration: Duration(minutes: 3, seconds: 20),
+    ),
+    AudioTrackInfo(
+      title: 'Coldplay - Viva La Vida',
+      artist: 'Coldplay',
+      icon: Icons.electric_bolt_rounded,
+      audioUrl: 'https://www.youtube.com/watch?v=dvgZkm1xWPE',
+      thumbnailUrl: 'https://i.ytimg.com/vi/dvgZkm1xWPE/hqdefault.jpg',
+      youtubeId: 'dvgZkm1xWPE',
+      trendingTag: '🌍 Global Rock Classic • 1.1B Views',
+      accentColor: Color(0xFF10B981),
+      duration: Duration(minutes: 4, seconds: 2),
+    ),
+    AudioTrackInfo(
+      title: 'Dua Lipa - Levitating',
+      artist: 'Dua Lipa',
+      icon: Icons.headphones_rounded,
+      audioUrl: 'https://www.youtube.com/watch?v=TUVcZfQe-Kw',
+      thumbnailUrl: 'https://i.ytimg.com/vi/TUVcZfQe-Kw/hqdefault.jpg',
+      youtubeId: 'TUVcZfQe-Kw',
+      trendingTag: '🌍 International Pop Hit • 950M Views',
+      accentColor: Color(0xFFEC4899),
+      duration: Duration(minutes: 3, seconds: 23),
     ),
   ];
 
@@ -166,7 +188,7 @@ class ZevAudioExtractorService {
         .trim();
 
     if (cleanInput.isEmpty) {
-      throw Exception('لطفاً لینک یوتیوب یا آدرس موزیک را وارد کنید.');
+      throw Exception('Please enter a YouTube link or audio URL.');
     }
 
     final ytId = extractYouTubeId(cleanInput);
@@ -179,7 +201,7 @@ class ZevAudioExtractorService {
         }
       }
 
-      // 2. Fetch metadata ultra-fast (<200ms) from YouTube official oEmbed
+      // 2. Fetch metadata ultra-fast (<1500ms) from YouTube official oEmbed
       String? title;
       String? artist;
       String thumbnailUrl = 'https://i.ytimg.com/vi/$ytId/hqdefault.jpg';
@@ -188,7 +210,7 @@ class ZevAudioExtractorService {
         final oembedUri = Uri.parse(
           'https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=$ytId&format=json',
         );
-        final resp = await http.get(oembedUri).timeout(const Duration(milliseconds: 2500));
+        final resp = await http.get(oembedUri).timeout(const Duration(milliseconds: 1500));
         if (resp.statusCode == 200) {
           final data = jsonDecode(resp.body) as Map<String, dynamic>;
           title = data['title']?.toString();
@@ -207,7 +229,7 @@ class ZevAudioExtractorService {
           final noembedUri = Uri.parse(
             'https://noembed.com/embed?url=https://www.youtube.com/watch?v=$ytId',
           );
-          final resp = await http.get(noembedUri).timeout(const Duration(milliseconds: 2000));
+          final resp = await http.get(noembedUri).timeout(const Duration(milliseconds: 1500));
           if (resp.statusCode == 200) {
             final data = jsonDecode(resp.body) as Map<String, dynamic>;
             if (data['title'] != null && data['title'].toString().isNotEmpty) {
@@ -225,22 +247,18 @@ class ZevAudioExtractorService {
         }
       }
 
-      // If video was found, return its true info!
-      if (title != null && title.isNotEmpty) {
-        return AudioTrackInfo(
-          title: title,
-          artist: artist ?? 'YouTube Stream',
-          icon: Icons.play_circle_fill_rounded,
-          audioUrl: 'https://www.youtube.com/watch?v=$ytId',
-          accentColor: const Color(0xFFFF0000),
-          thumbnailUrl: thumbnailUrl,
-          youtubeId: ytId,
-          trendingTag: '🔥 یوتیوب موزیک • همزمان',
-        );
-      }
-
-      // If YouTube returns bad request / video unavailable, notify the user gracefully
-      throw Exception('این ویدیوی یوتیوب در دسترس نیست یا لینک اشتباه است. لطفاً یک لینک معتبر قرار دهید.');
+      // Never block the user if YouTube network metadata is slow or blocked!
+      // The YouTube IFrame player will load and play the video by its ID directly.
+      return AudioTrackInfo(
+        title: (title != null && title.isNotEmpty) ? title : 'YouTube Video',
+        artist: (artist != null && artist.isNotEmpty) ? artist : 'YouTube Stream',
+        icon: Icons.play_circle_fill_rounded,
+        audioUrl: 'https://www.youtube.com/watch?v=$ytId',
+        accentColor: const Color(0xFFFF0000),
+        thumbnailUrl: thumbnailUrl,
+        youtubeId: ytId,
+        trendingTag: 'YouTube • Live Stream',
+      );
     }
 
     // Direct HTTP MP3 / Stream link
@@ -248,24 +266,22 @@ class ZevAudioExtractorService {
       String guessedTitle = 'Shared Audio Track';
       try {
         final uri = Uri.parse(cleanInput);
-        final segments = uri.pathSegments;
-        if (segments.isNotEmpty && segments.last.isNotEmpty) {
-          guessedTitle = Uri.decodeComponent(segments.last).replaceAll('_', ' ').replaceAll('-', ' ');
-          if (guessedTitle.contains('.')) {
-            guessedTitle = guessedTitle.substring(0, guessedTitle.lastIndexOf('.'));
-          }
+        final last = uri.pathSegments.isNotEmpty ? uri.pathSegments.last : '';
+        if (last.isNotEmpty) {
+          guessedTitle = Uri.decodeComponent(last).replaceAll(RegExp(r'\.[a-zA-Z0-9]+$'), '');
         }
       } catch (_) {}
 
       return AudioTrackInfo(
         title: guessedTitle,
-        artist: 'Online Stream',
-        icon: Icons.link_rounded,
+        artist: 'Direct Stream',
+        icon: Icons.graphic_eq_rounded,
         audioUrl: cleanInput,
-        accentColor: const Color(0xFF00D4FF),
+        accentColor: const Color(0xFF007AFF),
+        trendingTag: 'Direct Audio',
       );
     }
 
-    throw Exception('لینک وارد شده نامعتبر است. لطفاً یک لینک یوتیوب یا لینک فایل صوتی معتبر وارد کنید.');
+    throw Exception('Please enter a valid YouTube or audio link.');
   }
 }

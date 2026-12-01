@@ -8,6 +8,7 @@ import '../../../core/theme/zev_theme.dart';
 class ZevListenTogetherMiniPill extends StatefulWidget {
   final String title;
   final bool isPlaying;
+  final bool isLoading;
   final VoidCallback onTap;
   final VoidCallback onTogglePlayPause;
 
@@ -15,6 +16,7 @@ class ZevListenTogetherMiniPill extends StatefulWidget {
     super.key,
     required this.title,
     required this.isPlaying,
+    this.isLoading = false,
     required this.onTap,
     required this.onTogglePlayPause,
   });
@@ -58,12 +60,16 @@ class _ZevListenTogetherMiniPillState extends State<ZevListenTogetherMiniPill>
           color: Colors.white.withValues(alpha: 0.94),
           borderRadius: BorderRadius.circular(99),
           border: Border.all(
-            color: ZevColors.primaryBlue.withValues(alpha: 0.50),
+            color: widget.isLoading
+                ? const Color(0xFFFF9F43).withValues(alpha: 0.70)
+                : ZevColors.primaryBlue.withValues(alpha: 0.50),
             width: 1.2,
           ),
           boxShadow: [
             BoxShadow(
-              color: ZevColors.primaryBlue.withValues(alpha: 0.18),
+              color: widget.isLoading
+                  ? const Color(0xFFFF9F43).withValues(alpha: 0.25)
+                  : ZevColors.primaryBlue.withValues(alpha: 0.18),
               blurRadius: 10,
               offset: const Offset(0, 2),
             ),
@@ -77,41 +83,56 @@ class _ZevListenTogetherMiniPillState extends State<ZevListenTogetherMiniPill>
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            // Play/Pause mini button with gradient
-            GestureDetector(
-              onTap: () {
-                HapticFeedback.lightImpact();
-                widget.onTogglePlayPause();
-              },
-              child: Container(
+            // Play/Pause mini button OR Loading Spinner
+            if (widget.isLoading)
+              Container(
                 width: 25,
                 height: 25,
-                decoration: const BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [
-                      ZevColors.primaryBlue,
-                      ZevColors.secondaryBlue,
-                    ],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
+                padding: const EdgeInsets.all(5),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFF9F43).withValues(alpha: 0.15),
                   shape: BoxShape.circle,
                 ),
-                child: Center(
-                  child: Icon(
-                    widget.isPlaying
-                        ? Icons.pause_rounded
-                        : Icons.play_arrow_rounded,
-                    color: Colors.white,
-                    size: 16,
+                child: const CircularProgressIndicator(
+                  strokeWidth: 2.2,
+                  color: Color(0xFFFF9F43),
+                ),
+              )
+            else
+              GestureDetector(
+                onTap: () {
+                  HapticFeedback.lightImpact();
+                  widget.onTogglePlayPause();
+                },
+                child: Container(
+                  width: 25,
+                  height: 25,
+                  decoration: const BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [
+                        ZevColors.primaryBlue,
+                        ZevColors.secondaryBlue,
+                      ],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Center(
+                    child: Icon(
+                      widget.isPlaying
+                          ? Icons.pause_rounded
+                          : Icons.play_arrow_rounded,
+                      color: Colors.white,
+                      size: 16,
+                    ),
                   ),
                 ),
               ),
-            ),
             const SizedBox(width: 8),
 
             // Animated Equalizer Wave when playing
-            if (widget.isPlaying)
+            if (!widget.isLoading && widget.isPlaying)
               AnimatedBuilder(
                 animation: _animCtrl,
                 builder: (context, _) {
@@ -128,15 +149,17 @@ class _ZevListenTogetherMiniPillState extends State<ZevListenTogetherMiniPill>
                 },
               ),
 
-            // Track Title
+            // Track Title / Loading Text
             ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 105),
               child: Text(
-                widget.title.isNotEmpty ? widget.title : 'Listen Together',
+                widget.isLoading
+                    ? (widget.title.isNotEmpty ? widget.title : 'Connecting...')
+                    : (widget.title.isNotEmpty ? widget.title : 'Listen Together'),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: ZevColors.deepNavy,
+                style: TextStyle(
+                  color: widget.isLoading ? const Color(0xFFD97706) : ZevColors.deepNavy,
                   fontSize: 12.5,
                   fontWeight: FontWeight.w800,
                   letterSpacing: 0.2,
@@ -146,19 +169,24 @@ class _ZevListenTogetherMiniPillState extends State<ZevListenTogetherMiniPill>
 
             const SizedBox(width: 6),
 
-            // Live Green Indicator Dot
+            // Status Indicator Dot
             Container(
               width: 7,
               height: 7,
               decoration: BoxDecoration(
-                color: widget.isPlaying
-                    ? const Color(0xFF10B981)
-                    : const Color(0xFF94A3B8),
+                color: widget.isLoading
+                    ? const Color(0xFFFF9F43)
+                    : (widget.isPlaying
+                        ? const Color(0xFF10B981)
+                        : const Color(0xFF94A3B8)),
                 shape: BoxShape.circle,
-                boxShadow: widget.isPlaying
+                boxShadow: (widget.isPlaying || widget.isLoading)
                     ? [
                         BoxShadow(
-                          color: const Color(0xFF10B981).withValues(alpha: 0.7),
+                          color: (widget.isLoading
+                                  ? const Color(0xFFFF9F43)
+                                  : const Color(0xFF10B981))
+                              .withValues(alpha: 0.7),
                           blurRadius: 6,
                         ),
                       ]
@@ -191,6 +219,7 @@ class ZevListenTogetherExpandedCard extends StatefulWidget {
   final String? youtubeId;
   final YoutubePlayerController? ytController;
   final bool isPlaying;
+  final bool isLoading;
   final Duration position;
   final Duration duration;
   final VoidCallback onTogglePlayPause;
@@ -208,6 +237,7 @@ class ZevListenTogetherExpandedCard extends StatefulWidget {
     this.youtubeId,
     this.ytController,
     required this.isPlaying,
+    this.isLoading = false,
     required this.position,
     required this.duration,
     required this.onTogglePlayPause,
@@ -272,7 +302,7 @@ class _ZevListenTogetherExpandedCardState
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Top Header Row: Source label & Minimize/Close icons
+                // Top Header Row: Source label & Minimize/Close icons (English)
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
@@ -292,7 +322,7 @@ class _ZevListenTogetherExpandedCardState
                         ),
                         const SizedBox(width: 8),
                         const Text(
-                          'پخش همزمان زنده (Listen Together)',
+                          'Listen Together • Live Sync',
                           style: TextStyle(
                             color: ZevColors.deepNavy,
                             fontSize: 12.5,
@@ -322,7 +352,7 @@ class _ZevListenTogetherExpandedCardState
                         const SizedBox(width: 12),
                         // Close / Stop button
                         IconButton(
-                          tooltip: 'Stop & Exit Listen Together',
+                          tooltip: 'Stop & Close',
                           icon: const Icon(
                             Icons.close_rounded,
                             color: Color(0xFF94A3B8),
@@ -345,26 +375,58 @@ class _ZevListenTogetherExpandedCardState
                 if (widget.ytController != null) ...[
                   ClipRRect(
                     borderRadius: BorderRadius.circular(18),
-                    child: Container(
-                      width: double.infinity,
-                      decoration: BoxDecoration(
-                        color: Colors.black,
-                        borderRadius: BorderRadius.circular(18),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.12),
-                            blurRadius: 10,
-                            offset: const Offset(0, 4),
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        Container(
+                          width: double.infinity,
+                          decoration: BoxDecoration(
+                            color: Colors.black,
+                            borderRadius: BorderRadius.circular(18),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.12),
+                                blurRadius: 10,
+                                offset: const Offset(0, 4),
+                              ),
+                            ],
                           ),
-                        ],
-                      ),
-                      child: AspectRatio(
-                        aspectRatio: 16 / 9,
-                        child: YoutubePlayer(
-                          controller: widget.ytController!,
-                          aspectRatio: 16 / 9,
+                          child: AspectRatio(
+                            aspectRatio: 16 / 9,
+                            child: YoutubePlayer(
+                              controller: widget.ytController!,
+                              aspectRatio: 16 / 9,
+                            ),
+                          ),
                         ),
-                      ),
+                        if (widget.isLoading)
+                          Container(
+                            color: Colors.black.withValues(alpha: 0.45),
+                            padding: const EdgeInsets.all(12),
+                            child: const Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                SizedBox(
+                                  width: 28,
+                                  height: 28,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 3,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                                SizedBox(height: 8),
+                                Text(
+                                  'Connecting stream...',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                      ],
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -384,7 +446,7 @@ class _ZevListenTogetherExpandedCardState
 
                 // Title & Artist
                 Text(
-                  widget.title.isNotEmpty ? widget.title : 'Live Audio Stream',
+                  widget.title.isNotEmpty ? widget.title : 'Connecting to track...',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
@@ -396,7 +458,7 @@ class _ZevListenTogetherExpandedCardState
                 ),
                 const SizedBox(height: 3),
                 Text(
-                  widget.artist.isNotEmpty ? widget.artist : 'ZEV YouTube Stream',
+                  widget.artist.isNotEmpty ? widget.artist : 'YouTube Stream',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
@@ -423,16 +485,20 @@ class _ZevListenTogetherExpandedCardState
                   ),
                   child: Slider(
                     value: progress,
-                    onChanged: (val) {
-                      setState(() {
-                        _dragValue = val * maxMs;
-                      });
-                    },
-                    onChangeEnd: (val) {
-                      final targetMs = (val * maxMs).round();
-                      _dragValue = null;
-                      widget.onSeek(Duration(milliseconds: targetMs));
-                    },
+                    onChanged: widget.isLoading
+                        ? null
+                        : (val) {
+                            setState(() {
+                              _dragValue = val * maxMs;
+                            });
+                          },
+                    onChangeEnd: widget.isLoading
+                        ? null
+                        : (val) {
+                            final targetMs = (val * maxMs).round();
+                            _dragValue = null;
+                            widget.onSeek(Duration(milliseconds: targetMs));
+                          },
                   ),
                 ),
 
@@ -451,7 +517,9 @@ class _ZevListenTogetherExpandedCardState
                         ),
                       ),
                       Text(
-                        _formatDuration(widget.duration),
+                        widget.duration > Duration.zero
+                            ? _formatDuration(widget.duration)
+                            : '--:--',
                         style: const TextStyle(
                           color: Color(0xFF64748B),
                           fontSize: 11.5,
@@ -522,13 +590,22 @@ class _ZevListenTogetherExpandedCardState
                         ],
                       ),
                       child: IconButton(
-                        icon: Icon(
-                          widget.isPlaying
-                              ? Icons.pause_rounded
-                              : Icons.play_arrow_rounded,
-                          color: Colors.white,
-                          size: 34,
-                        ),
+                        icon: widget.isLoading
+                            ? const SizedBox(
+                                width: 24,
+                                height: 24,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2.5,
+                                  color: Colors.white,
+                                ),
+                              )
+                            : Icon(
+                                widget.isPlaying
+                                    ? Icons.pause_rounded
+                                    : Icons.play_arrow_rounded,
+                                color: Colors.white,
+                                size: 34,
+                              ),
                         onPressed: () {
                           HapticFeedback.selectionClick();
                           widget.onTogglePlayPause();

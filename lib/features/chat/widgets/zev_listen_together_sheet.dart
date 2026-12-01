@@ -130,7 +130,7 @@ class _ZevListenTogetherSheetState extends State<ZevListenTogetherSheet> {
                 ),
                 const SizedBox(height: 18),
 
-                // Luxury Clearmorphic Header
+                // Luxury Clearmorphic Header (English)
                 Row(
                   children: [
                     Container(
@@ -182,7 +182,7 @@ class _ZevListenTogetherSheetState extends State<ZevListenTogetherSheet> {
                           ),
                           const SizedBox(height: 3),
                           Text(
-                            'پخش همزمان و زنده موسیقی با @${widget.peerUsername}',
+                            'Synchronized audio with @${widget.peerUsername}',
                             style: const TextStyle(
                               color: Color(0xFF64748B),
                               fontSize: 12.5,
@@ -240,7 +240,7 @@ class _ZevListenTogetherSheetState extends State<ZevListenTogetherSheet> {
                             fontWeight: FontWeight.w600,
                           ),
                           decoration: const InputDecoration(
-                            hintText: 'لینک یوتیوب یا موزیک را اینجا پیست کنید...',
+                            hintText: 'Paste YouTube or audio link...',
                             hintStyle: TextStyle(
                               color: Color(0xFF94A3B8),
                               fontSize: 12.5,
@@ -307,7 +307,7 @@ class _ZevListenTogetherSheetState extends State<ZevListenTogetherSheet> {
                   ),
                 ),
 
-                // Clean Persian Error Banner (No technical scary English crashes)
+                // English Error Banner
                 if (_errorMessage != null) ...[
                   const SizedBox(height: 10),
                   Container(
@@ -345,14 +345,14 @@ class _ZevListenTogetherSheetState extends State<ZevListenTogetherSheet> {
 
                 const SizedBox(height: 20),
 
-                // Section Header: Top YouTube Songs
+                // Section Header: Top Hits (Iranian & International)
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     const Row(
                       children: [
                         Text(
-                          'اهنگ‌های تاپ یوتیوب',
+                          'Top Hits',
                           style: TextStyle(
                             color: ZevColors.deepNavy,
                             fontSize: 15,
@@ -362,10 +362,10 @@ class _ZevListenTogetherSheetState extends State<ZevListenTogetherSheet> {
                         ),
                         SizedBox(width: 6),
                         Text(
-                          'Top Hits',
+                          'Iranian & Global',
                           style: TextStyle(
                             color: Color(0xFF64748B),
-                            fontSize: 12.5,
+                            fontSize: 12,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -406,7 +406,7 @@ class _ZevListenTogetherSheetState extends State<ZevListenTogetherSheet> {
                 ),
                 const SizedBox(height: 12),
 
-                // Real Top YouTube Songs List with High-Res Covers & Instant 1-Tap Play
+                // Real Top YouTube Songs List
                 ConstrainedBox(
                   constraints: BoxConstraints(
                     maxHeight: MediaQuery.of(context).size.height * 0.42,
@@ -484,7 +484,7 @@ class _ZevListenTogetherSheetState extends State<ZevListenTogetherSheet> {
                                               size: 24,
                                             ),
                                           ),
-                                        // Red Play Icon Badge
+                                        // Play Icon Overlay
                                         Container(
                                           padding: const EdgeInsets.all(4),
                                           decoration: BoxDecoration(
@@ -544,10 +544,10 @@ class _ZevListenTogetherSheetState extends State<ZevListenTogetherSheet> {
                                   ),
                                   const SizedBox(width: 8),
 
-                                  // Sleek "پخش / Play" Button Pill
+                                  // Sleek "PLAY" Button Pill (English)
                                   Container(
                                     padding: const EdgeInsets.symmetric(
-                                      horizontal: 12,
+                                      horizontal: 14,
                                       vertical: 6,
                                     ),
                                     decoration: BoxDecoration(
@@ -578,11 +578,12 @@ class _ZevListenTogetherSheetState extends State<ZevListenTogetherSheet> {
                                         ),
                                         SizedBox(width: 3),
                                         Text(
-                                          'پخش',
+                                          'PLAY',
                                           style: TextStyle(
                                             color: Colors.white,
-                                            fontSize: 12,
+                                            fontSize: 11.5,
                                             fontWeight: FontWeight.w800,
+                                            letterSpacing: 0.5,
                                           ),
                                         ),
                                       ],

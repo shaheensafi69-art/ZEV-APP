@@ -189,6 +189,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
   yt_iframe.YoutubePlayerController? _ytListenCtrl;
   bool _isListenActive = false;
   bool _isListenPlaying = false;
+  bool _isListenLoading = false;
   bool _isListenExpanded = true;
   String _listenTitle = '';
   String _listenArtist = '';
@@ -828,8 +829,23 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
     int startPositionMs = 0,
     bool broadcast = true,
   }) async {
+    // 1. Instantly activate Listen Together in this frame so AppBar MiniPill and ExpandedCard mount immediately!
+    setState(() {
+      _isListenActive = true;
+      _isListenLoading = true;
+      _isListenPlaying = false;
+      _isListenExpanded = true;
+      _listenTitle = title;
+      _listenArtist = artist;
+      _listenUrl = url;
+      _listenYoutubeId = youtubeId;
+      _listenThumbnailUrl = thumbnailUrl;
+      _listenPos = Duration(milliseconds: startPositionMs);
+      _listenDur = Duration.zero;
+    });
+
     try {
-      // 1. If track is YouTube-based
+      // 2. If track is YouTube-based
       if (youtubeId != null && youtubeId.isNotEmpty) {
         if (_listenPlayer != null) {
           try {
@@ -841,7 +857,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
         _ytVideoStateSub?.cancel();
         _ytPlayerStateSub?.cancel();
 
-        // Create or reuse controller
+        // Create or configure controller
         _ytListenCtrl?.close();
         _ytListenCtrl = yt_iframe.YoutubePlayerController(
           params: const yt_iframe.YoutubePlayerParams(
@@ -864,37 +880,46 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
           });
         });
 
-        // Listen for player state (playing, paused, ended, duration)
+        // Listen for player state (playing, buffering, ended, duration, metadata)
         _ytPlayerStateSub = _ytListenCtrl!.stream.listen((val) {
           if (!mounted) return;
-          final playing = val.playerState == yt_iframe.PlayerState.playing;
+          final isPlaying = val.playerState == yt_iframe.PlayerState.playing;
+          final isBuffering = val.playerState == yt_iframe.PlayerState.buffering;
           final dur = val.metaData.duration;
           setState(() {
-            _isListenPlaying = playing;
+            _isListenPlaying = isPlaying;
+            if (isPlaying || dur > Duration.zero) {
+              _isListenLoading = false;
+            } else if (isBuffering) {
+              _isListenLoading = true;
+            }
             if (dur > Duration.zero) {
               _listenDur = dur;
+            }
+            if (val.metaData.title.isNotEmpty &&
+                (_listenTitle.isEmpty || _listenTitle.startsWith('YouTube Video'))) {
+              _listenTitle = val.metaData.title;
+            }
+            if (val.metaData.author.isNotEmpty &&
+                (_listenArtist.isEmpty || _listenArtist == 'YouTube Stream')) {
+              _listenArtist = val.metaData.author;
             }
           });
         });
 
-        final startSec = startPositionMs > 0 ? (startPositionMs / 1000.0) : null;
-        await _ytListenCtrl!.loadVideoById(
-          videoId: youtubeId,
-          startSeconds: startSec,
-        );
-        await _ytListenCtrl!.playVideo();
+        // Small pause to allow Flutter tree to mount YoutubePlayer widget & WebView
+        await Future.delayed(const Duration(milliseconds: 150));
 
-        if (!mounted) return;
-        setState(() {
-          _isListenActive = true;
-          _isListenPlaying = true;
-          _isListenExpanded = true;
-          _listenTitle = title;
-          _listenArtist = artist;
-          _listenUrl = url;
-          _listenYoutubeId = youtubeId;
-          _listenThumbnailUrl = thumbnailUrl;
-        });
+        final startSec = startPositionMs > 0 ? (startPositionMs / 1000.0) : null;
+        try {
+          await _ytListenCtrl!.loadVideoById(
+            videoId: youtubeId,
+            startSeconds: startSec,
+          ).timeout(const Duration(seconds: 8));
+          await _ytListenCtrl!.playVideo().timeout(const Duration(seconds: 4));
+        } catch (e) {
+          debugPrint('[ListenTogether] YouTube command note: $e');
+        }
 
         if (broadcast) {
           _broadcastListenSync(
@@ -910,7 +935,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
         return;
       }
 
-      // 2. Direct MP3/Audio stream
+      // 3. Direct MP3/Audio stream
       if (_ytListenCtrl != null) {
         try {
           await _ytListenCtrl!.stopVideo();
@@ -925,14 +950,8 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
       await _listenPlayer!.play(UrlSource(url));
       if (!mounted) return;
       setState(() {
-        _isListenActive = true;
+        _isListenLoading = false;
         _isListenPlaying = true;
-        _isListenExpanded = true;
-        _listenTitle = title;
-        _listenArtist = artist;
-        _listenUrl = url;
-        _listenYoutubeId = null;
-        _listenThumbnailUrl = thumbnailUrl;
       });
       if (broadcast) {
         _broadcastListenSync(
@@ -947,6 +966,9 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
       }
     } catch (e) {
       debugPrint('[ListenTogether] Error playing: $e');
+      if (mounted) {
+        setState(() => _isListenLoading = false);
+      }
     }
   }
 
@@ -1118,6 +1140,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
     setState(() {
       _isListenActive = false;
       _isListenPlaying = false;
+      _isListenLoading = false;
       _isListenExpanded = false;
       _listenTitle = '';
       _listenArtist = '';
@@ -2730,6 +2753,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                   youtubeId: _listenYoutubeId,
                   ytController: _ytListenCtrl,
                   isPlaying: _isListenPlaying,
+                  isLoading: _isListenLoading,
                   position: _listenPos,
                   duration: _listenDur,
                   onTogglePlayPause: _toggleListenPlayPause,
@@ -3072,6 +3096,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
             child: ZevListenTogetherMiniPill(
               title: _listenTitle,
               isPlaying: _isListenPlaying,
+              isLoading: _isListenLoading,
               onTap: () {
                 setState(() => _isListenExpanded = !_isListenExpanded);
               },
@@ -3080,7 +3105,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
           ),
         ] else ...[
           IconButton(
-            tooltip: 'Listen Together 🎧',
+            tooltip: 'Listen Together',
             icon: const Icon(
               Icons.headphones_rounded,
               color: ZevColors.primaryBlue,
