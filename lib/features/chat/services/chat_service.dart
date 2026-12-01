@@ -10,6 +10,7 @@ import '../../../core/services/user_presence_service.dart';
 import '../models/chat_conversation_item.dart';
 import '../models/direct_message_model.dart';
 import 'chat_cache_service.dart';
+import 'zev_streak_service.dart';
 
 /// Summarized reaction chip for a single emoji on a message.
 class MessageReactionSummary {
@@ -113,6 +114,13 @@ class ChatService {
       _incomingMessageController.stream;
 
   void notifyIncomingMessage(DirectMessageModel message) {
+    final convId = message.conversationId;
+    if (convId != null && convId.isNotEmpty) {
+      unawaited(ZevStreakService.instance.recordInteraction(convId));
+    }
+    if (message.senderId.isNotEmpty) {
+      unawaited(ZevStreakService.instance.recordInteraction(message.senderId));
+    }
     if (!_incomingMessageController.isClosed) {
       _incomingMessageController.add(message);
     }
@@ -839,6 +847,14 @@ class ChatService {
         tempId,
         confirmed,
       );
+
+      // Record Streak Accounting for both conversation thread and peer
+      if (conversationId.isNotEmpty) {
+        unawaited(ZevStreakService.instance.recordInteraction(conversationId));
+      }
+      if (peerId.isNotEmpty) {
+        unawaited(ZevStreakService.instance.recordInteraction(peerId));
+      }
 
       // Dispatch Push via backend API without creating duplicate DB notifications
       // (trigger `tr_direct_message_inserted` handles `user_notifications` row).

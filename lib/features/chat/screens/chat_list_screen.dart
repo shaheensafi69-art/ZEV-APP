@@ -16,8 +16,10 @@ import '../models/chat_conversation_item.dart';
 import '../models/direct_message_model.dart';
 import '../services/chat_cache_service.dart';
 import '../services/chat_service.dart';
+import '../services/zev_streak_service.dart';
 import '../widgets/chat_modals.dart';
 import '../widgets/new_chat_sheet.dart';
+import '../widgets/zev_streak_sheet.dart';
 import 'chat_conversation_screen.dart';
 import 'saved_messages_screen.dart';
 
@@ -2435,6 +2437,54 @@ class _ChatListScreenState extends State<ChatListScreen> {
                                   color: Color(0xFF0284C7),
                                 ),
                               ],
+                              FutureBuilder<ZevStreakInfo>(
+                                future: ZevStreakService.instance.getStreak(item.threadKey),
+                                builder: (context, snapshot) {
+                                  final streak = snapshot.data;
+                                  if (streak == null || (!streak.isActive && !streak.canRestore)) {
+                                    return const SizedBox.shrink();
+                                  }
+                                  return GestureDetector(
+                                    onTap: () {
+                                      ZevStreakSheet.show(
+                                        context,
+                                        threadKey: item.threadKey,
+                                        peerName: item.displayTitle,
+                                        peerAvatar: item.displayAvatar,
+                                      );
+                                    },
+                                    child: Container(
+                                      margin: const EdgeInsets.only(left: 6),
+                                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                      decoration: BoxDecoration(
+                                        gradient: LinearGradient(
+                                          colors: streak.isBroken
+                                              ? [const Color(0xFFEF4444), const Color(0xFFB91C1C)]
+                                              : (streak.isExpiringSoon
+                                                  ? [const Color(0xFFF59E0B), const Color(0xFFD97706)]
+                                                  : [const Color(0xFFFF5252), const Color(0xFFFF7A00)]),
+                                        ),
+                                        borderRadius: BorderRadius.circular(999),
+                                        boxShadow: [
+                                          BoxShadow(
+                                            color: const Color(0xFFFF7A00).withValues(alpha: 0.35),
+                                            blurRadius: 6,
+                                            offset: const Offset(0, 2),
+                                          ),
+                                        ],
+                                      ),
+                                      child: Text(
+                                        streak.displayBadgeText,
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 10.5,
+                                          fontWeight: FontWeight.w900,
+                                        ),
+                                      ),
+                                    ),
+                                  );
+                                },
+                              ),
                               const Spacer(),
                               Text(
                                 TimeAgo.format(item.lastMessageAt),

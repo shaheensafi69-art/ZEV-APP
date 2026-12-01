@@ -310,6 +310,14 @@ class _LiveRoomScreenState extends State<LiveRoomScreen>
   bool _isCameraOff = false;
   String? _rtcError;
 
+  // Live Voice FX, Mute Opponent & Lucky Chest State
+  AudioEffectPreset _selectedVoiceFx = AudioEffectPreset.audioEffectOff;
+  bool _isOpponentAudioMuted = false;
+  Map<String, dynamic>? _activeCoinChest;
+  Timer? _coinChestTimer;
+  int _coinChestRemainingSeconds = 0;
+  bool _hasClaimedActiveChest = false;
+
   static const List<String> _quickEmojis = ['❤️', '🔥', '👏', '😂', '😮', '💯'];
 
   bool get _isEnded => _status != 'live';
@@ -409,6 +417,7 @@ class _LiveRoomScreenState extends State<LiveRoomScreen>
     _pulseCtrl.dispose();
     _pkTimer?.cancel();
     _giftBannerTimer?.cancel();
+    _coinChestTimer?.cancel();
     final channel = _roomChannel;
     _roomChannel = null;
     if (channel != null) {
@@ -943,14 +952,6 @@ class _LiveRoomScreenState extends State<LiveRoomScreen>
         try {
           await engine.startPreview();
         } catch (_) {}
-        if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) {
-          try {
-            final isTorchSupported = await engine.isCameraTorchSupported();
-            if (isTorchSupported) {
-              await engine.switchCamera();
-            }
-          } catch (_) {}
-        }
         if (mounted) {
           setState(() {
             _localBroadcasterController = VideoViewController(
@@ -1551,6 +1552,41 @@ class _LiveRoomScreenState extends State<LiveRoomScreen>
                   : raw;
               final emoji = (payload['emoji'] ?? '❤️').toString();
               _spawnFloatingEmoji(emoji, incrementCounter: true);
+            },
+          )
+          .onBroadcast(
+            event: 'coin_chest_dropped',
+            callback: (raw) {
+              final payload = raw['payload'] is Map
+                  ? Map<String, dynamic>.from(raw['payload'] as Map)
+                  : raw;
+              if (!mounted) return;
+              _handleCoinChestDropped(payload);
+            },
+          )
+          .onBroadcast(
+            event: 'coin_chest_claimed',
+            callback: (raw) {
+              final payload = raw['payload'] is Map
+                  ? Map<String, dynamic>.from(raw['payload'] as Map)
+                  : raw;
+              if (!mounted) return;
+              _handleCoinChestClaimed(payload);
+            },
+          )
+          .onBroadcast(
+            event: 'peer_audio_muted',
+            callback: (raw) {
+              final payload = raw['payload'] is Map
+                  ? Map<String, dynamic>.from(raw['payload'] as Map)
+                  : raw;
+              if (!mounted) return;
+              final targetUid = payload['target_uid'];
+              final isMuted = payload['is_muted'] == true;
+              final myUid = _deriveAgoraUid(_supabase.auth.currentUser?.id ?? '');
+              if (targetUid == myUid) {
+                _showToast(isMuted ? 'Host muted incoming audio' : 'Audio unmuted');
+              }
             },
           )
           .onPresenceSync((_) {
@@ -2277,6 +2313,37 @@ class _LiveRoomScreenState extends State<LiveRoomScreen>
                       label: 'Challenger',
                     ),
 
+                  // Opponent Top-Right Mute Button Overlay
+                  Positioned(
+                    top: 8,
+                    right: 8,
+                    child: GestureDetector(
+                      onTap: () => _toggleMuteOpponent(opponentUid),
+                      child: Container(
+                        padding: const EdgeInsets.all(6),
+                        decoration: BoxDecoration(
+                          color: _isOpponentAudioMuted
+                              ? const Color(0xFFFF2D55).withValues(alpha: 0.85)
+                              : Colors.black.withValues(alpha: 0.65),
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: _isOpponentAudioMuted
+                                ? Colors.white
+                                : Colors.white24,
+                            width: 1.2,
+                          ),
+                        ),
+                        child: Icon(
+                          _isOpponentAudioMuted
+                              ? Icons.volume_off_rounded
+                              : Icons.volume_up_rounded,
+                          size: 15,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ),
+
                   // Opponent Bottom Sub-Bar: Real Name Pill
                   Positioned(
                     bottom: 8,
@@ -2607,6 +2674,36 @@ class _LiveRoomScreenState extends State<LiveRoomScreen>
                       username: 'Co-Host',
                       label: 'Guest',
                     ),
+                  // Guest Top-Right Mute Button Overlay
+                  Positioned(
+                    top: 8,
+                    right: 8,
+                    child: GestureDetector(
+                      onTap: () => _toggleMuteOpponent(opponentUid),
+                      child: Container(
+                        padding: const EdgeInsets.all(6),
+                        decoration: BoxDecoration(
+                          color: _isOpponentAudioMuted
+                              ? const Color(0xFFFF2D55).withValues(alpha: 0.85)
+                              : Colors.black.withValues(alpha: 0.65),
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: _isOpponentAudioMuted
+                                ? Colors.white
+                                : Colors.white24,
+                            width: 1.2,
+                          ),
+                        ),
+                        child: Icon(
+                          _isOpponentAudioMuted
+                              ? Icons.volume_off_rounded
+                              : Icons.volume_up_rounded,
+                          size: 15,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ),
                   Positioned(
                     bottom: 8,
                     right: 8,
@@ -2966,14 +3063,6 @@ class _LiveRoomScreenState extends State<LiveRoomScreen>
       try {
         await eng.startPreview();
       } catch (_) {}
-      if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) {
-        try {
-          final isTorchSupported = await eng.isCameraTorchSupported();
-          if (isTorchSupported) {
-            await eng.switchCamera();
-          }
-        } catch (_) {}
-      }
 
       if (mounted) {
         setState(() {
@@ -4626,6 +4715,12 @@ class _LiveRoomScreenState extends State<LiveRoomScreen>
                             startedAt: startedAt,
                           )),
             ),
+            if (_activeCoinChest != null)
+              Positioned(
+                top: isWideWeb ? 28 : MediaQuery.of(context).padding.top + 72,
+                right: 14,
+                child: _buildFloatingCoinChest(),
+              ),
             if (_activeToastMessage != null)
               Positioned(
                 top: isWideWeb ? 24 : MediaQuery.of(context).padding.top + 64,
@@ -6500,6 +6595,70 @@ class _LiveRoomScreenState extends State<LiveRoomScreen>
                         ),
                       ],
                     ),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _buildHostToolCard(
+                            icon: Icons.record_voice_over_rounded,
+                            label: 'Voice FX',
+                            sublabel: _selectedVoiceFx ==
+                                    AudioEffectPreset.audioEffectOff
+                                ? 'Original Voice'
+                                : _getVoiceFxName(_selectedVoiceFx),
+                            gradient: const LinearGradient(
+                              colors: [Color(0xFF3B82F6), Color(0xFF8B5CF6)],
+                            ),
+                            onTap: () {
+                              Navigator.pop(ctx);
+                              _openVoiceFxSheet();
+                            },
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: _buildHostToolCard(
+                            icon: Icons.inventory_2_rounded,
+                            label: 'Lucky Chest',
+                            sublabel: 'Drop Coins 🎁',
+                            gradient: const LinearGradient(
+                              colors: [Color(0xFFF59E0B), Color(0xFFEF4444)],
+                            ),
+                            onTap: () {
+                              Navigator.pop(ctx);
+                              _openDropCoinChestSheet();
+                            },
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (_remoteBroadcasters.isNotEmpty || _isPkMatchActive) ...[
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _buildHostToolCard(
+                              icon: _isOpponentAudioMuted
+                                  ? Icons.volume_off_rounded
+                                  : Icons.volume_up_rounded,
+                              label: _isOpponentAudioMuted
+                                  ? 'Opponent Muted'
+                                  : 'Mute Opponent',
+                              sublabel: _isOpponentAudioMuted
+                                  ? 'Silenced 🔇'
+                                  : 'Unmuted 🔊',
+                              iconColor: _isOpponentAudioMuted
+                                  ? const Color(0xFFFF2D55)
+                                  : const Color(0xFF10B981),
+                              onTap: () {
+                                _toggleMuteOpponent();
+                                setSheetState(() {});
+                              },
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -6563,6 +6722,854 @@ class _LiveRoomScreenState extends State<LiveRoomScreen>
           ],
         ),
       ),
+    );
+  }
+
+  // ==========================================
+  // REAL-TIME VOICE FX (Agora Voice Changer)
+  // ==========================================
+
+  Future<void> _applyVoiceFx(AudioEffectPreset preset, [double pitch = 1.0]) async {
+    final eng = _rtcEngine;
+    if (eng == null) return;
+    try {
+      setState(() {
+        _selectedVoiceFx = preset;
+      });
+      await eng.setAudioEffectPreset(preset);
+      if (preset == AudioEffectPreset.audioEffectOff) {
+        await eng.setLocalVoicePitch(1.0);
+      } else {
+        await eng.setLocalVoicePitch(pitch);
+      }
+      if (mounted) {
+        _showToast(
+          preset == AudioEffectPreset.audioEffectOff
+              ? 'Voice FX disabled (Normal audio)'
+              : 'Voice FX: ${_getVoiceFxName(preset)} applied 🎙️',
+        );
+      }
+    } catch (e) {
+      debugPrint('[LiveRoom] Voice FX error: $e');
+    }
+  }
+
+  String _getVoiceFxName(AudioEffectPreset preset) {
+    switch (preset) {
+      case AudioEffectPreset.audioEffectOff:
+        return 'Original / Off';
+      case AudioEffectPreset.voiceChangerEffectUncle:
+        return 'Deep Voice 🧔';
+      case AudioEffectPreset.voiceChangerEffectBoy:
+        return 'Chipmunk 🐿️';
+      case AudioEffectPreset.voiceChangerEffectGirl:
+        return 'Girl / High Pitch 👧';
+      case AudioEffectPreset.voiceChangerEffectHulk:
+        return 'Monster / Hulk 🧟';
+      case AudioEffectPreset.roomAcousticsKtv:
+        return 'KTV Karaoke 🎤';
+      case AudioEffectPreset.roomAcousticsStudio:
+        return 'Studio Crisp 🎧';
+      case AudioEffectPreset.pitchCorrection:
+        return 'Auto-Tune 🎶';
+      case AudioEffectPreset.roomAcoustics3dVoice:
+        return '3D Spatial 🌐';
+      default:
+        return 'Voice FX';
+    }
+  }
+
+  void _openVoiceFxSheet() {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (sheetCtx) {
+        return StatefulBuilder(
+          builder: (ctx, setSheetState) {
+            final presets = [
+              {
+                'preset': AudioEffectPreset.audioEffectOff,
+                'name': 'Original (Off)',
+                'icon': Icons.mic_none_rounded,
+                'pitch': 1.0,
+                'gradient': [const Color(0xFF64748B), const Color(0xFF475569)],
+              },
+              {
+                'preset': AudioEffectPreset.voiceChangerEffectUncle,
+                'name': 'Deep / Uncle 🧔',
+                'icon': Icons.record_voice_over_rounded,
+                'pitch': 0.8,
+                'gradient': [const Color(0xFF3B82F6), const Color(0xFF1D4ED8)],
+              },
+              {
+                'preset': AudioEffectPreset.voiceChangerEffectBoy,
+                'name': 'Chipmunk / Boy 🐿️',
+                'icon': Icons.pets_rounded,
+                'pitch': 1.35,
+                'gradient': [const Color(0xFFF59E0B), const Color(0xFFD97706)],
+              },
+              {
+                'preset': AudioEffectPreset.voiceChangerEffectHulk,
+                'name': 'Monster / Hulk 🧟',
+                'icon': Icons.sports_mma_rounded,
+                'pitch': 0.65,
+                'gradient': [const Color(0xFF10B981), const Color(0xFF047857)],
+              },
+              {
+                'preset': AudioEffectPreset.roomAcousticsKtv,
+                'name': 'KTV Karaoke 🎤',
+                'icon': Icons.mic_external_on_rounded,
+                'pitch': 1.0,
+                'gradient': [const Color(0xFFEC4899), const Color(0xFFBE185D)],
+              },
+              {
+                'preset': AudioEffectPreset.roomAcousticsStudio,
+                'name': 'Studio Crisp 🎧',
+                'icon': Icons.headphones_rounded,
+                'pitch': 1.0,
+                'gradient': [const Color(0xFF8B5CF6), const Color(0xFF6D28D9)],
+              },
+              {
+                'preset': AudioEffectPreset.pitchCorrection,
+                'name': 'Auto-Tune 🎶',
+                'icon': Icons.music_note_rounded,
+                'pitch': 1.0,
+                'gradient': [const Color(0xFF06B6D4), const Color(0xFF0E7490)],
+              },
+              {
+                'preset': AudioEffectPreset.roomAcoustics3dVoice,
+                'name': '3D Spatial 🌐',
+                'icon': Icons.surround_sound_rounded,
+                'pitch': 1.0,
+                'gradient': [const Color(0xFF6366F1), const Color(0xFF4338CA)],
+              },
+            ];
+
+            return Container(
+              margin: const EdgeInsets.all(12),
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(
+                color: const Color(0xFF0F172A).withValues(alpha: 0.96),
+                borderRadius: BorderRadius.circular(28),
+                border: Border.all(
+                  color: const Color(0xFF8B5CF6).withValues(alpha: 0.35),
+                  width: 1.5,
+                ),
+              ),
+              child: SafeArea(
+                top: false,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: Colors.white24,
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    const Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text('🎙️', style: TextStyle(fontSize: 22)),
+                        SizedBox(width: 8),
+                        Text(
+                          'Live Voice FX & Morphing',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 17,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'Real-time Agora hardware voice changers and acoustic presets',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: Colors.white.withValues(alpha: 0.65),
+                        fontSize: 12,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    GridView.builder(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      gridDelegate:
+                          const SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: 2,
+                        childAspectRatio: 2.3,
+                        crossAxisSpacing: 10,
+                        mainAxisSpacing: 10,
+                      ),
+                      itemCount: presets.length,
+                      itemBuilder: (context, i) {
+                        final p = presets[i];
+                        final preset = p['preset'] as AudioEffectPreset;
+                        final isSel = _selectedVoiceFx == preset;
+                        final colors = p['gradient'] as List<Color>;
+
+                        return GestureDetector(
+                          onTap: () {
+                            _applyVoiceFx(
+                              preset,
+                              (p['pitch'] as num).toDouble(),
+                            );
+                            setSheetState(() {});
+                          },
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 8,
+                            ),
+                            decoration: BoxDecoration(
+                              gradient:
+                                  isSel ? LinearGradient(colors: colors) : null,
+                              color: isSel
+                                  ? null
+                                  : Colors.white.withValues(alpha: 0.06),
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(
+                                color: isSel
+                                    ? Colors.white
+                                    : Colors.white.withValues(alpha: 0.12),
+                                width: isSel ? 1.5 : 1,
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.all(6),
+                                  decoration: BoxDecoration(
+                                    color: isSel
+                                        ? Colors.white.withValues(alpha: 0.25)
+                                        : Colors.white.withValues(alpha: 0.1),
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: Icon(
+                                    p['icon'] as IconData,
+                                    color: Colors.white,
+                                    size: 16,
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    p['name'] as String,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 12,
+                                      fontWeight: isSel
+                                          ? FontWeight.w900
+                                          : FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                    const SizedBox(height: 16),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  // ==========================================
+  // MUTE OPPONENT / CO-HOST (Bidirectional)
+  // ==========================================
+
+  Future<void> _toggleMuteOpponent([int? targetUid]) async {
+    final uid = targetUid ??
+        (_remoteBroadcasters.isNotEmpty
+            ? _remoteBroadcasters.keys.first
+            : null);
+    final newMuted = !_isOpponentAudioMuted;
+    setState(() {
+      _isOpponentAudioMuted = newMuted;
+    });
+
+    final eng = _rtcEngine;
+    if (uid != null && eng != null) {
+      try {
+        await eng.muteRemoteAudioStream(uid: uid, mute: newMuted);
+        await eng.adjustUserPlaybackSignalVolume(
+          uid: uid,
+          volume: newMuted ? 0 : 100,
+        );
+      } catch (e) {
+        debugPrint('[LiveRoom] Error toggling opponent audio: $e');
+      }
+    }
+
+    try {
+      await _roomChannel?.sendBroadcastMessage(
+        event: 'peer_audio_muted',
+        payload: {
+          'target_uid': uid,
+          'muted_by': _supabase.auth.currentUser?.id,
+          'is_muted': newMuted,
+        },
+      );
+    } catch (_) {}
+
+    if (mounted) {
+      _showToast(
+        newMuted ? 'Opponent audio muted 🔇' : 'Opponent audio unmuted 🔊',
+      );
+    }
+  }
+
+  // ==========================================
+  // LUCKY COIN CHEST (Live Drop & Realtime Claim)
+  // ==========================================
+
+  void _handleCoinChestDropped(Map<String, dynamic> chestData) {
+    _coinChestTimer?.cancel();
+    setState(() {
+      _activeCoinChest = chestData;
+      _coinChestRemainingSeconds =
+          (chestData['countdown_seconds'] as num?)?.toInt() ?? 30;
+      _hasClaimedActiveChest = false;
+    });
+
+    final senderName = chestData['sender_name'] ?? 'Someone';
+    final coins = chestData['coins'] ?? 100;
+    _showToast('🎁 $senderName dropped a Lucky Chest ($coins Coins)!');
+
+    _coinChestTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+      if (_coinChestRemainingSeconds > 0) {
+        setState(() {
+          _coinChestRemainingSeconds--;
+        });
+      } else {
+        timer.cancel();
+        Future.delayed(const Duration(seconds: 25), () {
+          if (mounted && _coinChestRemainingSeconds <= 0) {
+            setState(() {
+              _activeCoinChest = null;
+            });
+          }
+        });
+      }
+    });
+  }
+
+  void _handleCoinChestClaimed(Map<String, dynamic> payload) {
+    final winnerName = payload['winner_name'] ?? 'User';
+    final coinsWon = payload['coins_won'] ?? 0;
+    _showToast('🪙 $winnerName grabbed $coinsWon Coins from the Lucky Chest!');
+  }
+
+  void _openDropCoinChestSheet() {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (sheetCtx) {
+        int selectedCoins = 100;
+        int selectedCountdown = 30;
+
+        return StatefulBuilder(
+          builder: (ctx, setSheetState) {
+            final options = [
+              {
+                'coins': 100,
+                'time': 30,
+                'title': 'Bronze Chest 🪙',
+                'badge': 'Quick'
+              },
+              {
+                'coins': 500,
+                'time': 45,
+                'title': 'Silver Chest 🥈',
+                'badge': 'Popular'
+              },
+              {
+                'coins': 1000,
+                'time': 60,
+                'title': 'Royal Gold Chest 👑',
+                'badge': 'Mega Drop'
+              },
+            ];
+
+            return Container(
+              margin: const EdgeInsets.all(12),
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(
+                color: const Color(0xFF0F172A).withValues(alpha: 0.96),
+                borderRadius: BorderRadius.circular(28),
+                border: Border.all(
+                  color: const Color(0xFFFFD700).withValues(alpha: 0.35),
+                  width: 1.5,
+                ),
+              ),
+              child: SafeArea(
+                top: false,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: Colors.white24,
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    const Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text('🎁', style: TextStyle(fontSize: 22)),
+                        SizedBox(width: 8),
+                        Text(
+                          'Drop Lucky Coin Chest',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 17,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'Drop a gift chest in the live stream for all viewers to compete & claim!',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: Colors.white.withValues(alpha: 0.65),
+                        fontSize: 12,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Text(
+                          'Your Wallet: ',
+                          style: TextStyle(color: Colors.white60, fontSize: 13),
+                        ),
+                        Text(
+                          '🪙 $_myCoinsBalance Coins',
+                          style: const TextStyle(
+                            color: Color(0xFFFFD700),
+                            fontSize: 14,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    ...options.map((opt) {
+                      final c = opt['coins'] as int;
+                      final t = opt['time'] as int;
+                      final isSel = selectedCoins == c;
+                      return GestureDetector(
+                        onTap: () {
+                          setSheetState(() {
+                            selectedCoins = c;
+                            selectedCountdown = t;
+                          });
+                        },
+                        child: Container(
+                          margin: const EdgeInsets.only(bottom: 10),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 12,
+                          ),
+                          decoration: BoxDecoration(
+                            color: isSel
+                                ? const Color(0xFFFFD700).withValues(alpha: 0.15)
+                                : Colors.white.withValues(alpha: 0.05),
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(
+                              color: isSel
+                                  ? const Color(0xFFFFD700)
+                                  : Colors.white12,
+                              width: isSel ? 1.5 : 1,
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              Text(
+                                opt['title'] as String,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              const Spacer(),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 3,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: isSel
+                                      ? const Color(0xFFFFD700)
+                                      : Colors.white12,
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: Text(
+                                  '${opt['time']}s timer',
+                                  style: TextStyle(
+                                    color:
+                                        isSel ? Colors.black : Colors.white70,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                '$c 🪙',
+                                style: const TextStyle(
+                                  color: Color(0xFFFFD700),
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w900,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    }),
+                    const SizedBox(height: 14),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 48,
+                      child: ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFFFFD700),
+                          foregroundColor: Colors.black,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          elevation: 0,
+                        ),
+                        onPressed: () {
+                          Navigator.pop(sheetCtx);
+                          _dropCoinChest(selectedCoins, selectedCountdown);
+                        },
+                        child: Text(
+                          'Drop $selectedCoins Coins Chest 🎁',
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Future<void> _dropCoinChest(int totalCoins, int countdown) async {
+    if (_myCoinsBalance < totalCoins) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Insufficient coins. You need $totalCoins coins to drop this chest.',
+            ),
+            backgroundColor: const Color(0xFFFF2D55),
+            action: SnackBarAction(
+              label: 'Recharge',
+              textColor: Colors.white,
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const ZevCoinsScreen()),
+                );
+              },
+            ),
+          ),
+        );
+      }
+      return;
+    }
+
+    setState(() {
+      _myCoinsBalance = (_myCoinsBalance - totalCoins).clamp(0, 999999999);
+    });
+
+    final curUser = _supabase.auth.currentUser;
+    final myUid = curUser?.id ?? '';
+    final myUname = (curUser?.userMetadata?['username'] ??
+            curUser?.userMetadata?['full_name'] ??
+            (widget.isHost ? widget.hostProfile['username'] : null) ??
+            'Host')
+        .toString();
+
+    try {
+      if (myUid.isNotEmpty) {
+        await _supabase.from('profiles').update({
+          'coins_balance': _myCoinsBalance,
+        }).eq('id', myUid);
+      }
+    } catch (_) {}
+
+    final chestData = {
+      'id': 'chest_${DateTime.now().millisecondsSinceEpoch}',
+      'sender_id': myUid,
+      'sender_name': myUname,
+      'coins': totalCoins,
+      'countdown_seconds': countdown,
+      'created_at': DateTime.now().toIso8601String(),
+    };
+
+    try {
+      await _roomChannel?.sendBroadcastMessage(
+        event: 'coin_chest_dropped',
+        payload: chestData,
+      );
+    } catch (_) {}
+
+    _handleCoinChestDropped(chestData);
+  }
+
+  Future<void> _claimActiveCoinChest() async {
+    if (_activeCoinChest == null || _hasClaimedActiveChest) return;
+    if (_coinChestRemainingSeconds > 0) {
+      _showToast('⏳ Chest opens in $_coinChestRemainingSeconds seconds!');
+      return;
+    }
+
+    final chestId = _activeCoinChest!['id']?.toString() ?? '';
+    final totalCoins = (_activeCoinChest!['coins'] as num?)?.toInt() ?? 100;
+    final curUser = _supabase.auth.currentUser;
+    final myUid = curUser?.id ?? '';
+    final myUname = (curUser?.userMetadata?['username'] ??
+            curUser?.userMetadata?['full_name'] ??
+            'Viewer')
+        .toString();
+
+    final maxShare = math.max(5, (totalCoins * 0.35).toInt());
+    final randomPart = math.Random().nextInt(maxShare) + 5;
+    final coinsWon = math.min(randomPart, totalCoins);
+
+    setState(() {
+      _hasClaimedActiveChest = true;
+      _myCoinsBalance += coinsWon;
+    });
+
+    try {
+      if (myUid.isNotEmpty) {
+        await _supabase.from('profiles').update({
+          'coins_balance': _myCoinsBalance,
+        }).eq('id', myUid);
+      }
+    } catch (_) {}
+
+    try {
+      await _roomChannel?.sendBroadcastMessage(
+        event: 'coin_chest_claimed',
+        payload: {
+          'chest_id': chestId,
+          'winner_id': myUid,
+          'winner_name': myUname,
+          'coins_won': coinsWon,
+        },
+      );
+    } catch (_) {}
+
+    if (mounted) {
+      _showChestClaimCelebration(coinsWon);
+    }
+  }
+
+  Widget _buildFloatingCoinChest() {
+    if (_activeCoinChest == null) return const SizedBox.shrink();
+    final coins = (_activeCoinChest!['coins'] as num?)?.toInt() ?? 100;
+    final isReady = _coinChestRemainingSeconds <= 0;
+
+    return GestureDetector(
+      onTap: _claimActiveCoinChest,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 300),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            colors: isReady
+                ? [const Color(0xFFFFD700), const Color(0xFFFF8C00)]
+                : [
+                    Colors.black.withValues(alpha: 0.75),
+                    const Color(0xFF1E293B)
+                  ],
+          ),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: isReady
+                ? const Color(0xFFFFF7A1)
+                : const Color(0xFFFFD700).withValues(alpha: 0.5),
+            width: isReady ? 2 : 1,
+          ),
+          boxShadow: isReady
+              ? [
+                  BoxShadow(
+                    color: const Color(0xFFFFD700).withValues(alpha: 0.6),
+                    blurRadius: 16,
+                    spreadRadius: 2,
+                  ),
+                ]
+              : [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.4),
+                    blurRadius: 8,
+                  ),
+                ],
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              isReady ? '🎁' : '🪙',
+              style: const TextStyle(fontSize: 20),
+            ),
+            const SizedBox(width: 6),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  isReady
+                      ? (_hasClaimedActiveChest ? 'CLAIMED' : 'TAP TO OPEN!')
+                      : '${_coinChestRemainingSeconds ~/ 60}:${(_coinChestRemainingSeconds % 60).toString().padLeft(2, '0')}',
+                  style: TextStyle(
+                    color: isReady ? Colors.black : const Color(0xFFFFD700),
+                    fontSize: 11,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 0.5,
+                  ),
+                ),
+                Text(
+                  '$coins Coins',
+                  style: TextStyle(
+                    color: isReady ? Colors.black87 : Colors.white70,
+                    fontSize: 9.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showChestClaimCelebration(int coinsWon) {
+    showDialog(
+      context: context,
+      barrierDismissible: true,
+      builder: (ctx) {
+        return Dialog(
+          backgroundColor: Colors.transparent,
+          child: Container(
+            padding: const EdgeInsets.all(24),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [Color(0xFF1E293B), Color(0xFF0F172A)],
+              ),
+              borderRadius: BorderRadius.circular(28),
+              border: Border.all(
+                color: const Color(0xFFFFD700).withValues(alpha: 0.6),
+                width: 2,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: const Color(0xFFFFD700).withValues(alpha: 0.3),
+                  blurRadius: 30,
+                  spreadRadius: 5,
+                ),
+              ],
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text('🎉', style: TextStyle(fontSize: 48)),
+                const SizedBox(height: 12),
+                const Text(
+                  'LUCKY CHEST OPENED!',
+                  style: TextStyle(
+                    color: Color(0xFFFFD700),
+                    fontSize: 18,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 1,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'You won +$coinsWon Coins! 🪙',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 20,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'Coins have been added to your live wallet.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: Colors.white.withValues(alpha: 0.7),
+                    fontSize: 12.5,
+                  ),
+                ),
+                const SizedBox(height: 20),
+                SizedBox(
+                  width: double.infinity,
+                  height: 44,
+                  child: ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFFFFD700),
+                      foregroundColor: Colors.black,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      elevation: 0,
+                    ),
+                    onPressed: () => Navigator.pop(ctx),
+                    child: const Text(
+                      'Awesome! ✨',
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 

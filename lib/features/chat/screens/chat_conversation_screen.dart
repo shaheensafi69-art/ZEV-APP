@@ -28,13 +28,17 @@ import '../services/chat_cache_service.dart';
 import '../services/chat_service.dart';
 import '../models/zev_sticker_model.dart';
 import '../services/zev_dynamic_sticker_service.dart';
+import '../services/zev_streak_service.dart';
 import '../widgets/chat_modals.dart';
 import '../widgets/circular_video_note_recorder.dart';
 import '../widgets/video_note_bubble.dart';
 import '../widgets/view_once_bubble.dart';
 import '../widgets/zev_animated_sticker_bubble.dart';
 import '../widgets/zev_clearmorphic_media_picker.dart';
+import '../widgets/zev_listen_together_bar.dart';
+import '../widgets/zev_listen_together_sheet.dart';
 import '../widgets/zev_sticker_picker_sheet.dart';
+import '../widgets/zev_streak_sheet.dart';
 import '../widgets/zev_telegram_animated_sticker.dart';
 
 /// Light Clearmorphic Direct & Group Chat Conversation Screen for ZEV.
@@ -177,6 +181,19 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
   Timer? _webSyncTimer;
   StreamSubscription<DirectMessageModel>? _incomingMessageSub;
 
+  // Listen Together (Synchronized Audio Player)
+  AudioPlayer? _listenPlayer;
+  bool _isListenActive = false;
+  bool _isListenPlaying = false;
+  String _listenTitle = '';
+  String _listenArtist = '';
+  String _listenUrl = '';
+  Duration _listenPos = Duration.zero;
+  Duration _listenDur = Duration.zero;
+  StreamSubscription? _listenPlayerStateSub;
+  StreamSubscription? _listenPosSub;
+  StreamSubscription? _listenDurSub;
+
   @override
   void initState() {
     super.initState();
@@ -258,6 +275,10 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
     _typingClearTimer?.cancel();
     _recordingActionClearTimer?.cancel();
     _searchDebounce?.cancel();
+    _listenPlayerStateSub?.cancel();
+    _listenPosSub?.cancel();
+    _listenDurSub?.cancel();
+    _listenPlayer?.dispose();
     _audioRecorder.dispose();
     super.dispose();
   }
@@ -671,6 +692,14 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
             });
           }
         },
+      ).onBroadcast(
+        event: 'listen_together_sync',
+        callback: (raw) {
+          final inner = raw['payload'] is Map
+              ? Map<String, dynamic>.from(raw['payload'] as Map)
+              : raw;
+          _handleListenTogetherSync(inner);
+        },
       );
 
       _chatChannel = ch
@@ -752,6 +781,205 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
     }
     _lastTypingSentAt = now;
     _broadcastPeerAction(isTyping ? 'typing' : 'idle');
+  }
+
+  // --- Listen Together Methods ---
+  void _initListenPlayerIfNeeded() {
+    if (_listenPlayer != null) return;
+    _listenPlayer = AudioPlayer();
+    _listenPlayerStateSub = _listenPlayer!.onPlayerStateChanged.listen((state) {
+      if (!mounted) return;
+      setState(() {
+        _isListenPlaying = state == PlayerState.playing;
+      });
+    });
+    _listenPosSub = _listenPlayer!.onPositionChanged.listen((pos) {
+      if (!mounted) return;
+      setState(() {
+        _listenPos = pos;
+      });
+    });
+    _listenDurSub = _listenPlayer!.onDurationChanged.listen((dur) {
+      if (!mounted) return;
+      setState(() {
+        _listenDur = dur;
+      });
+    });
+  }
+
+  Future<void> _startListenTogether({
+    required String title,
+    required String artist,
+    required String url,
+    bool broadcast = true,
+  }) async {
+    _initListenPlayerIfNeeded();
+    try {
+      await _listenPlayer!.stop();
+      await _listenPlayer!.play(UrlSource(url));
+      if (!mounted) return;
+      setState(() {
+        _isListenActive = true;
+        _isListenPlaying = true;
+        _listenTitle = title;
+        _listenArtist = artist;
+        _listenUrl = url;
+      });
+      if (broadcast) {
+        _broadcastListenSync(
+          action: 'play',
+          url: url,
+          title: title,
+          artist: artist,
+          positionMs: 0,
+        );
+      }
+    } catch (e) {
+      debugPrint('[ListenTogether] Error playing: $e');
+    }
+  }
+
+  Future<void> _toggleListenPlayPause() async {
+    if (_listenPlayer == null || !_isListenActive) return;
+    if (_isListenPlaying) {
+      await _listenPlayer!.pause();
+      if (!mounted) return;
+      setState(() => _isListenPlaying = false);
+      _broadcastListenSync(
+        action: 'pause',
+        url: _listenUrl,
+        title: _listenTitle,
+        artist: _listenArtist,
+        positionMs: _listenPos.inMilliseconds,
+      );
+    } else {
+      await _listenPlayer!.resume();
+      if (!mounted) return;
+      setState(() => _isListenPlaying = true);
+      _broadcastListenSync(
+        action: 'play',
+        url: _listenUrl,
+        title: _listenTitle,
+        artist: _listenArtist,
+        positionMs: _listenPos.inMilliseconds,
+      );
+    }
+  }
+
+  Future<void> _closeListenTogether({bool broadcast = true}) async {
+    if (_listenPlayer != null) {
+      await _listenPlayer!.stop();
+    }
+    if (!mounted) return;
+    setState(() {
+      _isListenActive = false;
+      _isListenPlaying = false;
+      _listenTitle = '';
+      _listenArtist = '';
+      _listenUrl = '';
+      _listenPos = Duration.zero;
+      _listenDur = Duration.zero;
+    });
+    if (broadcast) {
+      _broadcastListenSync(
+        action: 'stop',
+        url: '',
+        title: '',
+        artist: '',
+        positionMs: 0,
+      );
+    }
+  }
+
+  void _broadcastListenSync({
+    required String action,
+    required String url,
+    required String title,
+    required String artist,
+    required int positionMs,
+  }) {
+    final myId = ChatService.instance.currentUserId;
+    if (myId == null) return;
+    final payload = {
+      'sender_id': myId,
+      'action': action,
+      'url': url,
+      'title': title,
+      'artist': artist,
+      'position_ms': positionMs,
+      'timestamp': DateTime.now().millisecondsSinceEpoch,
+    };
+    if (_chatChannel != null) {
+      unawaited(
+        _chatChannel!.sendBroadcastMessage(
+          event: 'listen_together_sync',
+          payload: payload,
+        ),
+      );
+    }
+    if (widget.peerId.isNotEmpty) {
+      try {
+        unawaited(
+          _supabase.channel('inbox:${widget.peerId}').sendBroadcastMessage(
+            event: 'listen_together_sync',
+            payload: payload,
+          ),
+        );
+      } catch (_) {}
+    }
+  }
+
+  void _handleListenTogetherSync(Map<String, dynamic> payload) async {
+    final senderId = payload['sender_id']?.toString() ?? '';
+    final myId = ChatService.instance.currentUserId;
+    if (senderId == myId || !mounted) return;
+
+    final action = payload['action']?.toString() ?? '';
+    final url = payload['url']?.toString() ?? '';
+    final title = payload['title']?.toString() ?? '';
+    final artist = payload['artist']?.toString() ?? '';
+    final posMs = (payload['position_ms'] as num?)?.toInt() ?? 0;
+
+    if (action == 'stop') {
+      await _closeListenTogether(broadcast: false);
+    } else if (action == 'play') {
+      if (!_isListenActive || _listenUrl != url) {
+        await _startListenTogether(
+          title: title,
+          artist: artist,
+          url: url,
+          broadcast: false,
+        );
+      } else {
+        _initListenPlayerIfNeeded();
+        if (posMs > 0) {
+          await _listenPlayer!.seek(Duration(milliseconds: posMs));
+        }
+        await _listenPlayer!.resume();
+        if (mounted) setState(() => _isListenPlaying = true);
+      }
+    } else if (action == 'pause') {
+      if (_listenPlayer != null) {
+        await _listenPlayer!.pause();
+      }
+      if (mounted) setState(() => _isListenPlaying = false);
+    }
+  }
+
+  void _openListenTogetherSelector() {
+    HapticFeedback.lightImpact();
+    ZevListenTogetherSheet.show(
+      context,
+      peerUsername: _peerFullName.isNotEmpty ? _peerFullName : _peerUsername,
+      onTrackSelected: (track) {
+        _startListenTogether(
+          title: track.title,
+          artist: track.artist,
+          url: track.audioUrl,
+          broadcast: true,
+        );
+      },
+    );
   }
 
   void _handleRealtimeMessageEvent(PostgresChangePayload payload) {
@@ -2210,6 +2438,19 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
         children: [
           if (_showSearchBar) _buildInChatSearchBar(),
           if (_hasPendingRequest) _buildMessageRequestBanner(),
+          if (_isListenActive)
+            ZevListenTogetherBar(
+              title: _listenTitle,
+              artist: _listenArtist,
+              isPlaying: _isListenPlaying,
+              position: _listenPos,
+              duration: _listenDur,
+              onTogglePlayPause: _toggleListenPlayPause,
+              onClose: () => _closeListenTogether(broadcast: true),
+              onSeek: (pos) {
+                _listenPlayer?.seek(pos);
+              },
+            ),
           Expanded(
             child: _isLoading && _messages.isEmpty
                 ? const Center(
@@ -2412,6 +2653,84 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                           color: ZevColors.primaryBlue,
                         ),
                       ],
+                      if (!_isGroup && (widget.peerId.isNotEmpty || _peerId.isNotEmpty)) ...[
+                        const SizedBox(width: 6),
+                        Builder(
+                          builder: (ctx) {
+                            final threadKey = _conversationId.isNotEmpty
+                                ? _conversationId
+                                : 'direct_$_effectivePeerId';
+                            final streak = ZevStreakService.instance.getStreakSync(threadKey);
+                            if (streak.count == 0 && !streak.canRestore) {
+                              return const SizedBox.shrink();
+                            }
+                            return GestureDetector(
+                              onTap: () {
+                                HapticFeedback.mediumImpact();
+                                ZevStreakSheet.show(
+                                  ctx,
+                                  threadKey: threadKey,
+                                  peerName: _peerFullName.isNotEmpty
+                                      ? _peerFullName
+                                      : _peerUsername,
+                                );
+                              },
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                  vertical: 2,
+                                ),
+                                decoration: BoxDecoration(
+                                  gradient: streak.canRestore
+                                      ? const LinearGradient(
+                                          colors: [
+                                            Color(0xFFEAB308),
+                                            Color(0xFFF97316),
+                                          ],
+                                        )
+                                      : const LinearGradient(
+                                          colors: [
+                                            Color(0xFFFF5E3A),
+                                            Color(0xFFFF2A68),
+                                          ],
+                                        ),
+                                  borderRadius: BorderRadius.circular(10),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: (streak.canRestore
+                                              ? Colors.amber
+                                              : Colors.red)
+                                          .withValues(alpha: 0.3),
+                                      blurRadius: 4,
+                                      offset: const Offset(0, 1),
+                                    ),
+                                  ],
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(
+                                      streak.canRestore ? '⏳' : '🔥',
+                                      style: const TextStyle(fontSize: 10),
+                                    ),
+                                    const SizedBox(width: 2),
+                                    Text(
+                                      streak.canRestore
+                                          ? 'RESTORE'
+                                          : '${streak.count}',
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.w900,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                      ],
                     ],
                   ),
                   if (subtitleText.isNotEmpty)
@@ -2457,6 +2776,15 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
             onPressed: () => _startCallWithPeer(isVideo: true),
           ),
         ],
+        IconButton(
+          tooltip: 'Listen Together 🎧',
+          icon: const Icon(
+            Icons.headphones_rounded,
+            color: ZevColors.primaryBlue,
+            size: 22,
+          ),
+          onPressed: _openListenTogetherSelector,
+        ),
         IconButton(
           tooltip: 'Search Messages',
           icon: const Icon(
