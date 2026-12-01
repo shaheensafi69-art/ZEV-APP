@@ -819,6 +819,142 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
     });
   }
 
+  void _setupYouTubeController({
+    required String videoId,
+    int startPositionMs = 0,
+    bool autoPlay = true,
+    bool broadcastOnPlay = true,
+  }) {
+    // 1. Cancel previous stream listeners
+    _ytVideoStateSub?.cancel();
+    _ytVideoStateSub = null;
+    _ytPlayerStateSub?.cancel();
+    _ytPlayerStateSub = null;
+
+    if (_ytListenCtrl != null) {
+      try {
+        _ytListenCtrl!.close();
+      } catch (_) {}
+      _ytListenCtrl = null;
+    }
+
+    // 2. Fresh controller without privacyEnhancedMode for fast reliable loading
+    final ctrl = yt_iframe.YoutubePlayerController.fromVideoId(
+      videoId: videoId,
+      autoPlay: autoPlay,
+      startSeconds: startPositionMs > 0 ? (startPositionMs / 1000.0) : null,
+      params: const yt_iframe.YoutubePlayerParams(
+        mute: false,
+        showControls: true,
+        showFullscreenButton: true,
+        loop: false,
+        showVideoAnnotations: false,
+        enableCaption: false,
+        playsInline: true,
+        strictRelatedVideos: false,
+        privacyEnhancedMode: false,
+      ),
+    );
+    _ytListenCtrl = ctrl;
+
+    // 3. Listen for video playback position
+    _ytVideoStateSub = ctrl.videoStateStream.listen((state) {
+      if (!mounted || _ytListenCtrl != ctrl) return;
+      setState(() {
+        _listenPos = state.position;
+      });
+    });
+
+    // 4. Listen for player state & auto-dismiss loading state
+    _ytPlayerStateSub = ctrl.stream.listen((val) {
+      if (!mounted || _ytListenCtrl != ctrl) return;
+      final isPlaying = val.playerState == yt_iframe.PlayerState.playing;
+      final isBuffering = val.playerState == yt_iframe.PlayerState.buffering;
+      final isEnded = val.playerState == yt_iframe.PlayerState.ended;
+      final isCued = val.playerState == yt_iframe.PlayerState.cued;
+      final isUnstarted = val.playerState == yt_iframe.PlayerState.unStarted;
+      final dur = val.metaData.duration;
+
+      if (autoPlay && (isCued || isUnstarted)) {
+        try {
+          ctrl.playVideo();
+        } catch (_) {}
+      }
+
+      setState(() {
+        _isListenPlaying = isPlaying;
+        if (isPlaying || dur > Duration.zero || isCued) {
+          _isListenLoading = false;
+        } else if (isBuffering && !isPlaying && _listenPos == Duration.zero) {
+          _isListenLoading = true;
+        }
+        if (dur > Duration.zero) {
+          _listenDur = dur;
+        }
+        if (val.metaData.title.isNotEmpty &&
+            (_listenTitle.isEmpty ||
+                _listenTitle == 'YouTube Video' ||
+                _listenTitle == 'YouTube Track')) {
+          _listenTitle = val.metaData.title;
+        }
+        if (val.metaData.author.isNotEmpty &&
+            (_listenArtist.isEmpty || _listenArtist == 'YouTube Stream')) {
+          _listenArtist = val.metaData.author;
+        }
+      });
+
+      if (isPlaying && broadcastOnPlay) {
+        _broadcastListenSync(
+          action: 'play',
+          url: _listenUrl,
+          title: _listenTitle,
+          artist: _listenArtist,
+          youtubeId: videoId,
+          thumbnailUrl: _listenThumbnailUrl,
+          positionMs: _listenPos.inMilliseconds,
+        );
+      }
+
+      if (isEnded) {
+        _nextListenTogether();
+      }
+    });
+
+    // Safety timeout: Never keep loading spinner spinning longer than 1500ms
+    Future.delayed(const Duration(milliseconds: 1500), () {
+      if (mounted && _isListenLoading && _ytListenCtrl == ctrl) {
+        setState(() {
+          _isListenLoading = false;
+        });
+      }
+    });
+
+    // Proactive play triggers to bypass mobile gesture constraints
+    if (autoPlay) {
+      Future.delayed(const Duration(milliseconds: 250), () {
+        if (mounted && _ytListenCtrl == ctrl) {
+          try {
+            ctrl.playVideo();
+          } catch (_) {}
+        }
+      });
+      Future.delayed(const Duration(milliseconds: 650), () {
+        if (mounted && _ytListenCtrl == ctrl) {
+          try {
+            ctrl.playVideo();
+          } catch (_) {}
+        }
+      });
+      Future.delayed(const Duration(milliseconds: 1200), () {
+        if (mounted && _ytListenCtrl == ctrl) {
+          try {
+            ctrl.playVideo();
+          } catch (_) {}
+        }
+      });
+    }
+  }
+
   Future<void> _startListenTogether({
     required String title,
     required String artist,
@@ -843,6 +979,19 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
       _listenDur = Duration.zero;
     });
 
+    // Broadcast 'loading' immediately to peer so their player also shows loading synchronously!
+    if (broadcast) {
+      _broadcastListenSync(
+        action: 'loading',
+        url: url,
+        title: title,
+        artist: artist,
+        youtubeId: youtubeId,
+        thumbnailUrl: thumbnailUrl,
+        positionMs: startPositionMs,
+      );
+    }
+
     try {
       // 2. If track is YouTube-based
       if (youtubeId != null && youtubeId.isNotEmpty) {
@@ -852,122 +1001,12 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
           } catch (_) {}
         }
 
-        // Fast video switch if controller is already alive
-        if (_ytListenCtrl != null) {
-          try {
-            _ytListenCtrl!.loadVideoById(
-              videoId: youtubeId,
-              startSeconds: startPositionMs > 0 ? (startPositionMs / 1000.0) : 0,
-            );
-            _ytListenCtrl!.playVideo();
-          } catch (_) {}
-        } else {
-          // Cancel previous YouTube stream listeners
-          _ytVideoStateSub?.cancel();
-          _ytPlayerStateSub?.cancel();
-
-          // Create new controller using fromVideoId with privacyEnhancedMode
-          _ytListenCtrl = yt_iframe.YoutubePlayerController.fromVideoId(
-            videoId: youtubeId,
-            autoPlay: true,
-            startSeconds: startPositionMs > 0 ? (startPositionMs / 1000.0) : null,
-            params: const yt_iframe.YoutubePlayerParams(
-              mute: false,
-              showControls: true,
-              showFullscreenButton: true,
-              loop: false,
-              showVideoAnnotations: false,
-              enableCaption: false,
-              playsInline: true,
-              strictRelatedVideos: false,
-              privacyEnhancedMode: true,
-            ),
-          );
-
-          // Listen for video progress
-          _ytVideoStateSub = _ytListenCtrl!.videoStateStream.listen((state) {
-            if (!mounted) return;
-            setState(() {
-              _listenPos = state.position;
-            });
-          });
-
-          // Listen for player state (playing, buffering, ended, duration, metadata)
-          _ytPlayerStateSub = _ytListenCtrl!.stream.listen((val) {
-            if (!mounted) return;
-            final isPlaying = val.playerState == yt_iframe.PlayerState.playing;
-            final isBuffering = val.playerState == yt_iframe.PlayerState.buffering;
-            final isEnded = val.playerState == yt_iframe.PlayerState.ended;
-            final isCued = val.playerState == yt_iframe.PlayerState.cued;
-            final isUnstarted = val.playerState == yt_iframe.PlayerState.unStarted;
-            final dur = val.metaData.duration;
-
-            // Auto-trigger play if cued or unstarted (bypasses browser autoplay restrictions)
-            if (isCued || isUnstarted) {
-              try {
-                _ytListenCtrl?.playVideo();
-              } catch (_) {}
-            }
-
-            setState(() {
-              _isListenPlaying = isPlaying;
-              if (isPlaying || dur > Duration.zero || isCued) {
-                _isListenLoading = false;
-              } else if (isBuffering) {
-                _isListenLoading = true;
-              }
-              if (dur > Duration.zero) {
-                _listenDur = dur;
-              }
-              if (val.metaData.title.isNotEmpty &&
-                  (_listenTitle.isEmpty || _listenTitle == 'YouTube Video')) {
-                _listenTitle = val.metaData.title;
-              }
-              if (val.metaData.author.isNotEmpty &&
-                  (_listenArtist.isEmpty || _listenArtist == 'YouTube Stream')) {
-                _listenArtist = val.metaData.author;
-              }
-            });
-
-            // Auto-play next random track when current finishes
-            if (isEnded) {
-              _nextListenTogether();
-            }
-          });
-        }
-
-        // Fast auto-dismiss loading overlay after 1200ms so user is never blocked
-        Future.delayed(const Duration(milliseconds: 1200), () {
-          if (mounted && _isListenLoading) {
-            setState(() {
-              _isListenLoading = false;
-            });
-          }
-        });
-
-        // Trigger immediate play calls at 200ms and 600ms to guarantee playback
-        Future.delayed(const Duration(milliseconds: 200), () {
-          try {
-            _ytListenCtrl?.playVideo();
-          } catch (_) {}
-        });
-        Future.delayed(const Duration(milliseconds: 600), () {
-          try {
-            _ytListenCtrl?.playVideo();
-          } catch (_) {}
-        });
-
-        if (broadcast) {
-          _broadcastListenSync(
-            action: 'play',
-            url: url,
-            title: title,
-            artist: artist,
-            youtubeId: youtubeId,
-            thumbnailUrl: thumbnailUrl,
-            positionMs: startPositionMs,
-          );
-        }
+        _setupYouTubeController(
+          videoId: youtubeId,
+          startPositionMs: startPositionMs,
+          autoPlay: true,
+          broadcastOnPlay: broadcast,
+        );
         return;
       }
 
@@ -1235,6 +1274,27 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
 
     if (action == 'stop') {
       await _closeListenTogether(broadcast: false);
+    } else if (action == 'loading') {
+      setState(() {
+        _isListenActive = true;
+        _isListenLoading = true;
+        _isListenPlaying = false;
+        _isListenExpanded = true;
+        _listenTitle = title.isNotEmpty ? title : 'Loading shared track...';
+        _listenArtist = artist.isNotEmpty ? artist : 'Synchronizing...';
+        _listenUrl = url;
+        _listenYoutubeId = ytId;
+        _listenThumbnailUrl = thumb;
+        _listenPos = Duration(milliseconds: posMs);
+      });
+      if (ytId != null && ytId.isNotEmpty) {
+        _setupYouTubeController(
+          videoId: ytId,
+          startPositionMs: posMs,
+          autoPlay: false,
+          broadcastOnPlay: false,
+        );
+      }
     } else if (action == 'play') {
       final isNewTrack = !_isListenActive ||
           (ytId != null && ytId.isNotEmpty && ytId != _listenYoutubeId) ||

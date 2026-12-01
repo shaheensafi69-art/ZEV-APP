@@ -402,7 +402,7 @@ class _ZevListenTogetherExpandedCardState
                       child: AspectRatio(
                         aspectRatio: 16 / 9,
                         child: YoutubePlayer(
-                          key: const ValueKey('zev_active_yt_player'),
+                          key: ValueKey('zev_yt_${widget.youtubeId}_${widget.ytController.hashCode}'),
                           controller: widget.ytController!,
                           aspectRatio: 16 / 9,
                         ),

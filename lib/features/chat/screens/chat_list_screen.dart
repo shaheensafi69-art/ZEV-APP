@@ -2305,10 +2305,19 @@ class _ChatListScreenState extends State<ChatListScreen> {
       senderPrefix = '${item.lastSenderName}: ';
     }
 
-    final initialStreak = ZevStreakService.instance.getStreakSync(item.threadKey);
+    final initialStreak = () {
+      final sKey = ZevStreakService.instance.getStreakSync(item.threadKey);
+      if (sKey.isActive || sKey.canRestore) return sKey;
+      if (item.peerId.isNotEmpty) {
+        final sPeer = ZevStreakService.instance.getStreakSync(item.peerId);
+        if (sPeer.isActive || sPeer.canRestore) return sPeer;
+      }
+      return sKey;
+    }();
     return StreamBuilder<ZevStreakInfo>(
-      stream: ZevStreakService.instance.onStreakUpdated
-          .where((s) => s.threadKey == item.threadKey),
+      stream: ZevStreakService.instance.onStreakUpdated.where((s) =>
+          s.threadKey == item.threadKey ||
+          (item.peerId.isNotEmpty && s.threadKey == item.peerId)),
       initialData: initialStreak,
       builder: (context, streakSnapshot) {
         final streak = streakSnapshot.data ?? initialStreak;
@@ -2455,7 +2464,9 @@ class _ChatListScreenState extends State<ChatListScreen> {
                                   onTap: () {
                                     ZevStreakSheet.show(
                                       context,
-                                      threadKey: item.threadKey,
+                                      threadKey: streak.threadKey.isNotEmpty
+                                          ? streak.threadKey
+                                          : item.threadKey,
                                       peerName: item.displayTitle,
                                       peerAvatar: item.displayAvatar,
                                     );

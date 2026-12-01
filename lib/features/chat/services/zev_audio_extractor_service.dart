@@ -308,15 +308,15 @@ class ZevAudioExtractorService {
 
     // Remove bidirectional / RTL formatting Unicode marks and control chars
     String clean = raw
-        .replaceAll(RegExp(r'[\u200E\u200F\u202A-\u202E\uFEFF]'), '')
+        .replaceAll(RegExp(r'[\u200E\u200F\u202A-\u202E\uFEFF\u061C\u2066-\u2069]'), '')
         .trim();
 
     // Clean common prefixes introduced by RTL keyboards or pasting errors
     clean = clean.replaceAll(RegExp(r'^[!?/\\#@\s]+'), '');
 
-    // Pattern 1: Standard YouTube URLs (watch?v=, youtu.be/, shorts/, embed/)
+    // Pattern 1: Standard YouTube URLs (watch?v=, youtu.be/, shorts/, embed/, live/, music.youtube.com, m.youtube.com)
     final urlRegex = RegExp(
-      r'(?:youtube\.com\/(?:[^\/\n\s]+\/\S+\/|(?:v|e(?:mbed)?)\/|\S*?[?&]v=)|youtu\.be\/|youtube\.com\/shorts\/)([a-zA-Z0-9_-]{11})',
+      r'(?:(?:www\.|m\.|music\.)?youtube\.com\/(?:[^\/\n\s]+\/\S+\/|(?:v|e(?:mbed)?|shorts|live)\/|\S*?[?&]v=)|youtu\.be\/)([a-zA-Z0-9_-]{11})',
       caseSensitive: false,
     );
     final match = urlRegex.firstMatch(clean);
@@ -364,7 +364,7 @@ class ZevAudioExtractorService {
   /// Instant resolver: returns in 0 milliseconds WITHOUT blocking HTTP waits!
   Future<AudioTrackInfo> resolveUrl(String rawUrl) async {
     final cleanInput = rawUrl
-        .replaceAll(RegExp(r'[\u200E\u200F\u202A-\u202E\uFEFF]'), '')
+        .replaceAll(RegExp(r'[\u200E\u200F\u202A-\u202E\uFEFF\u061C\u2066-\u2069]'), '')
         .trim();
 
     if (cleanInput.isEmpty) {
@@ -391,14 +391,14 @@ class ZevAudioExtractorService {
 
       // Return INSTANTLY so player starts in the exact same frame!
       return AudioTrackInfo(
-        title: cachedTitle ?? 'YouTube Video',
+        title: cachedTitle ?? 'YouTube Track',
         artist: 'YouTube Stream',
         icon: Icons.play_circle_fill_rounded,
         audioUrl: 'https://www.youtube.com/watch?v=$ytId',
         accentColor: const Color(0xFFFF0000),
         thumbnailUrl: 'https://i.ytimg.com/vi/$ytId/hqdefault.jpg',
         youtubeId: ytId,
-        trendingTag: 'YouTube • Live Stream',
+        trendingTag: 'YouTube • Live Sync',
       );
     }
 
