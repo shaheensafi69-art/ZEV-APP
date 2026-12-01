@@ -838,7 +838,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
       _ytListenCtrl = null;
     }
 
-    // 2. Fresh controller without privacyEnhancedMode for fast reliable loading
+    // 2. Fresh controller with privacyEnhancedMode & nocookie origin to eliminate YouTube 152-4 embed error
     final ctrl = yt_iframe.YoutubePlayerController.fromVideoId(
       videoId: videoId,
       autoPlay: autoPlay,
@@ -852,8 +852,8 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
         enableCaption: false,
         playsInline: true,
         strictRelatedVideos: false,
-        privacyEnhancedMode: false,
-        origin: 'https://www.youtube.com',
+        privacyEnhancedMode: true,
+        origin: 'https://www.youtube-nocookie.com',
       ),
     );
     if (mounted) {
