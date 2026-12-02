@@ -276,19 +276,24 @@ class _FeedShareSheetState extends State<FeedShareSheet> {
   @override
   Widget build(BuildContext context) {
     final mediaQuery = MediaQuery.of(context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Container(
       height: mediaQuery.size.height * 0.72,
       decoration: BoxDecoration(
-        color: const Color(0xFFF1F5F9),
+        color: isDark ? const Color(0xFF131927) : const Color(0xFFF1F5F9),
         borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
         border: Border.all(
-          color: Colors.white.withValues(alpha: 0.95),
+          color: isDark
+              ? const Color(0xFF1E293B)
+              : Colors.white.withValues(alpha: 0.95),
           width: 1.8,
         ),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF0F172A).withValues(alpha: 0.12),
+            color: isDark
+                ? Colors.black.withValues(alpha: 0.4)
+                : const Color(0xFF0F172A).withValues(alpha: 0.12),
             blurRadius: 30,
             offset: const Offset(0, -6),
           ),
@@ -302,32 +307,37 @@ class _FeedShareSheetState extends State<FeedShareSheet> {
             width: 44,
             height: 5,
             decoration: BoxDecoration(
-              color: const Color(0xFFCBD5E1),
+              color: isDark
+                  ? const Color(0xFF334155)
+                  : const Color(0xFFCBD5E1),
               borderRadius: BorderRadius.circular(3),
-              boxShadow: const [
-                BoxShadow(
-                  color: Colors.white,
-                  blurRadius: 4,
-                  offset: Offset(0, 1),
-                ),
+              boxShadow: [
+                if (!isDark)
+                  const BoxShadow(
+                    color: Colors.white,
+                    blurRadius: 4,
+                    offset: Offset(0, 1),
+                  ),
               ],
             ),
           ),
           const SizedBox(height: 14),
 
-          // 1. Instagram Disclaimer Notice (Light Mode)
+          // 1. Instagram Disclaimer Notice
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 24),
             child: RichText(
               textAlign: TextAlign.center,
-              text: const TextSpan(
+              text: TextSpan(
                 style: TextStyle(
                   fontSize: 11.5,
-                  color: ZevColors.textSecondary,
+                  color: isDark
+                      ? const Color(0xFF94A3B8)
+                      : ZevColors.textSecondary,
                   height: 1.35,
                 ),
                 children: [
-                  TextSpan(
+                  const TextSpan(
                     text:
                         "Links you share are unique to you and may be used to improve suggestions and ads you see. ",
                   ),
@@ -335,7 +345,9 @@ class _FeedShareSheetState extends State<FeedShareSheet> {
                     text: "Learn more",
                     style: TextStyle(
                       fontWeight: FontWeight.w700,
-                      color: ZevColors.secondaryBlue,
+                      color: isDark
+                          ? const Color(0xFF00D4FF)
+                          : ZevColors.secondaryBlue,
                     ),
                   ),
                 ],
@@ -353,15 +365,21 @@ class _FeedShareSheetState extends State<FeedShareSheet> {
                   child: Container(
                     height: 44,
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: isDark
+                          ? const Color(0xFF1A2234)
+                          : Colors.white,
                       borderRadius: BorderRadius.circular(22),
                       border: Border.all(
-                        color: Colors.white,
+                        color: isDark
+                            ? const Color(0xFF1E293B)
+                            : Colors.white,
                         width: 1.5,
                       ),
                       boxShadow: [
                         BoxShadow(
-                          color: const Color(0xFF0F172A).withValues(alpha: 0.04),
+                          color: isDark
+                              ? Colors.black.withValues(alpha: 0.2)
+                              : const Color(0xFF0F172A).withValues(alpha: 0.04),
                           blurRadius: 8,
                           offset: const Offset(0, 2),
                         ),
@@ -370,25 +388,31 @@ class _FeedShareSheetState extends State<FeedShareSheet> {
                     padding: const EdgeInsets.symmetric(horizontal: 14),
                     child: TextField(
                       controller: _searchCtrl,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 14,
-                        color: ZevColors.deepNavy,
+                        color: isDark
+                            ? const Color(0xFFF8FAFC)
+                            : ZevColors.deepNavy,
                       ),
-                      decoration: const InputDecoration(
+                      decoration: InputDecoration(
                         hintText: "Search",
                         hintStyle: TextStyle(
                           fontSize: 14,
-                          color: ZevColors.textMuted,
+                          color: isDark
+                              ? const Color(0xFF64748B)
+                              : ZevColors.textMuted,
                           fontWeight: FontWeight.w400,
                         ),
                         prefixIcon: Icon(
                           Icons.search_rounded,
                           size: 20,
-                          color: ZevColors.textMuted,
+                          color: isDark
+                              ? const Color(0xFF64748B)
+                              : ZevColors.textMuted,
                         ),
                         border: InputBorder.none,
                         isDense: true,
-                        contentPadding: EdgeInsets.symmetric(vertical: 12),
+                        contentPadding: const EdgeInsets.symmetric(vertical: 12),
                       ),
                     ),
                   ),
@@ -398,24 +422,32 @@ class _FeedShareSheetState extends State<FeedShareSheet> {
                   width: 44,
                   height: 44,
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: isDark
+                        ? const Color(0xFF1A2234)
+                        : Colors.white,
                     shape: BoxShape.circle,
                     border: Border.all(
-                      color: Colors.white,
+                      color: isDark
+                          ? const Color(0xFF1E293B)
+                          : Colors.white,
                       width: 1.5,
                     ),
                     boxShadow: [
                       BoxShadow(
-                        color: const Color(0xFF0F172A).withValues(alpha: 0.04),
+                        color: isDark
+                            ? Colors.black.withValues(alpha: 0.2)
+                            : const Color(0xFF0F172A).withValues(alpha: 0.04),
                         blurRadius: 8,
                         offset: const Offset(0, 2),
                       ),
                     ],
                   ),
                   child: IconButton(
-                    icon: const Icon(
+                    icon: Icon(
                       Icons.group_add_outlined,
-                      color: ZevColors.deepNavy,
+                      color: isDark
+                          ? const Color(0xFFF8FAFC)
+                          : ZevColors.deepNavy,
                       size: 22,
                     ),
                     onPressed: _openCreateGroupAndShare,
@@ -427,22 +459,26 @@ class _FeedShareSheetState extends State<FeedShareSheet> {
 
           const SizedBox(height: 16),
 
-          // 3. Friends Avatars Grid (Light Mode)
+          // 3. Friends Avatars Grid
           Expanded(
             child: _isLoadingFriends
-                ? const Center(
+                ? Center(
                     child: CircularProgressIndicator(
                       strokeWidth: 2,
-                      color: ZevColors.primaryBlue,
+                      color: isDark
+                          ? const Color(0xFF00D4FF)
+                          : ZevColors.primaryBlue,
                     ),
                   )
                 : _filteredFriends.isEmpty
-                    ? const Center(
+                    ? Center(
                         child: Text(
                           "No accounts found",
                           style: TextStyle(
                             fontSize: 13,
-                            color: ZevColors.textMuted,
+                            color: isDark
+                                ? const Color(0xFF94A3B8)
+                                : ZevColors.textMuted,
                           ),
                         ),
                       )
@@ -477,7 +513,9 @@ class _FeedShareSheetState extends State<FeedShareSheet> {
                                       decoration: BoxDecoration(
                                         shape: BoxShape.circle,
                                         border: Border.all(
-                                          color: ZevColors.border,
+                                          color: isDark
+                                              ? const Color(0xFF1E293B)
+                                              : ZevColors.border,
                                           width: 1.5,
                                         ),
                                       ),
@@ -486,14 +524,17 @@ class _FeedShareSheetState extends State<FeedShareSheet> {
                                               imageUrl: avatar,
                                               size: 72,
                                             )
-                                          : const CircleAvatar(
+                                          : CircleAvatar(
                                               radius: 36,
-                                              backgroundColor:
-                                                  ZevColors.softSurface,
+                                              backgroundColor: isDark
+                                                  ? const Color(0xFF1A2234)
+                                                  : ZevColors.softSurface,
                                               child: Icon(
                                                 Icons.person_rounded,
                                                 size: 36,
-                                                color: ZevColors.textMuted,
+                                                color: isDark
+                                                    ? const Color(0xFF64748B)
+                                                    : ZevColors.textMuted,
                                               ),
                                             ),
                                     ),
@@ -520,10 +561,12 @@ class _FeedShareSheetState extends State<FeedShareSheet> {
                                     Flexible(
                                       child: Text(
                                         username,
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           fontSize: 12,
                                           fontWeight: FontWeight.w600,
-                                          color: ZevColors.deepNavy,
+                                          color: isDark
+                                              ? const Color(0xFFF8FAFC)
+                                              : ZevColors.deepNavy,
                                         ),
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
@@ -531,10 +574,12 @@ class _FeedShareSheetState extends State<FeedShareSheet> {
                                     ),
                                     if (isVerified) ...[
                                       const SizedBox(width: 3),
-                                      const Icon(
+                                      Icon(
                                         Icons.verified_rounded,
                                         size: 13,
-                                        color: ZevColors.primaryBlue,
+                                        color: isDark
+                                            ? const Color(0xFF00D4FF)
+                                            : ZevColors.primaryBlue,
                                       ),
                                     ],
                                   ],
@@ -547,7 +592,9 @@ class _FeedShareSheetState extends State<FeedShareSheet> {
                                     fontWeight: FontWeight.w700,
                                     color: isSent
                                         ? const Color(0xFF10B981)
-                                        : ZevColors.secondaryBlue,
+                                        : (isDark
+                                            ? const Color(0xFF00D4FF)
+                                            : ZevColors.secondaryBlue),
                                   ),
                                 ),
                               ],
@@ -557,9 +604,13 @@ class _FeedShareSheetState extends State<FeedShareSheet> {
                       ),
           ),
 
-          const Divider(height: 1, thickness: 0.8, color: ZevColors.border),
+          Divider(
+            height: 1,
+            thickness: 0.8,
+            color: isDark ? const Color(0xFF1E293B) : ZevColors.border,
+          ),
 
-          // 4. Bottom Circular Action Pills (Light Mode)
+          // 4. Bottom Circular Action Pills
           Container(
             padding: const EdgeInsets.symmetric(vertical: 14),
             child: SingleChildScrollView(
@@ -572,9 +623,14 @@ class _FeedShareSheetState extends State<FeedShareSheet> {
                   _buildCircleAction(
                     icon: Icons.add_circle_outline_rounded,
                     label: "Add to story",
-                    bgColor: ZevColors.softSurface,
-                    iconColor: ZevColors.deepNavy,
+                    bgColor: isDark
+                        ? const Color(0xFF1A2234)
+                        : ZevColors.softSurface,
+                    iconColor: isDark
+                        ? const Color(0xFFF8FAFC)
+                        : ZevColors.deepNavy,
                     hasBorder: true,
+                    isDark: isDark,
                     onTap: () {
                       Navigator.pop(context);
                       ScaffoldMessenger.of(context).showSnackBar(
@@ -588,9 +644,14 @@ class _FeedShareSheetState extends State<FeedShareSheet> {
                   _buildCircleAction(
                     icon: Icons.link_rounded,
                     label: "Copy link",
-                    bgColor: ZevColors.softSurface,
-                    iconColor: ZevColors.deepNavy,
+                    bgColor: isDark
+                        ? const Color(0xFF1A2234)
+                        : ZevColors.softSurface,
+                    iconColor: isDark
+                        ? const Color(0xFFF8FAFC)
+                        : ZevColors.deepNavy,
                     hasBorder: true,
+                    isDark: isDark,
                     onTap: _copyPostLink,
                   ),
                   const SizedBox(width: 16),
@@ -601,6 +662,7 @@ class _FeedShareSheetState extends State<FeedShareSheet> {
                     label: "WhatsApp",
                     bgColor: const Color(0xFF25D366),
                     iconColor: Colors.white,
+                    isDark: isDark,
                     onTap: _shareViaWhatsApp,
                   ),
                   const SizedBox(width: 16),
@@ -609,9 +671,14 @@ class _FeedShareSheetState extends State<FeedShareSheet> {
                   _buildCircleAction(
                     icon: Icons.share_rounded,
                     label: "Share",
-                    bgColor: ZevColors.softSurface,
-                    iconColor: ZevColors.deepNavy,
+                    bgColor: isDark
+                        ? const Color(0xFF1A2234)
+                        : ZevColors.softSurface,
+                    iconColor: isDark
+                        ? const Color(0xFFF8FAFC)
+                        : ZevColors.deepNavy,
                     hasBorder: true,
+                    isDark: isDark,
                     onTap: _openSystemNativeShare,
                   ),
                   const SizedBox(width: 16),
@@ -622,17 +689,23 @@ class _FeedShareSheetState extends State<FeedShareSheet> {
                     label: "WhatsApp Status",
                     bgColor: const Color(0xFF25D366),
                     iconColor: Colors.white,
+                    isDark: isDark,
                     onTap: _shareViaWhatsApp,
                   ),
                   const SizedBox(width: 16),
 
-                  // More (Native Device Installed Apps)
+                  // More
                   _buildCircleAction(
                     icon: Icons.more_horiz_rounded,
                     label: "More",
-                    bgColor: ZevColors.softSurface,
-                    iconColor: ZevColors.deepNavy,
+                    bgColor: isDark
+                        ? const Color(0xFF1A2234)
+                        : ZevColors.softSurface,
+                    iconColor: isDark
+                        ? const Color(0xFFF8FAFC)
+                        : ZevColors.deepNavy,
                     hasBorder: true,
+                    isDark: isDark,
                     onTap: _openSystemNativeShare,
                   ),
                 ],
@@ -650,6 +723,7 @@ class _FeedShareSheetState extends State<FeedShareSheet> {
     required Color bgColor,
     Color iconColor = Colors.white,
     bool hasBorder = false,
+    bool isDark = false,
     required VoidCallback onTap,
   }) {
     return GestureDetector(
@@ -668,7 +742,9 @@ class _FeedShareSheetState extends State<FeedShareSheet> {
                 shape: BoxShape.circle,
                 border: hasBorder
                     ? Border.all(
-                        color: ZevColors.border,
+                        color: isDark
+                            ? const Color(0xFF1E293B)
+                            : ZevColors.border,
                         width: 1.0,
                       )
                     : null,
@@ -681,9 +757,11 @@ class _FeedShareSheetState extends State<FeedShareSheet> {
             Text(
               label,
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 11,
-                color: ZevColors.deepNavy,
+                color: isDark
+                    ? const Color(0xFF94A3B8)
+                    : ZevColors.deepNavy,
                 fontWeight: FontWeight.w600,
               ),
               maxLines: 2,

@@ -24,6 +24,14 @@ class _SavedMessagesScreenState extends State<SavedMessagesScreen> {
   final _textController = TextEditingController();
   final _scrollController = ScrollController();
 
+  bool get _isDark => Theme.of(context).brightness == Brightness.dark;
+  Color get _canvasColor => _isDark ? const Color(0xFF0B0F19) : const Color(0xFFF8FAFC);
+  Color get _cardColor => _isDark ? const Color(0xFF131927) : Colors.white;
+  Color get _innerColor => _isDark ? const Color(0xFF1A2234) : const Color(0xFFF8FAFC);
+  Color get _borderColor => _isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0);
+  Color get _textColor => _isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A);
+  Color get _textSecColor => _isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
+
   String _selectedCategory = 'all'; // 'all', 'notes', 'media', 'documents', 'links'
   String? _selectedFolderId;
   List<Map<String, dynamic>> _folders = [];
@@ -197,24 +205,24 @@ class _SavedMessagesScreenState extends State<SavedMessagesScreen> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: Colors.white,
+        backgroundColor: _cardColor,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-        title: const Text(
+        title: Text(
           "New Cloud Folder",
-          style: TextStyle(color: Color(0xFF0F172A), fontWeight: FontWeight.w900),
+          style: TextStyle(color: _textColor, fontWeight: FontWeight.w900),
         ),
         content: TextField(
           controller: folderController,
           autofocus: true,
-          style: const TextStyle(color: Color(0xFF0F172A)),
+          style: TextStyle(color: _textColor),
           decoration: InputDecoration(
             hintText: "Folder Name (e.g. Work, Media, Documents)",
-            hintStyle: const TextStyle(color: Color(0xFF94A3B8)),
+            hintStyle: TextStyle(color: _textSecColor),
             filled: true,
-            fillColor: const Color(0xFFF8FAFC),
+            fillColor: _innerColor,
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),
-              borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+              borderSide: BorderSide(color: _borderColor),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),
@@ -225,7 +233,7 @@ class _SavedMessagesScreenState extends State<SavedMessagesScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text("Cancel", style: TextStyle(color: Color(0xFF64748B))),
+            child: Text("Cancel", style: TextStyle(color: _textSecColor)),
           ),
           ElevatedButton(
             onPressed: () async {
@@ -281,22 +289,22 @@ class _SavedMessagesScreenState extends State<SavedMessagesScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: _canvasColor,
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: _cardColor,
         elevation: 0,
         surfaceTintColor: Colors.transparent,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Color(0xFF0F172A), size: 20),
+          icon: Icon(Icons.arrow_back_ios_new_rounded, color: _textColor, size: 20),
           onPressed: () => Navigator.pop(context),
         ),
-        title: const Column(
+        title: Column(
           children: [
             Text(
               "Saved Messages",
-              style: TextStyle(color: Color(0xFF0F172A), fontWeight: FontWeight.w900, fontSize: 17),
+              style: TextStyle(color: _textColor, fontWeight: FontWeight.w900, fontSize: 17),
             ),
-            Text(
+            const Text(
               "Personal Cloud Storage",
               style: TextStyle(color: Color(0xFF0284C7), fontSize: 11, fontWeight: FontWeight.w700),
             ),
@@ -336,7 +344,7 @@ class _SavedMessagesScreenState extends State<SavedMessagesScreen> {
           if (_isUploading)
             Container(
               padding: const EdgeInsets.symmetric(vertical: 8),
-              color: const Color(0xFFE0F2FE),
+              color: _isDark ? const Color(0xFF075985).withValues(alpha: 0.3) : const Color(0xFFE0F2FE),
               child: const Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
@@ -363,12 +371,12 @@ class _SavedMessagesScreenState extends State<SavedMessagesScreen> {
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: _cardColor,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: _borderColor),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF0F172A).withValues(alpha: 0.04),
+            color: _isDark ? Colors.black.withValues(alpha: 0.3) : const Color(0xFF0F172A).withValues(alpha: 0.04),
             blurRadius: 10,
             offset: const Offset(0, 3),
           ),
@@ -389,13 +397,13 @@ class _SavedMessagesScreenState extends State<SavedMessagesScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
+                Text(
                   "Unlimited ZEV Cloud Drive",
-                  style: TextStyle(color: Color(0xFF0F172A), fontWeight: FontWeight.w800, fontSize: 13),
+                  style: TextStyle(color: _textColor, fontWeight: FontWeight.w800, fontSize: 13),
                 ),
                 Text(
                   "$totalItems saved items • $mb MB synced across devices",
-                  style: const TextStyle(color: Color(0xFF64748B), fontSize: 11),
+                  style: TextStyle(color: _textSecColor, fontSize: 11),
                 ),
               ],
             ),
@@ -429,21 +437,21 @@ class _SavedMessagesScreenState extends State<SavedMessagesScreen> {
                 label: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(cat['icon'] as IconData, size: 14, color: isSelected ? Colors.white : const Color(0xFF64748B)),
+                    Icon(cat['icon'] as IconData, size: 14, color: isSelected ? Colors.white : _textSecColor),
                     const SizedBox(width: 5),
                     Text(cat['label'] as String),
                   ],
                 ),
                 selected: isSelected,
                 selectedColor: const Color(0xFF0284C7),
-                backgroundColor: Colors.white,
+                backgroundColor: _cardColor,
                 labelStyle: TextStyle(
-                  color: isSelected ? Colors.white : const Color(0xFF64748B),
+                  color: isSelected ? Colors.white : _textSecColor,
                   fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
                   fontSize: 12,
                 ),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-                side: BorderSide(color: isSelected ? const Color(0xFF0284C7) : const Color(0xFFE2E8F0)),
+                side: BorderSide(color: isSelected ? const Color(0xFF0284C7) : _borderColor),
                 onSelected: (_) {
                   setState(() {
                     _selectedCategory = cat['id'] as String;
@@ -470,14 +478,14 @@ class _SavedMessagesScreenState extends State<SavedMessagesScreen> {
                 ),
                 selected: isSelected,
                 selectedColor: const Color(0xFFF59E0B),
-                backgroundColor: Colors.white,
+                backgroundColor: _cardColor,
                 labelStyle: TextStyle(
-                  color: isSelected ? Colors.white : const Color(0xFF64748B),
+                  color: isSelected ? Colors.white : _textSecColor,
                   fontWeight: FontWeight.w800,
                   fontSize: 12,
                 ),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-                side: BorderSide(color: isSelected ? const Color(0xFFF59E0B) : const Color(0xFFE2E8F0)),
+                side: BorderSide(color: isSelected ? const Color(0xFFF59E0B) : _borderColor),
                 onSelected: (_) {
                   setState(() {
                     _selectedFolderId = isSelected ? null : folder['id'];
@@ -504,15 +512,15 @@ class _SavedMessagesScreenState extends State<SavedMessagesScreen> {
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: _cardColor,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(
-          color: isPinned ? const Color(0xFF0284C7) : const Color(0xFFE2E8F0),
+          color: isPinned ? const Color(0xFF0284C7) : _borderColor,
           width: isPinned ? 1.5 : 1,
         ),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF0F172A).withValues(alpha: 0.04),
+            color: _isDark ? Colors.black.withValues(alpha: 0.3) : const Color(0xFF0F172A).withValues(alpha: 0.04),
             blurRadius: 10,
             offset: const Offset(0, 3),
           ),
@@ -533,10 +541,10 @@ class _SavedMessagesScreenState extends State<SavedMessagesScreen> {
                   const Spacer(),
                 ] else
                   const Spacer(),
-                Text(createdStr, style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 10.5)),
+                Text(createdStr, style: TextStyle(color: _textSecColor, fontSize: 10.5)),
                 PopupMenuButton<String>(
-                  icon: const Icon(Icons.more_vert_rounded, color: Color(0xFF64748B), size: 18),
-                  color: Colors.white,
+                  icon: Icon(Icons.more_vert_rounded, color: _textSecColor, size: 18),
+                  color: _cardColor,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                   onSelected: (val) {
                     if (val == 'pin') _togglePin(item);
@@ -553,19 +561,19 @@ class _SavedMessagesScreenState extends State<SavedMessagesScreen> {
                       value: 'pin',
                       child: Row(
                         children: [
-                          Icon(isPinned ? Icons.push_pin_outlined : Icons.push_pin_rounded, size: 16, color: const Color(0xFF64748B)),
+                          Icon(isPinned ? Icons.push_pin_outlined : Icons.push_pin_rounded, size: 16, color: _textSecColor),
                           const SizedBox(width: 8),
-                          Text(isPinned ? "Unpin" : "Pin to top", style: const TextStyle(color: Color(0xFF0F172A), fontSize: 13, fontWeight: FontWeight.w600)),
+                          Text(isPinned ? "Unpin" : "Pin to top", style: TextStyle(color: _textColor, fontSize: 13, fontWeight: FontWeight.w600)),
                         ],
                       ),
                     ),
                     PopupMenuItem(
                       value: 'copy',
                       child: Row(
-                        children: const [
-                          Icon(Icons.copy_rounded, size: 16, color: Color(0xFF64748B)),
-                          SizedBox(width: 8),
-                          Text("Copy", style: TextStyle(color: Color(0xFF0F172A), fontSize: 13, fontWeight: FontWeight.w600)),
+                        children: [
+                          Icon(Icons.copy_rounded, size: 16, color: _textSecColor),
+                          const SizedBox(width: 8),
+                          Text("Copy", style: TextStyle(color: _textColor, fontSize: 13, fontWeight: FontWeight.w600)),
                         ],
                       ),
                     ),
@@ -591,7 +599,7 @@ class _SavedMessagesScreenState extends State<SavedMessagesScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
               child: SelectableText(
                 content,
-                style: const TextStyle(color: Color(0xFF0F172A), fontSize: 14, height: 1.4, fontWeight: FontWeight.w500),
+                style: TextStyle(color: _textColor, fontSize: 14, height: 1.4, fontWeight: FontWeight.w500),
               ),
             ),
 
@@ -608,9 +616,9 @@ class _SavedMessagesScreenState extends State<SavedMessagesScreen> {
                 child: Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF8FAFC),
+                    color: _innerColor,
                     borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                    border: Border.all(color: _borderColor),
                   ),
                   child: Row(
                     children: [
@@ -635,9 +643,9 @@ class _SavedMessagesScreenState extends State<SavedMessagesScreen> {
                               fileName ?? title ?? "Download File",
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(color: Color(0xFF0F172A), fontWeight: FontWeight.bold, fontSize: 13),
+                              style: TextStyle(color: _textColor, fontWeight: FontWeight.bold, fontSize: 13),
                             ),
-                            const Text("Tap to view or download", style: TextStyle(color: Color(0xFF64748B), fontSize: 11)),
+                            Text("Tap to view or download", style: TextStyle(color: _textSecColor, fontSize: 11)),
                           ],
                         ),
                       ),
@@ -667,17 +675,17 @@ class _SavedMessagesScreenState extends State<SavedMessagesScreen> {
             child: const Icon(Icons.cloud_queue_rounded, color: Color(0xFF0284C7), size: 48),
           ),
           const SizedBox(height: 16),
-          const Text(
+          Text(
             "Your Personal Cloud Drive",
-            style: TextStyle(color: Color(0xFF0F172A), fontWeight: FontWeight.w900, fontSize: 16),
+            style: TextStyle(color: _textColor, fontWeight: FontWeight.w900, fontSize: 16),
           ),
           const SizedBox(height: 6),
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 40),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 40),
             child: Text(
               "Save notes, documents, voice memos, links and media here. Everything is stored on Cloudflare and accessible across all your devices.",
               textAlign: TextAlign.center,
-              style: TextStyle(color: Color(0xFF64748B), fontSize: 12.5, height: 1.4),
+              style: TextStyle(color: _textSecColor, fontSize: 12.5, height: 1.4),
             ),
           ),
         ],
@@ -689,9 +697,9 @@ class _SavedMessagesScreenState extends State<SavedMessagesScreen> {
     return SafeArea(
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          border: Border(top: BorderSide(color: Color(0xFFE2E8F0))),
+        decoration: BoxDecoration(
+          color: _cardColor,
+          border: Border(top: BorderSide(color: _borderColor)),
         ),
         child: Row(
           children: [
@@ -704,16 +712,16 @@ class _SavedMessagesScreenState extends State<SavedMessagesScreen> {
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 14),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF8FAFC),
+                  color: _innerColor,
                   borderRadius: BorderRadius.circular(22),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                  border: Border.all(color: _borderColor),
                 ),
                 child: TextField(
                   controller: _textController,
-                  style: const TextStyle(color: Color(0xFF0F172A), fontSize: 14),
-                  decoration: const InputDecoration(
+                  style: TextStyle(color: _textColor, fontSize: 14),
+                  decoration: InputDecoration(
                     hintText: "Write a note or paste a link...",
-                    hintStyle: TextStyle(color: Color(0xFF94A3B8), fontSize: 13),
+                    hintStyle: TextStyle(color: _textSecColor, fontSize: 13),
                     border: InputBorder.none,
                   ),
                   onSubmitted: (_) => _sendTextNote(),

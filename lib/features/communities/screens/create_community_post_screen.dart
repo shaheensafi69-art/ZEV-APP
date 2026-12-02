@@ -137,19 +137,21 @@ class _CreateCommunityPostScreenState extends State<CreateCommunityPostScreen> {
     }
   }
 
+  bool get _isDark => Theme.of(context).brightness == Brightness.dark;
+
   @override
   Widget build(BuildContext context) {
     final isQ = _postType == 'question';
     final isReel = _postType == 'reel';
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: _isDark ? const Color(0xFF0B0F19) : const Color(0xFFF8FAFC),
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: _isDark ? const Color(0xFF0B0F19) : Colors.white,
         elevation: 0,
         surfaceTintColor: Colors.transparent,
         leading: IconButton(
-          icon: const Icon(Icons.close_rounded, color: Color(0xFF0F172A)),
+          icon: Icon(Icons.close_rounded, color: _isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A)),
           onPressed: () => Navigator.pop(context),
         ),
         title: Text(
@@ -158,7 +160,7 @@ class _CreateCommunityPostScreenState extends State<CreateCommunityPostScreen> {
               : isQ
                   ? "Ask a Question"
                   : "Create Community Post",
-          style: const TextStyle(color: Color(0xFF0F172A), fontWeight: FontWeight.w900, fontSize: 17),
+          style: TextStyle(color: _isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A), fontWeight: FontWeight.w900, fontSize: 17),
         ),
         centerTitle: true,
         actions: [
@@ -202,19 +204,19 @@ class _CreateCommunityPostScreenState extends State<CreateCommunityPostScreen> {
           // Title
           TextField(
             controller: _titleController,
-            style: const TextStyle(color: Color(0xFF0F172A), fontWeight: FontWeight.bold, fontSize: 16),
+            style: TextStyle(color: _isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A), fontWeight: FontWeight.bold, fontSize: 16),
             decoration: InputDecoration(
               hintText: isQ
                   ? "What is your question? (e.g. Best practices for state management?)"
                   : isReel
                       ? "Reel Title / Caption..."
                       : "Post Title (optional)",
-              hintStyle: const TextStyle(color: Color(0xFF94A3B8), fontSize: 14),
+              hintStyle: TextStyle(color: _isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8), fontSize: 14),
               filled: true,
-              fillColor: Colors.white,
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: Color(0xFFE2E8F0))),
-              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: Color(0xFFE2E8F0))),
-              focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: Color(0xFF0284C7), width: 1.5)),
+              fillColor: _isDark ? const Color(0xFF131927) : Colors.white,
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: _isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0))),
+              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: _isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0))),
+              focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: _isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7), width: 1.5)),
             ),
           ),
           const SizedBox(height: 14),
@@ -223,19 +225,19 @@ class _CreateCommunityPostScreenState extends State<CreateCommunityPostScreen> {
           TextField(
             controller: _contentController,
             maxLines: isReel ? 3 : 8,
-            style: const TextStyle(color: Color(0xFF0F172A), fontSize: 14, height: 1.4),
+            style: TextStyle(color: _isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A), fontSize: 14, height: 1.4),
             decoration: InputDecoration(
               hintText: isQ
                   ? "Describe your question in detail..."
                   : isReel
                       ? "Write a description or tags for this community reel..."
                       : "Share knowledge, insights, or start a discussion with fellow community members...",
-              hintStyle: const TextStyle(color: Color(0xFF94A3B8), fontSize: 13),
+              hintStyle: TextStyle(color: _isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8), fontSize: 13),
               filled: true,
-              fillColor: Colors.white,
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: Color(0xFFE2E8F0))),
-              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: Color(0xFFE2E8F0))),
-              focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: Color(0xFF0284C7), width: 1.5)),
+              fillColor: _isDark ? const Color(0xFF131927) : Colors.white,
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: _isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0))),
+              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: _isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0))),
+              focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: _isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7), width: 1.5)),
             ),
           ),
           const SizedBox(height: 16),
@@ -244,9 +246,9 @@ class _CreateCommunityPostScreenState extends State<CreateCommunityPostScreen> {
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: _isDark ? const Color(0xFF131927) : Colors.white,
               borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
+              border: Border.all(color: _isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0)),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -255,13 +257,13 @@ class _CreateCommunityPostScreenState extends State<CreateCommunityPostScreen> {
                   children: [
                     Icon(
                       isReel ? Icons.video_file_rounded : Icons.photo_library_rounded,
-                      color: const Color(0xFF0284C7),
+                      color: _isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7),
                       size: 20,
                     ),
                     const SizedBox(width: 8),
                     Text(
                       isReel ? "Attach Reel Video" : "Attach Photo / Media",
-                      style: const TextStyle(color: Color(0xFF0F172A), fontWeight: FontWeight.bold, fontSize: 14),
+                      style: TextStyle(color: _isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A), fontWeight: FontWeight.bold, fontSize: 14),
                     ),
                     const Spacer(),
                     OutlinedButton.icon(
@@ -269,8 +271,8 @@ class _CreateCommunityPostScreenState extends State<CreateCommunityPostScreen> {
                       icon: const Icon(Icons.file_upload_outlined, size: 16),
                       label: Text(_selectedMediaFile != null ? "Change" : "Select"),
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: const Color(0xFF0284C7),
-                        side: const BorderSide(color: Color(0xFF0284C7)),
+                        foregroundColor: _isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7),
+                        side: BorderSide(color: _isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7)),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                       ),
                     ),
@@ -281,23 +283,23 @@ class _CreateCommunityPostScreenState extends State<CreateCommunityPostScreen> {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF1F5F9),
+                      color: _isDark ? const Color(0xFF1A2234) : const Color(0xFFF1F5F9),
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Row(
                       children: [
-                        Icon(isReel ? Icons.movie_rounded : Icons.image_rounded, color: const Color(0xFF0284C7), size: 18),
+                        Icon(isReel ? Icons.movie_rounded : Icons.image_rounded, color: _isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7), size: 18),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
                             _selectedMediaFile!.path.split('/').last,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF0F172A)),
+                            style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: _isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A)),
                           ),
                         ),
                         IconButton(
-                          icon: const Icon(Icons.cancel_rounded, color: Color(0xFF94A3B8), size: 18),
+                          icon: Icon(Icons.cancel_rounded, color: _isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8), size: 18),
                           onPressed: () => setState(() => _selectedMediaFile = null),
                         ),
                       ],
@@ -318,21 +320,21 @@ class _CreateCommunityPostScreenState extends State<CreateCommunityPostScreen> {
       label: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 14, color: selected ? Colors.white : const Color(0xFF64748B)),
+          Icon(icon, size: 14, color: selected ? Colors.white : (_isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B))),
           const SizedBox(width: 5),
           Text(label),
         ],
       ),
       selected: selected,
       selectedColor: const Color(0xFF0284C7),
-      backgroundColor: Colors.white,
+      backgroundColor: _isDark ? const Color(0xFF131927) : Colors.white,
       labelStyle: TextStyle(
-        color: selected ? Colors.white : const Color(0xFF64748B),
+        color: selected ? Colors.white : (_isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B)),
         fontWeight: FontWeight.bold,
         fontSize: 12,
       ),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      side: BorderSide(color: selected ? const Color(0xFF0284C7) : const Color(0xFFE2E8F0)),
+      side: BorderSide(color: selected ? const Color(0xFF0284C7) : (_isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0))),
       onSelected: (_) => setState(() {
         _postType = type;
         _selectedMediaFile = null;

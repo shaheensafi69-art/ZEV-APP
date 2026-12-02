@@ -32,6 +32,9 @@ class ActivityLikesScreen extends StatefulWidget {
 class _ActivityLikesScreenState extends State<ActivityLikesScreen>
     with SingleTickerProviderStateMixin {
   final supabase = Supabase.instance.client;
+
+  bool get _isDark => mounted && Theme.of(context).brightness == Brightness.dark;
+
   late final TabController _tabCtrl;
 
   bool _isLoading = true;
@@ -300,36 +303,36 @@ class _ActivityLikesScreenState extends State<ActivityLikesScreen>
     final totalCount = _likedPosts.length + _likedReels.length;
 
     return Scaffold(
-      backgroundColor: ZevColors.softSurface,
+      backgroundColor: _isDark ? const Color(0xFF0B0F19) : ZevColors.softSurface,
       appBar: AppBar(
-        backgroundColor: ZevColors.white,
+        backgroundColor: _isDark ? const Color(0xFF0B0F19) : ZevColors.white,
         elevation: 0,
         surfaceTintColor: Colors.transparent,
         leading: IconButton(
-          icon: const Icon(
+          icon: Icon(
             Icons.arrow_back_ios_new_rounded,
-            color: ZevColors.deepNavy,
+            color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
             size: 20,
           ),
           onPressed: () => Navigator.pop(context),
         ),
         title: Column(
           children: [
-            const Text(
+            Text(
               'Likes',
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w900,
-                color: ZevColors.deepNavy,
+                color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                 letterSpacing: -0.3,
               ),
             ),
             Text(
               '$totalCount items liked',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 11.5,
                 fontWeight: FontWeight.w600,
-                color: ZevColors.textMuted,
+                color: _isDark ? const Color(0xFF94A3B8) : ZevColors.textMuted,
               ),
             ),
           ],
@@ -360,7 +363,7 @@ class _ActivityLikesScreenState extends State<ActivityLikesScreen>
                 height: 44,
                 padding: const EdgeInsets.all(4),
                 decoration: BoxDecoration(
-                  color: ZevColors.border,
+                  color: _isDark ? const Color(0xFF1E293B) : ZevColors.border,
                   borderRadius: BorderRadius.circular(22),
                 ),
                 child: Row(
@@ -429,12 +432,14 @@ class _ActivityLikesScreenState extends State<ActivityLikesScreen>
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 200),
           decoration: BoxDecoration(
-            color: isSelected ? ZevColors.white : Colors.transparent,
+            color: isSelected
+                ? (_isDark ? const Color(0xFF131927) : ZevColors.white)
+                : Colors.transparent,
             borderRadius: BorderRadius.circular(18),
             boxShadow: isSelected
                 ? [
                     BoxShadow(
-                      color: ZevColors.deepNavy.withValues(alpha: 0.08),
+                      color: Colors.black.withValues(alpha: _isDark ? 0.3 : 0.08),
                       blurRadius: 8,
                       offset: const Offset(0, 2),
                     ),
@@ -450,8 +455,9 @@ class _ActivityLikesScreenState extends State<ActivityLikesScreen>
                 style: TextStyle(
                   fontSize: 12.5,
                   fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-                  color:
-                      isSelected ? ZevColors.deepNavy : ZevColors.textSecondary,
+                  color: isSelected
+                      ? (_isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy)
+                      : (_isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary),
                 ),
               ),
               const SizedBox(width: 4),
@@ -462,7 +468,7 @@ class _ActivityLikesScreenState extends State<ActivityLikesScreen>
                   fontWeight: FontWeight.w700,
                   color: isSelected
                       ? ZevColors.secondaryBlue
-                      : ZevColors.textMuted,
+                      : (_isDark ? const Color(0xFF64748B) : ZevColors.textMuted),
                 ),
               ),
             ],
@@ -496,12 +502,15 @@ class _ActivityLikesScreenState extends State<ActivityLikesScreen>
       },
       child: Container(
         decoration: BoxDecoration(
-          color: ZevColors.white,
+          color: _isDark ? const Color(0xFF131927) : ZevColors.white,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: ZevColors.border, width: 1),
+          border: Border.all(
+            color: _isDark ? const Color(0xFF1E293B) : ZevColors.border,
+            width: 1,
+          ),
           boxShadow: [
             BoxShadow(
-              color: ZevColors.deepNavy.withValues(alpha: 0.04),
+              color: Colors.black.withValues(alpha: _isDark ? 0.2 : 0.04),
               blurRadius: 6,
               offset: const Offset(0, 2),
             ),
@@ -533,7 +542,7 @@ class _ActivityLikesScreenState extends State<ActivityLikesScreen>
               )
             else
               Container(
-                color: ZevColors.softSurface,
+                color: _isDark ? const Color(0xFF1A2234) : ZevColors.softSurface,
                 padding: const EdgeInsets.all(10),
                 alignment: Alignment.center,
                 child: Text(
@@ -541,10 +550,10 @@ class _ActivityLikesScreenState extends State<ActivityLikesScreen>
                   maxLines: 4,
                   overflow: TextOverflow.ellipsis,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
-                    color: ZevColors.textSecondary,
+                    color: _isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary,
                     height: 1.3,
                   ),
                 ),
@@ -613,12 +622,15 @@ class _ActivityLikesScreenState extends State<ActivityLikesScreen>
               width: 76,
               height: 76,
               decoration: BoxDecoration(
-                color: ZevColors.white,
+                color: _isDark ? const Color(0xFF131927) : ZevColors.white,
                 shape: BoxShape.circle,
-                border: Border.all(color: ZevColors.border, width: 1.5),
+                border: Border.all(
+                  color: _isDark ? const Color(0xFF1E293B) : ZevColors.border,
+                  width: 1.5,
+                ),
                 boxShadow: [
                   BoxShadow(
-                    color: ZevColors.deepNavy.withValues(alpha: 0.05),
+                    color: Colors.black.withValues(alpha: _isDark ? 0.3 : 0.05),
                     blurRadius: 16,
                     offset: const Offset(0, 4),
                   ),
@@ -631,21 +643,21 @@ class _ActivityLikesScreenState extends State<ActivityLikesScreen>
               ),
             ),
             const SizedBox(height: 16),
-            const Text(
+            Text(
               'No Liked Media Yet',
               style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w900,
-                color: ZevColors.deepNavy,
+                color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
               ),
             ),
             const SizedBox(height: 6),
-            const Text(
+            Text(
               'Posts and reels you like will show up here so you can revisit them anytime.',
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 12.5,
-                color: ZevColors.textMuted,
+                color: _isDark ? const Color(0xFF94A3B8) : ZevColors.textMuted,
                 height: 1.4,
               ),
             ),
@@ -668,7 +680,7 @@ class _ActivityLikesScreenState extends State<ActivityLikesScreen>
       itemCount: 12,
       itemBuilder: (context, index) => Container(
         decoration: BoxDecoration(
-          color: ZevColors.border,
+          color: _isDark ? const Color(0xFF131927) : ZevColors.border,
           borderRadius: BorderRadius.circular(16),
         ),
       ),

@@ -83,6 +83,8 @@ class _ZevBlueVerificationScreenState extends State<ZevBlueVerificationScreen>
   static const int kBlueFollowerThreshold = 500000;
   static const int kGoldFollowerThreshold = 1000000;
 
+  bool get _isDark => mounted && Theme.of(context).brightness == Brightness.dark;
+
   @override
   void initState() {
     super.initState();
@@ -285,20 +287,33 @@ class _ZevBlueVerificationScreenState extends State<ZevBlueVerificationScreen>
       final proceed = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
-          backgroundColor: Colors.white,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-          title: const Text(
+          backgroundColor: _isDark ? const Color(0xFF131927) : Colors.white,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+            side: BorderSide(color: _isDark ? const Color(0xFF1E293B) : Colors.transparent),
+          ),
+          title: Text(
             "ZEV Follower Requirement",
-            style: TextStyle(fontWeight: FontWeight.w900, color: ZevColors.deepNavy),
+            style: TextStyle(
+              fontWeight: FontWeight.w900,
+              color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
+            ),
           ),
           content: Text(
             "The official policy requires at least ${isGold ? '1,000,000' : '500,000'} real followers directly on ZEV.\n\nYour current ZEV followers: $_followersCount.\n\nDo you wish to submit your application for exceptional board review?",
-            style: const TextStyle(fontSize: 13.5, color: ZevColors.textSecondary, height: 1.45),
+            style: TextStyle(
+              fontSize: 13.5,
+              color: _isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary,
+              height: 1.45,
+            ),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text("Cancel", style: TextStyle(color: ZevColors.textSecondary)),
+              child: Text(
+                "Cancel",
+                style: TextStyle(color: _isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary),
+              ),
             ),
             ElevatedButton(
               onPressed: () => Navigator.pop(ctx, true),
@@ -417,8 +432,11 @@ class _ZevBlueVerificationScreenState extends State<ZevBlueVerificationScreen>
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        backgroundColor: _isDark ? const Color(0xFF131927) : Colors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(24),
+          side: BorderSide(color: _isDark ? const Color(0xFF1E293B) : Colors.transparent),
+        ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -453,19 +471,19 @@ class _ZevBlueVerificationScreenState extends State<ZevBlueVerificationScreen>
             Text(
               isGold ? "ZEV Gold Request Received" : "ZEV Blue Request Received",
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 19,
                 fontWeight: FontWeight.w900,
-                color: ZevColors.deepNavy,
+                color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
               ),
             ),
             const SizedBox(height: 8),
-            const Text(
+            Text(
               "Your application and Cloudflare R2 verified documents have been registered for human verification by the ZEV Compliance & Safety Board according to the 10 official conditions.\n\nEstimated review window: 24 to 72 hours.",
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 13,
-                color: ZevColors.textSecondary,
+                color: _isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary,
                 height: 1.45,
               ),
             ),
@@ -504,23 +522,23 @@ class _ZevBlueVerificationScreenState extends State<ZevBlueVerificationScreen>
     final isDesktop = MediaQuery.of(context).size.width >= 720;
 
     return Scaffold(
-      backgroundColor: ZevColors.softSurface,
+      backgroundColor: _isDark ? const Color(0xFF0B0F19) : ZevColors.softSurface,
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: _isDark ? const Color(0xFF0B0F19) : Colors.white,
         elevation: 0,
         surfaceTintColor: Colors.transparent,
         leading: IconButton(
-          icon: const Icon(
+          icon: Icon(
             Icons.arrow_back_ios_new_rounded,
-            color: ZevColors.deepNavy,
+            color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
             size: 20,
           ),
           onPressed: () => Navigator.pop(context),
         ),
-        title: const Text(
+        title: Text(
           "ZEV Verification Portal",
           style: TextStyle(
-            color: ZevColors.deepNavy,
+            color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
             fontWeight: FontWeight.w900,
             fontSize: 17,
             letterSpacing: -0.2,
@@ -560,8 +578,9 @@ class _ZevBlueVerificationScreenState extends State<ZevBlueVerificationScreen>
           margin: const EdgeInsets.fromLTRB(16, 4, 16, 12),
           padding: const EdgeInsets.all(3.5),
           decoration: BoxDecoration(
-            color: const Color(0xFFE2E8F0).withValues(alpha: 0.65),
+            color: _isDark ? const Color(0xFF1A2234) : const Color(0xFFE2E8F0).withValues(alpha: 0.65),
             borderRadius: BorderRadius.circular(22),
+            border: _isDark ? Border.all(color: const Color(0xFF1E293B)) : null,
           ),
           child: Row(
             children: [
@@ -593,8 +612,9 @@ class _ZevBlueVerificationScreenState extends State<ZevBlueVerificationScreen>
           margin: const EdgeInsets.fromLTRB(16, 4, 16, 12),
           padding: const EdgeInsets.all(3.5),
           decoration: BoxDecoration(
-            color: const Color(0xFFE2E8F0).withValues(alpha: 0.65),
+            color: _isDark ? const Color(0xFF1A2234) : const Color(0xFFE2E8F0).withValues(alpha: 0.65),
             borderRadius: BorderRadius.circular(22),
+            border: _isDark ? Border.all(color: const Color(0xFF1E293B)) : null,
           ),
           child: Row(
             children: [
@@ -631,8 +651,9 @@ class _ZevBlueVerificationScreenState extends State<ZevBlueVerificationScreen>
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 200),
           decoration: BoxDecoration(
-            color: isSelected ? Colors.white : Colors.transparent,
+            color: isSelected ? (_isDark ? const Color(0xFF131927) : Colors.white) : Colors.transparent,
             borderRadius: BorderRadius.circular(19),
+            border: isSelected && _isDark ? Border.all(color: const Color(0xFF1E293B)) : null,
             boxShadow: isSelected
                 ? [
                     BoxShadow(
@@ -649,7 +670,9 @@ class _ZevBlueVerificationScreenState extends State<ZevBlueVerificationScreen>
             style: TextStyle(
               fontSize: 13,
               fontWeight: isSelected ? FontWeight.w900 : FontWeight.w600,
-              color: isSelected ? ZevColors.deepNavy : ZevColors.textSecondary,
+              color: isSelected
+                  ? (_isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy)
+                  : (_isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary),
             ),
           ),
         ),
@@ -666,13 +689,18 @@ class _ZevBlueVerificationScreenState extends State<ZevBlueVerificationScreen>
         Container(
           padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [Color(0xFFF0FDF4), Color(0xFFDCFCE7)],
+            gradient: LinearGradient(
+              colors: _isDark
+                  ? const [Color(0xFF064E3B), Color(0xFF022C22)]
+                  : const [Color(0xFFF0FDF4), Color(0xFFDCFCE7)],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: const Color(0xFF86EFAC), width: 1.2),
+            border: Border.all(
+              color: _isDark ? const Color(0xFF059669) : const Color(0xFF86EFAC),
+              width: 1.2,
+            ),
             boxShadow: [
               BoxShadow(
                 color: const Color(0xFF16A34A).withValues(alpha: 0.08),
@@ -704,7 +732,7 @@ class _ZevBlueVerificationScreenState extends State<ZevBlueVerificationScreen>
                 ),
               ),
               const SizedBox(width: 14),
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -713,16 +741,16 @@ class _ZevBlueVerificationScreenState extends State<ZevBlueVerificationScreen>
                       style: TextStyle(
                         fontSize: 15.5,
                         fontWeight: FontWeight.w900,
-                        color: Color(0xFF14532D),
+                        color: _isDark ? const Color(0xFFD1FAE5) : const Color(0xFF14532D),
                       ),
                     ),
-                    SizedBox(height: 3),
+                    const SizedBox(height: 3),
                     Text(
                       'Official Verified Public Figure & Creator on ZEV Platform.',
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
-                        color: Color(0xFF166534),
+                        color: _isDark ? const Color(0xFFA7F3D0) : const Color(0xFF166534),
                       ),
                     ),
                   ],
@@ -738,9 +766,12 @@ class _ZevBlueVerificationScreenState extends State<ZevBlueVerificationScreen>
         Container(
           padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
-            color: const Color(0xFFFEF2F2),
+            color: _isDark ? const Color(0xFF450A0A) : const Color(0xFFFEF2F2),
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: const Color(0xFFFCA5A5), width: 1.2),
+            border: Border.all(
+              color: _isDark ? const Color(0xFF7F1D1D) : const Color(0xFFFCA5A5),
+              width: 1.2,
+            ),
             boxShadow: [
               BoxShadow(
                 color: const Color(0xFFDC2626).withValues(alpha: 0.06),
@@ -757,7 +788,7 @@ class _ZevBlueVerificationScreenState extends State<ZevBlueVerificationScreen>
                   Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFEE2E2),
+                      color: _isDark ? const Color(0xFF7F1D1D) : const Color(0xFFFEE2E2),
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: const Icon(
@@ -767,7 +798,7 @@ class _ZevBlueVerificationScreenState extends State<ZevBlueVerificationScreen>
                     ),
                   ),
                   const SizedBox(width: 10),
-                  const Expanded(
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -776,7 +807,7 @@ class _ZevBlueVerificationScreenState extends State<ZevBlueVerificationScreen>
                           style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w900,
-                            color: Color(0xFF991B1B),
+                            color: _isDark ? const Color(0xFFFECACA) : const Color(0xFF991B1B),
                           ),
                         ),
                         Text(
@@ -784,7 +815,7 @@ class _ZevBlueVerificationScreenState extends State<ZevBlueVerificationScreen>
                           style: TextStyle(
                             fontSize: 11.5,
                             fontWeight: FontWeight.w700,
-                            color: Color(0xFFB91C1C),
+                            color: _isDark ? const Color(0xFFFCA5A5) : const Color(0xFFB91C1C),
                           ),
                         ),
                       ],
@@ -793,11 +824,11 @@ class _ZevBlueVerificationScreenState extends State<ZevBlueVerificationScreen>
                 ],
               ),
               const SizedBox(height: 12),
-              const Text(
+              Text(
                 'To maintain your Blue Tick status, you must comply with all ZEV Community Guidelines. The blue badge represents trust and authenticity; any policy violation will lead to immediate and permanent badge revocation.',
                 style: TextStyle(
                   fontSize: 13,
-                  color: Color(0xFF7F1D1D),
+                  color: _isDark ? const Color(0xFFFEE2E2) : const Color(0xFF7F1D1D),
                   height: 1.5,
                 ),
               ),
@@ -866,12 +897,15 @@ class _ZevBlueVerificationScreenState extends State<ZevBlueVerificationScreen>
     return Container(
       padding: const EdgeInsets.all(15),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: _isDark ? const Color(0xFF131927) : Colors.white,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFE2E8F0), width: 1.1),
+        border: Border.all(
+          color: _isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0),
+          width: 1.1,
+        ),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF0F172A).withValues(alpha: 0.03),
+            color: const Color(0xFF0F172A).withValues(alpha: _isDark ? 0.2 : 0.03),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -884,11 +918,15 @@ class _ZevBlueVerificationScreenState extends State<ZevBlueVerificationScreen>
             width: 38,
             height: 38,
             decoration: BoxDecoration(
-              color: const Color(0xFFF1F5F9),
+              color: _isDark ? const Color(0xFF1A2234) : const Color(0xFFF1F5F9),
               borderRadius: BorderRadius.circular(10),
             ),
             child: Center(
-              child: Icon(icon, color: ZevColors.primaryBlue, size: 20),
+              child: Icon(
+                icon,
+                color: _isDark ? const Color(0xFF38BDF8) : ZevColors.primaryBlue,
+                size: 20,
+              ),
             ),
           ),
           const SizedBox(width: 12),
@@ -904,15 +942,19 @@ class _ZevBlueVerificationScreenState extends State<ZevBlueVerificationScreen>
                         vertical: 1.5,
                       ),
                       decoration: BoxDecoration(
-                        color: ZevColors.primaryBlue.withValues(alpha: 0.1),
+                        color: _isDark
+                            ? const Color(0xFF38BDF8).withValues(alpha: 0.15)
+                            : ZevColors.primaryBlue.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: Text(
                         '#$number',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 10.5,
                           fontWeight: FontWeight.w900,
-                          color: ZevColors.primaryBlue,
+                          color: _isDark
+                              ? const Color(0xFF38BDF8)
+                              : ZevColors.primaryBlue,
                         ),
                       ),
                     ),
@@ -920,10 +962,12 @@ class _ZevBlueVerificationScreenState extends State<ZevBlueVerificationScreen>
                     Expanded(
                       child: Text(
                         title,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13.5,
                           fontWeight: FontWeight.w800,
-                          color: ZevColors.deepNavy,
+                          color: _isDark
+                              ? const Color(0xFFF8FAFC)
+                              : ZevColors.deepNavy,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -934,18 +978,18 @@ class _ZevBlueVerificationScreenState extends State<ZevBlueVerificationScreen>
                 const SizedBox(height: 3),
                 Text(
                   subtitle,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11.5,
                     fontWeight: FontWeight.w700,
-                    color: Color(0xFF0284C7),
+                    color: _isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7),
                   ),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   desc,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
-                    color: ZevColors.textSecondary,
+                    color: _isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary,
                     height: 1.45,
                   ),
                 ),
@@ -969,20 +1013,33 @@ class _ZevBlueVerificationScreenState extends State<ZevBlueVerificationScreen>
         Container(
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [
-                Color(0xFFFEF3C7),
-                Color(0xFFFDE68A),
-                Color(0xFFF59E0B),
-              ],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
+            gradient: _isDark
+                ? const LinearGradient(
+                    colors: [
+                      Color(0xFF451A03),
+                      Color(0xFF78350F),
+                      Color(0xFF92400E),
+                    ],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  )
+                : const LinearGradient(
+                    colors: [
+                      Color(0xFFFEF3C7),
+                      Color(0xFFFDE68A),
+                      Color(0xFFF59E0B),
+                    ],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
             borderRadius: BorderRadius.circular(22),
-            border: Border.all(color: const Color(0xFFFBBF24), width: 1.5),
+            border: Border.all(
+              color: _isDark ? const Color(0xFFB45309) : const Color(0xFFFBBF24),
+              width: 1.5,
+            ),
             boxShadow: [
               BoxShadow(
-                color: const Color(0xFFF59E0B).withValues(alpha: 0.28),
+                color: const Color(0xFFF59E0B).withValues(alpha: _isDark ? 0.15 : 0.28),
                 blurRadius: 16,
                 offset: const Offset(0, 4),
               ),
@@ -993,10 +1050,10 @@ class _ZevBlueVerificationScreenState extends State<ZevBlueVerificationScreen>
               Container(
                 width: 60,
                 height: 60,
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: Colors.white,
-                  boxShadow: [
+                  color: _isDark ? const Color(0xFF1A2234) : Colors.white,
+                  boxShadow: const [
                     BoxShadow(
                       color: Color(0xFFB45309),
                       blurRadius: 10,
@@ -1013,23 +1070,23 @@ class _ZevBlueVerificationScreenState extends State<ZevBlueVerificationScreen>
                 ),
               ),
               const SizedBox(height: 12),
-              const Text(
+              Text(
                 'ZEV Gold Official Badge 🏆',
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.w900,
-                  color: Color(0xFF78350F),
+                  color: _isDark ? const Color(0xFFFEF3C7) : const Color(0xFF78350F),
                   letterSpacing: -0.3,
                 ),
               ),
               const SizedBox(height: 4),
-              const Text(
+              Text(
                 'Official ZEV Gold Badge — Highest Tier for Global Brands & Organizations',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w700,
-                  color: Color(0xFF92400E),
+                  color: _isDark ? const Color(0xFFFDE68A) : const Color(0xFF92400E),
                   height: 1.4,
                 ),
               ),
@@ -1037,8 +1094,13 @@ class _ZevBlueVerificationScreenState extends State<ZevBlueVerificationScreen>
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.85),
+                  color: _isDark
+                      ? const Color(0xFF131927)
+                      : Colors.white.withValues(alpha: 0.85),
                   borderRadius: BorderRadius.circular(14),
+                  border: _isDark
+                      ? Border.all(color: const Color(0xFF78350F).withValues(alpha: 0.5))
+                      : null,
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -1046,20 +1108,20 @@ class _ZevBlueVerificationScreenState extends State<ZevBlueVerificationScreen>
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text(
+                        Text(
                           'Follower Progress to Gold (1,000,000)',
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w800,
-                            color: Color(0xFF78350F),
+                            color: _isDark ? const Color(0xFFFEF3C7) : const Color(0xFF78350F),
                           ),
                         ),
                         Text(
                           '$_followersCount / 1,000,000',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w900,
-                            color: Color(0xFFB45309),
+                            color: _isDark ? const Color(0xFFFDE68A) : const Color(0xFFB45309),
                           ),
                         ),
                       ],
@@ -1070,7 +1132,9 @@ class _ZevBlueVerificationScreenState extends State<ZevBlueVerificationScreen>
                       child: LinearProgressIndicator(
                         value: goldProgress,
                         minHeight: 8,
-                        backgroundColor: const Color(0xFFFDE68A),
+                        backgroundColor: _isDark
+                            ? const Color(0xFF2D1807)
+                            : const Color(0xFFFDE68A),
                         valueColor: const AlwaysStoppedAnimation<Color>(
                           Color(0xFFD97706),
                         ),
@@ -1085,14 +1149,14 @@ class _ZevBlueVerificationScreenState extends State<ZevBlueVerificationScreen>
 
         const SizedBox(height: 18),
 
-        const Padding(
-          padding: EdgeInsets.symmetric(horizontal: 4),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
           child: Text(
             'Requirements to Qualify for ZEV Gold Badge',
             style: TextStyle(
               fontSize: 15,
               fontWeight: FontWeight.w900,
-              color: ZevColors.deepNavy,
+              color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
             ),
           ),
         ),
@@ -1160,12 +1224,17 @@ class _ZevBlueVerificationScreenState extends State<ZevBlueVerificationScreen>
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: _isDark ? const Color(0xFF131927) : Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFFDE68A), width: 1.1),
+        border: Border.all(
+          color: _isDark
+              ? const Color(0xFF78350F).withValues(alpha: 0.4)
+              : const Color(0xFFFDE68A),
+          width: 1.1,
+        ),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFFD97706).withValues(alpha: 0.04),
+            color: const Color(0xFFD97706).withValues(alpha: _isDark ? 0.02 : 0.04),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -1178,16 +1247,16 @@ class _ZevBlueVerificationScreenState extends State<ZevBlueVerificationScreen>
             width: 32,
             height: 32,
             decoration: BoxDecoration(
-              color: const Color(0xFFFEF3C7),
+              color: _isDark ? const Color(0xFF451A03) : const Color(0xFFFEF3C7),
               borderRadius: BorderRadius.circular(8),
             ),
             child: Center(
               child: Text(
                 number,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w900,
-                  color: Color(0xFFB45309),
+                  color: _isDark ? const Color(0xFFFDE68A) : const Color(0xFFB45309),
                 ),
               ),
             ),
@@ -1199,18 +1268,18 @@ class _ZevBlueVerificationScreenState extends State<ZevBlueVerificationScreen>
               children: [
                 Text(
                   title,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w800,
-                    color: ZevColors.deepNavy,
+                    color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                   ),
                 ),
                 const SizedBox(height: 3),
                 Text(
                   desc,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
-                    color: ZevColors.textSecondary,
+                    color: _isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary,
                     height: 1.45,
                   ),
                 ),
@@ -1234,12 +1303,17 @@ class _ZevBlueVerificationScreenState extends State<ZevBlueVerificationScreen>
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 200),
           decoration: BoxDecoration(
-            color: isSelected ? Colors.white : Colors.transparent,
+            color: isSelected
+                ? (_isDark ? const Color(0xFF131927) : Colors.white)
+                : Colors.transparent,
             borderRadius: BorderRadius.circular(19),
+            border: isSelected && _isDark
+                ? Border.all(color: const Color(0xFF1E293B))
+                : null,
             boxShadow: isSelected
                 ? [
                     BoxShadow(
-                      color: ZevColors.deepNavy.withValues(alpha: 0.08),
+                      color: ZevColors.deepNavy.withValues(alpha: _isDark ? 0.2 : 0.08),
                       blurRadius: 8,
                       offset: const Offset(0, 2),
                     ),
@@ -1253,8 +1327,8 @@ class _ZevBlueVerificationScreenState extends State<ZevBlueVerificationScreen>
               fontSize: 13,
               fontWeight: isSelected ? FontWeight.w900 : FontWeight.w600,
               color: isSelected
-                  ? ZevColors.deepNavy
-                  : ZevColors.textSecondary,
+                  ? (_isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy)
+                  : (_isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary),
             ),
           ),
         ),
@@ -1273,18 +1347,20 @@ class _ZevBlueVerificationScreenState extends State<ZevBlueVerificationScreen>
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: _isDark ? const Color(0xFF131927) : Colors.white,
         borderRadius: BorderRadius.circular(22),
         border: Border.all(
           color: isGold
-              ? const Color(0xFFFBBF24).withValues(alpha: 0.5)
-              : Colors.white,
+              ? (_isDark
+                  ? const Color(0xFFB45309).withValues(alpha: 0.6)
+                  : const Color(0xFFFBBF24).withValues(alpha: 0.5))
+              : (_isDark ? const Color(0xFF1E293B) : Colors.white),
           width: 1.5,
         ),
         boxShadow: [
           BoxShadow(
             color: (isGold ? const Color(0xFFF59E0B) : ZevColors.primaryBlue)
-                .withValues(alpha: 0.08),
+                .withValues(alpha: _isDark ? 0.05 : 0.08),
             blurRadius: 16,
             offset: const Offset(0, 4),
           ),
@@ -1331,10 +1407,10 @@ class _ZevBlueVerificationScreenState extends State<ZevBlueVerificationScreen>
                         hasBadge
                             ? (isGold ? "ZEV Gold Official" : "ZEV Blue Verified")
                             : "ZEV Official Verification",
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w900,
-                          color: ZevColors.deepNavy,
+                          color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                         ),
                       ),
                     ),
@@ -1344,10 +1420,12 @@ class _ZevBlueVerificationScreenState extends State<ZevBlueVerificationScreen>
                           horizontal: 8, vertical: 2.5),
                       decoration: BoxDecoration(
                         color: hasBadge
-                            ? (isGold ? const Color(0xFFFEF3C7) : const Color(0xFFDCFCE7))
+                            ? (isGold
+                                ? (_isDark ? const Color(0xFF451A03) : const Color(0xFFFEF3C7))
+                                : (_isDark ? const Color(0xFF064E3B) : const Color(0xFFDCFCE7)))
                             : (_pendingStatus == 'pending'
-                                ? const Color(0xFFFEF3C7)
-                                : const Color(0xFFE0F2FE)),
+                                ? (_isDark ? const Color(0xFF451A03) : const Color(0xFFFEF3C7))
+                                : (_isDark ? const Color(0xFF0C4A6E) : const Color(0xFFE0F2FE))),
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(
@@ -1360,10 +1438,12 @@ class _ZevBlueVerificationScreenState extends State<ZevBlueVerificationScreen>
                           fontSize: 10,
                           fontWeight: FontWeight.w900,
                           color: hasBadge
-                               ? (isGold ? const Color(0xFFB45309) : const Color(0xFF166534))
-                                : (_pendingStatus == 'pending'
-                                    ? const Color(0xFF92400E)
-                                    : ZevColors.primaryBlue),
+                              ? (isGold
+                                  ? (_isDark ? const Color(0xFFFDE68A) : const Color(0xFFB45309))
+                                  : (_isDark ? const Color(0xFFA7F3D0) : const Color(0xFF166534)))
+                              : (_pendingStatus == 'pending'
+                                  ? (_isDark ? const Color(0xFFFDE68A) : const Color(0xFF92400E))
+                                  : (_isDark ? const Color(0xFF7DD3FC) : ZevColors.primaryBlue)),
                         ),
                       ),
                     ),
@@ -1374,9 +1454,9 @@ class _ZevBlueVerificationScreenState extends State<ZevBlueVerificationScreen>
                   hasBadge
                       ? "Official authenticity badge earned via verifiable ZEV notability."
                       : "Strictly non-purchasable: Blue (500K+ on ZEV) and Gold (1M+ on ZEV).",
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
-                    color: ZevColors.textSecondary,
+                    color: _isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary,
                     height: 1.35,
                   ),
                 ),
@@ -1473,23 +1553,26 @@ class _ZevBlueVerificationScreenState extends State<ZevBlueVerificationScreen>
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: const Color(0xFFFEF2F2),
+            color: _isDark ? const Color(0xFF450A0A) : const Color(0xFFFEF2F2),
             borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: const Color(0xFFFECACA), width: 1.2),
+            border: Border.all(
+              color: _isDark ? const Color(0xFF7F1D1D) : const Color(0xFFFECACA),
+              width: 1.2,
+            ),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Row(
+              Row(
                 children: [
-                  Icon(Icons.shield_rounded, color: Color(0xFFDC2626), size: 20),
-                  SizedBox(width: 8),
+                  const Icon(Icons.shield_rounded, color: Color(0xFFDC2626), size: 20),
+                  const SizedBox(width: 8),
                   Text(
                     "Non-Negotiable ZEV Policy",
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w900,
-                      color: Color(0xFF991B1B),
+                      color: _isDark ? const Color(0xFFFECACA) : const Color(0xFF991B1B),
                     ),
                   ),
                 ],
@@ -1507,14 +1590,14 @@ class _ZevBlueVerificationScreenState extends State<ZevBlueVerificationScreen>
         ),
 
         const SizedBox(height: 18),
-        const Padding(
-          padding: EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
           child: Text(
             "10 Official Conditions for Identity Verification",
             style: TextStyle(
               fontSize: 15,
               fontWeight: FontWeight.w900,
-              color: ZevColors.deepNavy,
+              color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
             ),
           ),
         ),
@@ -1534,10 +1617,10 @@ class _ZevBlueVerificationScreenState extends State<ZevBlueVerificationScreen>
           Expanded(
             child: Text(
               text,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12.5,
                 fontWeight: FontWeight.w600,
-                color: Color(0xFF7F1D1D),
+                color: _isDark ? const Color(0xFFFCA5A5) : const Color(0xFF7F1D1D),
                 height: 1.35,
               ),
             ),
@@ -1552,12 +1635,14 @@ class _ZevBlueVerificationScreenState extends State<ZevBlueVerificationScreen>
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: _isDark ? const Color(0xFF131927) : Colors.white,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: ZevColors.border),
+        border: Border.all(
+          color: _isDark ? const Color(0xFF1E293B) : ZevColors.border,
+        ),
         boxShadow: [
           BoxShadow(
-            color: ZevColors.deepNavy.withValues(alpha: 0.03),
+            color: ZevColors.deepNavy.withValues(alpha: _isDark ? 0.2 : 0.03),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -1570,14 +1655,14 @@ class _ZevBlueVerificationScreenState extends State<ZevBlueVerificationScreen>
             width: 38,
             height: 38,
             decoration: BoxDecoration(
-              color: const Color(0xFFEFF6FF),
+              color: _isDark ? const Color(0xFF1A2234) : const Color(0xFFEFF6FF),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Center(
               child: Text(
                 rule['num'] as String,
-                style: const TextStyle(
-                  color: ZevColors.primaryBlue,
+                style: TextStyle(
+                  color: _isDark ? const Color(0xFF38BDF8) : ZevColors.primaryBlue,
                   fontWeight: FontWeight.w900,
                   fontSize: 15,
                 ),
@@ -1591,16 +1676,19 @@ class _ZevBlueVerificationScreenState extends State<ZevBlueVerificationScreen>
               children: [
                 Row(
                   children: [
-                    Icon(rule['icon'] as IconData,
-                        size: 16, color: ZevColors.primaryBlue),
+                    Icon(
+                      rule['icon'] as IconData,
+                      size: 16,
+                      color: _isDark ? const Color(0xFF38BDF8) : ZevColors.primaryBlue,
+                    ),
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text(
                         rule['title'] as String,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w800,
-                          color: ZevColors.deepNavy,
+                          color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                         ),
                       ),
                     ),
@@ -1609,9 +1697,9 @@ class _ZevBlueVerificationScreenState extends State<ZevBlueVerificationScreen>
                 const SizedBox(height: 5),
                 Text(
                   rule['desc'] as String,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12.5,
-                    color: ZevColors.textSecondary,
+                    color: _isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary,
                     height: 1.45,
                   ),
                 ),
@@ -1665,14 +1753,14 @@ class _ZevBlueVerificationScreenState extends State<ZevBlueVerificationScreen>
         ),
 
         const SizedBox(height: 20),
-        const Padding(
-          padding: EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
           child: Text(
             "Account Readiness Pre-Audit",
             style: TextStyle(
               fontSize: 14.5,
               fontWeight: FontWeight.w900,
-              color: ZevColors.deepNavy,
+              color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
             ),
           ),
         ),
@@ -1736,15 +1824,17 @@ class _ZevBlueVerificationScreenState extends State<ZevBlueVerificationScreen>
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: _isDark ? const Color(0xFF131927) : Colors.white,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: isPassed ? badgeColor.withValues(alpha: 0.5) : ZevColors.border,
+          color: isPassed
+              ? badgeColor.withValues(alpha: _isDark ? 0.6 : 0.5)
+              : (_isDark ? const Color(0xFF1E293B) : ZevColors.border),
           width: isPassed ? 1.5 : 1,
         ),
         boxShadow: [
           BoxShadow(
-            color: ZevColors.deepNavy.withValues(alpha: 0.04),
+            color: ZevColors.deepNavy.withValues(alpha: _isDark ? 0.2 : 0.04),
             blurRadius: 10,
             offset: const Offset(0, 3),
           ),
@@ -1759,7 +1849,7 @@ class _ZevBlueVerificationScreenState extends State<ZevBlueVerificationScreen>
                 width: 40,
                 height: 40,
                 decoration: BoxDecoration(
-                  color: badgeColor.withValues(alpha: 0.12),
+                  color: badgeColor.withValues(alpha: _isDark ? 0.2 : 0.12),
                   shape: BoxShape.circle,
                 ),
                 child: Icon(icon, color: badgeColor, size: 22),
@@ -1779,9 +1869,9 @@ class _ZevBlueVerificationScreenState extends State<ZevBlueVerificationScreen>
                     ),
                     Text(
                       subtitle,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 11.5,
-                        color: ZevColors.textSecondary,
+                        color: _isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary,
                       ),
                     ),
                   ],
@@ -1791,8 +1881,8 @@ class _ZevBlueVerificationScreenState extends State<ZevBlueVerificationScreen>
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
                   color: isPassed
-                      ? const Color(0xFFDCFCE7)
-                      : const Color(0xFFFEF3C7),
+                      ? (_isDark ? const Color(0xFF064E3B) : const Color(0xFFDCFCE7))
+                      : (_isDark ? const Color(0xFF451A03) : const Color(0xFFFEF3C7)),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
@@ -1801,8 +1891,8 @@ class _ZevBlueVerificationScreenState extends State<ZevBlueVerificationScreen>
                     fontSize: 10.5,
                     fontWeight: FontWeight.w900,
                     color: isPassed
-                        ? const Color(0xFF166534)
-                        : const Color(0xFF92400E),
+                        ? (_isDark ? const Color(0xFFA7F3D0) : const Color(0xFF166534))
+                        : (_isDark ? const Color(0xFFFDE68A) : const Color(0xFF92400E)),
                   ),
                 ),
               ),
@@ -1811,10 +1901,10 @@ class _ZevBlueVerificationScreenState extends State<ZevBlueVerificationScreen>
           const SizedBox(height: 14),
           Text(
             requirement,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12.5,
               fontWeight: FontWeight.w700,
-              color: ZevColors.deepNavy,
+              color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
             ),
           ),
           const SizedBox(height: 10),
@@ -1823,7 +1913,7 @@ class _ZevBlueVerificationScreenState extends State<ZevBlueVerificationScreen>
             child: LinearProgressIndicator(
               value: progress,
               minHeight: 7,
-              backgroundColor: ZevColors.softSurface,
+              backgroundColor: _isDark ? const Color(0xFF1A2234) : ZevColors.softSurface,
               valueColor: AlwaysStoppedAnimation<Color>(badgeColor),
             ),
           ),
@@ -1833,11 +1923,18 @@ class _ZevBlueVerificationScreenState extends State<ZevBlueVerificationScreen>
             children: [
               Text(
                 "Your ZEV Followers: $currentCount",
-                style: const TextStyle(fontSize: 11.5, color: ZevColors.textSecondary),
+                style: TextStyle(
+                  fontSize: 11.5,
+                  color: _isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary,
+                ),
               ),
               Text(
                 "Goal: $targetCount",
-                style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: ZevColors.deepNavy),
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
+                  color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
+                ),
               ),
             ],
           ),
@@ -1857,9 +1954,11 @@ class _ZevBlueVerificationScreenState extends State<ZevBlueVerificationScreen>
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(15),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: _isDark ? const Color(0xFF131927) : Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: ZevColors.border),
+        border: Border.all(
+          color: _isDark ? const Color(0xFF1E293B) : ZevColors.border,
+        ),
       ),
       child: Row(
         children: [
@@ -1868,15 +1967,15 @@ class _ZevBlueVerificationScreenState extends State<ZevBlueVerificationScreen>
             height: 34,
             decoration: BoxDecoration(
               color: isPassed
-                  ? const Color(0xFFDCFCE7)
-                  : const Color(0xFFFEF3C7),
+                  ? (_isDark ? const Color(0xFF064E3B) : const Color(0xFFDCFCE7))
+                  : (_isDark ? const Color(0xFF451A03) : const Color(0xFFFEF3C7)),
               shape: BoxShape.circle,
             ),
             child: Icon(
               isPassed ? Icons.check_rounded : Icons.priority_high_rounded,
               color: isPassed
-                  ? const Color(0xFF166534)
-                  : const Color(0xFF92400E),
+                  ? (_isDark ? const Color(0xFFA7F3D0) : const Color(0xFF166534))
+                  : (_isDark ? const Color(0xFFFDE68A) : const Color(0xFF92400E)),
               size: 18,
             ),
           ),
@@ -1887,18 +1986,18 @@ class _ZevBlueVerificationScreenState extends State<ZevBlueVerificationScreen>
               children: [
                 Text(
                   title,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w800,
-                    color: ZevColors.deepNavy,
+                    color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                   ),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   subtitle,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11.5,
-                    color: ZevColors.textSecondary,
+                    color: _isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary,
                   ),
                 ),
               ],
@@ -1908,7 +2007,7 @@ class _ZevBlueVerificationScreenState extends State<ZevBlueVerificationScreen>
             TextButton(
               onPressed: onAction,
               style: TextButton.styleFrom(
-                foregroundColor: ZevColors.primaryBlue,
+                foregroundColor: _isDark ? const Color(0xFF38BDF8) : ZevColors.primaryBlue,
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               ),
               child: Text(
@@ -1936,19 +2035,19 @@ class _ZevBlueVerificationScreenState extends State<ZevBlueVerificationScreen>
               width: 80,
               height: 80,
               decoration: BoxDecoration(
-                color: const Color(0xFFFEF3C7),
+                color: _isDark ? const Color(0xFF451A03) : const Color(0xFFFEF3C7),
                 shape: BoxShape.circle,
                 boxShadow: [
                   BoxShadow(
-                    color: const Color(0xFFF59E0B).withValues(alpha: 0.25),
+                    color: const Color(0xFFF59E0B).withValues(alpha: _isDark ? 0.15 : 0.25),
                     blurRadius: 20,
                     offset: const Offset(0, 6),
                   ),
                 ],
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.hourglass_top_rounded,
-                color: Color(0xFFB45309),
+                color: _isDark ? const Color(0xFFFDE68A) : const Color(0xFFB45309),
                 size: 40,
               ),
             ),
@@ -1958,19 +2057,19 @@ class _ZevBlueVerificationScreenState extends State<ZevBlueVerificationScreen>
                   ? "ZEV Gold Application Under Review"
                   : "ZEV Blue Application Under Review",
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 19,
                 fontWeight: FontWeight.w900,
-                color: ZevColors.deepNavy,
+                color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
               ),
             ),
             const SizedBox(height: 10),
-            const Text(
+            Text(
               "Your application and verified Cloudflare R2 documents are undergoing manual compliance evaluation by the ZEV Trust & Safety Board according to the 10 official conditions.\n\nTypical review window: 24 to 72 hours.",
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 13,
-                color: ZevColors.textSecondary,
+                color: _isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary,
                 height: 1.5,
               ),
             ),
@@ -1988,33 +2087,33 @@ class _ZevBlueVerificationScreenState extends State<ZevBlueVerificationScreen>
             Container(
               width: 80,
               height: 80,
-              decoration: const BoxDecoration(
-                color: Color(0xFFFEF3C7),
+              decoration: BoxDecoration(
+                color: _isDark ? const Color(0xFF451A03) : const Color(0xFFFEF3C7),
                 shape: BoxShape.circle,
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.emoji_events_rounded,
-                color: Color(0xFFB45309),
+                color: _isDark ? const Color(0xFFFDE68A) : const Color(0xFFB45309),
                 size: 44,
               ),
             ),
             const SizedBox(height: 24),
-            const Text(
+            Text(
               "You Hold the Highest ZEV Gold Distinction",
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 19,
                 fontWeight: FontWeight.w900,
-                color: ZevColors.deepNavy,
+                color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
               ),
             ),
             const SizedBox(height: 8),
             Text(
               "Badge: ${_badgeLabel ?? 'ZEV Gold Icon'}\nStatus: Active Official Distinction${_verifiedAt != null ? '\nAwarded: ${_verifiedAt!.toLocal().toString().split(' ').first}' : ''}${_verificationReason != null && _verificationReason!.isNotEmpty ? '\nCriteria: $_verificationReason' : ''}",
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13,
-                color: ZevColors.textSecondary,
+                color: _isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary,
                 height: 1.45,
               ),
             ),
@@ -2028,12 +2127,12 @@ class _ZevBlueVerificationScreenState extends State<ZevBlueVerificationScreen>
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
       children: [
         // Choose Target Tier (Blue or Gold)
-        const Text(
+        Text(
           "Select Target Verification Level",
           style: TextStyle(
             fontSize: 15,
             fontWeight: FontWeight.w900,
-            color: ZevColors.deepNavy,
+            color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
           ),
         ),
         const SizedBox(height: 10),
@@ -2062,12 +2161,12 @@ class _ZevBlueVerificationScreenState extends State<ZevBlueVerificationScreen>
         ),
 
         const SizedBox(height: 20),
-        const Text(
+        Text(
           "Section 1: Legal Identity Verification",
           style: TextStyle(
             fontSize: 15,
             fontWeight: FontWeight.w900,
-            color: ZevColors.deepNavy,
+            color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
           ),
         ),
         const SizedBox(height: 12),
@@ -2124,36 +2223,42 @@ class _ZevBlueVerificationScreenState extends State<ZevBlueVerificationScreen>
         _buildDocumentUploadCard(),
 
         const SizedBox(height: 24),
-        const Divider(color: ZevColors.border),
+        Divider(color: _isDark ? const Color(0xFF1E293B) : ZevColors.border),
         const SizedBox(height: 16),
 
-        const Text(
+        Text(
           "Section 2: ZEV Standing & Verifiable Notability",
           style: TextStyle(
             fontSize: 15,
             fontWeight: FontWeight.w900,
-            color: ZevColors.deepNavy,
+            color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
           ),
         ),
         const SizedBox(height: 6),
         Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: const Color(0xFFF0FDF4),
+            color: _isDark ? const Color(0xFF064E3B) : const Color(0xFFF0FDF4),
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: const Color(0xFFBBF7D0)),
+            border: Border.all(
+              color: _isDark ? const Color(0xFF059669) : const Color(0xFFBBF7D0),
+            ),
           ),
           child: Row(
             children: [
-              const Icon(Icons.verified_outlined, color: Color(0xFF16A34A), size: 20),
+              Icon(
+                Icons.verified_outlined,
+                color: _isDark ? const Color(0xFFA7F3D0) : const Color(0xFF16A34A),
+                size: 20,
+              ),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   "Your Current ZEV Followers: $_followersCount (Minimum ${_selectedTier == 'gold' ? '1,000,000' : '500,000'} required on ZEV)",
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w700,
-                    color: Color(0xFF166534),
+                    color: _isDark ? const Color(0xFFD1FAE5) : const Color(0xFF166534),
                   ),
                 ),
               ),
@@ -2238,12 +2343,12 @@ class _ZevBlueVerificationScreenState extends State<ZevBlueVerificationScreen>
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: _isDark ? const Color(0xFF131927) : Colors.white,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: _uploadedDocUrl != null
               ? const Color(0xFF10B981)
-              : ZevColors.border,
+              : (_isDark ? const Color(0xFF1E293B) : ZevColors.border),
           width: _uploadedDocUrl != null ? 1.5 : 1.0,
         ),
       ),
@@ -2258,7 +2363,7 @@ class _ZevBlueVerificationScreenState extends State<ZevBlueVerificationScreen>
                     : Icons.cloud_upload_outlined,
                 color: _uploadedDocUrl != null
                     ? const Color(0xFF10B981)
-                    : ZevColors.primaryBlue,
+                    : (_isDark ? const Color(0xFF38BDF8) : ZevColors.primaryBlue),
                 size: 22,
               ),
               const SizedBox(width: 8),
@@ -2271,8 +2376,8 @@ class _ZevBlueVerificationScreenState extends State<ZevBlueVerificationScreen>
                     fontSize: 13.5,
                     fontWeight: FontWeight.w800,
                     color: _uploadedDocUrl != null
-                        ? const Color(0xFF065F46)
-                        : ZevColors.deepNavy,
+                        ? (_isDark ? const Color(0xFFA7F3D0) : const Color(0xFF065F46))
+                        : (_isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy),
                   ),
                 ),
               ),
@@ -2283,17 +2388,17 @@ class _ZevBlueVerificationScreenState extends State<ZevBlueVerificationScreen>
             _uploadedDocUrl != null
                 ? "Document is encrypted and securely stored for compliance review."
                 : "Submit a clear photo of your Passport, National ID, or Driver's License.",
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12,
-              color: ZevColors.textSecondary,
+              color: _isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary,
               height: 1.35,
             ),
           ),
           const SizedBox(height: 12),
           if (_isUploadingDoc)
-            const Center(
+            Center(
               child: Padding(
-                padding: EdgeInsets.symmetric(vertical: 8),
+                padding: const EdgeInsets.symmetric(vertical: 8),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -2302,16 +2407,16 @@ class _ZevBlueVerificationScreenState extends State<ZevBlueVerificationScreen>
                       height: 18,
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
-                        color: ZevColors.primaryBlue,
+                        color: _isDark ? const Color(0xFF38BDF8) : ZevColors.primaryBlue,
                       ),
                     ),
-                    SizedBox(width: 10),
+                    const SizedBox(width: 10),
                     Text(
                       "Uploading to Cloudflare R2...",
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
-                        color: ZevColors.primaryBlue,
+                        color: _isDark ? const Color(0xFF38BDF8) : ZevColors.primaryBlue,
                       ),
                     ),
                   ],
@@ -2337,12 +2442,12 @@ class _ZevBlueVerificationScreenState extends State<ZevBlueVerificationScreen>
                 ),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: _uploadedDocUrl != null
-                      ? const Color(0xFF065F46)
-                      : ZevColors.primaryBlue,
+                      ? (_isDark ? const Color(0xFFA7F3D0) : const Color(0xFF065F46))
+                      : (_isDark ? const Color(0xFF38BDF8) : ZevColors.primaryBlue),
                   side: BorderSide(
                     color: _uploadedDocUrl != null
                         ? const Color(0xFF10B981)
-                        : ZevColors.primaryBlue,
+                        : (_isDark ? const Color(0xFF38BDF8) : ZevColors.primaryBlue),
                   ),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
@@ -2372,10 +2477,14 @@ class _ZevBlueVerificationScreenState extends State<ZevBlueVerificationScreen>
         duration: const Duration(milliseconds: 200),
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: isSelected ? color.withValues(alpha: 0.08) : Colors.white,
+          color: isSelected
+              ? color.withValues(alpha: _isDark ? 0.18 : 0.08)
+              : (_isDark ? const Color(0xFF131927) : Colors.white),
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: isSelected ? color : ZevColors.border,
+            color: isSelected
+                ? color
+                : (_isDark ? const Color(0xFF1E293B) : ZevColors.border),
             width: isSelected ? 2 : 1,
           ),
         ),
@@ -2395,7 +2504,9 @@ class _ZevBlueVerificationScreenState extends State<ZevBlueVerificationScreen>
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w900,
-                    color: isSelected ? color : ZevColors.deepNavy,
+                    color: isSelected
+                        ? color
+                        : (_isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy),
                   ),
                 ),
               ],
@@ -2403,9 +2514,9 @@ class _ZevBlueVerificationScreenState extends State<ZevBlueVerificationScreen>
             const SizedBox(height: 4),
             Text(
               subtitle,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 11,
-                color: ZevColors.textSecondary,
+                color: _isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary,
                 height: 1.3,
               ),
             ),
@@ -2427,34 +2538,36 @@ class _ZevBlueVerificationScreenState extends State<ZevBlueVerificationScreen>
       children: [
         Text(
           label,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 13,
             fontWeight: FontWeight.w800,
-            color: ZevColors.deepNavy,
+            color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
           ),
         ),
         const SizedBox(height: 6),
         Container(
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: _isDark ? const Color(0xFF1A2234) : Colors.white,
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: ZevColors.border),
+            border: Border.all(
+              color: _isDark ? const Color(0xFF1E293B) : ZevColors.border,
+            ),
           ),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
           child: TextField(
             controller: controller,
             keyboardType: keyboardType,
             maxLines: maxLines,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 13.5,
               fontWeight: FontWeight.w600,
-              color: ZevColors.deepNavy,
+              color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
             ),
             decoration: InputDecoration(
               hintText: hint,
-              hintStyle: const TextStyle(
+              hintStyle: TextStyle(
                 fontSize: 13,
-                color: ZevColors.textMuted,
+                color: _isDark ? const Color(0xFF64748B) : ZevColors.textMuted,
               ),
               border: InputBorder.none,
               isDense: true,
@@ -2476,35 +2589,42 @@ class _ZevBlueVerificationScreenState extends State<ZevBlueVerificationScreen>
       children: [
         Text(
           label,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 13,
             fontWeight: FontWeight.w800,
-            color: ZevColors.deepNavy,
+            color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
           ),
         ),
         const SizedBox(height: 6),
         Container(
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: _isDark ? const Color(0xFF1A2234) : Colors.white,
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: ZevColors.border),
+            border: Border.all(
+              color: _isDark ? const Color(0xFF1E293B) : ZevColors.border,
+            ),
           ),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
           child: DropdownButtonHideUnderline(
             child: DropdownButton<String>(
               value: value,
               isExpanded: true,
-              icon: const Icon(Icons.keyboard_arrow_down_rounded,
-                  color: ZevColors.deepNavy),
+              dropdownColor: _isDark ? const Color(0xFF131927) : Colors.white,
+              icon: Icon(
+                Icons.keyboard_arrow_down_rounded,
+                color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
+              ),
               items: items
                   .map((e) => DropdownMenuItem<String>(
                         value: e,
                         child: Text(
                           e,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 13.5,
                             fontWeight: FontWeight.w600,
-                            color: ZevColors.deepNavy,
+                            color: _isDark
+                                ? const Color(0xFFF8FAFC)
+                                : ZevColors.deepNavy,
                           ),
                         ),
                       ))

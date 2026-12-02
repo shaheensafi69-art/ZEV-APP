@@ -186,6 +186,7 @@ class _ForwardPickerSheetState extends State<ForwardPickerSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final q = _searchCtrl.text.trim().toLowerCase();
     final filteredThreads = q.isEmpty
         ? _threads
@@ -201,11 +202,15 @@ class _ForwardPickerSheetState extends State<ForwardPickerSheet> {
         child: Container(
           height: MediaQuery.of(context).size.height * 0.72,
           decoration: BoxDecoration(
-            color: ZevColors.softSurface.withValues(alpha: 0.96),
+            color: isDark
+                ? const Color(0xFF131927)
+                : ZevColors.softSurface.withValues(alpha: 0.96),
             borderRadius:
                 const BorderRadius.vertical(top: Radius.circular(30)),
             border: Border.all(
-              color: Colors.white.withValues(alpha: 0.9),
+              color: isDark
+                  ? const Color(0xFF1E293B)
+                  : Colors.white.withValues(alpha: 0.9),
               width: 1.5,
             ),
           ),
@@ -216,7 +221,7 @@ class _ForwardPickerSheetState extends State<ForwardPickerSheet> {
                 width: 42,
                 height: 4.5,
                 decoration: BoxDecoration(
-                  color: ZevColors.border,
+                  color: isDark ? const Color(0xFF334155) : ZevColors.border,
                   borderRadius: BorderRadius.circular(3),
                 ),
               ),
@@ -226,19 +231,26 @@ class _ForwardPickerSheetState extends State<ForwardPickerSheet> {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text(
+                    Text(
                       'Forward Message',
                       style: TextStyle(
                         fontSize: 17.5,
                         fontWeight: FontWeight.w900,
-                        color: ZevColors.deepNavy,
+                        color: isDark
+                            ? const Color(0xFFF8FAFC)
+                            : ZevColors.deepNavy,
                       ),
                     ),
                     TextButton(
                       onPressed: () => Navigator.pop(context),
-                      child: const Text(
+                      child: Text(
                         'Done',
-                        style: TextStyle(fontWeight: FontWeight.w800),
+                        style: TextStyle(
+                          fontWeight: FontWeight.w800,
+                          color: isDark
+                              ? const Color(0xFF38BDF8)
+                              : ZevColors.secondaryBlue,
+                        ),
                       ),
                     ),
                   ],
@@ -250,20 +262,37 @@ class _ForwardPickerSheetState extends State<ForwardPickerSheet> {
                   height: 44,
                   padding: const EdgeInsets.symmetric(horizontal: 14),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: isDark ? const Color(0xFF1A2234) : Colors.white,
                     borderRadius: BorderRadius.circular(18),
-                    border: Border.all(color: ZevColors.border),
+                    border: Border.all(
+                      color: isDark
+                          ? const Color(0xFF1E293B)
+                          : ZevColors.border,
+                    ),
                   ),
                   child: TextField(
                     controller: _searchCtrl,
                     onChanged: _onSearchChanged,
-                    decoration: const InputDecoration(
+                    style: TextStyle(
+                      color: isDark
+                          ? const Color(0xFFF8FAFC)
+                          : ZevColors.deepNavy,
+                      fontSize: 14,
+                    ),
+                    decoration: InputDecoration(
                       icon: Icon(
                         Icons.search_rounded,
                         size: 20,
-                        color: ZevColors.textMuted,
+                        color: isDark
+                            ? const Color(0xFF64748B)
+                            : ZevColors.textMuted,
                       ),
                       hintText: 'Search chats or people...',
+                      hintStyle: TextStyle(
+                        color: isDark
+                            ? const Color(0xFF64748B)
+                            : ZevColors.textMuted,
+                      ),
                       border: InputBorder.none,
                     ),
                   ),
@@ -284,18 +313,21 @@ class _ForwardPickerSheetState extends State<ForwardPickerSheet> {
                         isVerified: !item.isGroup && item.isPeerVerified,
                         sent: sent,
                         sending: sending,
+                        isDark: isDark,
                         onSend: () => _forwardToThread(item),
                       );
                     }),
                     if (_searchUsers.isNotEmpty) ...[
-                      const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 8),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
                         child: Text(
                           'People',
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w800,
-                            color: ZevColors.textMuted,
+                            color: isDark
+                                ? const Color(0xFF94A3B8)
+                                : ZevColors.textMuted,
                           ),
                         ),
                       ),
@@ -313,6 +345,7 @@ class _ForwardPickerSheetState extends State<ForwardPickerSheet> {
                           isVerified: u['is_verified'] == true,
                           sent: _forwardedTargets.contains(uid),
                           sending: _sendingTargets.contains(uid),
+                          isDark: isDark,
                           onSend: () => _forwardToUser(u),
                         );
                       }),
@@ -335,27 +368,37 @@ class _ForwardPickerSheetState extends State<ForwardPickerSheet> {
     required bool isVerified,
     required bool sent,
     required bool sending,
+    required bool isDark,
     required VoidCallback onSend,
   }) {
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.92),
+        color: isDark
+            ? const Color(0xFF1A2234)
+            : Colors.white.withValues(alpha: 0.92),
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: Colors.white, width: 1.5),
+        border: Border.all(
+          color: isDark ? const Color(0xFF1E293B) : Colors.white,
+          width: 1.5,
+        ),
       ),
       child: Row(
         children: [
           CircleAvatar(
             radius: 20,
-            backgroundColor: ZevColors.border,
+            backgroundColor: isDark
+                ? const Color(0xFF131927)
+                : ZevColors.border,
             backgroundImage:
                 avatar.isNotEmpty ? CachedNetworkImageProvider(avatar) : null,
             child: avatar.isEmpty
                 ? Icon(
                     isGroup ? Icons.groups_rounded : Icons.person_rounded,
-                    color: ZevColors.textMuted,
+                    color: isDark
+                        ? const Color(0xFF94A3B8)
+                        : ZevColors.textMuted,
                   )
                 : null,
           ),
@@ -370,10 +413,12 @@ class _ForwardPickerSheetState extends State<ForwardPickerSheet> {
                       child: Text(
                         title,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13.5,
                           fontWeight: FontWeight.w800,
-                          color: ZevColors.deepNavy,
+                          color: isDark
+                              ? const Color(0xFFF8FAFC)
+                              : ZevColors.deepNavy,
                         ),
                       ),
                     ),
@@ -389,9 +434,11 @@ class _ForwardPickerSheetState extends State<ForwardPickerSheet> {
                 ),
                 Text(
                   subtitle,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11.5,
-                    color: ZevColors.textMuted,
+                    color: isDark
+                        ? const Color(0xFF94A3B8)
+                        : ZevColors.textMuted,
                   ),
                 ),
               ],
@@ -497,29 +544,48 @@ class _GroupInfoSheetState extends State<GroupInfoSheet> {
     final ctrl = TextEditingController(text: _details!.title);
     final saved = await showDialog<String>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text(
-          'Rename Group',
-          style: TextStyle(fontWeight: FontWeight.w900),
-        ),
-        content: TextField(
-          controller: ctrl,
-          maxLength: 80,
-          decoration: const InputDecoration(hintText: 'Group name'),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
+      builder: (ctx) {
+        final isDark = Theme.of(ctx).brightness == Brightness.dark;
+        return AlertDialog(
+          backgroundColor: isDark ? const Color(0xFF131927) : Colors.white,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          title: Text(
+            'Rename Group',
+            style: TextStyle(
+              fontWeight: FontWeight.w900,
+              color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
+            ),
           ),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(ctx, ctrl.text.trim()),
-            child: const Text('Save'),
+          content: TextField(
+            controller: ctrl,
+            maxLength: 80,
+            style: TextStyle(
+              color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
+            ),
+            decoration: InputDecoration(
+              hintText: 'Group name',
+              hintStyle: TextStyle(
+                color: isDark ? const Color(0xFF64748B) : ZevColors.textMuted,
+              ),
+            ),
           ),
-        ],
-      ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text(
+                'Cancel',
+                style: TextStyle(
+                  color: isDark ? const Color(0xFF94A3B8) : ZevColors.textMuted,
+                ),
+              ),
+            ),
+            ElevatedButton(
+              onPressed: () => Navigator.pop(ctx, ctrl.text.trim()),
+              child: const Text('Save'),
+            ),
+          ],
+        );
+      },
     );
     ctrl.dispose();
     if (saved != null && saved.isNotEmpty && saved != _details!.title) {
@@ -547,31 +613,45 @@ class _GroupInfoSheetState extends State<GroupInfoSheet> {
   Future<void> _confirmLeave() async {
     final ok = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text(
-          'Leave Group?',
-          style: TextStyle(fontWeight: FontWeight.w900),
-        ),
-        content: const Text(
-          'You will no longer receive messages from this group unless re-added.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: ZevColors.errorRed,
-              foregroundColor: Colors.white,
+      builder: (ctx) {
+        final isDark = Theme.of(ctx).brightness == Brightness.dark;
+        return AlertDialog(
+          backgroundColor: isDark ? const Color(0xFF131927) : Colors.white,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          title: Text(
+            'Leave Group?',
+            style: TextStyle(
+              fontWeight: FontWeight.w900,
+              color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
             ),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Leave'),
           ),
-        ],
-      ),
+          content: Text(
+            'You will no longer receive messages from this group unless re-added.',
+            style: TextStyle(
+              color: isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary,
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(
+                'Cancel',
+                style: TextStyle(
+                  color: isDark ? const Color(0xFF94A3B8) : ZevColors.textMuted,
+                ),
+              ),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: ZevColors.errorRed,
+                foregroundColor: Colors.white,
+              ),
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Leave'),
+            ),
+          ],
+        );
+      },
     );
     if (ok == true) {
       await ChatService.instance.leaveGroup(widget.conversationId);
@@ -584,6 +664,7 @@ class _GroupInfoSheetState extends State<GroupInfoSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final myId = ChatService.instance.currentUserId ?? '';
 
     return ClipRRect(
@@ -593,10 +674,15 @@ class _GroupInfoSheetState extends State<GroupInfoSheet> {
         child: Container(
           height: MediaQuery.of(context).size.height * 0.78,
           decoration: BoxDecoration(
-            color: ZevColors.softSurface.withValues(alpha: 0.96),
+            color: isDark
+                ? const Color(0xFF131927)
+                : ZevColors.softSurface.withValues(alpha: 0.96),
             borderRadius:
                 const BorderRadius.vertical(top: Radius.circular(30)),
-            border: Border.all(color: Colors.white, width: 1.5),
+            border: Border.all(
+              color: isDark ? const Color(0xFF1E293B) : Colors.white,
+              width: 1.5,
+            ),
           ),
           child: _loading
               ? const Center(
@@ -605,7 +691,16 @@ class _GroupInfoSheetState extends State<GroupInfoSheet> {
                   ),
                 )
               : _details == null
-                  ? const Center(child: Text('Group details unavailable'))
+                  ? Center(
+                      child: Text(
+                        'Group details unavailable',
+                        style: TextStyle(
+                          color: isDark
+                              ? const Color(0xFF94A3B8)
+                              : ZevColors.textMuted,
+                        ),
+                      ),
+                    )
                   : Column(
                       children: [
                         const SizedBox(height: 10),
@@ -613,7 +708,9 @@ class _GroupInfoSheetState extends State<GroupInfoSheet> {
                           width: 42,
                           height: 4.5,
                           decoration: BoxDecoration(
-                            color: ZevColors.border,
+                            color: isDark
+                                ? const Color(0xFF334155)
+                                : ZevColors.border,
                             borderRadius: BorderRadius.circular(3),
                           ),
                         ),
@@ -623,26 +720,36 @@ class _GroupInfoSheetState extends State<GroupInfoSheet> {
                           child: Container(
                             padding: const EdgeInsets.all(16),
                             decoration: BoxDecoration(
-                              color: Colors.white,
+                              color: isDark
+                                  ? const Color(0xFF1A2234)
+                                  : Colors.white,
                               borderRadius: BorderRadius.circular(22),
-                              border: Border.all(color: ZevColors.border),
+                              border: Border.all(
+                                color: isDark
+                                    ? const Color(0xFF1E293B)
+                                    : ZevColors.border,
+                              ),
                             ),
                             child: Row(
                               children: [
                                 CircleAvatar(
                                   radius: 28,
-                                  backgroundColor: ZevColors.primaryBlue
-                                      .withValues(alpha: 0.14),
+                                  backgroundColor: isDark
+                                      ? const Color(0xFF0284C7).withValues(alpha: 0.2)
+                                      : ZevColors.primaryBlue
+                                          .withValues(alpha: 0.14),
                                   backgroundImage: _details!.avatarUrl.isNotEmpty
                                       ? CachedNetworkImageProvider(
                                           _details!.avatarUrl,
                                         )
                                       : null,
                                   child: _details!.avatarUrl.isEmpty
-                                      ? const Icon(
+                                      ? Icon(
                                           Icons.groups_rounded,
                                           size: 28,
-                                          color: ZevColors.secondaryBlue,
+                                          color: isDark
+                                              ? const Color(0xFF38BDF8)
+                                              : ZevColors.secondaryBlue,
                                         )
                                       : null,
                                 ),
@@ -654,17 +761,21 @@ class _GroupInfoSheetState extends State<GroupInfoSheet> {
                                     children: [
                                       Text(
                                         _details!.title,
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           fontSize: 17,
                                           fontWeight: FontWeight.w900,
-                                          color: ZevColors.deepNavy,
+                                          color: isDark
+                                              ? const Color(0xFFF8FAFC)
+                                              : ZevColors.deepNavy,
                                         ),
                                       ),
                                       Text(
                                         '${_details!.members.length} members',
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           fontSize: 12.5,
-                                          color: ZevColors.textMuted,
+                                          color: isDark
+                                              ? const Color(0xFF94A3B8)
+                                              : ZevColors.textMuted,
                                           fontWeight: FontWeight.w600,
                                         ),
                                       ),
@@ -673,9 +784,11 @@ class _GroupInfoSheetState extends State<GroupInfoSheet> {
                                 ),
                                 if (_amIAdmin)
                                   IconButton(
-                                    icon: const Icon(
+                                    icon: Icon(
                                       Icons.edit_rounded,
-                                      color: ZevColors.secondaryBlue,
+                                      color: isDark
+                                          ? const Color(0xFF38BDF8)
+                                          : ZevColors.secondaryBlue,
                                     ),
                                     onPressed: _editTitle,
                                   ),
@@ -689,12 +802,14 @@ class _GroupInfoSheetState extends State<GroupInfoSheet> {
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              const Text(
+                              Text(
                                 'Members',
                                 style: TextStyle(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w800,
-                                  color: ZevColors.textSecondary,
+                                  color: isDark
+                                      ? const Color(0xFF94A3B8)
+                                      : ZevColors.textSecondary,
                                 ),
                               ),
                               if (_amIAdmin)
@@ -723,10 +838,14 @@ class _GroupInfoSheetState extends State<GroupInfoSheet> {
                               final isMe = member.userId == myId;
                               return Container(
                                 decoration: BoxDecoration(
-                                  color: Colors.white.withValues(alpha: 0.92),
+                                  color: isDark
+                                      ? const Color(0xFF1A2234)
+                                      : Colors.white.withValues(alpha: 0.92),
                                   borderRadius: BorderRadius.circular(18),
                                   border: Border.all(
-                                    color: ZevColors.border,
+                                    color: isDark
+                                        ? const Color(0xFF1E293B)
+                                        : ZevColors.border,
                                   ),
                                 ),
                                 child: ListTile(
@@ -738,16 +857,20 @@ class _GroupInfoSheetState extends State<GroupInfoSheet> {
                                     );
                                   },
                                   leading: CircleAvatar(
-                                    backgroundColor: ZevColors.softSurface,
+                                    backgroundColor: isDark
+                                        ? const Color(0xFF131927)
+                                        : ZevColors.softSurface,
                                     backgroundImage: member.avatarUrl.isNotEmpty
                                         ? CachedNetworkImageProvider(
                                             member.avatarUrl,
                                           )
                                         : null,
                                     child: member.avatarUrl.isEmpty
-                                        ? const Icon(
+                                        ? Icon(
                                             Icons.person_rounded,
-                                            color: ZevColors.textMuted,
+                                            color: isDark
+                                                ? const Color(0xFF94A3B8)
+                                                : ZevColors.textMuted,
                                           )
                                         : null,
                                   ),
@@ -759,10 +882,12 @@ class _GroupInfoSheetState extends State<GroupInfoSheet> {
                                               ? '@${member.username} (You)'
                                               : '@${member.username}',
                                           overflow: TextOverflow.ellipsis,
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                             fontSize: 14,
                                             fontWeight: FontWeight.w800,
-                                            color: ZevColors.deepNavy,
+                                            color: isDark
+                                                ? const Color(0xFFF8FAFC)
+                                                : ZevColors.deepNavy,
                                           ),
                                         ),
                                       ),
@@ -779,7 +904,12 @@ class _GroupInfoSheetState extends State<GroupInfoSheet> {
                                   subtitle: member.fullName.isNotEmpty
                                       ? Text(
                                           member.fullName,
-                                          style: const TextStyle(fontSize: 12),
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            color: isDark
+                                                ? const Color(0xFF94A3B8)
+                                                : ZevColors.textSecondary,
+                                          ),
                                         )
                                       : null,
                                   trailing: Row(
@@ -792,25 +922,32 @@ class _GroupInfoSheetState extends State<GroupInfoSheet> {
                                             vertical: 3,
                                           ),
                                           decoration: BoxDecoration(
-                                            color: ZevColors.primaryBlue
-                                                .withValues(alpha: 0.14),
+                                            color: isDark
+                                                ? const Color(0xFF0284C7).withValues(alpha: 0.2)
+                                                : ZevColors.primaryBlue
+                                                    .withValues(alpha: 0.14),
                                             borderRadius:
                                                 BorderRadius.circular(10),
                                           ),
-                                          child: const Text(
+                                          child: Text(
                                             'Admin',
                                             style: TextStyle(
                                               fontSize: 11,
                                               fontWeight: FontWeight.w800,
-                                              color: ZevColors.secondaryBlue,
+                                              color: isDark
+                                                  ? const Color(0xFF38BDF8)
+                                                  : ZevColors.secondaryBlue,
                                             ),
                                           ),
                                         ),
                                       if (_amIAdmin && !isMe)
                                         PopupMenuButton<String>(
-                                          icon: const Icon(
+                                          icon: Icon(
                                             Icons.more_vert_rounded,
                                             size: 19,
+                                            color: isDark
+                                                ? const Color(0xFFF8FAFC)
+                                                : ZevColors.deepNavy,
                                           ),
                                           onSelected: (val) async {
                                             if (val == 'toggle_admin') {
@@ -941,6 +1078,7 @@ class FileMessageCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return GestureDetector(
       onTap: () => _openFile(context),
       child: Container(
@@ -948,12 +1086,12 @@ class FileMessageCard extends StatelessWidget {
         decoration: BoxDecoration(
           color: isMine
               ? Colors.white.withValues(alpha: 0.18)
-              : ZevColors.softSurface,
+              : (isDark ? const Color(0xFF1A2234) : ZevColors.softSurface),
           borderRadius: BorderRadius.circular(14),
           border: Border.all(
             color: isMine
                 ? Colors.white.withValues(alpha: 0.3)
-                : ZevColors.border,
+                : (isDark ? const Color(0xFF1E293B) : ZevColors.border),
           ),
         ),
         child: Row(
@@ -963,7 +1101,11 @@ class FileMessageCard extends StatelessWidget {
               width: 40,
               height: 40,
               decoration: BoxDecoration(
-                color: isMine ? Colors.white : ZevColors.primaryBlue,
+                color: isMine
+                    ? Colors.white
+                    : (isDark
+                        ? const Color(0xFF0284C7).withValues(alpha: 0.25)
+                        : ZevColors.primaryBlue),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Center(
@@ -972,7 +1114,9 @@ class FileMessageCard extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 10,
                     fontWeight: FontWeight.w900,
-                    color: isMine ? ZevColors.secondaryBlue : Colors.white,
+                    color: isMine
+                        ? ZevColors.secondaryBlue
+                        : (isDark ? const Color(0xFF38BDF8) : Colors.white),
                   ),
                 ),
               ),
@@ -990,7 +1134,11 @@ class FileMessageCard extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 13.5,
                       fontWeight: FontWeight.w700,
-                      color: isMine ? Colors.white : ZevColors.deepNavy,
+                      color: isMine
+                          ? Colors.white
+                          : (isDark
+                              ? const Color(0xFFF8FAFC)
+                              : ZevColors.deepNavy),
                     ),
                   ),
                   Text(
@@ -1000,7 +1148,9 @@ class FileMessageCard extends StatelessWidget {
                       fontWeight: FontWeight.w600,
                       color: isMine
                           ? Colors.white.withValues(alpha: 0.85)
-                          : ZevColors.textMuted,
+                          : (isDark
+                              ? const Color(0xFF94A3B8)
+                              : ZevColors.textMuted),
                     ),
                   ),
                 ],
@@ -1010,7 +1160,11 @@ class FileMessageCard extends StatelessWidget {
             Icon(
               Icons.open_in_new_rounded,
               size: 17,
-              color: isMine ? Colors.white : ZevColors.secondaryBlue,
+              color: isMine
+                  ? Colors.white
+                  : (isDark
+                      ? const Color(0xFF38BDF8)
+                      : ZevColors.secondaryBlue),
             ),
           ],
         ),
@@ -1033,6 +1187,7 @@ class VideoMessageBubblePlayer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return GestureDetector(
       onTap: () {
         Navigator.of(context).push(
@@ -1047,9 +1202,11 @@ class VideoMessageBubblePlayer extends StatelessWidget {
           height: 195,
           width: 230,
           decoration: BoxDecoration(
-            color: ZevColors.softSurface,
+            color: isDark ? const Color(0xFF131927) : ZevColors.softSurface,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: ZevColors.border),
+            border: Border.all(
+              color: isDark ? const Color(0xFF1E293B) : ZevColors.border,
+            ),
           ),
           child: Stack(
             alignment: Alignment.center,
@@ -1066,23 +1223,25 @@ class VideoMessageBubblePlayer extends StatelessWidget {
                 width: 48,
                 height: 48,
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.92),
+                  color: isDark
+                      ? const Color(0xFF131927).withValues(alpha: 0.92)
+                      : Colors.white.withValues(alpha: 0.92),
                   shape: BoxShape.circle,
                   border: Border.all(
-                    color: Colors.white,
+                    color: isDark ? const Color(0xFF1E293B) : Colors.white,
                     width: 1.5,
                   ),
                   boxShadow: [
                     BoxShadow(
-                      color: ZevColors.deepNavy.withValues(alpha: 0.16),
+                      color: Colors.black.withValues(alpha: 0.25),
                       blurRadius: 12,
                       offset: const Offset(0, 3),
                     ),
                   ],
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.play_arrow_rounded,
-                  color: ZevColors.deepNavy,
+                  color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                   size: 30,
                 ),
               ),
@@ -1095,22 +1254,32 @@ class VideoMessageBubblePlayer extends StatelessWidget {
                     vertical: 3,
                   ),
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.9),
+                    color: isDark
+                        ? const Color(0xFF131927).withValues(alpha: 0.9)
+                        : Colors.white.withValues(alpha: 0.9),
                     borderRadius: BorderRadius.circular(8),
+                    border: Border.all(
+                      color:
+                          isDark ? const Color(0xFF1E293B) : Colors.transparent,
+                    ),
                   ),
-                  child: const Row(
+                  child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(
                         Icons.videocam_rounded,
                         size: 12,
-                        color: ZevColors.secondaryBlue,
+                        color: isDark
+                            ? const Color(0xFF38BDF8)
+                            : ZevColors.secondaryBlue,
                       ),
-                      SizedBox(width: 4),
+                      const SizedBox(width: 4),
                       Text(
                         'Video',
                         style: TextStyle(
-                          color: ZevColors.deepNavy,
+                          color: isDark
+                              ? const Color(0xFFF8FAFC)
+                              : ZevColors.deepNavy,
                           fontSize: 10.5,
                           fontWeight: FontWeight.w800,
                         ),
@@ -1311,6 +1480,7 @@ class SharedContentMessageCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final isReel = message.effectiveType == 'reel_share';
     final author = (message.mimeType ?? '').trim();
 
@@ -1321,12 +1491,12 @@ class SharedContentMessageCard extends StatelessWidget {
         decoration: BoxDecoration(
           color: isMine
               ? Colors.white.withValues(alpha: 0.16)
-              : ZevColors.softSurface,
+              : (isDark ? const Color(0xFF1A2234) : ZevColors.softSurface),
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
             color: isMine
                 ? Colors.white.withValues(alpha: 0.35)
-                : ZevColors.border,
+                : (isDark ? const Color(0xFF1E293B) : ZevColors.border),
           ),
         ),
         clipBehavior: Clip.antiAlias,
@@ -1355,8 +1525,11 @@ class SharedContentMessageCard extends StatelessWidget {
                             ? Icons.video_collection_rounded
                             : Icons.article_rounded,
                         size: 14,
-                        color:
-                            isMine ? Colors.white : ZevColors.secondaryBlue,
+                        color: isMine
+                            ? Colors.white
+                            : (isDark
+                                ? const Color(0xFF38BDF8)
+                                : ZevColors.secondaryBlue),
                       ),
                       const SizedBox(width: 5),
                       Expanded(
@@ -1370,7 +1543,9 @@ class SharedContentMessageCard extends StatelessWidget {
                             fontWeight: FontWeight.w800,
                             color: isMine
                                 ? Colors.white.withValues(alpha: 0.9)
-                                : ZevColors.secondaryBlue,
+                                : (isDark
+                                    ? const Color(0xFF38BDF8)
+                                    : ZevColors.secondaryBlue),
                           ),
                         ),
                       ),
@@ -1385,7 +1560,11 @@ class SharedContentMessageCard extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 12.5,
                         fontWeight: FontWeight.w600,
-                        color: isMine ? Colors.white : ZevColors.deepNavy,
+                        color: isMine
+                            ? Colors.white
+                            : (isDark
+                                ? const Color(0xFFF8FAFC)
+                                : ZevColors.deepNavy),
                       ),
                     ),
                   ],

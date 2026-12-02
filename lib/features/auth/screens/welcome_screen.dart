@@ -76,6 +76,15 @@ class _WelcomeScreenState extends State<WelcomeScreen>
     },
   ];
 
+  bool get _isDark => Theme.of(context).brightness == Brightness.dark;
+  Color get _canvasColor => _isDark ? const Color(0xFF0B0F19) : const Color(0xFFF8FAFC);
+  Color get _cardColor => _isDark ? const Color(0xFF131927) : Colors.white;
+  Color get _innerColor => _isDark ? const Color(0xFF1A2234) : ZevColors.softSurface;
+  Color get _borderColor => _isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0);
+  Color get _textColor => _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy;
+  Color get _textSecColor => _isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
+  Color get _textMutedColor => _isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8);
+
   @override
   void initState() {
     super.initState();
@@ -160,11 +169,12 @@ class _WelcomeScreenState extends State<WelcomeScreen>
       builder: (ctx) => Container(
         padding: const EdgeInsets.all(24),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: _cardColor,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+          border: Border.all(color: _borderColor),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.1),
+              color: Colors.black.withValues(alpha: 0.2),
               blurRadius: 20,
               offset: const Offset(0, -4),
             ),
@@ -180,7 +190,7 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                   Container(
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFEF3C7),
+                      color: _isDark ? const Color(0xFF78350F).withValues(alpha: 0.4) : const Color(0xFFFEF3C7),
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: const Icon(
@@ -190,13 +200,13 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                     ),
                   ),
                   const SizedBox(width: 12),
-                  const Expanded(
+                  Expanded(
                     child: Text(
                       "Google Sign-In Notice",
                       style: TextStyle(
                         fontSize: 17,
                         fontWeight: FontWeight.w800,
-                        color: Color(0xFF0F172A),
+                        color: _textColor,
                       ),
                     ),
                   ),
@@ -207,9 +217,9 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                 errorDesc.contains("Unable to exchange")
                     ? "Google authentication was approved, but Supabase could not exchange the authorization code. Please ensure the Google Client Secret is saved in Supabase Dashboard (Authentication ➔ Providers ➔ Google)."
                     : errorDesc,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13.5,
-                  color: Color(0xFF475569),
+                  color: _textSecColor,
                   height: 1.5,
                 ),
               ),
@@ -285,23 +295,23 @@ class _WelcomeScreenState extends State<WelcomeScreen>
           child: ZevLogo(height: 48),
         ),
         const SizedBox(height: 20),
-        const Text(
+        Text(
           "Welcome to ZEV",
           textAlign: TextAlign.center,
           style: TextStyle(
             fontSize: 26,
             fontWeight: FontWeight.w900,
-            color: ZevColors.deepNavy,
+            color: _textColor,
             letterSpacing: -0.5,
           ),
         ),
         const SizedBox(height: 8),
-        const Text(
+        Text(
           "Connect with friends, share 4K reels, and join authentic creator communities.",
           textAlign: TextAlign.center,
           style: TextStyle(
             fontSize: 13.5,
-            color: Color(0xFF64748B),
+            color: _textSecColor,
             height: 1.45,
           ),
         ),
@@ -324,19 +334,19 @@ class _WelcomeScreenState extends State<WelcomeScreen>
         // Divider
         Row(
           children: [
-            Expanded(child: Container(height: 1, color: const Color(0xFFE2E8F0))),
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 14),
+            Expanded(child: Container(height: 1, color: _borderColor)),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14),
               child: Text(
                 "OR",
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
-                  color: Color(0xFF94A3B8),
+                  color: _textMutedColor,
                 ),
               ),
             ),
-            Expanded(child: Container(height: 1, color: const Color(0xFFE2E8F0))),
+            Expanded(child: Container(height: 1, color: _borderColor)),
           ],
         ),
 
@@ -346,11 +356,11 @@ class _WelcomeScreenState extends State<WelcomeScreen>
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Text(
+            Text(
               "Already have an account?",
               style: TextStyle(
                 fontSize: 13.5,
-                color: Color(0xFF64748B),
+                color: _textSecColor,
               ),
             ),
             TextButton(
@@ -388,7 +398,7 @@ class _WelcomeScreenState extends State<WelcomeScreen>
     final isSmallScreen = size.height < 700;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: _canvasColor,
       body: Stack(
         children: [
           // Ambient Zen Gradient 1: Calming Electric Cyan Glow (Top-Right)
@@ -406,9 +416,9 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                     gradient: RadialGradient(
                       colors: [
                         const Color(0xFF00D4FF).withValues(
-                          alpha: _glowAnimation.value * 0.55,
+                          alpha: _glowAnimation.value * (_isDark ? 0.22 : 0.55),
                         ),
-                        const Color(0xFFE0F2FE).withValues(alpha: 0.35),
+                        (_isDark ? Colors.transparent : const Color(0xFFE0F2FE)).withValues(alpha: 0.35),
                         Colors.transparent,
                       ],
                       stops: const [0.0, 0.45, 1.0],
@@ -434,9 +444,9 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                     gradient: RadialGradient(
                       colors: [
                         const Color(0xFF536DFE).withValues(
-                          alpha: _glowAnimation.value * 0.28,
+                          alpha: _glowAnimation.value * (_isDark ? 0.16 : 0.28),
                         ),
-                        const Color(0xFFF0F7FF).withValues(alpha: 0.4),
+                        (_isDark ? Colors.transparent : const Color(0xFFF0F7FF)).withValues(alpha: 0.4),
                         Colors.transparent,
                       ],
                       stops: const [0.0, 0.5, 1.0],
@@ -458,7 +468,7 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                 shape: BoxShape.circle,
                 gradient: RadialGradient(
                   colors: [
-                    const Color(0xFF00D4FF).withValues(alpha: 0.08),
+                    const Color(0xFF00D4FF).withValues(alpha: _isDark ? 0.04 : 0.08),
                     Colors.transparent,
                   ],
                   stops: const [0.0, 1.0],
@@ -578,15 +588,15 @@ class _WelcomeScreenState extends State<WelcomeScreen>
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
           decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.9),
+            color: _cardColor.withValues(alpha: 0.9),
             borderRadius: BorderRadius.circular(20),
             border: Border.all(
-              color: const Color(0xFFE2E8F0),
+              color: _borderColor,
               width: 1.2,
             ),
             boxShadow: [
               BoxShadow(
-                color: const Color(0xFF0F172A).withValues(alpha: 0.03),
+                color: Colors.black.withValues(alpha: _isDark ? 0.2 : 0.03),
                 blurRadius: 10,
                 offset: const Offset(0, 2),
               ),
@@ -618,12 +628,12 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                 },
               ),
               const SizedBox(width: 8),
-              const Text(
+              Text(
                 "A Peaceful Social Space",
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
-                  color: ZevColors.deepNavy,
+                  color: _textColor,
                   letterSpacing: -0.2,
                 ),
               ),
@@ -671,7 +681,7 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                 height: iconSize + 22,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: Colors.white.withValues(alpha: 0.65),
+                  color: _cardColor.withValues(alpha: 0.65),
                   boxShadow: [
                     BoxShadow(
                       color: const Color(0xFF00D4FF).withValues(
@@ -691,9 +701,9 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                 height: iconSize,
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(iconSize * 0.32),
-                  color: Colors.white,
+                  color: _cardColor,
                   border: Border.all(
-                    color: Colors.white,
+                    color: _isDark ? _borderColor : Colors.white,
                     width: 3.5,
                   ),
                   boxShadow: [
@@ -707,7 +717,7 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                     ),
                     // Ambient Soft Shadow
                     BoxShadow(
-                      color: const Color(0xFF080D1A).withValues(alpha: 0.09),
+                      color: const Color(0xFF080D1A).withValues(alpha: _isDark ? 0.3 : 0.09),
                       blurRadius: 18,
                       offset: const Offset(0, 8),
                     ),
@@ -748,13 +758,13 @@ class _WelcomeScreenState extends State<WelcomeScreen>
   Widget _buildHeadlines() {
     return Column(
       children: [
-        const Text(
+        Text(
           "Connect. Share. Discover.",
           textAlign: TextAlign.center,
           style: TextStyle(
             fontSize: 29,
             fontWeight: FontWeight.w900,
-            color: ZevColors.deepNavy,
+            color: _textColor,
             letterSpacing: -0.9,
             height: 1.22,
           ),
@@ -765,7 +775,7 @@ class _WelcomeScreenState extends State<WelcomeScreen>
           textAlign: TextAlign.center,
           style: TextStyle(
             fontSize: 15,
-            color: const Color(0xFF64748B),
+            color: _textSecColor,
             fontWeight: FontWeight.w500,
             letterSpacing: -0.2,
             height: 1.4,
@@ -801,15 +811,15 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                   vertical: 12,
                 ),
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.92),
+                  color: _cardColor.withValues(alpha: 0.92),
                   borderRadius: BorderRadius.circular(20),
                   border: Border.all(
-                    color: const Color(0xFFE2E8F0),
+                    color: _borderColor,
                     width: 1.2,
                   ),
                   boxShadow: [
                     BoxShadow(
-                      color: const Color(0xFF0F172A).withValues(alpha: 0.035),
+                      color: Colors.black.withValues(alpha: _isDark ? 0.2 : 0.035),
                       blurRadius: 14,
                       offset: const Offset(0, 4),
                     ),
@@ -834,10 +844,10 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                         children: [
                           Text(
                             title,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 14.5,
                               fontWeight: FontWeight.w800,
-                              color: ZevColors.deepNavy,
+                              color: _textColor,
                               letterSpacing: -0.2,
                             ),
                           ),
@@ -846,9 +856,9 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                             subtitle,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 12,
-                              color: Color(0xFF64748B),
+                              color: _textSecColor,
                               height: 1.35,
                               fontWeight: FontWeight.w400,
                             ),
@@ -879,7 +889,7 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                 borderRadius: BorderRadius.circular(3),
                 color: isActive
                     ? const Color(0xFF00D4FF)
-                    : const Color(0xFFCBD5E1),
+                    : (_isDark ? _innerColor : const Color(0xFFCBD5E1)),
               ),
             );
           }),
@@ -896,9 +906,9 @@ class _WelcomeScreenState extends State<WelcomeScreen>
       child: OutlinedButton(
         onPressed: _handleLogin,
         style: OutlinedButton.styleFrom(
-          backgroundColor: Colors.white,
-          side: const BorderSide(
-            color: Color(0xFFE2E8F0),
+          backgroundColor: _cardColor,
+          side: BorderSide(
+            color: _borderColor,
             width: 1.5,
           ),
           shape: RoundedRectangleBorder(
@@ -906,19 +916,19 @@ class _WelcomeScreenState extends State<WelcomeScreen>
           ),
           elevation: 0,
         ),
-        child: const Row(
+        child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Icon(
               Icons.mail_outline_rounded,
-              color: ZevColors.deepNavy,
+              color: _textColor,
               size: 20,
             ),
-            SizedBox(width: 10),
+            const SizedBox(width: 10),
             Text(
               "Continue with Email",
               style: TextStyle(
-                color: ZevColors.deepNavy,
+                color: _textColor,
                 fontSize: 15,
                 fontWeight: FontWeight.w700,
                 letterSpacing: -0.2,
@@ -940,27 +950,27 @@ class _WelcomeScreenState extends State<WelcomeScreen>
             Icon(
               Icons.lock_outline_rounded,
               size: 13,
-              color: const Color(0xFF94A3B8),
+              color: _textMutedColor,
             ),
             const SizedBox(width: 5),
-            const Text(
+            Text(
               "Encrypted • Private • Community First",
               style: TextStyle(
                 fontSize: 11.5,
                 fontWeight: FontWeight.w600,
-                color: Color(0xFF94A3B8),
+                color: _textMutedColor,
                 letterSpacing: 0.1,
               ),
             ),
           ],
         ),
         const SizedBox(height: 6),
-        const Text(
+        Text(
           "By continuing, you agree to ZEV's Terms & acknowledge our Privacy Policy.",
           textAlign: TextAlign.center,
           style: TextStyle(
             fontSize: 11,
-            color: Color(0xFF94A3B8),
+            color: _textMutedColor,
             height: 1.4,
           ),
         ),

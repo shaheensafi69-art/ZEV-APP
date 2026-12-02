@@ -315,6 +315,7 @@ class _NewChatSheetState extends State<NewChatSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = ZevColors.isThemeDark(context);
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
     final displayList = _isSearching ? _searchResults : _suggestedUsers;
     final canToggleGroup =
@@ -328,11 +329,15 @@ class _NewChatSheetState extends State<NewChatSheet> {
           height: MediaQuery.of(context).size.height * 0.84,
           padding: EdgeInsets.only(bottom: bottomInset),
           decoration: BoxDecoration(
-            color: ZevColors.softSurface.withValues(alpha: 0.96),
+            color: isDark
+                ? const Color(0xFF131927)
+                : ZevColors.softSurface.withValues(alpha: 0.96),
             borderRadius:
                 const BorderRadius.vertical(top: Radius.circular(30)),
             border: Border.all(
-              color: Colors.white.withValues(alpha: 0.9),
+              color: isDark
+                  ? const Color(0xFF1E293B)
+                  : Colors.white.withValues(alpha: 0.9),
               width: 1.5,
             ),
           ),
@@ -343,7 +348,7 @@ class _NewChatSheetState extends State<NewChatSheet> {
                 width: 42,
                 height: 4.5,
                 decoration: BoxDecoration(
-                  color: ZevColors.border,
+                  color: isDark ? const Color(0xFF334155) : ZevColors.border,
                   borderRadius: BorderRadius.circular(3),
                 ),
               ),
@@ -359,18 +364,22 @@ class _NewChatSheetState extends State<NewChatSheet> {
                       widget.pickerOnly
                           ? 'Add Group Members'
                           : (_isGroupMode ? 'New Group Chat' : 'New Message'),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w900,
-                        color: ZevColors.deepNavy,
+                        color: isDark
+                            ? const Color(0xFFF8FAFC)
+                            : ZevColors.deepNavy,
                         letterSpacing: -0.3,
                       ),
                     ),
                     IconButton(
-                      icon: const Icon(
+                      icon: Icon(
                         Icons.close_rounded,
                         size: 22,
-                        color: ZevColors.textMuted,
+                        color: isDark
+                            ? const Color(0xFF94A3B8)
+                            : ZevColors.textMuted,
                       ),
                       onPressed: () => Navigator.pop(context),
                     ),
@@ -385,9 +394,15 @@ class _NewChatSheetState extends State<NewChatSheet> {
                   child: Container(
                     padding: const EdgeInsets.all(4),
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.72),
+                      color: isDark
+                          ? const Color(0xFF1A2234)
+                          : Colors.white.withValues(alpha: 0.72),
                       borderRadius: BorderRadius.circular(18),
-                      border: Border.all(color: ZevColors.border),
+                      border: Border.all(
+                        color: isDark
+                            ? const Color(0xFF1E293B)
+                            : ZevColors.border,
+                      ),
                     ),
                     child: Row(
                       children: [
@@ -395,12 +410,14 @@ class _NewChatSheetState extends State<NewChatSheet> {
                           label: 'Direct Message',
                           icon: Icons.person_outline_rounded,
                           selected: !_isGroupMode,
+                          isDark: isDark,
                           onTap: () => setState(() => _isGroupMode = false),
                         ),
                         _buildModePill(
                           label: 'Create Group',
                           icon: Icons.group_add_outlined,
                           selected: _isGroupMode,
+                          isDark: isDark,
                           onTap: () => setState(() => _isGroupMode = true),
                         ),
                       ],
@@ -415,35 +432,49 @@ class _NewChatSheetState extends State<NewChatSheet> {
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 14),
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.92),
+                      color: isDark
+                          ? const Color(0xFF1A2234)
+                          : Colors.white.withValues(alpha: 0.92),
                       borderRadius: BorderRadius.circular(18),
-                      border: Border.all(color: ZevColors.border, width: 1.2),
-                      boxShadow: [
-                        BoxShadow(
-                          color: ZevColors.deepNavy.withValues(alpha: 0.03),
-                          blurRadius: 10,
-                          offset: const Offset(0, 3),
-                        ),
-                      ],
+                      border: Border.all(
+                        color: isDark
+                            ? const Color(0xFF1E293B)
+                            : ZevColors.border,
+                        width: 1.2,
+                      ),
+                      boxShadow: isDark
+                          ? null
+                          : [
+                              BoxShadow(
+                                color:
+                                    ZevColors.deepNavy.withValues(alpha: 0.03),
+                                blurRadius: 10,
+                                offset: const Offset(0, 3),
+                              ),
+                            ],
                     ),
                     child: TextField(
                       controller: _groupTitleCtrl,
                       maxLength: 80,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w700,
-                        color: ZevColors.deepNavy,
+                        color: isDark
+                            ? const Color(0xFFF8FAFC)
+                            : ZevColors.deepNavy,
                       ),
-                      decoration: const InputDecoration(
+                      decoration: InputDecoration(
                         counterText: '',
-                        icon: Icon(
+                        icon: const Icon(
                           Icons.groups_rounded,
                           color: ZevColors.secondaryBlue,
                           size: 20,
                         ),
                         hintText: 'Group name (e.g. Weekend Squad)...',
                         hintStyle: TextStyle(
-                          color: ZevColors.textMuted,
+                          color: isDark
+                              ? const Color(0xFF64748B)
+                              : ZevColors.textMuted,
                           fontSize: 13.5,
                           fontWeight: FontWeight.w500,
                         ),
@@ -467,19 +498,30 @@ class _NewChatSheetState extends State<NewChatSheet> {
                       final uname =
                           entry.value['username']?.toString() ?? 'user';
                       return Chip(
-                        backgroundColor: Colors.white,
+                        backgroundColor: isDark
+                            ? const Color(0xFF1A2234)
+                            : Colors.white,
                         side: BorderSide(
-                          color: ZevColors.primaryBlue.withValues(alpha: 0.45),
+                          color: ZevColors.primaryBlue
+                              .withValues(alpha: isDark ? 0.6 : 0.45),
                         ),
                         label: Text(
                           '@$uname',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
-                            color: ZevColors.deepNavy,
+                            color: isDark
+                                ? const Color(0xFFF8FAFC)
+                                : ZevColors.deepNavy,
                           ),
                         ),
-                        deleteIcon: const Icon(Icons.close_rounded, size: 15),
+                        deleteIcon: Icon(
+                          Icons.close_rounded,
+                          size: 15,
+                          color: isDark
+                              ? const Color(0xFF94A3B8)
+                              : null,
+                        ),
                         onDeleted: () => setState(
                           () => _selectedMembers.remove(entry.key),
                         ),
@@ -495,22 +537,34 @@ class _NewChatSheetState extends State<NewChatSheet> {
                   height: 46,
                   padding: const EdgeInsets.symmetric(horizontal: 14),
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.92),
+                    color: isDark
+                        ? const Color(0xFF1A2234)
+                        : Colors.white.withValues(alpha: 0.92),
                     borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: Colors.white, width: 1.5),
-                    boxShadow: [
-                      BoxShadow(
-                        color: ZevColors.deepNavy.withValues(alpha: 0.04),
-                        blurRadius: 10,
-                        offset: const Offset(0, 3),
-                      ),
-                    ],
+                    border: Border.all(
+                      color: isDark
+                          ? const Color(0xFF1E293B)
+                          : Colors.white,
+                      width: 1.5,
+                    ),
+                    boxShadow: isDark
+                        ? null
+                        : [
+                            BoxShadow(
+                              color:
+                                  ZevColors.deepNavy.withValues(alpha: 0.04),
+                              blurRadius: 10,
+                              offset: const Offset(0, 3),
+                            ),
+                          ],
                   ),
                   child: Row(
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.search_rounded,
-                        color: ZevColors.textMuted,
+                        color: isDark
+                            ? const Color(0xFF94A3B8)
+                            : ZevColors.textMuted,
                         size: 20,
                       ),
                       const SizedBox(width: 8),
@@ -518,15 +572,19 @@ class _NewChatSheetState extends State<NewChatSheet> {
                         child: TextField(
                           controller: _searchCtrl,
                           onChanged: _onSearchChanged,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w600,
-                            color: ZevColors.deepNavy,
+                            color: isDark
+                                ? const Color(0xFFF8FAFC)
+                                : ZevColors.deepNavy,
                           ),
-                          decoration: const InputDecoration(
+                          decoration: InputDecoration(
                             hintText: 'Search people...',
                             hintStyle: TextStyle(
-                              color: ZevColors.textMuted,
+                              color: isDark
+                                  ? const Color(0xFF64748B)
+                                  : ZevColors.textMuted,
                               fontSize: 13.5,
                               fontWeight: FontWeight.w500,
                             ),
@@ -538,10 +596,12 @@ class _NewChatSheetState extends State<NewChatSheet> {
                       ),
                       if (_searchCtrl.text.isNotEmpty)
                         IconButton(
-                          icon: const Icon(
+                          icon: Icon(
                             Icons.clear_rounded,
                             size: 16,
-                            color: ZevColors.textMuted,
+                            color: isDark
+                                ? const Color(0xFF94A3B8)
+                                : ZevColors.textMuted,
                           ),
                           onPressed: () {
                             _searchCtrl.clear();
@@ -559,10 +619,12 @@ class _NewChatSheetState extends State<NewChatSheet> {
                   alignment: Alignment.centerLeft,
                   child: Text(
                     _isSearching ? 'Search Results' : 'Suggested Contacts',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12.5,
                       fontWeight: FontWeight.w800,
-                      color: ZevColors.textSecondary,
+                      color: isDark
+                          ? const Color(0xFF94A3B8)
+                          : ZevColors.textSecondary,
                       letterSpacing: -0.2,
                     ),
                   ),
@@ -584,8 +646,10 @@ class _NewChatSheetState extends State<NewChatSheet> {
                               _isSearching
                                   ? 'No users found'
                                   : 'No suggestions available',
-                              style: const TextStyle(
-                                color: ZevColors.textMuted,
+                              style: TextStyle(
+                                color: isDark
+                                    ? const Color(0xFF64748B)
+                                    : ZevColors.textMuted,
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
@@ -634,36 +698,46 @@ class _NewChatSheetState extends State<NewChatSheet> {
                                   decoration: BoxDecoration(
                                     color: isSelected
                                         ? ZevColors.primaryBlue
-                                            .withValues(alpha: 0.1)
-                                        : Colors.white.withValues(alpha: 0.92),
+                                            .withValues(alpha: isDark ? 0.22 : 0.1)
+                                        : (isDark
+                                            ? const Color(0xFF1A2234)
+                                            : Colors.white.withValues(alpha: 0.92)),
                                     borderRadius: BorderRadius.circular(20),
                                     border: Border.all(
                                       color: isSelected
                                           ? ZevColors.primaryBlue
-                                          : Colors.white,
+                                          : (isDark
+                                              ? const Color(0xFF1E293B)
+                                              : Colors.white),
                                       width: 1.5,
                                     ),
-                                    boxShadow: [
-                                      BoxShadow(
-                                        color: ZevColors.deepNavy
-                                            .withValues(alpha: 0.04),
-                                        blurRadius: 10,
-                                        offset: const Offset(0, 3),
-                                      ),
-                                    ],
+                                    boxShadow: isDark
+                                        ? null
+                                        : [
+                                            BoxShadow(
+                                              color: ZevColors.deepNavy
+                                                  .withValues(alpha: 0.04),
+                                              blurRadius: 10,
+                                              offset: const Offset(0, 3),
+                                            ),
+                                          ],
                                   ),
                                   child: Row(
                                     children: [
                                       CircleAvatar(
                                         radius: 22,
-                                        backgroundColor: ZevColors.border,
+                                        backgroundColor: isDark
+                                            ? const Color(0xFF243049)
+                                            : ZevColors.border,
                                         backgroundImage: avatar.isNotEmpty
                                             ? CachedNetworkImageProvider(avatar)
                                             : null,
                                         child: avatar.isEmpty
-                                            ? const Icon(
+                                            ? Icon(
                                                 Icons.person_rounded,
-                                                color: ZevColors.textMuted,
+                                                color: isDark
+                                                    ? const Color(0xFF94A3B8)
+                                                    : ZevColors.textMuted,
                                                 size: 20,
                                               )
                                             : null,
@@ -681,11 +755,13 @@ class _NewChatSheetState extends State<NewChatSheet> {
                                                     '@$uName',
                                                     overflow:
                                                         TextOverflow.ellipsis,
-                                                    style: const TextStyle(
+                                                    style: TextStyle(
                                                       fontSize: 14,
                                                       fontWeight:
                                                           FontWeight.w800,
-                                                      color: ZevColors.deepNavy,
+                                                      color: isDark
+                                                          ? const Color(0xFFF8FAFC)
+                                                          : ZevColors.deepNavy,
                                                     ),
                                                   ),
                                                 ),
@@ -703,10 +779,11 @@ class _NewChatSheetState extends State<NewChatSheet> {
                                             if (full.isNotEmpty)
                                               Text(
                                                 full,
-                                                style: const TextStyle(
+                                                style: TextStyle(
                                                   fontSize: 12,
-                                                  color:
-                                                      ZevColors.textSecondary,
+                                                  color: isDark
+                                                      ? const Color(0xFF94A3B8)
+                                                      : ZevColors.textSecondary,
                                                   fontWeight: FontWeight.w500,
                                                 ),
                                               ),
@@ -724,11 +801,15 @@ class _NewChatSheetState extends State<NewChatSheet> {
                                                 : null,
                                             color: isSelected
                                                 ? null
-                                                : ZevColors.softSurface,
+                                                : (isDark
+                                                    ? const Color(0xFF131927)
+                                                    : ZevColors.softSurface),
                                             border: Border.all(
                                               color: isSelected
                                                   ? Colors.transparent
-                                                  : ZevColors.border,
+                                                  : (isDark
+                                                      ? const Color(0xFF334155)
+                                                      : ZevColors.border),
                                               width: 1.5,
                                             ),
                                           ),
@@ -842,6 +923,7 @@ class _NewChatSheetState extends State<NewChatSheet> {
     required String label,
     required IconData icon,
     required bool selected,
+    required bool isDark,
     required VoidCallback onTap,
   }) {
     return Expanded(
@@ -854,12 +936,16 @@ class _NewChatSheetState extends State<NewChatSheet> {
           duration: const Duration(milliseconds: 180),
           padding: const EdgeInsets.symmetric(vertical: 8),
           decoration: BoxDecoration(
-            color: selected ? Colors.white : Colors.transparent,
+            color: selected
+                ? (isDark ? const Color(0xFF131927) : Colors.white)
+                : Colors.transparent,
             borderRadius: BorderRadius.circular(14),
             boxShadow: selected
                 ? [
                     BoxShadow(
-                      color: ZevColors.deepNavy.withValues(alpha: 0.06),
+                      color: isDark
+                          ? Colors.black.withValues(alpha: 0.3)
+                          : ZevColors.deepNavy.withValues(alpha: 0.06),
                       blurRadius: 8,
                       offset: const Offset(0, 2),
                     ),
@@ -872,7 +958,9 @@ class _NewChatSheetState extends State<NewChatSheet> {
               Icon(
                 icon,
                 size: 16,
-                color: selected ? ZevColors.deepNavy : ZevColors.textMuted,
+                color: selected
+                    ? (isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy)
+                    : (isDark ? const Color(0xFF94A3B8) : ZevColors.textMuted),
               ),
               const SizedBox(width: 6),
               Text(
@@ -880,7 +968,9 @@ class _NewChatSheetState extends State<NewChatSheet> {
                 style: TextStyle(
                   fontSize: 12.5,
                   fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
-                  color: selected ? ZevColors.deepNavy : ZevColors.textMuted,
+                  color: selected
+                      ? (isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy)
+                      : (isDark ? const Color(0xFF94A3B8) : ZevColors.textMuted),
                 ),
               ),
             ],

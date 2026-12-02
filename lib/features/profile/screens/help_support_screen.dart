@@ -123,6 +123,8 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
       "Feature suggestion",
     ];
 
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -132,9 +134,9 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
           final bottomInset = MediaQuery.of(context).viewInsets.bottom;
 
           return Container(
-            decoration: const BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
+            decoration: BoxDecoration(
+              color: isDark ? const Color(0xFF131927) : Colors.white,
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
             ),
             padding: EdgeInsets.fromLTRB(20, 16, 20, 24 + bottomInset),
             child: SingleChildScrollView(
@@ -147,7 +149,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                       width: 44,
                       height: 4,
                       decoration: BoxDecoration(
-                        color: const Color(0xFFCBD5E1),
+                        color: isDark ? const Color(0xFF334155) : const Color(0xFFCBD5E1),
                         borderRadius: BorderRadius.circular(2),
                       ),
                     ),
@@ -171,7 +173,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                         ),
                       ),
                       const SizedBox(width: 14),
-                      const Expanded(
+                      Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -180,23 +182,23 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                               style: TextStyle(
                                 fontSize: 18,
                                 fontWeight: FontWeight.w900,
-                                color: Color(0xFF0F172A),
+                                color: isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A),
                               ),
                             ),
                             Text(
                               "We'll review your report and assist you",
                               style: TextStyle(
                                 fontSize: 12,
-                                color: Color(0xFF64748B),
+                                color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
                               ),
                             ),
                           ],
                         ),
                       ),
                       IconButton(
-                        icon: const Icon(
+                        icon: Icon(
                           Icons.close_rounded,
-                          color: Color(0xFF64748B),
+                          color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
                         ),
                         onPressed: () => Navigator.pop(ctx),
                       ),
@@ -206,12 +208,12 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                   const SizedBox(height: 16),
 
                   // Category Selector
-                  const Text(
+                  Text(
                     "Topic / Category",
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w800,
-                      color: Color(0xFF0F172A),
+                      color: isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A),
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -234,8 +236,8 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                           ),
                           decoration: BoxDecoration(
                             color: isSelected
-                                ? const Color(0xFF0284C7)
-                                : const Color(0xFFF1F5F9),
+                                ? (isDark ? const Color(0xFF00D4FF) : const Color(0xFF0284C7))
+                                : (isDark ? const Color(0xFF1A2234) : const Color(0xFFF1F5F9)),
                             borderRadius: BorderRadius.circular(14),
                           ),
                           child: Text(
@@ -246,8 +248,8 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                                   ? FontWeight.w800
                                   : FontWeight.w600,
                               color: isSelected
-                                  ? Colors.white
-                                  : const Color(0xFF64748B),
+                                  ? (isDark ? const Color(0xFF0B0F19) : Colors.white)
+                                  : (isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B)),
                             ),
                           ),
                         ),
@@ -258,38 +260,38 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                   const SizedBox(height: 16),
 
                   // Email Field
-                  const Text(
+                  Text(
                     "Your Contact Email",
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w800,
-                      color: Color(0xFF0F172A),
+                      color: isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A),
                     ),
                   ),
                   const SizedBox(height: 6),
                   Container(
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF8FAFC),
+                      color: isDark ? const Color(0xFF1A2234) : const Color(0xFFF8FAFC),
                       borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: const Color(0xFFE2E8F0)),
+                      border: Border.all(color: isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0)),
                     ),
                     padding: const EdgeInsets.symmetric(horizontal: 14),
                     child: TextField(
                       controller: emailController,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 13.5,
                         fontWeight: FontWeight.w600,
-                        color: Color(0xFF0F172A),
+                        color: isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A),
                       ),
-                      decoration: const InputDecoration(
+                      decoration: InputDecoration(
                         border: InputBorder.none,
                         hintText: "Enter your email address",
                         hintStyle: TextStyle(
-                          color: Color(0xFF94A3B8),
+                          color: isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8),
                           fontSize: 13,
                         ),
                         isDense: true,
-                        contentPadding: EdgeInsets.symmetric(vertical: 12),
+                        contentPadding: const EdgeInsets.symmetric(vertical: 12),
                       ),
                     ),
                   ),
@@ -297,36 +299,36 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                   const SizedBox(height: 14),
 
                   // Description Text Area
-                  const Text(
+                  Text(
                     "Explain what happened",
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w800,
-                      color: Color(0xFF0F172A),
+                      color: isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A),
                     ),
                   ),
                   const SizedBox(height: 6),
                   Container(
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF8FAFC),
+                      color: isDark ? const Color(0xFF1A2234) : const Color(0xFFF8FAFC),
                       borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: const Color(0xFFE2E8F0)),
+                      border: Border.all(color: isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0)),
                     ),
                     padding: const EdgeInsets.all(12),
                     child: TextField(
                       controller: reportController,
                       maxLines: 4,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 13.5,
                         fontWeight: FontWeight.w500,
-                        color: Color(0xFF0F172A),
+                        color: isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A),
                       ),
-                      decoration: const InputDecoration(
+                      decoration: InputDecoration(
                         border: InputBorder.none,
                         hintText:
                             "Briefly describe what went wrong, including steps to reproduce...",
                         hintStyle: TextStyle(
-                          color: Color(0xFF94A3B8),
+                          color: isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8),
                           fontSize: 12.5,
                         ),
                         isDense: true,
@@ -419,8 +421,8 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                               }
                             },
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF0284C7),
-                        foregroundColor: Colors.white,
+                        backgroundColor: isDark ? const Color(0xFF00D4FF) : const Color(0xFF0284C7),
+                        foregroundColor: isDark ? const Color(0xFF0B0F19) : Colors.white,
                         elevation: 0,
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         shape: RoundedRectangleBorder(
@@ -428,12 +430,12 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                         ),
                       ),
                       child: isSubmitting
-                          ? const SizedBox(
+                          ? SizedBox(
                               width: 20,
                               height: 20,
                               child: CircularProgressIndicator(
                                 strokeWidth: 2,
-                                color: Colors.white,
+                                color: isDark ? const Color(0xFF0B0F19) : Colors.white,
                               ),
                             )
                           : const Text(
@@ -452,10 +454,11 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
   }
 
   void _showTicketSubmittedDialog(String ticketId) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: Colors.white,
+        backgroundColor: isDark ? const Color(0xFF131927) : Colors.white,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -473,21 +476,21 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
               ),
             ),
             const SizedBox(height: 16),
-            const Text(
+            Text(
               "Report Submitted!",
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w900,
-                color: Color(0xFF0F172A),
+                color: isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A),
               ),
             ),
             const SizedBox(height: 6),
             Text(
               "Ticket Reference: #$ticketId\nOur support engineering team has received your report and is investigating.",
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13,
-                color: Color(0xFF64748B),
+                color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
                 height: 1.45,
               ),
             ),
@@ -495,8 +498,8 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
             ElevatedButton(
               onPressed: () => Navigator.pop(ctx),
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF0284C7),
-                foregroundColor: Colors.white,
+                backgroundColor: isDark ? const Color(0xFF00D4FF) : const Color(0xFF0284C7),
+                foregroundColor: isDark ? const Color(0xFF0B0F19) : Colors.white,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14),
                 ),
@@ -522,14 +525,15 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
     final tickets = prefs.getStringList('zev_user_tickets') ?? [];
 
     if (!mounted) return;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
       builder: (ctx) => Container(
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        decoration: BoxDecoration(
+          color: isDark ? const Color(0xFF131927) : Colors.white,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
         ),
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
         child: Column(
@@ -541,24 +545,24 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                 width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFCBD5E1),
+                  color: isDark ? const Color(0xFF334155) : const Color(0xFFCBD5E1),
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
             ),
             const SizedBox(height: 18),
-            const Text(
+            Text(
               "My Submitted Tickets",
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w900,
-                color: Color(0xFF0F172A),
+                color: isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A),
               ),
             ),
             const SizedBox(height: 4),
-            const Text(
+            Text(
               "Review the reports you've submitted to ZEV Support.",
-              style: TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+              style: TextStyle(fontSize: 12.5, color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B)),
             ),
             const SizedBox(height: 16),
             if (tickets.isEmpty)
@@ -569,23 +573,23 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                     children: [
                       Container(
                         padding: const EdgeInsets.all(12),
-                        decoration: const BoxDecoration(
-                          color: Color(0xFFF1F5F9),
+                        decoration: BoxDecoration(
+                          color: isDark ? const Color(0xFF1A2234) : const Color(0xFFF1F5F9),
                           shape: BoxShape.circle,
                         ),
-                        child: const Icon(
+                        child: Icon(
                           Icons.inbox_rounded,
                           size: 30,
-                          color: Color(0xFF94A3B8),
+                          color: isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8),
                         ),
                       ),
                       const SizedBox(height: 10),
-                      const Text(
+                      Text(
                         "No tickets submitted yet",
                         style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w800,
-                          color: Color(0xFF0F172A),
+                          color: isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A),
                         ),
                       ),
                     ],
@@ -603,9 +607,9 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                   margin: const EdgeInsets.only(bottom: 10),
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF8FAFC),
+                    color: isDark ? const Color(0xFF1A2234) : const Color(0xFFF8FAFC),
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                    border: Border.all(color: isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0)),
                   ),
                   child: Row(
                     children: [
@@ -632,10 +636,10 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                               children: [
                                 Text(
                                   "#$id",
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 13,
                                     fontWeight: FontWeight.w900,
-                                    color: Color(0xFF0F172A),
+                                    color: isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A),
                                   ),
                                 ),
                                 const SizedBox(width: 8),
@@ -666,9 +670,9 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                               "$cat • $desc",
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 11.5,
-                                color: Color(0xFF64748B),
+                                color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
                               ),
                             ),
                           ],
@@ -690,7 +694,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text("$label copied to clipboard ($text)"),
-        backgroundColor: const Color(0xFF0F172A),
+        backgroundColor: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF1E293B) : const Color(0xFF0F172A),
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
@@ -722,39 +726,40 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
       'Safety',
     ];
     final isDesktop = MediaQuery.of(context).size.width >= 720;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: isDark ? const Color(0xFF0B0F19) : const Color(0xFFF8FAFC),
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: isDark ? const Color(0xFF131927) : Colors.white,
         elevation: 0,
         surfaceTintColor: Colors.transparent,
         automaticallyImplyLeading: false,
         leading: Navigator.canPop(context)
             ? IconButton(
-                icon: const Icon(
+                icon: Icon(
                   Icons.arrow_back_ios_new_rounded,
-                  color: Color(0xFF0F172A),
+                  color: isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A),
                   size: 20,
                 ),
                 onPressed: () => Navigator.pop(context),
               )
             : null,
-        title: const Text(
+        title: Text(
           "Help & Support",
           style: TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.w900,
-            color: Color(0xFF0F172A),
+            color: isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A),
             letterSpacing: -0.3,
           ),
         ),
         centerTitle: true,
         actions: [
           IconButton(
-            icon: const Icon(
+            icon: Icon(
               Icons.receipt_long_rounded,
-              color: Color(0xFF0284C7),
+              color: isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7),
             ),
             tooltip: "My Tickets",
             onPressed: _showMyTicketsModal,
@@ -798,13 +803,13 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                         ),
                       ),
                       const SizedBox(width: 10),
-                      const Expanded(
+                      Expanded(
                         child: Text(
                           "All ZEV Systems Operational • Avg reply < 2h",
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w800,
-                            color: Color(0xFF065F46),
+                            color: isDark ? const Color(0xFF4ADE80) : const Color(0xFF065F46),
                           ),
                         ),
                       ),
@@ -902,41 +907,49 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                 Container(
                   height: 44,
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: isDark ? const Color(0xFF131927) : Colors.white,
                     borderRadius: BorderRadius.circular(18),
                     border: Border.all(
-                      color: Colors.white.withValues(alpha: 0.95),
+                      color: isDark ? const Color(0xFF1E293B) : Colors.white.withValues(alpha: 0.95),
                       width: 1.5,
                     ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: const Color(0xFF0F172A).withValues(alpha: 0.04),
-                        blurRadius: 8,
-                        offset: const Offset(0, 2),
-                      ),
-                    ],
+                    boxShadow: isDark
+                        ? [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.25),
+                              blurRadius: 8,
+                              offset: const Offset(0, 2),
+                            ),
+                          ]
+                        : [
+                            BoxShadow(
+                              color: const Color(0xFF0F172A).withValues(alpha: 0.04),
+                              blurRadius: 8,
+                              offset: const Offset(0, 2),
+                            ),
+                          ],
                   ),
                   padding: const EdgeInsets.symmetric(horizontal: 14),
                   child: Row(
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.search_rounded,
-                        color: Color(0xFF0284C7),
+                        color: isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7),
                         size: 18,
                       ),
                       const SizedBox(width: 10),
                       Expanded(
                         child: TextField(
                           controller: _searchCtrl,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
-                            color: Color(0xFF0F172A),
+                            color: isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A),
                           ),
-                          decoration: const InputDecoration(
+                          decoration: InputDecoration(
                             hintText: "Search help articles and questions...",
                             hintStyle: TextStyle(
-                              color: Color(0xFF94A3B8),
+                              color: isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8),
                               fontSize: 12.5,
                             ),
                             border: InputBorder.none,
@@ -950,10 +963,10 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                             HapticFeedback.lightImpact();
                             _searchCtrl.clear();
                           },
-                          child: const Icon(
+                          child: Icon(
                             Icons.close_rounded,
                             size: 16,
-                            color: Color(0xFF94A3B8),
+                            color: isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8),
                           ),
                         ),
                     ],
@@ -984,20 +997,18 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                             ),
                             decoration: BoxDecoration(
                               color: isSelected
-                                  ? const Color(0xFF0284C7)
-                                  : Colors.white,
+                                  ? (isDark ? const Color(0xFF00D4FF) : const Color(0xFF0284C7))
+                                  : (isDark ? const Color(0xFF131927) : Colors.white),
                               borderRadius: BorderRadius.circular(16),
                               border: Border.all(
                                 color: isSelected
-                                    ? const Color(0xFF0284C7)
-                                    : const Color(0xFFE2E8F0),
+                                    ? (isDark ? const Color(0xFF00D4FF) : const Color(0xFF0284C7))
+                                    : (isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0)),
                               ),
                               boxShadow: isSelected
                                   ? [
                                       BoxShadow(
-                                        color: const Color(
-                                          0xFF0284C7,
-                                        ).withValues(alpha: 0.25),
+                                        color: (isDark ? const Color(0xFF00D4FF) : const Color(0xFF0284C7)).withValues(alpha: 0.25),
                                         blurRadius: 8,
                                         offset: const Offset(0, 2),
                                       ),
@@ -1012,8 +1023,8 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                                     ? FontWeight.w800
                                     : FontWeight.w600,
                                 color: isSelected
-                                    ? Colors.white
-                                    : const Color(0xFF64748B),
+                                    ? (isDark ? const Color(0xFF0B0F19) : Colors.white)
+                                    : (isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B)),
                               ),
                             ),
                           ),
@@ -1124,18 +1135,18 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                     showDialog(
                       context: context,
                       builder: (ctx) => AlertDialog(
-                        backgroundColor: Colors.white,
+                        backgroundColor: isDark ? const Color(0xFF131927) : Colors.white,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(24),
                         ),
-                        title: const Text(
+                        title: Text(
                           "Community Guidelines",
                           style: TextStyle(
                             fontWeight: FontWeight.w900,
-                            color: Color(0xFF0F172A),
+                            color: isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A),
                           ),
                         ),
-                        content: const SingleChildScrollView(
+                        content: SingleChildScrollView(
                           child: Text(
                             "ZEV is dedicated to providing a calm, authentic social world free from toxic algorithms.\n\n"
                             "1. Kindness First: Harassment, hate speech, or targeted attacks result in permanent termination.\n"
@@ -1143,7 +1154,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                             "3. Privacy Respect: Never share another person's private information without their consent.\n"
                             "4. Honest Engagement: Botting, spamming, or fraudulent referrals lead to immediate disqualification from ZEV Blue.",
                             style: TextStyle(
-                              color: Color(0xFF64748B),
+                              color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
                               fontSize: 13,
                               height: 1.5,
                             ),
@@ -1152,10 +1163,10 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                         actions: [
                           TextButton(
                             onPressed: () => Navigator.pop(ctx),
-                            child: const Text(
+                            child: Text(
                               "I Understand",
                               style: TextStyle(
-                                color: Color(0xFF0284C7),
+                                color: isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7),
                                 fontWeight: FontWeight.w800,
                               ),
                             ),
@@ -1201,14 +1212,15 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
   }
 
   Widget _buildSectionHeader(String title) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Padding(
       padding: const EdgeInsets.only(left: 4, bottom: 8, top: 4),
       child: Text(
         title,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 11,
           fontWeight: FontWeight.w800,
-          color: Color(0xFF94A3B8),
+          color: isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8),
           letterSpacing: 0.8,
         ),
       ),
@@ -1216,39 +1228,48 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
   }
 
   Widget _buildFaqTile({required String title, required String content}) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: isDark ? const Color(0xFF131927) : Colors.white,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(
-          color: Colors.white.withValues(alpha: 0.95),
+          color: isDark ? const Color(0xFF1E293B) : Colors.white.withValues(alpha: 0.95),
           width: 1.2,
         ),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF0F172A).withValues(alpha: 0.04),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-          const BoxShadow(
-            color: Colors.white,
-            blurRadius: 3,
-            offset: Offset(0, -1),
-          ),
-        ],
+        boxShadow: isDark
+            ? [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.25),
+                  blurRadius: 8,
+                  offset: const Offset(0, 2),
+                ),
+              ]
+            : [
+                BoxShadow(
+                  color: const Color(0xFF0F172A).withValues(alpha: 0.04),
+                  blurRadius: 8,
+                  offset: const Offset(0, 2),
+                ),
+                const BoxShadow(
+                  color: Colors.white,
+                  blurRadius: 3,
+                  offset: Offset(0, -1),
+                ),
+              ],
       ),
       child: Theme(
         data: ThemeData(dividerColor: Colors.transparent),
         child: ExpansionTile(
           shape: const Border(),
-          iconColor: const Color(0xFF0284C7),
-          collapsedIconColor: const Color(0xFF94A3B8),
+          iconColor: isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7),
+          collapsedIconColor: isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8),
           title: Text(
             title,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 13.5,
               fontWeight: FontWeight.w800,
-              color: Color(0xFF0F172A),
+              color: isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A),
             ),
           ),
           children: [
@@ -1256,9 +1277,9 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
               child: Text(
                 content,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 12.5,
-                  color: Color(0xFF64748B),
+                  color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
                   height: 1.45,
                 ),
               ),
@@ -1276,26 +1297,35 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
     Widget? trailing,
     required VoidCallback onTap,
   }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: isDark ? const Color(0xFF131927) : Colors.white,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(
-          color: Colors.white.withValues(alpha: 0.95),
+          color: isDark ? const Color(0xFF1E293B) : Colors.white.withValues(alpha: 0.95),
           width: 1.2,
         ),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF0F172A).withValues(alpha: 0.04),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-          const BoxShadow(
-            color: Colors.white,
-            blurRadius: 3,
-            offset: Offset(0, -1),
-          ),
-        ],
+        boxShadow: isDark
+            ? [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.25),
+                  blurRadius: 8,
+                  offset: const Offset(0, 2),
+                ),
+              ]
+            : [
+                BoxShadow(
+                  color: const Color(0xFF0F172A).withValues(alpha: 0.04),
+                  blurRadius: 8,
+                  offset: const Offset(0, 2),
+                ),
+                const BoxShadow(
+                  color: Colors.white,
+                  blurRadius: 3,
+                  offset: Offset(0, -1),
+                ),
+              ],
       ),
       child: Material(
         color: Colors.transparent,
@@ -1312,7 +1342,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                     color: const Color(0xFF0284C7).withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: Icon(icon, color: const Color(0xFF0284C7), size: 20),
+                  child: Icon(icon, color: isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7), size: 20),
                 ),
                 const SizedBox(width: 14),
                 Expanded(
@@ -1321,18 +1351,18 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                     children: [
                       Text(
                         title,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w800,
-                          color: Color(0xFF0F172A),
+                          color: isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A),
                         ),
                       ),
                       const SizedBox(height: 2),
                       Text(
                         subtitle,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 11.5,
-                          color: Color(0xFF64748B),
+                          color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
                         ),
                       ),
                     ],
@@ -1341,10 +1371,10 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                 if (trailing != null)
                   trailing
                 else
-                  const Icon(
+                  Icon(
                     Icons.arrow_forward_ios_rounded,
                     size: 13,
-                    color: Color(0xFFCBD5E1),
+                    color: isDark ? const Color(0xFF475569) : const Color(0xFFCBD5E1),
                   ),
               ],
             ),

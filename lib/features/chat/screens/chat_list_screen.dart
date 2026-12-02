@@ -678,6 +678,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) {
+        final isDark = Theme.of(context).brightness == Brightness.dark;
         return ClipRRect(
           borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
           child: BackdropFilter(
@@ -687,10 +688,15 @@ class _ChatListScreenState extends State<ChatListScreen> {
                 maxHeight: MediaQuery.of(ctx).size.height * 0.84,
               ),
               decoration: BoxDecoration(
-                color: ZevColors.softSurface.withValues(alpha: 0.96),
+                color: isDark
+                    ? const Color(0xFF131927)
+                    : ZevColors.softSurface.withValues(alpha: 0.96),
                 borderRadius:
                     const BorderRadius.vertical(top: Radius.circular(30)),
-                border: Border.all(color: Colors.white, width: 1.5),
+                border: Border.all(
+                  color: isDark ? const Color(0xFF1E293B) : Colors.white,
+                  width: 1.5,
+                ),
               ),
               child: SafeArea(
                 top: false,
@@ -705,7 +711,9 @@ class _ChatListScreenState extends State<ChatListScreen> {
                           width: 42,
                           height: 4.5,
                           decoration: BoxDecoration(
-                            color: ZevColors.border,
+                            color: isDark
+                                ? const Color(0xFF334155)
+                                : ZevColors.border,
                             borderRadius: BorderRadius.circular(3),
                           ),
                         ),
@@ -714,15 +722,24 @@ class _ChatListScreenState extends State<ChatListScreen> {
                       Container(
                         padding: const EdgeInsets.all(14),
                         decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.94),
+                          color: isDark
+                              ? const Color(0xFF1A2234)
+                              : Colors.white.withValues(alpha: 0.94),
                           borderRadius: BorderRadius.circular(20),
-                          border: Border.all(color: Colors.white, width: 1.5),
+                          border: Border.all(
+                            color: isDark
+                                ? const Color(0xFF1E293B)
+                                : Colors.white,
+                            width: 1.5,
+                          ),
                         ),
                         child: Row(
                           children: [
                             CircleAvatar(
                               radius: 24,
-                              backgroundColor: ZevColors.border,
+                              backgroundColor: isDark
+                                  ? const Color(0xFF243049)
+                                  : ZevColors.border,
                               backgroundImage: item.displayAvatar.isNotEmpty
                                   ? CachedNetworkImageProvider(
                                       item.displayAvatar,
@@ -733,7 +750,9 @@ class _ChatListScreenState extends State<ChatListScreen> {
                                       item.isGroup
                                           ? Icons.groups_rounded
                                           : Icons.person_rounded,
-                                      color: ZevColors.textMuted,
+                                      color: isDark
+                                          ? const Color(0xFF64748B)
+                                          : ZevColors.textMuted,
                                       size: 24,
                                     )
                                   : null,
@@ -746,17 +765,21 @@ class _ChatListScreenState extends State<ChatListScreen> {
                                   Text(
                                     item.displayTitle,
                                     overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 15,
                                       fontWeight: FontWeight.w800,
-                                      color: ZevColors.deepNavy,
+                                      color: isDark
+                                          ? const Color(0xFFF8FAFC)
+                                          : ZevColors.deepNavy,
                                     ),
                                   ),
                                   Text(
                                     item.displayHandle,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 12,
-                                      color: ZevColors.textMuted,
+                                      color: isDark
+                                          ? const Color(0xFF94A3B8)
+                                          : ZevColors.textMuted,
                                       fontWeight: FontWeight.w500,
                                     ),
                                   ),
@@ -942,9 +965,10 @@ class _ChatListScreenState extends State<ChatListScreen> {
     }
 
     if (!mounted) return;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final choice = await showModalBottomSheet<String>(
       context: context,
-      backgroundColor: Colors.white,
+      backgroundColor: isDark ? const Color(0xFF131927) : Colors.white,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -955,26 +979,53 @@ class _ChatListScreenState extends State<ChatListScreen> {
             const SizedBox(height: 12),
             Text(
               'Mute ${item.displayTitle}',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w900,
-                color: ZevColors.deepNavy,
+                color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
               ),
             ),
             const SizedBox(height: 8),
             ListTile(
-              leading: const Icon(Icons.schedule_rounded),
-              title: const Text('For 8 hours'),
+              leading: Icon(
+                Icons.schedule_rounded,
+                color: isDark ? const Color(0xFF94A3B8) : ZevColors.deepNavy,
+              ),
+              title: Text(
+                'For 8 hours',
+                style: TextStyle(
+                  color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
               onTap: () => Navigator.pop(ctx, '8h'),
             ),
             ListTile(
-              leading: const Icon(Icons.date_range_rounded),
-              title: const Text('For 1 week'),
+              leading: Icon(
+                Icons.date_range_rounded,
+                color: isDark ? const Color(0xFF94A3B8) : ZevColors.deepNavy,
+              ),
+              title: Text(
+                'For 1 week',
+                style: TextStyle(
+                  color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
               onTap: () => Navigator.pop(ctx, '1w'),
             ),
             ListTile(
-              leading: const Icon(Icons.notifications_off_rounded),
-              title: const Text('Always'),
+              leading: Icon(
+                Icons.notifications_off_rounded,
+                color: isDark ? const Color(0xFF94A3B8) : ZevColors.deepNavy,
+              ),
+              title: Text(
+                'Always',
+                style: TextStyle(
+                  color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
               onTap: () => Navigator.pop(ctx, 'always'),
             ),
             const SizedBox(height: 8),
@@ -1002,29 +1053,35 @@ class _ChatListScreenState extends State<ChatListScreen> {
   }
 
   void _confirmDeleteConversation(ChatConversationItem item) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: Colors.white,
+        backgroundColor: isDark ? const Color(0xFF131927) : Colors.white,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
         title: Text(
           'Delete chat with ${item.displayTitle}?',
-          style: const TextStyle(
+          style: TextStyle(
             fontWeight: FontWeight.w900,
-            color: ZevColors.deepNavy,
+            color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
             fontSize: 17,
           ),
         ),
-        content: const Text(
+        content: Text(
           'This removes existing messages from your inbox only. Other participants keep their copy.',
-          style: TextStyle(color: ZevColors.textSecondary, fontSize: 13.5),
+          style: TextStyle(
+            color: isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary,
+            fontSize: 13.5,
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text(
+            child: Text(
               'Cancel',
-              style: TextStyle(color: ZevColors.textMuted),
+              style: TextStyle(
+                color: isDark ? const Color(0xFF64748B) : ZevColors.textMuted,
+              ),
             ),
           ),
           ElevatedButton(
@@ -1042,12 +1099,18 @@ class _ChatListScreenState extends State<ChatListScreen> {
               }
             },
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFFEF2F2),
+              backgroundColor: isDark
+                  ? const Color(0xFF450A0A)
+                  : const Color(0xFFFEF2F2),
               foregroundColor: ZevColors.errorRed,
               elevation: 0,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),
-                side: const BorderSide(color: Color(0xFFFCA5A5)),
+                side: BorderSide(
+                  color: isDark
+                      ? const Color(0xFF7F1D1D)
+                      : const Color(0xFFFCA5A5),
+                ),
               ),
             ),
             child: const Text(
@@ -1067,19 +1130,26 @@ class _ChatListScreenState extends State<ChatListScreen> {
     required VoidCallback onTap,
     bool isDestructive = false,
   }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       decoration: BoxDecoration(
-        color: isDestructive ? const Color(0xFFFEF2F2) : Colors.white,
+        color: isDestructive
+            ? (isDark
+                ? const Color(0xFF450A0A).withValues(alpha: 0.4)
+                : const Color(0xFFFEF2F2))
+            : (isDark ? const Color(0xFF1A2234) : Colors.white),
         borderRadius: BorderRadius.circular(18),
         border: Border.all(
           color: isDestructive
-              ? const Color(0xFFFCA5A5).withValues(alpha: 0.6)
-              : Colors.white,
+              ? const Color(0xFFFCA5A5).withValues(alpha: isDark ? 0.3 : 0.6)
+              : (isDark ? const Color(0xFF1E293B) : Colors.white),
           width: 1.5,
         ),
         boxShadow: [
           BoxShadow(
-            color: ZevColors.deepNavy.withValues(alpha: 0.04),
+            color: (isDark ? Colors.black : ZevColors.deepNavy).withValues(
+              alpha: isDark ? 0.2 : 0.04,
+            ),
             blurRadius: 10,
             offset: const Offset(0, 3),
           ),
@@ -1102,15 +1172,21 @@ class _ChatListScreenState extends State<ChatListScreen> {
                   height: 38,
                   decoration: BoxDecoration(
                     color: isDestructive
-                        ? const Color(0xFFFEE2E2)
-                        : ZevColors.softSurface,
+                        ? (isDark
+                            ? const Color(0xFF7F1D1D).withValues(alpha: 0.5)
+                            : const Color(0xFFFEE2E2))
+                        : (isDark
+                            ? const Color(0xFF243049)
+                            : ZevColors.softSurface),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Icon(
                     icon,
                     color: isDestructive
                         ? ZevColors.errorRed
-                        : ZevColors.deepNavy,
+                        : (isDark
+                            ? const Color(0xFFF8FAFC)
+                            : ZevColors.deepNavy),
                     size: 20,
                   ),
                 ),
@@ -1126,7 +1202,9 @@ class _ChatListScreenState extends State<ChatListScreen> {
                           fontWeight: FontWeight.w800,
                           color: isDestructive
                               ? ZevColors.errorRed
-                              : ZevColors.deepNavy,
+                              : (isDark
+                                  ? const Color(0xFFF8FAFC)
+                                  : ZevColors.deepNavy),
                         ),
                       ),
                       Text(
@@ -1135,16 +1213,20 @@ class _ChatListScreenState extends State<ChatListScreen> {
                           fontSize: 11.5,
                           color: isDestructive
                               ? ZevColors.errorRed.withValues(alpha: 0.8)
-                              : ZevColors.textMuted,
+                              : (isDark
+                                  ? const Color(0xFF94A3B8)
+                                  : ZevColors.textMuted),
                         ),
                       ),
                     ],
                   ),
                 ),
-                const Icon(
+                Icon(
                   Icons.chevron_right_rounded,
                   size: 20,
-                  color: ZevColors.textMuted,
+                  color: isDark
+                      ? const Color(0xFF64748B)
+                      : ZevColors.textMuted,
                 ),
               ],
             ),
@@ -1156,23 +1238,24 @@ class _ChatListScreenState extends State<ChatListScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final filtered = _filteredConversations;
     final isDesktop = MediaQuery.sizeOf(context).width >= 720;
 
     if (isDesktop) {
       return Scaffold(
-        backgroundColor: Colors.white,
+        backgroundColor: isDark ? const Color(0xFF0B0F19) : Colors.white,
         body: Row(
           children: [
             // Left Pane: Fixed 380px Chat List Column
             SizedBox(
               width: 380,
               child: Container(
-                decoration: const BoxDecoration(
-                  color: Colors.white,
+                decoration: BoxDecoration(
+                  color: isDark ? const Color(0xFF0B0F19) : Colors.white,
                   border: Border(
                     right: BorderSide(
-                      color: Color(0xFFE2E8F0),
+                      color: isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0),
                       width: 1.2,
                     ),
                   ),
@@ -1260,9 +1343,11 @@ class _ChatListScreenState extends State<ChatListScreen> {
     }
 
     return Scaffold(
-      backgroundColor: ZevColors.softSurface,
+      backgroundColor: isDark ? const Color(0xFF0B0F19) : ZevColors.softSurface,
       appBar: AppBar(
-        backgroundColor: Colors.white.withValues(alpha: 0.94),
+        backgroundColor: isDark
+            ? const Color(0xFF131927)
+            : Colors.white.withValues(alpha: 0.94),
         elevation: 0,
         scrolledUnderElevation: 1,
         centerTitle: false,
@@ -1280,13 +1365,16 @@ class _ChatListScreenState extends State<ChatListScreen> {
                       width: 36,
                       height: 36,
                       decoration: BoxDecoration(
-                        color: ZevColors.softSurface,
+                        color: isDark ? const Color(0xFF1A2234) : ZevColors.softSurface,
                         shape: BoxShape.circle,
-                        border: Border.all(color: Colors.white, width: 1.5),
+                        border: Border.all(
+                          color: isDark ? const Color(0xFF1E293B) : Colors.white,
+                          width: 1.5,
+                        ),
                       ),
-                      child: const Icon(
+                      child: Icon(
                         Icons.arrow_back_ios_new_rounded,
-                        color: ZevColors.deepNavy,
+                        color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                         size: 17,
                       ),
                     ),
@@ -1306,10 +1394,10 @@ class _ChatListScreenState extends State<ChatListScreen> {
                 child: Text(
                   '@$_myUsername',
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.w900,
-                    color: ZevColors.deepNavy,
+                    color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                     letterSpacing: -0.4,
                   ),
                 ),
@@ -1323,10 +1411,10 @@ class _ChatListScreenState extends State<ChatListScreen> {
                 ),
               ],
               const SizedBox(width: 4),
-              const Icon(
+              Icon(
                 Icons.keyboard_arrow_down_rounded,
                 size: 20,
-                color: ZevColors.textMuted,
+                color: isDark ? const Color(0xFF64748B) : ZevColors.textMuted,
               ),
             ],
           ),
@@ -1339,13 +1427,16 @@ class _ChatListScreenState extends State<ChatListScreen> {
               width: 36,
               height: 36,
               decoration: BoxDecoration(
-                color: ZevColors.softSurface,
+                color: isDark ? const Color(0xFF1A2234) : ZevColors.softSurface,
                 shape: BoxShape.circle,
-                border: Border.all(color: Colors.white, width: 1.5),
+                border: Border.all(
+                  color: isDark ? const Color(0xFF1E293B) : Colors.white,
+                  width: 1.5,
+                ),
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.group_add_outlined,
-                color: ZevColors.deepNavy,
+                color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                 size: 18,
               ),
             ),
@@ -1358,13 +1449,16 @@ class _ChatListScreenState extends State<ChatListScreen> {
                 width: 38,
                 height: 38,
                 decoration: BoxDecoration(
-                  color: ZevColors.softSurface,
+                  color: isDark ? const Color(0xFF1A2234) : ZevColors.softSurface,
                   shape: BoxShape.circle,
-                  border: Border.all(color: Colors.white, width: 1.5),
+                  border: Border.all(
+                    color: isDark ? const Color(0xFF1E293B) : Colors.white,
+                    width: 1.5,
+                  ),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.edit_square,
-                  color: ZevColors.deepNavy,
+                  color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                   size: 18,
                 ),
               ),
@@ -1415,6 +1509,8 @@ class _ChatListScreenState extends State<ChatListScreen> {
   }
 
   Widget _buildSavedMessagesTile() {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return Padding(
       padding: const EdgeInsets.fromLTRB(14, 4, 14, 10),
       child: Material(
@@ -1430,15 +1526,15 @@ class _ChatListScreenState extends State<ChatListScreen> {
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 colors: [
-                  const Color(0xFF00B2FF).withValues(alpha: 0.12),
-                  const Color(0xFF0084FF).withValues(alpha: 0.06),
+                  const Color(0xFF00B2FF).withValues(alpha: isDark ? 0.22 : 0.12),
+                  const Color(0xFF0084FF).withValues(alpha: isDark ? 0.12 : 0.06),
                 ],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
               borderRadius: BorderRadius.circular(20),
               border: Border.all(
-                color: const Color(0xFF00B2FF).withValues(alpha: 0.25),
+                color: const Color(0xFF00B2FF).withValues(alpha: isDark ? 0.35 : 0.25),
                 width: 1.2,
               ),
             ),
@@ -1464,7 +1560,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
                   ),
                 ),
                 const SizedBox(width: 14),
-                const Expanded(
+                Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -1475,33 +1571,33 @@ class _ChatListScreenState extends State<ChatListScreen> {
                             style: TextStyle(
                               fontSize: 15,
                               fontWeight: FontWeight.w900,
-                              color: ZevColors.deepNavy,
+                              color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                             ),
                           ),
-                          SizedBox(width: 6),
-                          Icon(
+                          const SizedBox(width: 6),
+                          const Icon(
                             Icons.push_pin_rounded,
                             size: 13,
                             color: Color(0xFF00B2FF),
                           ),
                         ],
                       ),
-                      SizedBox(height: 2),
+                      const SizedBox(height: 2),
                       Text(
                         "Cloud Drive • Notes, Links & Files",
                         style: TextStyle(
                           fontSize: 12,
-                          color: ZevColors.textMuted,
+                          color: isDark ? const Color(0xFF94A3B8) : ZevColors.textMuted,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
                     ],
                   ),
                 ),
-                const Icon(
+                Icon(
                   Icons.arrow_forward_ios_rounded,
                   size: 14,
-                  color: Color(0xFF94A3B8),
+                  color: isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8),
                 ),
               ],
             ),
@@ -1512,14 +1608,18 @@ class _ChatListScreenState extends State<ChatListScreen> {
   }
 
   Widget _buildDesktopInboxHeader() {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return Container(
       height: 64,
       padding: const EdgeInsets.symmetric(horizontal: 16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: isDark ? const Color(0xFF131927) : Colors.white,
         border: Border(
           bottom: BorderSide(
-            color: const Color(0xFFE2E8F0).withValues(alpha: 0.8),
+            color: isDark
+                ? const Color(0xFF1E293B)
+                : const Color(0xFFE2E8F0).withValues(alpha: 0.8),
             width: 1,
           ),
         ),
@@ -1539,10 +1639,10 @@ class _ChatListScreenState extends State<ChatListScreen> {
                     child: Text(
                       '@$_myUsername',
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w900,
-                        color: ZevColors.deepNavy,
+                        color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                         letterSpacing: -0.4,
                       ),
                     ),
@@ -1556,10 +1656,10 @@ class _ChatListScreenState extends State<ChatListScreen> {
                     ),
                   ],
                   const SizedBox(width: 4),
-                  const Icon(
+                  Icon(
                     Icons.keyboard_arrow_down_rounded,
                     size: 20,
-                    color: ZevColors.textMuted,
+                    color: isDark ? const Color(0xFF64748B) : ZevColors.textMuted,
                   ),
                 ],
               ),
@@ -1572,13 +1672,16 @@ class _ChatListScreenState extends State<ChatListScreen> {
               width: 36,
               height: 36,
               decoration: BoxDecoration(
-                color: ZevColors.softSurface,
+                color: isDark ? const Color(0xFF1A2234) : ZevColors.softSurface,
                 shape: BoxShape.circle,
-                border: Border.all(color: Colors.white, width: 1.5),
+                border: Border.all(
+                  color: isDark ? const Color(0xFF1E293B) : Colors.white,
+                  width: 1.5,
+                ),
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.group_add_outlined,
-                color: ZevColors.deepNavy,
+                color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                 size: 18,
               ),
             ),
@@ -1590,13 +1693,16 @@ class _ChatListScreenState extends State<ChatListScreen> {
               width: 38,
               height: 38,
               decoration: BoxDecoration(
-                color: ZevColors.softSurface,
+                color: isDark ? const Color(0xFF1A2234) : ZevColors.softSurface,
                 shape: BoxShape.circle,
-                border: Border.all(color: Colors.white, width: 1.5),
+                border: Border.all(
+                  color: isDark ? const Color(0xFF1E293B) : Colors.white,
+                  width: 1.5,
+                ),
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.edit_square,
-                color: ZevColors.deepNavy,
+                color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                 size: 18,
               ),
             ),
@@ -1607,8 +1713,10 @@ class _ChatListScreenState extends State<ChatListScreen> {
   }
 
   Widget _buildEmptyChatSelectionPlaceholder() {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return Container(
-      color: const Color(0xFFF8FAFC),
+      color: isDark ? const Color(0xFF0B0F19) : const Color(0xFFF8FAFC),
       child: Center(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 32),
@@ -1621,13 +1729,13 @@ class _ChatListScreenState extends State<ChatListScreen> {
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   border: Border.all(
-                    color: ZevColors.primaryBlue.withValues(alpha: 0.3),
+                    color: ZevColors.primaryBlue.withValues(alpha: isDark ? 0.45 : 0.3),
                     width: 2.5,
                   ),
-                  color: Colors.white,
+                  color: isDark ? const Color(0xFF131927) : Colors.white,
                   boxShadow: [
                     BoxShadow(
-                      color: ZevColors.primaryBlue.withValues(alpha: 0.12),
+                      color: ZevColors.primaryBlue.withValues(alpha: isDark ? 0.2 : 0.12),
                       blurRadius: 28,
                       offset: const Offset(0, 10),
                     ),
@@ -1642,23 +1750,23 @@ class _ChatListScreenState extends State<ChatListScreen> {
                 ),
               ),
               const SizedBox(height: 24),
-              const Text(
+              Text(
                 'Your Messages',
                 style: TextStyle(
                   fontSize: 22,
                   fontWeight: FontWeight.w800,
-                  color: ZevColors.deepNavy,
+                  color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                   letterSpacing: -0.4,
                 ),
               ),
               const SizedBox(height: 8),
-              const Text(
+              Text(
                 'Send private photos, audio, and messages to a friend or group.',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w500,
-                  color: ZevColors.textMuted,
+                  color: isDark ? const Color(0xFF94A3B8) : ZevColors.textMuted,
                   height: 1.4,
                 ),
               ),
@@ -1708,18 +1816,25 @@ class _ChatListScreenState extends State<ChatListScreen> {
   }
 
   Widget _buildSearchBar() {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
       child: Container(
         height: 46,
         padding: const EdgeInsets.symmetric(horizontal: 14),
         decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.94),
+          color: isDark ? const Color(0xFF131927) : Colors.white.withValues(alpha: 0.94),
           borderRadius: BorderRadius.circular(22),
-          border: Border.all(color: Colors.white, width: 1.5),
+          border: Border.all(
+            color: isDark ? const Color(0xFF1E293B) : Colors.white,
+            width: 1.5,
+          ),
           boxShadow: [
             BoxShadow(
-              color: ZevColors.deepNavy.withValues(alpha: 0.05),
+              color: isDark
+                  ? Colors.black.withValues(alpha: 0.25)
+                  : ZevColors.deepNavy.withValues(alpha: 0.05),
               blurRadius: 12,
               offset: const Offset(0, 3),
             ),
@@ -1727,9 +1842,9 @@ class _ChatListScreenState extends State<ChatListScreen> {
         ),
         child: Row(
           children: [
-            const Icon(
+            Icon(
               Icons.search_rounded,
-              color: ZevColors.textMuted,
+              color: isDark ? const Color(0xFF64748B) : ZevColors.textMuted,
               size: 21,
             ),
             const SizedBox(width: 10),
@@ -1737,15 +1852,15 @@ class _ChatListScreenState extends State<ChatListScreen> {
               child: TextField(
                 controller: _searchCtrl,
                 onChanged: _onSearchChanged,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
-                  color: ZevColors.deepNavy,
+                  color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                 ),
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   hintText: 'Search chats or message text...',
                   hintStyle: TextStyle(
-                    color: ZevColors.textMuted,
+                    color: isDark ? const Color(0xFF64748B) : ZevColors.textMuted,
                     fontSize: 13.5,
                     fontWeight: FontWeight.w500,
                   ),
@@ -1757,10 +1872,10 @@ class _ChatListScreenState extends State<ChatListScreen> {
             ),
             if (_searchCtrl.text.isNotEmpty)
               IconButton(
-                icon: const Icon(
+                icon: Icon(
                   Icons.close_rounded,
                   size: 18,
-                  color: ZevColors.textMuted,
+                  color: isDark ? const Color(0xFF94A3B8) : ZevColors.textMuted,
                 ),
                 onPressed: () {
                   _searchCtrl.clear();
@@ -1774,6 +1889,8 @@ class _ChatListScreenState extends State<ChatListScreen> {
   }
 
   Widget _buildMessageSearchResults() {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     if (_isSearchingMessages) {
       return const Padding(
         padding: EdgeInsets.all(16),
@@ -1798,10 +1915,10 @@ class _ChatListScreenState extends State<ChatListScreen> {
         children: [
           Text(
             'Messages (${_messageHits.length})',
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w900,
-              color: ZevColors.textSecondary,
+              color: isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary,
             ),
           ),
           const SizedBox(height: 8),
@@ -1809,9 +1926,11 @@ class _ChatListScreenState extends State<ChatListScreen> {
             return Container(
               margin: const EdgeInsets.only(bottom: 7),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: isDark ? const Color(0xFF131927) : Colors.white,
                 borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: ZevColors.border),
+                border: Border.all(
+                  color: isDark ? const Color(0xFF1E293B) : ZevColors.border,
+                ),
               ),
               child: ListTile(
                 onTap: () {
@@ -1842,7 +1961,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
                   );
                 },
                 leading: CircleAvatar(
-                  backgroundColor: ZevColors.softSurface,
+                  backgroundColor: isDark ? const Color(0xFF1A2234) : ZevColors.softSurface,
                   backgroundImage: hit.peerAvatar.isNotEmpty
                       ? CachedNetworkImageProvider(hit.peerAvatar)
                       : null,
@@ -1851,16 +1970,16 @@ class _ChatListScreenState extends State<ChatListScreen> {
                           hit.isGroup
                               ? Icons.groups_rounded
                               : Icons.person_rounded,
-                          color: ZevColors.textMuted,
+                          color: isDark ? const Color(0xFF64748B) : ZevColors.textMuted,
                         )
                       : null,
                 ),
                 title: Text(
                   hit.conversationTitle,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w800,
-                    color: ZevColors.deepNavy,
+                    color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                   ),
                 ),
                 subtitle: Text(
@@ -1869,16 +1988,16 @@ class _ChatListScreenState extends State<ChatListScreen> {
                       : (hit.message.fileName ?? 'Attachment'),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12.5,
-                    color: ZevColors.textSecondary,
+                    color: isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary,
                   ),
                 ),
                 trailing: Text(
                   TimeAgo.format(hit.message.createdAt),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11,
-                    color: ZevColors.textMuted,
+                    color: isDark ? const Color(0xFF64748B) : ZevColors.textMuted,
                   ),
                 ),
               ),
@@ -1890,6 +2009,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
   }
 
   Widget _buildNotesAndActiveFriendsTray() {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final hasMyNote = _myNote.isNotEmpty;
 
     return Container(
@@ -1920,11 +2040,16 @@ class _ChatListScreenState extends State<ChatListScreen> {
                           padding: const EdgeInsets.all(2.5),
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            color: Colors.white,
+                            color: isDark ? const Color(0xFF131927) : Colors.white,
+                            border: Border.all(
+                              color: isDark ? const Color(0xFF1E293B) : Colors.transparent,
+                              width: 1.2,
+                            ),
                             boxShadow: [
                               BoxShadow(
-                                color:
-                                    ZevColors.deepNavy.withValues(alpha: 0.08),
+                                color: isDark
+                                    ? Colors.black.withValues(alpha: 0.3)
+                                    : ZevColors.deepNavy.withValues(alpha: 0.08),
                                 blurRadius: 8,
                                 offset: const Offset(0, 3),
                               ),
@@ -1932,14 +2057,14 @@ class _ChatListScreenState extends State<ChatListScreen> {
                           ),
                           child: CircleAvatar(
                             radius: 27,
-                            backgroundColor: ZevColors.border,
+                            backgroundColor: isDark ? const Color(0xFF1A2234) : ZevColors.border,
                             backgroundImage: _myAvatarUrl.isNotEmpty
                                 ? CachedNetworkImageProvider(_myAvatarUrl)
                                 : null,
                             child: _myAvatarUrl.isEmpty
-                                ? const Icon(
+                                ? Icon(
                                     Icons.person,
-                                    color: ZevColors.textMuted,
+                                    color: isDark ? const Color(0xFF64748B) : ZevColors.textMuted,
                                     size: 26,
                                   )
                                 : null,
@@ -1955,14 +2080,17 @@ class _ChatListScreenState extends State<ChatListScreen> {
                               vertical: 3,
                             ),
                             decoration: BoxDecoration(
-                              color: Colors.white,
+                              color: isDark ? const Color(0xFF1A2234) : Colors.white,
                               borderRadius: BorderRadius.circular(12),
-                              border:
-                                  Border.all(color: Colors.white, width: 1.2),
+                              border: Border.all(
+                                color: isDark ? const Color(0xFF1E293B) : Colors.white,
+                                width: 1.2,
+                              ),
                               boxShadow: [
                                 BoxShadow(
-                                  color: ZevColors.deepNavy
-                                      .withValues(alpha: 0.12),
+                                  color: isDark
+                                      ? Colors.black.withValues(alpha: 0.35)
+                                      : ZevColors.deepNavy.withValues(alpha: 0.12),
                                   blurRadius: 8,
                                   offset: const Offset(0, 3),
                                 ),
@@ -1979,22 +2107,22 @@ class _ChatListScreenState extends State<ChatListScreen> {
                                     color: ZevColors.primaryBlue,
                                   ),
                                   const SizedBox(width: 2),
-                                  const Text(
+                                  Text(
                                     'Note',
                                     style: TextStyle(
                                       fontSize: 9.5,
                                       fontWeight: FontWeight.w800,
-                                      color: ZevColors.deepNavy,
+                                      color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                                     ),
                                   ),
                                 ] else
                                   Flexible(
                                     child: Text(
                                       _myNote,
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontSize: 9.5,
                                         fontWeight: FontWeight.w700,
-                                        color: ZevColors.deepNavy,
+                                        color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                                       ),
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
@@ -2007,12 +2135,12 @@ class _ChatListScreenState extends State<ChatListScreen> {
                       ],
                     ),
                     const SizedBox(height: 6),
-                    const Text(
+                    Text(
                       'Your note',
                       style: TextStyle(
                         fontSize: 11.5,
                         fontWeight: FontWeight.w600,
-                        color: ZevColors.textMuted,
+                        color: isDark ? const Color(0xFF94A3B8) : ZevColors.textMuted,
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -2053,17 +2181,18 @@ class _ChatListScreenState extends State<ChatListScreen> {
                         padding: const EdgeInsets.all(2.5),
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color: Colors.white,
+                          color: isDark ? const Color(0xFF131927) : Colors.white,
                           border: Border.all(
                             color: isOnline
                                 ? ZevColors.successGreen.withValues(alpha: 0.55)
-                                : Colors.transparent,
+                                : (isDark ? const Color(0xFF1E293B) : Colors.transparent),
                             width: 1.6,
                           ),
                           boxShadow: [
                             BoxShadow(
-                              color:
-                                  ZevColors.deepNavy.withValues(alpha: 0.08),
+                              color: isDark
+                                  ? Colors.black.withValues(alpha: 0.3)
+                                  : ZevColors.deepNavy.withValues(alpha: 0.08),
                               blurRadius: 8,
                               offset: const Offset(0, 3),
                             ),
@@ -2071,14 +2200,14 @@ class _ChatListScreenState extends State<ChatListScreen> {
                         ),
                         child: CircleAvatar(
                           radius: 27,
-                          backgroundColor: ZevColors.border,
+                          backgroundColor: isDark ? const Color(0xFF1A2234) : ZevColors.border,
                           backgroundImage: fAvatar.isNotEmpty
                               ? CachedNetworkImageProvider(fAvatar)
                               : null,
                           child: fAvatar.isEmpty
-                              ? const Icon(
+                              ? Icon(
                                   Icons.person,
-                                  color: ZevColors.textMuted,
+                                  color: isDark ? const Color(0xFF64748B) : ZevColors.textMuted,
                                   size: 26,
                                 )
                               : null,
@@ -2094,7 +2223,10 @@ class _ChatListScreenState extends State<ChatListScreen> {
                             decoration: BoxDecoration(
                               color: ZevColors.successGreen,
                               shape: BoxShape.circle,
-                              border: Border.all(color: Colors.white, width: 2),
+                              border: Border.all(
+                                color: isDark ? const Color(0xFF131927) : Colors.white,
+                                width: 2,
+                              ),
                             ),
                           ),
                         ),
@@ -2109,14 +2241,17 @@ class _ChatListScreenState extends State<ChatListScreen> {
                               vertical: 3,
                             ),
                             decoration: BoxDecoration(
-                              color: Colors.white,
+                              color: isDark ? const Color(0xFF1A2234) : Colors.white,
                               borderRadius: BorderRadius.circular(12),
-                              border:
-                                  Border.all(color: Colors.white, width: 1.2),
+                              border: Border.all(
+                                color: isDark ? const Color(0xFF1E293B) : Colors.white,
+                                width: 1.2,
+                              ),
                               boxShadow: [
                                 BoxShadow(
-                                  color: ZevColors.deepNavy
-                                      .withValues(alpha: 0.12),
+                                  color: isDark
+                                      ? Colors.black.withValues(alpha: 0.35)
+                                      : ZevColors.deepNavy.withValues(alpha: 0.12),
                                   blurRadius: 8,
                                   offset: const Offset(0, 3),
                                 ),
@@ -2124,10 +2259,10 @@ class _ChatListScreenState extends State<ChatListScreen> {
                             ),
                             child: Text(
                               fNote,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 9.5,
                                 fontWeight: FontWeight.w700,
-                                color: ZevColors.deepNavy,
+                                color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                               ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -2144,8 +2279,8 @@ class _ChatListScreenState extends State<ChatListScreen> {
                       fontSize: 11.5,
                       fontWeight: isOnline ? FontWeight.w700 : FontWeight.w600,
                       color: isOnline
-                          ? ZevColors.deepNavy
-                          : ZevColors.textMuted,
+                          ? (isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy)
+                          : (isDark ? const Color(0xFF94A3B8) : ZevColors.textMuted),
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -2161,6 +2296,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
   }
 
   Widget _buildFilterTabs() {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final requestsCount = _conversations.where((c) => c.isRequest).length;
 
     return Container(
@@ -2168,8 +2304,9 @@ class _ChatListScreenState extends State<ChatListScreen> {
       child: Container(
         padding: const EdgeInsets.all(4),
         decoration: BoxDecoration(
-          color: ZevColors.border.withValues(alpha: 0.65),
+          color: isDark ? const Color(0xFF131927) : ZevColors.border.withValues(alpha: 0.65),
           borderRadius: BorderRadius.circular(18),
+          border: isDark ? Border.all(color: const Color(0xFF1E293B)) : null,
         ),
         child: Row(
           children: _tabs.map((tab) {
@@ -2186,13 +2323,19 @@ class _ChatListScreenState extends State<ChatListScreen> {
                   duration: const Duration(milliseconds: 200),
                   padding: const EdgeInsets.symmetric(vertical: 7.5),
                   decoration: BoxDecoration(
-                    color: isSelected ? Colors.white : Colors.transparent,
+                    color: isSelected
+                        ? (isDark ? const Color(0xFF1A2234) : Colors.white)
+                        : Colors.transparent,
                     borderRadius: BorderRadius.circular(14),
+                    border: isSelected && isDark
+                        ? Border.all(color: const Color(0xFF1E293B))
+                        : null,
                     boxShadow: isSelected
                         ? [
                             BoxShadow(
-                              color:
-                                  ZevColors.deepNavy.withValues(alpha: 0.08),
+                              color: isDark
+                                  ? Colors.black.withValues(alpha: 0.25)
+                                  : ZevColors.deepNavy.withValues(alpha: 0.08),
                               blurRadius: 8,
                               offset: const Offset(0, 2),
                             ),
@@ -2209,8 +2352,8 @@ class _ChatListScreenState extends State<ChatListScreen> {
                           fontWeight:
                               isSelected ? FontWeight.w900 : FontWeight.w600,
                           color: isSelected
-                              ? ZevColors.deepNavy
-                              : ZevColors.textMuted,
+                              ? (isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy)
+                              : (isDark ? const Color(0xFF94A3B8) : ZevColors.textMuted),
                         ),
                       ),
                       if (isRequests && requestsCount > 0) ...[
@@ -2246,6 +2389,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
   }
 
   Widget _buildConversationCard(ChatConversationItem item, {bool isSelected = false}) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final hasUnread = item.unreadCount > 0 && !item.isLastMessageMine;
 
     String previewText = item.lastMessageText;
@@ -2326,8 +2470,8 @@ class _ChatListScreenState extends State<ChatListScreen> {
         final cardWidget = Container(
           decoration: BoxDecoration(
             color: isSelected
-                ? const Color(0xFFF1F5F9)
-                : Colors.white.withValues(alpha: 0.94),
+                ? (isDark ? const Color(0xFF1A2234) : const Color(0xFFF1F5F9))
+                : (isDark ? const Color(0xFF131927) : Colors.white.withValues(alpha: 0.94)),
             borderRadius: BorderRadius.circular(hasActiveStreak ? 20.2 : 22),
             border: hasActiveStreak
                 ? Border.all(color: Colors.transparent, width: 0)
@@ -2336,7 +2480,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
                         ? ZevColors.primaryBlue.withValues(alpha: 0.8)
                         : (hasUnread
                             ? ZevColors.primaryBlue.withValues(alpha: 0.4)
-                            : Colors.white),
+                            : (isDark ? const Color(0xFF1E293B) : Colors.white)),
                     width: isSelected ? 1.8 : 1.5,
                   ),
             boxShadow: hasActiveStreak
@@ -2344,10 +2488,12 @@ class _ChatListScreenState extends State<ChatListScreen> {
                 : [
                     BoxShadow(
                       color: isSelected
-                          ? ZevColors.primaryBlue.withValues(alpha: 0.12)
+                          ? ZevColors.primaryBlue.withValues(alpha: isDark ? 0.25 : 0.12)
                           : (hasUnread
-                              ? ZevColors.primaryBlue.withValues(alpha: 0.08)
-                              : ZevColors.deepNavy.withValues(alpha: 0.04)),
+                              ? ZevColors.primaryBlue.withValues(alpha: isDark ? 0.18 : 0.08)
+                              : (isDark
+                                  ? Colors.black.withValues(alpha: 0.25)
+                                  : ZevColors.deepNavy.withValues(alpha: 0.04))),
                       blurRadius: 14,
                       offset: const Offset(0, 4),
                     ),
@@ -2371,8 +2517,8 @@ class _ChatListScreenState extends State<ChatListScreen> {
                         CircleAvatar(
                           radius: 26,
                           backgroundColor: item.isGroup
-                              ? ZevColors.primaryBlue.withValues(alpha: 0.14)
-                              : ZevColors.border,
+                              ? ZevColors.primaryBlue.withValues(alpha: isDark ? 0.25 : 0.14)
+                              : (isDark ? const Color(0xFF1A2234) : ZevColors.border),
                           backgroundImage: item.displayAvatar.isNotEmpty
                               ? CachedNetworkImageProvider(item.displayAvatar)
                               : null,
@@ -2383,7 +2529,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
                                       : Icons.person_rounded,
                                   color: item.isGroup
                                       ? ZevColors.secondaryBlue
-                                      : ZevColors.textMuted,
+                                      : (isDark ? const Color(0xFF64748B) : ZevColors.textMuted),
                                   size: 26,
                                 )
                               : null,
@@ -2398,8 +2544,10 @@ class _ChatListScreenState extends State<ChatListScreen> {
                               decoration: BoxDecoration(
                                 color: ZevColors.successGreen,
                                 shape: BoxShape.circle,
-                                border:
-                                    Border.all(color: Colors.white, width: 2),
+                                border: Border.all(
+                                  color: isDark ? const Color(0xFF131927) : Colors.white,
+                                  width: 2,
+                                ),
                               ),
                             ),
                           ),
@@ -2422,7 +2570,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
                                     fontWeight: hasUnread
                                         ? FontWeight.w900
                                         : FontWeight.w700,
-                                    color: ZevColors.deepNavy,
+                                    color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                                   ),
                                   overflow: TextOverflow.ellipsis,
                                 ),
@@ -2445,10 +2593,10 @@ class _ChatListScreenState extends State<ChatListScreen> {
                               ],
                               if (item.isMuted) ...[
                                 const SizedBox(width: 4),
-                                const Icon(
+                                Icon(
                                   Icons.notifications_off_rounded,
                                   size: 13,
-                                  color: ZevColors.textMuted,
+                                  color: isDark ? const Color(0xFF64748B) : ZevColors.textMuted,
                                 ),
                               ],
                               if (ChatLockService.instance.isChatLocked(item.threadKey)) ...[
@@ -2525,7 +2673,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
                                       : FontWeight.w500,
                                   color: hasUnread
                                       ? ZevColors.primaryBlue
-                                      : ZevColors.textMuted,
+                                      : (isDark ? const Color(0xFF64748B) : ZevColors.textMuted),
                                 ),
                               ),
                             ],
@@ -2582,8 +2730,8 @@ class _ChatListScreenState extends State<ChatListScreen> {
                                       previewIcon,
                                       size: 14,
                                       color: hasUnread
-                                          ? ZevColors.primaryBlue
-                                          : ZevColors.textMuted,
+                                        ? ZevColors.primaryBlue
+                                        : (isDark ? const Color(0xFF64748B) : ZevColors.textMuted),
                                     ),
                                     const SizedBox(width: 4),
                                   ],
@@ -2596,8 +2744,8 @@ class _ChatListScreenState extends State<ChatListScreen> {
                                             ? FontWeight.w800
                                             : FontWeight.w500,
                                         color: hasUnread
-                                            ? ZevColors.deepNavy
-                                            : ZevColors.textSecondary,
+                                            ? (isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy)
+                                            : (isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary),
                                       ),
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
@@ -2635,7 +2783,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
                         item.isGroup
                             ? Icons.chevron_right_rounded
                             : Icons.camera_alt_outlined,
-                        color: ZevColors.textMuted,
+                        color: isDark ? const Color(0xFF64748B) : ZevColors.textMuted,
                         size: 20,
                       ),
                   ],
@@ -2759,6 +2907,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
   }
 
   void _showAddNoteModal() {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final noteCtrl = TextEditingController(text: _myNote);
     showModalBottomSheet(
       context: context,
@@ -2768,9 +2917,12 @@ class _ChatListScreenState extends State<ChatListScreen> {
         padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom),
         child: Container(
           decoration: BoxDecoration(
-            color: ZevColors.softSurface.withValues(alpha: 0.96),
+            color: isDark ? const Color(0xFF131927) : ZevColors.softSurface.withValues(alpha: 0.96),
             borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
-            border: Border.all(color: Colors.white, width: 1.5),
+            border: Border.all(
+              color: isDark ? const Color(0xFF1E293B) : Colors.white,
+              width: 1.5,
+            ),
           ),
           child: SafeArea(
             top: false,
@@ -2785,7 +2937,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
                       width: 42,
                       height: 4.5,
                       decoration: BoxDecoration(
-                        color: ZevColors.border,
+                        color: isDark ? const Color(0xFF334155) : ZevColors.border,
                         borderRadius: BorderRadius.circular(3),
                       ),
                     ),
@@ -2794,23 +2946,29 @@ class _ChatListScreenState extends State<ChatListScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text(
+                      Text(
                         'Share a 24h Note...',
                         style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.w900,
-                          color: ZevColors.deepNavy,
+                          color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                         ),
                       ),
                       IconButton(
-                        icon: const Icon(Icons.close_rounded),
+                        icon: Icon(
+                          Icons.close_rounded,
+                          color: isDark ? const Color(0xFF94A3B8) : ZevColors.textMuted,
+                        ),
                         onPressed: () => Navigator.pop(ctx),
                       ),
                     ],
                   ),
-                  const Text(
+                  Text(
                     'Visible above your avatar in chat for 24 hours.',
-                    style: TextStyle(fontSize: 12.5, color: ZevColors.textMuted),
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      color: isDark ? const Color(0xFF94A3B8) : ZevColors.textMuted,
+                    ),
                   ),
                   const SizedBox(height: 14),
                   SingleChildScrollView(
@@ -2829,9 +2987,11 @@ class _ChatListScreenState extends State<ChatListScreen> {
                   const SizedBox(height: 14),
                   Container(
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: isDark ? const Color(0xFF1A2234) : Colors.white,
                       borderRadius: BorderRadius.circular(18),
-                      border: Border.all(color: ZevColors.border),
+                      border: Border.all(
+                        color: isDark ? const Color(0xFF1E293B) : ZevColors.border,
+                      ),
                     ),
                     padding: const EdgeInsets.symmetric(
                       horizontal: 14,
@@ -2840,13 +3000,16 @@ class _ChatListScreenState extends State<ChatListScreen> {
                     child: TextField(
                       controller: noteCtrl,
                       maxLength: 60,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w600,
-                        color: ZevColors.deepNavy,
+                        color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                       ),
-                      decoration: const InputDecoration(
+                      decoration: InputDecoration(
                         hintText: "What's on your mind? (60 chars)",
+                        hintStyle: TextStyle(
+                          color: isDark ? const Color(0xFF64748B) : ZevColors.textMuted,
+                        ),
                         border: InputBorder.none,
                       ),
                     ),
@@ -2933,6 +3096,8 @@ class _ChatListScreenState extends State<ChatListScreen> {
     String label,
     TextEditingController controller,
   ) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return Padding(
       padding: const EdgeInsets.only(right: 8),
       child: GestureDetector(
@@ -2946,9 +3111,11 @@ class _ChatListScreenState extends State<ChatListScreen> {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: isDark ? const Color(0xFF1A2234) : Colors.white,
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: ZevColors.border),
+            border: Border.all(
+              color: isDark ? const Color(0xFF1E293B) : ZevColors.border,
+            ),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -2957,10 +3124,10 @@ class _ChatListScreenState extends State<ChatListScreen> {
               const SizedBox(width: 4),
               Text(
                 label,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 11.5,
                   fontWeight: FontWeight.w700,
-                  color: ZevColors.deepNavy,
+                  color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                 ),
               ),
             ],
@@ -2971,6 +3138,8 @@ class _ChatListScreenState extends State<ChatListScreen> {
   }
 
   Widget _buildShimmerLoading() {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return ListView.separated(
       padding: const EdgeInsets.fromLTRB(14, 8, 14, 40),
       itemCount: 6,
@@ -2979,17 +3148,20 @@ class _ChatListScreenState extends State<ChatListScreen> {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: isDark ? const Color(0xFF131927) : Colors.white,
             borderRadius: BorderRadius.circular(22),
-            border: Border.all(color: Colors.white, width: 1.5),
+            border: Border.all(
+              color: isDark ? const Color(0xFF1E293B) : Colors.white,
+              width: 1.5,
+            ),
           ),
           child: Row(
             children: [
               Container(
                 width: 52,
                 height: 52,
-                decoration: const BoxDecoration(
-                  color: ZevColors.border,
+                decoration: BoxDecoration(
+                  color: isDark ? const Color(0xFF1A2234) : ZevColors.border,
                   shape: BoxShape.circle,
                 ),
               ),
@@ -3002,7 +3174,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
                       width: 120,
                       height: 14,
                       decoration: BoxDecoration(
-                        color: ZevColors.border,
+                        color: isDark ? const Color(0xFF1A2234) : ZevColors.border,
                         borderRadius: BorderRadius.circular(7),
                       ),
                     ),
@@ -3011,7 +3183,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
                       width: 200,
                       height: 11,
                       decoration: BoxDecoration(
-                        color: ZevColors.softSurface,
+                        color: isDark ? const Color(0xFF1E293B) : ZevColors.softSurface,
                         borderRadius: BorderRadius.circular(6),
                       ),
                     ),
@@ -3026,6 +3198,8 @@ class _ChatListScreenState extends State<ChatListScreen> {
   }
 
   Widget _buildEmptyInbox() {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 20, 16, 40),
       child: Column(
@@ -3033,12 +3207,17 @@ class _ChatListScreenState extends State<ChatListScreen> {
           Container(
             padding: const EdgeInsets.all(24),
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.94),
+              color: isDark ? const Color(0xFF131927) : Colors.white.withValues(alpha: 0.94),
               borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: Colors.white, width: 1.5),
+              border: Border.all(
+                color: isDark ? const Color(0xFF1E293B) : Colors.white,
+                width: 1.5,
+              ),
               boxShadow: [
                 BoxShadow(
-                  color: ZevColors.deepNavy.withValues(alpha: 0.05),
+                  color: isDark
+                      ? Colors.black.withValues(alpha: 0.25)
+                      : ZevColors.deepNavy.withValues(alpha: 0.05),
                   blurRadius: 16,
                   offset: const Offset(0, 4),
                 ),
@@ -3049,8 +3228,8 @@ class _ChatListScreenState extends State<ChatListScreen> {
                 Container(
                   width: 68,
                   height: 68,
-                  decoration: const BoxDecoration(
-                    color: ZevColors.softSurface,
+                  decoration: BoxDecoration(
+                    color: isDark ? const Color(0xFF1A2234) : ZevColors.softSurface,
                     shape: BoxShape.circle,
                   ),
                   child: Icon(
@@ -3070,10 +3249,10 @@ class _ChatListScreenState extends State<ChatListScreen> {
                       : (_selectedTab == 'Groups'
                           ? 'No Group Chats Yet'
                           : 'No Messages Yet'),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.w900,
-                    color: ZevColors.deepNavy,
+                    color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                   ),
                 ),
                 const SizedBox(height: 6),
@@ -3081,9 +3260,9 @@ class _ChatListScreenState extends State<ChatListScreen> {
                   _selectedTab == 'Requests'
                       ? 'Message requests from people you do not follow appear here.'
                       : 'Start a direct chat or create a group with your friends.',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
-                    color: ZevColors.textMuted,
+                    color: isDark ? const Color(0xFF94A3B8) : ZevColors.textMuted,
                     height: 1.35,
                   ),
                   textAlign: TextAlign.center,
@@ -3126,12 +3305,12 @@ class _ChatListScreenState extends State<ChatListScreen> {
             const SizedBox(height: 24),
             Row(
               children: [
-                const Text(
+                Text(
                   'Suggested Friends',
                   style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w900,
-                    color: ZevColors.deepNavy,
+                    color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                   ),
                 ),
                 const Spacer(),
@@ -3160,22 +3339,25 @@ class _ChatListScreenState extends State<ChatListScreen> {
                     vertical: 10,
                   ),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: isDark ? const Color(0xFF131927) : Colors.white,
                     borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: Colors.white, width: 1.5),
+                    border: Border.all(
+                      color: isDark ? const Color(0xFF1E293B) : Colors.white,
+                      width: 1.5,
+                    ),
                   ),
                   child: Row(
                     children: [
                       CircleAvatar(
                         radius: 22,
-                        backgroundColor: ZevColors.border,
+                        backgroundColor: isDark ? const Color(0xFF1A2234) : ZevColors.border,
                         backgroundImage: fAvatar.isNotEmpty
                             ? CachedNetworkImageProvider(fAvatar)
                             : null,
                         child: fAvatar.isEmpty
-                            ? const Icon(
+                            ? Icon(
                                 Icons.person,
-                                color: ZevColors.textMuted,
+                                color: isDark ? const Color(0xFF64748B) : ZevColors.textMuted,
                                 size: 22,
                               )
                             : null,
@@ -3191,10 +3373,10 @@ class _ChatListScreenState extends State<ChatListScreen> {
                                   child: Text(
                                     '@$fUsername',
                                     overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 14,
                                       fontWeight: FontWeight.w800,
-                                      color: ZevColors.deepNavy,
+                                      color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                                     ),
                                   ),
                                 ),
@@ -3208,11 +3390,11 @@ class _ChatListScreenState extends State<ChatListScreen> {
                                 ],
                               ],
                             ),
-                            const Text(
+                            Text(
                               'Tap to start chatting',
                               style: TextStyle(
                                 fontSize: 11.5,
-                                color: ZevColors.textMuted,
+                                color: isDark ? const Color(0xFF94A3B8) : ZevColors.textMuted,
                               ),
                             ),
                           ],
@@ -3229,8 +3411,8 @@ class _ChatListScreenState extends State<ChatListScreen> {
                           );
                         },
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: ZevColors.softSurface,
-                          foregroundColor: ZevColors.deepNavy,
+                          backgroundColor: isDark ? const Color(0xFF1A2234) : ZevColors.softSurface,
+                          foregroundColor: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                           elevation: 0,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(14),

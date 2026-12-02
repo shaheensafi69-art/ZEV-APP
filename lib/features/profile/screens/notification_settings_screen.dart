@@ -255,6 +255,7 @@ class _NotificationSettingsScreenState
 
   void _showSavedFeedback(String label, {bool isError = false}) {
     HapticFeedback.lightImpact();
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -263,7 +264,7 @@ class _NotificationSettingsScreenState
           style: const TextStyle(fontWeight: FontWeight.w700),
         ),
         duration: const Duration(seconds: 1),
-        backgroundColor: isError ? ZevColors.errorRed : ZevColors.deepNavy,
+        backgroundColor: isError ? ZevColors.errorRed : (isDark ? const Color(0xFF1E293B) : ZevColors.deepNavy),
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
@@ -287,28 +288,29 @@ class _NotificationSettingsScreenState
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final masterActive = _pushEnabled && !_pauseAll;
 
     return Scaffold(
-      backgroundColor: ZevColors.softSurface,
+      backgroundColor: isDark ? const Color(0xFF0B0F19) : ZevColors.softSurface,
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: isDark ? const Color(0xFF131927) : Colors.white,
         elevation: 0,
         surfaceTintColor: Colors.transparent,
         leading: IconButton(
-          icon: const Icon(
+          icon: Icon(
             Icons.arrow_back_ios_new_rounded,
-            color: ZevColors.deepNavy,
+            color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
             size: 20,
           ),
           onPressed: () => Navigator.pop(context),
         ),
-        title: const Text(
+        title: Text(
           'Notification Settings',
           style: TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.w900,
-            color: ZevColors.deepNavy,
+            color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
             letterSpacing: -0.3,
           ),
         ),
@@ -517,13 +519,14 @@ class _NotificationSettingsScreenState
   }
 
   Widget _buildPermissionWarningCard() {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: const Color(0xFFFFF7ED),
+        color: isDark ? const Color(0xFF261805) : const Color(0xFFFFF7ED),
         borderRadius: BorderRadius.circular(18),
         border: Border.all(
-          color: const Color(0xFFF59E0B).withValues(alpha: 0.45),
+          color: const Color(0xFFF59E0B).withValues(alpha: isDark ? 0.6 : 0.45),
           width: 1.2,
         ),
       ),
@@ -542,7 +545,7 @@ class _NotificationSettingsScreenState
             ),
           ),
           const SizedBox(width: 12),
-          const Expanded(
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -551,15 +554,15 @@ class _NotificationSettingsScreenState
                   style: TextStyle(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w800,
-                    color: ZevColors.deepNavy,
+                    color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                   ),
                 ),
-                SizedBox(height: 2),
+                const SizedBox(height: 2),
                 Text(
                   'Allow notification permission so ZEV can alert you even when the app is closed.',
                   style: TextStyle(
                     fontSize: 11.5,
-                    color: ZevColors.textSecondary,
+                    color: isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary,
                   ),
                 ),
               ],
@@ -588,19 +591,31 @@ class _NotificationSettingsScreenState
   }
 
   Widget _buildTestPushCard() {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: isDark ? const Color(0xFF131927) : Colors.white,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: ZevColors.border, width: 1.2),
-        boxShadow: [
-          BoxShadow(
-            color: ZevColors.deepNavy.withValues(alpha: 0.04),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
+        border: Border.all(
+          color: isDark ? const Color(0xFF1E293B) : ZevColors.border,
+          width: 1.2,
+        ),
+        boxShadow: isDark
+            ? [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.25),
+                  blurRadius: 8,
+                  offset: const Offset(0, 2),
+                ),
+              ]
+            : [
+                BoxShadow(
+                  color: ZevColors.deepNavy.withValues(alpha: 0.04),
+                  blurRadius: 8,
+                  offset: const Offset(0, 2),
+                ),
+              ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -620,7 +635,7 @@ class _NotificationSettingsScreenState
                 ),
               ),
               const SizedBox(width: 14),
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -629,15 +644,15 @@ class _NotificationSettingsScreenState
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w800,
-                        color: ZevColors.deepNavy,
+                        color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                       ),
                     ),
-                    SizedBox(height: 2),
+                    const SizedBox(height: 2),
                     Text(
                       'Verify local tray alert and live server FCM delivery on this device',
                       style: TextStyle(
                         fontSize: 11.5,
-                        color: ZevColors.textSecondary,
+                        color: isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary,
                       ),
                     ),
                   ],
@@ -647,8 +662,8 @@ class _NotificationSettingsScreenState
               ElevatedButton(
                 onPressed: _isSendingTest ? null : _runPushTest,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: ZevColors.deepNavy,
-                  foregroundColor: Colors.white,
+                  backgroundColor: isDark ? const Color(0xFF00D4FF) : ZevColors.deepNavy,
+                  foregroundColor: isDark ? const Color(0xFF0B0F19) : Colors.white,
                   elevation: 0,
                   padding:
                       const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
@@ -657,12 +672,12 @@ class _NotificationSettingsScreenState
                   ),
                 ),
                 child: _isSendingTest
-                    ? const SizedBox(
+                    ? SizedBox(
                         width: 14,
                         height: 14,
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
-                          color: Colors.white,
+                          color: isDark ? const Color(0xFF0B0F19) : Colors.white,
                         ),
                       )
                     : const Text(
@@ -683,8 +698,8 @@ class _NotificationSettingsScreenState
               decoration: BoxDecoration(
                 color: (_testStatusSuccess
                         ? ZevColors.successGreen
-                        : ZevColors.secondaryBlue)
-                    .withValues(alpha: 0.1),
+                        : (isDark ? const Color(0xFF38BDF8) : ZevColors.secondaryBlue))
+                    .withValues(alpha: isDark ? 0.2 : 0.1),
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Text(
@@ -693,8 +708,8 @@ class _NotificationSettingsScreenState
                   fontSize: 11.5,
                   fontWeight: FontWeight.w700,
                   color: _testStatusSuccess
-                      ? ZevColors.successGreen
-                      : ZevColors.deepNavy,
+                      ? (isDark ? const Color(0xFF4ADE80) : ZevColors.successGreen)
+                      : (isDark ? const Color(0xFF38BDF8) : ZevColors.deepNavy),
                 ),
               ),
             ),
@@ -705,14 +720,15 @@ class _NotificationSettingsScreenState
   }
 
   Widget _sectionHeader(String text) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
       child: Text(
         text,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 11,
           fontWeight: FontWeight.w800,
-          color: ZevColors.textMuted,
+          color: isDark ? const Color(0xFF64748B) : ZevColors.textMuted,
           letterSpacing: 0.8,
         ),
       ),
@@ -720,19 +736,31 @@ class _NotificationSettingsScreenState
   }
 
   Widget _buildQuietHoursCard() {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: isDark ? const Color(0xFF131927) : Colors.white,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: ZevColors.border, width: 1.2),
-        boxShadow: [
-          BoxShadow(
-            color: ZevColors.deepNavy.withValues(alpha: 0.04),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
+        border: Border.all(
+          color: isDark ? const Color(0xFF1E293B) : ZevColors.border,
+          width: 1.2,
+        ),
+        boxShadow: isDark
+            ? [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.25),
+                  blurRadius: 8,
+                  offset: const Offset(0, 2),
+                ),
+              ]
+            : [
+                BoxShadow(
+                  color: ZevColors.deepNavy.withValues(alpha: 0.04),
+                  blurRadius: 8,
+                  offset: const Offset(0, 2),
+                ),
+              ],
       ),
       child: Column(
         children: [
@@ -751,7 +779,7 @@ class _NotificationSettingsScreenState
                 ),
               ),
               const SizedBox(width: 14),
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -760,15 +788,15 @@ class _NotificationSettingsScreenState
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w800,
-                        color: ZevColors.deepNavy,
+                        color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                       ),
                     ),
-                    SizedBox(height: 2),
+                    const SizedBox(height: 2),
                     Text(
                       'Silence push alerts while keeping notifications saved in-app',
                       style: TextStyle(
                         fontSize: 11.5,
-                        color: ZevColors.textSecondary,
+                        color: isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary,
                       ),
                     ),
                   ],
@@ -785,7 +813,10 @@ class _NotificationSettingsScreenState
             ],
           ),
           if (_quietHoursEnabled) ...[
-            const Divider(height: 18),
+            Divider(
+              height: 18,
+              color: isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0),
+            ),
             Row(
               children: [
                 Expanded(
@@ -794,7 +825,10 @@ class _NotificationSettingsScreenState
                     icon: const Icon(Icons.nightlight_round, size: 16),
                     label: Text('Start: ${_formatTimeOfDay(_quietStart)} UTC'),
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: ZevColors.deepNavy,
+                      foregroundColor: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
+                      side: BorderSide(
+                        color: isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0),
+                      ),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),
@@ -808,7 +842,10 @@ class _NotificationSettingsScreenState
                     icon: const Icon(Icons.wb_sunny_outlined, size: 16),
                     label: Text('End: ${_formatTimeOfDay(_quietEnd)} UTC'),
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: ZevColors.deepNavy,
+                      foregroundColor: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
+                      side: BorderSide(
+                        color: isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0),
+                      ),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),
@@ -832,28 +869,37 @@ class _NotificationSettingsScreenState
     required ValueChanged<bool>? onChanged,
   }) {
     final isEnabled = onChanged != null;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: isDark ? const Color(0xFF131927) : Colors.white,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(
-          color: ZevColors.border,
+          color: isDark ? const Color(0xFF1E293B) : ZevColors.border,
           width: 1.2,
         ),
-        boxShadow: [
-          BoxShadow(
-            color: ZevColors.deepNavy.withValues(alpha: 0.04),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-          const BoxShadow(
-            color: Colors.white,
-            blurRadius: 3,
-            offset: Offset(0, -1),
-          ),
-        ],
+        boxShadow: isDark
+            ? [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.25),
+                  blurRadius: 8,
+                  offset: const Offset(0, 2),
+                ),
+              ]
+            : [
+                BoxShadow(
+                  color: ZevColors.deepNavy.withValues(alpha: 0.04),
+                  blurRadius: 8,
+                  offset: const Offset(0, 2),
+                ),
+                const BoxShadow(
+                  color: Colors.white,
+                  blurRadius: 3,
+                  offset: Offset(0, -1),
+                ),
+              ],
       ),
       child: Row(
         children: [
@@ -865,7 +911,9 @@ class _NotificationSettingsScreenState
             ),
             child: Icon(
               icon,
-              color: isEnabled ? iconColor : const Color(0xFFCBD5E1),
+              color: isEnabled
+                  ? iconColor
+                  : (isDark ? const Color(0xFF475569) : const Color(0xFFCBD5E1)),
               size: 20,
             ),
           ),
@@ -880,8 +928,8 @@ class _NotificationSettingsScreenState
                     fontSize: 14,
                     fontWeight: FontWeight.w800,
                     color: isEnabled
-                        ? ZevColors.deepNavy
-                        : ZevColors.textMuted,
+                        ? (isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy)
+                        : (isDark ? const Color(0xFF64748B) : ZevColors.textMuted),
                   ),
                 ),
                 const SizedBox(height: 2),
@@ -890,8 +938,8 @@ class _NotificationSettingsScreenState
                   style: TextStyle(
                     fontSize: 11.5,
                     color: isEnabled
-                        ? ZevColors.textSecondary
-                        : const Color(0xFFCBD5E1),
+                        ? (isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary)
+                        : (isDark ? const Color(0xFF475569) : const Color(0xFFCBD5E1)),
                   ),
                 ),
               ],

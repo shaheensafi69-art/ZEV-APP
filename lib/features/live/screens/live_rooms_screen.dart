@@ -182,6 +182,8 @@ class _LiveRoomsScreenState extends State<LiveRoomsScreen> {
     bool isStarting = false;
     String? modalError;
 
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -192,11 +194,11 @@ class _LiveRoomsScreenState extends State<LiveRoomsScreen> {
 
           return Container(
             padding: EdgeInsets.fromLTRB(20, 14, 20, 24 + bottomInset),
-            decoration: const BoxDecoration(
-              color: ZevColors.softSurface,
-              borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
+            decoration: BoxDecoration(
+              color: isDark ? const Color(0xFF131927) : ZevColors.softSurface,
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
               border: Border.fromBorderSide(
-                BorderSide(color: Colors.white, width: 1.5),
+                BorderSide(color: isDark ? const Color(0xFF1E293B) : Colors.white, width: 1.5),
               ),
             ),
             child: SingleChildScrollView(
@@ -209,7 +211,7 @@ class _LiveRoomsScreenState extends State<LiveRoomsScreen> {
                       width: 42,
                       height: 4,
                       decoration: BoxDecoration(
-                        color: const Color(0xFFCBD5E1),
+                        color: isDark ? const Color(0xFF334155) : const Color(0xFFCBD5E1),
                         borderRadius: BorderRadius.circular(2),
                       ),
                     ),
@@ -230,7 +232,7 @@ class _LiveRoomsScreenState extends State<LiveRoomsScreen> {
                         ),
                       ),
                       const SizedBox(width: 12),
-                      const Expanded(
+                      Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -239,14 +241,14 @@ class _LiveRoomsScreenState extends State<LiveRoomsScreen> {
                               style: TextStyle(
                                 fontSize: 16.5,
                                 fontWeight: FontWeight.w900,
-                                color: ZevColors.deepNavy,
+                                color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                               ),
                             ),
                             Text(
                               'Live video & audio streaming with real-time chat & reactions',
                               style: TextStyle(
                                 fontSize: 11.5,
-                                color: ZevColors.textSecondary,
+                                color: isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary,
                                 fontWeight: FontWeight.w500,
                               ),
                             ),
@@ -256,35 +258,35 @@ class _LiveRoomsScreenState extends State<LiveRoomsScreen> {
                     ],
                   ),
                   const SizedBox(height: 16),
-                  const Text(
+                  Text(
                     'Room Topic / Title',
                     style: TextStyle(
                       fontSize: 12.5,
                       fontWeight: FontWeight.w800,
-                      color: ZevColors.deepNavy,
+                      color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                     ),
                   ),
                   const SizedBox(height: 6),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 14),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: isDark ? const Color(0xFF1A2234) : Colors.white,
                       borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: ZevColors.border, width: 1.2),
+                      border: Border.all(color: isDark ? const Color(0xFF1E293B) : ZevColors.border, width: 1.2),
                     ),
                     child: TextField(
                       controller: titleCtrl,
                       maxLength: 120,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w700,
-                        color: ZevColors.deepNavy,
+                        color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                       ),
-                      decoration: const InputDecoration(
+                      decoration: InputDecoration(
                         hintText: 'What are we talking about right now?',
                         hintStyle: TextStyle(
                           fontSize: 13,
-                          color: ZevColors.textMuted,
+                          color: isDark ? const Color(0xFF64748B) : ZevColors.textMuted,
                         ),
                         border: InputBorder.none,
                         counterText: '',
@@ -292,12 +294,12 @@ class _LiveRoomsScreenState extends State<LiveRoomsScreen> {
                     ),
                   ),
                   const SizedBox(height: 14),
-                  const Text(
+                  Text(
                     'Category',
                     style: TextStyle(
                       fontSize: 12.5,
                       fontWeight: FontWeight.w800,
-                      color: ZevColors.deepNavy,
+                      color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -319,13 +321,13 @@ class _LiveRoomsScreenState extends State<LiveRoomsScreen> {
                           ),
                           decoration: BoxDecoration(
                             color: selected
-                                ? ZevColors.secondaryBlue
-                                : Colors.white,
+                                ? (isDark ? const Color(0xFF0284C7) : ZevColors.secondaryBlue)
+                                : (isDark ? const Color(0xFF1A2234) : Colors.white),
                             borderRadius: BorderRadius.circular(14),
                             border: Border.all(
                               color: selected
-                                  ? ZevColors.secondaryBlue
-                                  : ZevColors.border,
+                                  ? (isDark ? const Color(0xFF0284C7) : ZevColors.secondaryBlue)
+                                  : (isDark ? const Color(0xFF1E293B) : ZevColors.border),
                             ),
                           ),
                           child: Text(
@@ -334,7 +336,7 @@ class _LiveRoomsScreenState extends State<LiveRoomsScreen> {
                               fontSize: 12.5,
                               fontWeight: FontWeight.w800,
                               color:
-                                  selected ? Colors.white : ZevColors.deepNavy,
+                                  selected ? Colors.white : (isDark ? const Color(0xFFCBD5E1) : ZevColors.deepNavy),
                             ),
                           ),
                         ),
@@ -370,9 +372,9 @@ class _LiveRoomsScreenState extends State<LiveRoomsScreen> {
                             ),
                           ),
                           style: OutlinedButton.styleFrom(
-                            foregroundColor: ZevColors.deepNavy,
-                            backgroundColor: Colors.white,
-                            side: const BorderSide(color: ZevColors.border),
+                            foregroundColor: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
+                            backgroundColor: isDark ? const Color(0xFF1A2234) : Colors.white,
+                            side: BorderSide(color: isDark ? const Color(0xFF1E293B) : ZevColors.border),
                             padding: const EdgeInsets.symmetric(vertical: 12),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(14),
@@ -556,6 +558,8 @@ class _LiveRoomsScreenState extends State<LiveRoomsScreen> {
     );
   }
 
+  bool get _isDark => Theme.of(context).brightness == Brightness.dark;
+
   @override
   Widget build(BuildContext context) {
     final screenWidth = MediaQuery.sizeOf(context).width;
@@ -572,25 +576,25 @@ class _LiveRoomsScreenState extends State<LiveRoomsScreen> {
             .toList();
 
     final mainScaffold = Scaffold(
-      backgroundColor: ZevColors.softSurface,
+      backgroundColor: _isDark ? const Color(0xFF0B0F19) : ZevColors.softSurface,
       appBar: AppBar(
-        backgroundColor: ZevColors.white,
+        backgroundColor: _isDark ? const Color(0xFF0B0F19) : ZevColors.white,
         elevation: 0,
         surfaceTintColor: Colors.transparent,
         leading: IconButton(
-          icon: const Icon(
+          icon: Icon(
             Icons.arrow_back_ios_new_rounded,
-            color: ZevColors.deepNavy,
+            color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
             size: 20,
           ),
           onPressed: () => Navigator.pop(context),
         ),
-        title: const Text(
+        title: Text(
           'ZEV Live Rooms',
           style: TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.w900,
-            color: ZevColors.deepNavy,
+            color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
           ),
         ),
         actions: [
@@ -604,8 +608,8 @@ class _LiveRoomsScreenState extends State<LiveRoomsScreen> {
                 style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w900),
               ),
               style: TextButton.styleFrom(
-                backgroundColor: ZevColors.primaryBlue,
-                foregroundColor: ZevColors.deepNavy,
+                backgroundColor: _isDark ? const Color(0xFF1A2234) : ZevColors.primaryBlue,
+                foregroundColor: _isDark ? const Color(0xFF38BDF8) : ZevColors.deepNavy,
                 padding: const EdgeInsets.symmetric(
                   horizontal: 12,
                   vertical: 8,
@@ -619,7 +623,7 @@ class _LiveRoomsScreenState extends State<LiveRoomsScreen> {
         ],
       ),
       body: RefreshIndicator(
-        color: ZevColors.primaryBlue,
+        color: _isDark ? const Color(0xFF38BDF8) : ZevColors.primaryBlue,
         onRefresh: () => _loadRooms(),
         child: Center(
           child: ConstrainedBox(
@@ -636,33 +640,40 @@ class _LiveRoomsScreenState extends State<LiveRoomsScreen> {
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: _isDark ? const Color(0xFF131927) : Colors.white,
                 borderRadius: BorderRadius.circular(22),
-                border: Border.all(color: Colors.white, width: 1.5),
-                boxShadow: [
-                  BoxShadow(
-                    color: ZevColors.deepNavy.withValues(alpha: 0.045),
-                    blurRadius: 14,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
+                border: Border.all(
+                  color: _isDark ? const Color(0xFF1E293B) : Colors.white,
+                  width: 1.5,
+                ),
+                boxShadow: _isDark
+                    ? []
+                    : [
+                        BoxShadow(
+                          color: ZevColors.deepNavy.withValues(alpha: 0.045),
+                          blurRadius: 14,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
               ),
               child: Row(
                 children: [
                   Container(
                     padding: const EdgeInsets.all(11),
                     decoration: BoxDecoration(
-                      color: ZevColors.primaryBlue.withValues(alpha: 0.14),
+                      color: _isDark
+                          ? const Color(0xFF1A2234)
+                          : ZevColors.primaryBlue.withValues(alpha: 0.14),
                       borderRadius: BorderRadius.circular(15),
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.forum_rounded,
-                      color: ZevColors.secondaryBlue,
+                      color: _isDark ? const Color(0xFF38BDF8) : ZevColors.secondaryBlue,
                       size: 24,
                     ),
                   ),
                   const SizedBox(width: 14),
-                  const Expanded(
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -671,15 +682,15 @@ class _LiveRoomsScreenState extends State<LiveRoomsScreen> {
                           style: TextStyle(
                             fontSize: 14.5,
                             fontWeight: FontWeight.w900,
-                            color: ZevColors.deepNavy,
+                            color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                           ),
                         ),
-                        SizedBox(height: 3),
+                        const SizedBox(height: 3),
                         Text(
                           'Go live with real-time video & audio broadcasting, interactive chat, floating reactions, and live viewer presence.',
                           style: TextStyle(
                             fontSize: 12,
-                            color: ZevColors.textSecondary,
+                            color: _isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary,
                             height: 1.35,
                           ),
                         ),
@@ -713,12 +724,14 @@ class _LiveRoomsScreenState extends State<LiveRoomsScreen> {
                         vertical: 8,
                       ),
                       decoration: BoxDecoration(
-                        color: selected ? ZevColors.deepNavy : Colors.white,
+                        color: selected
+                            ? (_isDark ? const Color(0xFF38BDF8) : ZevColors.deepNavy)
+                            : (_isDark ? const Color(0xFF131927) : Colors.white),
                         borderRadius: BorderRadius.circular(999),
                         border: Border.all(
                           color: selected
-                              ? ZevColors.deepNavy
-                              : ZevColors.border,
+                              ? (_isDark ? const Color(0xFF38BDF8) : ZevColors.deepNavy)
+                              : (_isDark ? const Color(0xFF1E293B) : ZevColors.border),
                         ),
                       ),
                       child: Center(
@@ -727,7 +740,9 @@ class _LiveRoomsScreenState extends State<LiveRoomsScreen> {
                           style: TextStyle(
                             fontSize: 12.5,
                             fontWeight: FontWeight.w800,
-                            color: selected ? Colors.white : ZevColors.deepNavy,
+                            color: selected
+                                ? (_isDark ? const Color(0xFF0B0F19) : Colors.white)
+                                : (_isDark ? const Color(0xFF94A3B8) : ZevColors.deepNavy),
                           ),
                         ),
                       ),
@@ -746,9 +761,9 @@ class _LiveRoomsScreenState extends State<LiveRoomsScreen> {
               Container(
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: _isDark ? const Color(0xFF131927) : Colors.white,
                   borderRadius: BorderRadius.circular(22),
-                  border: Border.all(color: ZevColors.border),
+                  border: Border.all(color: _isDark ? const Color(0xFF1E293B) : ZevColors.border),
                 ),
                 child: Column(
                   children: [
@@ -761,9 +776,9 @@ class _LiveRoomsScreenState extends State<LiveRoomsScreen> {
                     Text(
                       _errorMsg!,
                       textAlign: TextAlign.center,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 13,
-                        color: ZevColors.textSecondary,
+                        color: _isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary,
                       ),
                     ),
                     const SizedBox(height: 12),
@@ -781,21 +796,23 @@ class _LiveRoomsScreenState extends State<LiveRoomsScreen> {
                   vertical: 34,
                 ),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: _isDark ? const Color(0xFF131927) : Colors.white,
                   borderRadius: BorderRadius.circular(24),
-                  border: Border.all(color: ZevColors.border),
+                  border: Border.all(color: _isDark ? const Color(0xFF1E293B) : ZevColors.border),
                 ),
                 child: Column(
                   children: [
                     Container(
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
-                        color: ZevColors.primaryBlue.withValues(alpha: 0.12),
+                        color: _isDark
+                            ? const Color(0xFF1A2234)
+                            : ZevColors.primaryBlue.withValues(alpha: 0.12),
                         shape: BoxShape.circle,
                       ),
-                      child: const Icon(
+                      child: Icon(
                         Icons.podcasts_rounded,
-                        color: ZevColors.secondaryBlue,
+                        color: _isDark ? const Color(0xFF38BDF8) : ZevColors.secondaryBlue,
                         size: 34,
                       ),
                     ),
@@ -805,19 +822,19 @@ class _LiveRoomsScreenState extends State<LiveRoomsScreen> {
                           ? 'No Active Live Rooms Right Now'
                           : 'No $_selectedCategory Live Rooms',
                       textAlign: TextAlign.center,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w900,
-                        color: ZevColors.deepNavy,
+                        color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                       ),
                     ),
                     const SizedBox(height: 6),
-                    const Text(
+                    Text(
                       'Start an interactive real-time discussion room and invite your followers to join.',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 13,
-                        color: ZevColors.textSecondary,
+                        color: _isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary,
                         height: 1.4,
                       ),
                     ),
@@ -848,7 +865,7 @@ class _LiveRoomsScreenState extends State<LiveRoomsScreen> {
     }
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF1F5F9),
+      backgroundColor: _isDark ? const Color(0xFF0B0F19) : const Color(0xFFF1F5F9),
       body: Row(
         children: [
           ZevDesktopSidebar(
@@ -903,16 +920,21 @@ class _LiveRoomsScreenState extends State<LiveRoomsScreen> {
       child: Container(
         padding: const EdgeInsets.all(15),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: _isDark ? const Color(0xFF131927) : Colors.white,
           borderRadius: BorderRadius.circular(22),
-          border: Border.all(color: Colors.white, width: 1.5),
-          boxShadow: [
-            BoxShadow(
-              color: ZevColors.deepNavy.withValues(alpha: 0.05),
-              blurRadius: 14,
-              offset: const Offset(0, 4),
-            ),
-          ],
+          border: Border.all(
+            color: _isDark ? const Color(0xFF1E293B) : Colors.white,
+            width: 1.5,
+          ),
+          boxShadow: _isDark
+              ? []
+              : [
+                  BoxShadow(
+                    color: ZevColors.deepNavy.withValues(alpha: 0.05),
+                    blurRadius: 14,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -946,19 +968,19 @@ class _LiveRoomsScreenState extends State<LiveRoomsScreen> {
                               full.isNotEmpty ? full : '@$uname',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w900,
-                                color: ZevColors.deepNavy,
+                                color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                               ),
                             ),
                           ),
                           if (verified) ...[
                             const SizedBox(width: 4),
-                            const Icon(
+                            Icon(
                               Icons.verified_rounded,
                               size: 14,
-                              color: ZevColors.primaryBlue,
+                              color: _isDark ? const Color(0xFF38BDF8) : ZevColors.primaryBlue,
                             ),
                           ],
                         ],
@@ -967,9 +989,9 @@ class _LiveRoomsScreenState extends State<LiveRoomsScreen> {
                         '@$uname • $category • ${TimeAgo.fromIsoString(startedAt)}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 11.5,
-                          color: ZevColors.textSecondary,
+                          color: _isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -1013,10 +1035,10 @@ class _LiveRoomsScreenState extends State<LiveRoomsScreen> {
             const SizedBox(height: 10),
             Text(
               title,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 15.5,
                 fontWeight: FontWeight.w800,
-                color: ZevColors.deepNavy,
+                color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                 height: 1.3,
               ),
             ),
@@ -1025,17 +1047,17 @@ class _LiveRoomsScreenState extends State<LiveRoomsScreen> {
               children: [
                 Text(
                   isHost ? 'Re-enter your live room' : 'Watch & join live',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w800,
-                    color: ZevColors.secondaryBlue,
+                    color: _isDark ? const Color(0xFF38BDF8) : ZevColors.secondaryBlue,
                   ),
                 ),
                 const SizedBox(width: 4),
-                const Icon(
+                Icon(
                   Icons.arrow_forward_rounded,
                   size: 16,
-                  color: ZevColors.secondaryBlue,
+                  color: _isDark ? const Color(0xFF38BDF8) : ZevColors.secondaryBlue,
                 ),
               ],
             ),

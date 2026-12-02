@@ -51,6 +51,14 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen>
     with SingleTickerProviderStateMixin {
   final supabase = Supabase.instance.client;
 
+  bool get _isDark => Theme.of(context).brightness == Brightness.dark;
+  Color get _canvasColor => _isDark ? const Color(0xFF0B0F19) : const Color(0xFFF8FAFC);
+  Color get _cardColor => _isDark ? const Color(0xFF131927) : Colors.white;
+  Color get _borderColor => _isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0);
+  Color get _textColor => _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy;
+  Color get _textSecColor => _isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary;
+  Color get _textMutedColor => _isDark ? const Color(0xFF64748B) : ZevColors.textMuted;
+
   final List<TextEditingController> _digitCtrls =
       List.generate(8, (_) => TextEditingController());
   final List<FocusNode> _digitFocusNodes =
@@ -294,12 +302,12 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen>
     final size = MediaQuery.of(context).size;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: _canvasColor,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: ZevColors.deepNavy),
+          icon: Icon(Icons.arrow_back_ios_new_rounded, color: _textColor),
           onPressed: () => Navigator.of(context).pop(),
         ),
       ),
@@ -342,9 +350,9 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen>
                       child: Container(
                         width: 58,
                         height: 58,
-                        decoration: const BoxDecoration(
+                        decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color: Colors.white,
+                          color: _cardColor,
                         ),
                         child: const Icon(
                           Icons.mark_email_unread_rounded,
@@ -359,13 +367,13 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen>
 
               const SizedBox(height: 24),
 
-              const Text(
+              Text(
                 "Verify Your Email",
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 26,
                   fontWeight: FontWeight.w900,
-                  color: ZevColors.deepNavy,
+                  color: _textColor,
                   letterSpacing: -0.5,
                 ),
               ),
@@ -375,18 +383,18 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen>
               RichText(
                 textAlign: TextAlign.center,
                 text: TextSpan(
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 14,
-                    color: ZevColors.textSecondary,
+                    color: _textSecColor,
                     height: 1.45,
                   ),
                   children: [
                     const TextSpan(text: "We have sent an 8-digit verification code to\n"),
                     TextSpan(
                       text: widget.email,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontWeight: FontWeight.w800,
-                        color: ZevColors.deepNavy,
+                        color: _textColor,
                       ),
                     ),
                     const TextSpan(text: "\nEnter the code below to activate your account."),
@@ -407,21 +415,23 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen>
                       height: 52,
                       margin: EdgeInsets.symmetric(horizontal: (size.width < 360 ? 2 : 3)),
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: _cardColor,
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
                           color: _digitFocusNodes[i].hasFocus
                               ? ZevColors.primaryBlue
                               : (_digitCtrls[i].text.isNotEmpty
-                                  ? const Color(0xFFCBD5E1)
-                                  : const Color(0xFFE2E8F0)),
+                                  ? (_isDark ? const Color(0xFF334155) : const Color(0xFFCBD5E1))
+                                  : _borderColor),
                           width: _digitFocusNodes[i].hasFocus ? 2.0 : 1.2,
                         ),
                         boxShadow: [
                           BoxShadow(
                             color: _digitFocusNodes[i].hasFocus
                                 ? ZevColors.primaryBlue.withValues(alpha: 0.15)
-                                : Colors.black.withValues(alpha: 0.03),
+                                : (_isDark
+                                    ? Colors.black.withValues(alpha: 0.25)
+                                    : Colors.black.withValues(alpha: 0.03)),
                             blurRadius: 8,
                             offset: const Offset(0, 2),
                           ),
@@ -434,10 +444,10 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen>
                           keyboardType: TextInputType.number,
                           textAlign: TextAlign.center,
                           maxLength: 1,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 20,
                             fontWeight: FontWeight.w900,
-                            color: ZevColors.deepNavy,
+                            color: _textColor,
                           ),
                           inputFormatters: [
                             FilteringTextInputFormatter.digitsOnly,
@@ -474,9 +484,9 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen>
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: _cardColor,
                     borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                    border: Border.all(color: _borderColor),
                   ),
                   child: const Row(
                     mainAxisSize: MainAxisSize.min,
@@ -501,9 +511,11 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen>
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFFEF2F2),
+                    color: _isDark ? const Color(0xFF3B1219) : const Color(0xFFFEF2F2),
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: const Color(0xFFFCA5A5)),
+                    border: Border.all(
+                      color: _isDark ? const Color(0xFF7F1D1D) : const Color(0xFFFCA5A5),
+                    ),
                   ),
                   child: Row(
                     children: [
@@ -512,9 +524,9 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen>
                       Expanded(
                         child: Text(
                           _errorMsg!,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12.5,
-                            color: Color(0xFFDC2626),
+                            color: _isDark ? const Color(0xFFFCA5A5) : const Color(0xFFDC2626),
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -534,7 +546,7 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen>
                   onPressed: _isVerifying ? null : _verifyCode,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: ZevColors.primaryBlue,
-                    foregroundColor: Colors.white,
+                    foregroundColor: ZevColors.deepNavy,
                     elevation: 0,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(16),
@@ -546,7 +558,7 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen>
                           height: 22,
                           child: CircularProgressIndicator(
                             strokeWidth: 2.2,
-                            color: Colors.white,
+                            color: ZevColors.deepNavy,
                           ),
                         )
                       : const Text(
@@ -566,11 +578,11 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen>
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Text(
+                  Text(
                     "Didn't receive the code? ",
                     style: TextStyle(
                       fontSize: 13,
-                      color: ZevColors.textSecondary,
+                      color: _textSecColor,
                     ),
                   ),
                   GestureDetector(
@@ -583,7 +595,7 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen>
                         fontSize: 13,
                         fontWeight: FontWeight.w800,
                         color: _resendCountdown > 0
-                            ? ZevColors.textMuted
+                            ? _textMutedColor
                             : ZevColors.primaryBlue,
                       ),
                     ),

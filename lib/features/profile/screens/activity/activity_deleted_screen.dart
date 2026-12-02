@@ -31,6 +31,8 @@ class _ActivityDeletedScreenState extends State<ActivityDeletedScreen>
   final supabase = Supabase.instance.client;
   late final TabController _tabCtrl;
 
+  bool get _isDark => mounted && Theme.of(context).brightness == Brightness.dark;
+
   bool _isLoading = true;
   bool _isProcessing = false;
   List<Map<String, dynamic>> _deletedPosts = [];
@@ -215,25 +217,35 @@ class _ActivityDeletedScreenState extends State<ActivityDeletedScreen>
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: ZevColors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-        title: const Text(
+        backgroundColor: _isDark ? const Color(0xFF131927) : ZevColors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(22),
+          side: BorderSide(
+            color: _isDark ? const Color(0xFF1E293B) : Colors.transparent,
+          ),
+        ),
+        title: Text(
           'Delete Permanently?',
           style: TextStyle(
-            color: ZevColors.deepNavy,
+            color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
             fontWeight: FontWeight.w800,
           ),
         ),
-        content: const Text(
+        content: Text(
           'This cannot be undone. Media files and interactions will be erased immediately.',
-          style: TextStyle(color: ZevColors.textSecondary, height: 1.4),
+          style: TextStyle(
+            color: _isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary,
+            height: 1.4,
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text(
+            child: Text(
               'Cancel',
-              style: TextStyle(color: ZevColors.textMuted),
+              style: TextStyle(
+                color: _isDark ? const Color(0xFF64748B) : ZevColors.textMuted,
+              ),
             ),
           ),
           ElevatedButton(
@@ -295,9 +307,14 @@ class _ActivityDeletedScreenState extends State<ActivityDeletedScreen>
       isScrollControlled: true,
       builder: (sheetCtx) => Container(
         padding: const EdgeInsets.fromLTRB(20, 14, 20, 28),
-        decoration: const BoxDecoration(
-          color: ZevColors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        decoration: BoxDecoration(
+          color: _isDark ? const Color(0xFF131927) : ZevColors.white,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+          border: _isDark
+              ? const Border(
+                  top: BorderSide(color: Color(0xFF1E293B), width: 1),
+                )
+              : null,
         ),
         child: SafeArea(
           top: false,
@@ -310,7 +327,7 @@ class _ActivityDeletedScreenState extends State<ActivityDeletedScreen>
                   width: 40,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: ZevColors.border,
+                    color: _isDark ? const Color(0xFF1E293B) : ZevColors.border,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -320,10 +337,12 @@ class _ActivityDeletedScreenState extends State<ActivityDeletedScreen>
                 children: [
                   Text(
                     'Deleted $typeLabel',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 17,
                       fontWeight: FontWeight.w900,
-                      color: ZevColors.deepNavy,
+                      color: _isDark
+                          ? const Color(0xFFF8FAFC)
+                          : ZevColors.deepNavy,
                     ),
                   ),
                   const Spacer(),
@@ -333,16 +352,24 @@ class _ActivityDeletedScreenState extends State<ActivityDeletedScreen>
                       vertical: 4,
                     ),
                     decoration: BoxDecoration(
-                      color: ZevColors.softSurface,
+                      color: _isDark
+                          ? const Color(0xFF1A2234)
+                          : ZevColors.softSurface,
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: ZevColors.border),
+                      border: Border.all(
+                        color: _isDark
+                            ? const Color(0xFF1E293B)
+                            : ZevColors.border,
+                      ),
                     ),
                     child: Text(
                       daysLeft == 1 ? '1 day left' : '$daysLeft days left',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 11.5,
                         fontWeight: FontWeight.w700,
-                        color: ZevColors.secondaryBlue,
+                        color: _isDark
+                            ? const Color(0xFF38BDF8)
+                            : ZevColors.secondaryBlue,
                       ),
                     ),
                   ),
@@ -377,9 +404,11 @@ class _ActivityDeletedScreenState extends State<ActivityDeletedScreen>
                   caption,
                   maxLines: 4,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13.5,
-                    color: ZevColors.textSecondary,
+                    color: _isDark
+                        ? const Color(0xFF94A3B8)
+                        : ZevColors.textSecondary,
                     height: 1.4,
                   ),
                 ),
@@ -405,7 +434,11 @@ class _ActivityDeletedScreenState extends State<ActivityDeletedScreen>
                         ),
                       ),
                       style: OutlinedButton.styleFrom(
-                        side: const BorderSide(color: Color(0xFFFCA5A5)),
+                        side: BorderSide(
+                          color: _isDark
+                              ? const Color(0xFF7F1D1D)
+                              : const Color(0xFFFCA5A5),
+                        ),
                         padding: const EdgeInsets.symmetric(vertical: 13),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(14),
@@ -452,36 +485,37 @@ class _ActivityDeletedScreenState extends State<ActivityDeletedScreen>
     final items = _activeItems();
 
     return Scaffold(
-      backgroundColor: ZevColors.softSurface,
+      backgroundColor:
+          _isDark ? const Color(0xFF0B0F19) : ZevColors.softSurface,
       appBar: AppBar(
-        backgroundColor: ZevColors.white,
+        backgroundColor: _isDark ? const Color(0xFF0B0F19) : ZevColors.white,
         elevation: 0,
         surfaceTintColor: Colors.transparent,
         leading: IconButton(
-          icon: const Icon(
+          icon: Icon(
             Icons.arrow_back_ios_new_rounded,
-            color: ZevColors.deepNavy,
+            color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
             size: 20,
           ),
           onPressed: () => Navigator.pop(context),
         ),
         title: Column(
           children: [
-            const Text(
+            Text(
               'Recently Deleted',
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w900,
-                color: ZevColors.deepNavy,
+                color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                 letterSpacing: -0.3,
               ),
             ),
             Text(
               '$total items in trash',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 11.5,
                 fontWeight: FontWeight.w600,
-                color: ZevColors.textMuted,
+                color: _isDark ? const Color(0xFF94A3B8) : ZevColors.textMuted,
               ),
             ),
           ],
@@ -495,25 +529,31 @@ class _ActivityDeletedScreenState extends State<ActivityDeletedScreen>
               margin: const EdgeInsets.fromLTRB(16, 12, 16, 8),
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               decoration: BoxDecoration(
-                color: ZevColors.white,
+                color: _isDark ? const Color(0xFF131927) : ZevColors.white,
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: ZevColors.border),
+                border: Border.all(
+                  color: _isDark ? const Color(0xFF1E293B) : ZevColors.border,
+                ),
               ),
-              child: const Row(
+              child: Row(
                 children: [
                   Icon(
                     Icons.info_outline_rounded,
                     size: 18,
-                    color: ZevColors.secondaryBlue,
+                    color: _isDark
+                        ? const Color(0xFF38BDF8)
+                        : ZevColors.secondaryBlue,
                   ),
-                  SizedBox(width: 10),
+                  const SizedBox(width: 10),
                   Expanded(
                     child: Text(
                       'Items stay here for 30 days before permanent removal.',
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
-                        color: ZevColors.textSecondary,
+                        color: _isDark
+                            ? const Color(0xFF94A3B8)
+                            : ZevColors.textSecondary,
                       ),
                     ),
                   ),
@@ -526,8 +566,11 @@ class _ActivityDeletedScreenState extends State<ActivityDeletedScreen>
                 height: 40,
                 padding: const EdgeInsets.all(4),
                 decoration: BoxDecoration(
-                  color: ZevColors.border,
+                  color: _isDark ? const Color(0xFF131927) : ZevColors.border,
                   borderRadius: BorderRadius.circular(20),
+                  border: _isDark
+                      ? Border.all(color: const Color(0xFF1E293B), width: 1)
+                      : null,
                 ),
                 child: Row(
                   children: [
@@ -541,9 +584,10 @@ class _ActivityDeletedScreenState extends State<ActivityDeletedScreen>
             ),
             const SizedBox(height: 12),
             if (_isProcessing)
-              const LinearProgressIndicator(
+              LinearProgressIndicator(
                 color: ZevColors.primaryBlue,
-                backgroundColor: ZevColors.border,
+                backgroundColor:
+                    _isDark ? const Color(0xFF1E293B) : ZevColors.border,
               ),
             Expanded(
               child: _isLoading
@@ -592,7 +636,9 @@ class _ActivityDeletedScreenState extends State<ActivityDeletedScreen>
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 180),
           decoration: BoxDecoration(
-            color: isSelected ? ZevColors.white : Colors.transparent,
+            color: isSelected
+                ? (_isDark ? const Color(0xFF1E293B) : ZevColors.white)
+                : Colors.transparent,
             borderRadius: BorderRadius.circular(16),
           ),
           alignment: Alignment.center,
@@ -602,7 +648,9 @@ class _ActivityDeletedScreenState extends State<ActivityDeletedScreen>
             style: TextStyle(
               fontSize: 11,
               fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-              color: isSelected ? ZevColors.deepNavy : ZevColors.textSecondary,
+              color: isSelected
+                  ? (_isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy)
+                  : (_isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary),
             ),
           ),
         ),
@@ -624,9 +672,11 @@ class _ActivityDeletedScreenState extends State<ActivityDeletedScreen>
       },
       child: Container(
         decoration: BoxDecoration(
-          color: ZevColors.white,
+          color: _isDark ? const Color(0xFF131927) : ZevColors.white,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: ZevColors.border),
+          border: Border.all(
+            color: _isDark ? const Color(0xFF1E293B) : ZevColors.border,
+          ),
         ),
         clipBehavior: Clip.antiAlias,
         child: Stack(
@@ -647,7 +697,8 @@ class _ActivityDeletedScreenState extends State<ActivityDeletedScreen>
               )
             else
               Container(
-                color: ZevColors.softSurface,
+                color:
+                    _isDark ? const Color(0xFF1A2234) : ZevColors.softSurface,
                 padding: const EdgeInsets.all(10),
                 alignment: Alignment.center,
                 child: Text(
@@ -655,10 +706,12 @@ class _ActivityDeletedScreenState extends State<ActivityDeletedScreen>
                   maxLines: 4,
                   overflow: TextOverflow.ellipsis,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
-                    color: ZevColors.textSecondary,
+                    color: _isDark
+                        ? const Color(0xFF94A3B8)
+                        : ZevColors.textSecondary,
                   ),
                 ),
               ),
@@ -711,39 +764,46 @@ class _ActivityDeletedScreenState extends State<ActivityDeletedScreen>
               width: 76,
               height: 76,
               decoration: BoxDecoration(
-                color: ZevColors.white,
+                color: _isDark ? const Color(0xFF131927) : ZevColors.white,
                 shape: BoxShape.circle,
-                border: Border.all(color: ZevColors.border, width: 1.5),
-                boxShadow: [
-                  BoxShadow(
-                    color: ZevColors.deepNavy.withValues(alpha: 0.05),
-                    blurRadius: 16,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
+                border: Border.all(
+                  color: _isDark ? const Color(0xFF1E293B) : ZevColors.border,
+                  width: 1.5,
+                ),
+                boxShadow: _isDark
+                    ? null
+                    : [
+                        BoxShadow(
+                          color: ZevColors.deepNavy.withValues(alpha: 0.05),
+                          blurRadius: 16,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.delete_outline_rounded,
                 size: 34,
-                color: ZevColors.textMuted,
+                color: _isDark
+                    ? const Color(0xFF64748B)
+                    : ZevColors.textMuted,
               ),
             ),
             const SizedBox(height: 16),
-            const Text(
+            Text(
               'No Recently Deleted Content',
               style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w900,
-                color: ZevColors.deepNavy,
+                color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
               ),
             ),
             const SizedBox(height: 6),
-            const Text(
+            Text(
               'When you delete posts, stories or reels, they will be kept here for 30 days before being permanently removed.',
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 12.5,
-                color: ZevColors.textMuted,
+                color: _isDark ? const Color(0xFF94A3B8) : ZevColors.textMuted,
                 height: 1.45,
               ),
             ),

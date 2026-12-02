@@ -31,6 +31,8 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
   final supabase = Supabase.instance.client;
   final TextEditingController _searchCtrl = TextEditingController();
 
+  bool get _isDark => mounted && Theme.of(context).brightness == Brightness.dark;
+
   bool _isLoading = true;
   String _selectedTab = "Suggested"; // "Suggested", "Popular", "New", "Verified"
   String _searchQuery = "";
@@ -225,25 +227,25 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF1F5F9),
+      backgroundColor: _isDark ? const Color(0xFF0B0F19) : const Color(0xFFF1F5F9),
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: _isDark ? const Color(0xFF0B0F19) : Colors.white,
         elevation: 0,
         scrolledUnderElevation: 0.5,
         leading: IconButton(
-          icon: const Icon(
+          icon: Icon(
             Icons.arrow_back_ios_new_rounded,
-            color: ZevColors.deepNavy,
+            color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
             size: 20,
           ),
           onPressed: () => Navigator.of(context).pop(),
         ),
-        title: const Text(
+        title: Text(
           "Discover People",
           style: TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.w900,
-            color: ZevColors.deepNavy,
+            color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
             letterSpacing: -0.3,
           ),
         ),
@@ -251,14 +253,17 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
           IconButton(
             icon: Container(
               padding: const EdgeInsets.all(7),
-              decoration: const BoxDecoration(
-                color: Color(0xFFF1F5F9),
+              decoration: BoxDecoration(
+                color: _isDark ? const Color(0xFF131927) : const Color(0xFFF1F5F9),
                 shape: BoxShape.circle,
+                border: Border.all(
+                  color: _isDark ? const Color(0xFF1E293B) : Colors.transparent,
+                ),
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.share_rounded,
                 size: 18,
-                color: ZevColors.deepNavy,
+                color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
               ),
             ),
             tooltip: "Invite Friends",
@@ -273,7 +278,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
           _buildFilterTabs(),
           Expanded(
             child: RefreshIndicator(
-              color: ZevColors.primaryBlue,
+              color: _isDark ? const Color(0xFF38BDF8) : ZevColors.primaryBlue,
               onRefresh: _fetchDiscoverData,
               child: _isLoading
                   ? _buildShimmerLoading()
@@ -306,21 +311,23 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
 
   Widget _buildSearchBox() {
     return Container(
-      color: Colors.white,
+      color: _isDark ? const Color(0xFF0B0F19) : Colors.white,
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
       child: Container(
         height: 44,
         padding: const EdgeInsets.symmetric(horizontal: 14),
         decoration: BoxDecoration(
-          color: const Color(0xFFF1F5F9),
+          color: _isDark ? const Color(0xFF131927) : const Color(0xFFF1F5F9),
           borderRadius: BorderRadius.circular(22),
-          border: Border.all(color: const Color(0xFFE2E8F0)),
+          border: Border.all(
+            color: _isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0),
+          ),
         ),
         child: Row(
           children: [
-            const Icon(
+            Icon(
               Icons.search_rounded,
-              color: Color(0xFF64748B),
+              color: _isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
               size: 20,
             ),
             const SizedBox(width: 8),
@@ -328,15 +335,15 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
               child: TextField(
                 controller: _searchCtrl,
                 onChanged: _onSearchChanged,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
-                  color: ZevColors.deepNavy,
+                  color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                 ),
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   hintText: "Search creators by name, @username, or bio...",
                   hintStyle: TextStyle(
-                    color: ZevColors.textMuted,
+                    color: _isDark ? const Color(0xFF64748B) : ZevColors.textMuted,
                     fontSize: 13.5,
                     fontWeight: FontWeight.w500,
                   ),
@@ -348,10 +355,10 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
             ),
             if (_searchCtrl.text.isNotEmpty)
               IconButton(
-                icon: const Icon(
+                icon: Icon(
                   Icons.close_rounded,
                   size: 16,
-                  color: Color(0xFF64748B),
+                  color: _isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
                 ),
                 onPressed: () {
                   _searchCtrl.clear();
@@ -367,7 +374,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
   Widget _buildFilterTabs() {
     return Container(
       height: 44,
-      color: Colors.white,
+      color: _isDark ? const Color(0xFF0B0F19) : Colors.white,
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
@@ -397,17 +404,23 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                 ),
                 decoration: BoxDecoration(
                   color: isSelected
-                      ? ZevColors.deepNavy
-                      : const Color(0xFFF1F5F9),
+                      ? (_isDark ? const Color(0xFF38BDF8) : ZevColors.deepNavy)
+                      : (_isDark ? const Color(0xFF131927) : const Color(0xFFF1F5F9)),
                   borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: isSelected
+                        ? Colors.transparent
+                        : (_isDark ? const Color(0xFF1E293B) : Colors.transparent),
+                  ),
                 ),
                 child: Text(
                   tab,
                   style: TextStyle(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w700,
-                    color:
-                        isSelected ? Colors.white : const Color(0xFF64748B),
+                    color: isSelected
+                        ? (_isDark ? const Color(0xFF0B0F19) : Colors.white)
+                        : (_isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B)),
                   ),
                 ),
               ),
@@ -438,12 +451,15 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: _isDark ? const Color(0xFF131927) : Colors.white,
         borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: Colors.white, width: 1.5),
+        border: Border.all(
+          color: _isDark ? const Color(0xFF1E293B) : Colors.white,
+          width: 1.5,
+        ),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF0F172A).withValues(alpha: 0.05),
+            color: Colors.black.withValues(alpha: _isDark ? 0.25 : 0.05),
             blurRadius: 14,
             offset: const Offset(0, 3),
           ),
@@ -483,7 +499,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                             memCacheWidth: 150,
                             memCacheHeight: 150,
                             placeholder: (context, url) =>
-                                Container(color: const Color(0xFFE2E8F0)),
+                                Container(color: _isDark ? const Color(0xFF1A2234) : const Color(0xFFE2E8F0)),
                             errorWidget: (context, url, error) => const Icon(
                               Icons.person,
                               color: Colors.white70,
@@ -510,10 +526,10 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                           Flexible(
                             child: Text(
                               fullName,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 14.5,
                                 fontWeight: FontWeight.w800,
-                                color: ZevColors.deepNavy,
+                                color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                               ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -521,18 +537,18 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                           ),
                           if (isVerified) ...[
                             const SizedBox(width: 4),
-                            const Icon(
+                            Icon(
                               Icons.verified_rounded,
                               size: 15,
-                              color: ZevColors.primaryBlue,
+                              color: _isDark ? const Color(0xFF38BDF8) : ZevColors.primaryBlue,
                             ),
                           ],
                           if (isPrivate) ...[
                             const SizedBox(width: 4),
-                            const Icon(
+                            Icon(
                               Icons.lock_outline_rounded,
                               size: 13,
-                              color: ZevColors.textMuted,
+                              color: _isDark ? const Color(0xFF64748B) : ZevColors.textMuted,
                             ),
                           ],
                         ],
@@ -540,10 +556,10 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                       const SizedBox(height: 2),
                       Text(
                         "@$username  •  $followersCount followers",
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
-                          color: ZevColors.textSecondary,
+                          color: _isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -557,15 +573,17 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                 onPressed: isBusy ? null : () => _toggleFollow(index),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: (isFollowing || isRequested)
-                      ? const Color(0xFFF1F5F9)
-                      : ZevColors.primaryBlue,
-                  foregroundColor: ZevColors.deepNavy,
+                      ? (_isDark ? const Color(0xFF1A2234) : const Color(0xFFF1F5F9))
+                      : (_isDark ? const Color(0xFF38BDF8) : ZevColors.primaryBlue),
+                  foregroundColor: (isFollowing || isRequested)
+                      ? (_isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy)
+                      : (_isDark ? const Color(0xFF0B0F19) : Colors.white),
                   elevation: 0,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14),
                     side: BorderSide(
                       color: (isFollowing || isRequested)
-                          ? const Color(0xFFE2E8F0)
+                          ? (_isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0))
                           : Colors.transparent,
                     ),
                   ),
@@ -600,9 +618,9 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
             const SizedBox(height: 10),
             Text(
               bio,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12.5,
-                color: Color(0xFF334155),
+                color: _isDark ? const Color(0xFFCBD5E1) : const Color(0xFF334155),
                 height: 1.35,
               ),
               maxLines: 2,
@@ -638,13 +656,13 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                                   memCacheWidth: 300,
                                   memCacheHeight: 300,
                                   placeholder: (context, url) =>
-                                      Container(color: const Color(0xFFE2E8F0)),
+                                      Container(color: _isDark ? const Color(0xFF1A2234) : const Color(0xFFE2E8F0)),
                                   errorWidget: (context, url, error) =>
                                       Container(
-                                    color: const Color(0xFFF1F5F9),
-                                    child: const Icon(
+                                    color: _isDark ? const Color(0xFF131927) : const Color(0xFFF1F5F9),
+                                    child: Icon(
                                       Icons.image_outlined,
-                                      color: Color(0xFFCBD5E1),
+                                      color: _isDark ? const Color(0xFF64748B) : const Color(0xFFCBD5E1),
                                     ),
                                   ),
                                 ),
@@ -656,11 +674,11 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                     child: Container(
                       height: 94,
                       margin: EdgeInsets.only(right: idx < 2 ? 4 : 0),
-                      color: const Color(0xFFF8FAFC),
-                      child: const Center(
+                      color: _isDark ? const Color(0xFF1A2234) : const Color(0xFFF8FAFC),
+                      child: Center(
                         child: Icon(
                           Icons.photo_camera_back_outlined,
-                          color: Color(0xFFE2E8F0),
+                          color: _isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0),
                           size: 24,
                         ),
                       ),
@@ -674,18 +692,18 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
               decoration: BoxDecoration(
-                color: ZevColors.softSurface,
+                color: _isDark ? const Color(0xFF1A2234) : ZevColors.softSurface,
                 borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: ZevColors.border),
+                border: Border.all(color: _isDark ? const Color(0xFF1E293B) : ZevColors.border),
               ),
               child: Text(
                 isPrivate && !isFollowing
                     ? "Private account • $postsCount posts • $reelsCount reels"
                     : "$postsCount posts • $reelsCount reels",
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 11.5,
                   fontWeight: FontWeight.w600,
-                  color: ZevColors.textSecondary,
+                  color: _isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary,
                 ),
               ),
             ),
@@ -705,30 +723,36 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
             Container(
               width: 72,
               height: 72,
-              decoration: const BoxDecoration(
-                color: Colors.white,
+              decoration: BoxDecoration(
+                color: _isDark ? const Color(0xFF131927) : Colors.white,
                 shape: BoxShape.circle,
+                border: Border.all(
+                  color: _isDark ? const Color(0xFF1E293B) : Colors.transparent,
+                ),
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.people_outline_rounded,
                 size: 36,
-                color: ZevColors.primaryBlue,
+                color: _isDark ? const Color(0xFF38BDF8) : ZevColors.primaryBlue,
               ),
             ),
             const SizedBox(height: 14),
-            const Text(
+            Text(
               "No Creators Found",
               style: TextStyle(
                 fontSize: 17,
                 fontWeight: FontWeight.w900,
-                color: ZevColors.deepNavy,
+                color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
               ),
             ),
             const SizedBox(height: 6),
-            const Text(
+            Text(
               "Try searching with another keyword or explore other tabs.",
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 13, color: Color(0xFF64748B)),
+              style: TextStyle(
+                fontSize: 13,
+                color: _isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+              ),
             ),
           ],
         ),
@@ -744,9 +768,9 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
       itemBuilder: (context, index) => Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: _isDark ? const Color(0xFF131927) : Colors.white,
           borderRadius: BorderRadius.circular(22),
-          border: Border.all(color: ZevColors.border),
+          border: Border.all(color: _isDark ? const Color(0xFF1E293B) : ZevColors.border),
         ),
         child: const Column(
           crossAxisAlignment: CrossAxisAlignment.start,

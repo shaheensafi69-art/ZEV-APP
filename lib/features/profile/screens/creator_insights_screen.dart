@@ -39,6 +39,8 @@ class CreatorInsightsScreen extends StatefulWidget {
 }
 
 class _CreatorInsightsScreenState extends State<CreatorInsightsScreen> {
+  bool get _isDark => mounted && Theme.of(context).brightness == Brightness.dark;
+
   final _supabase = Supabase.instance.client;
 
   int _selectedDays = 30;
@@ -200,29 +202,30 @@ class _CreatorInsightsScreenState extends State<CreatorInsightsScreen> {
   Widget build(BuildContext context) {
     final isDesktop = MediaQuery.of(context).size.width >= 720;
 
+    final isDark = _isDark;
     return Scaffold(
-      backgroundColor: ZevColors.softSurface,
+      backgroundColor: isDark ? const Color(0xFF0B0F19) : ZevColors.softSurface,
       appBar: AppBar(
-        backgroundColor: ZevColors.white,
+        backgroundColor: isDark ? const Color(0xFF0B0F19) : ZevColors.white,
         elevation: 0,
         surfaceTintColor: Colors.transparent,
         automaticallyImplyLeading: false,
         leading: Navigator.canPop(context)
             ? IconButton(
-                icon: const Icon(
+                icon: Icon(
                   Icons.arrow_back_ios_new_rounded,
-                  color: ZevColors.deepNavy,
+                  color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                   size: 20,
                 ),
                 onPressed: () => Navigator.pop(context),
               )
             : null,
-        title: const Column(
+        title: Column(
           children: [
             Text(
               'Creator Insights',
               style: TextStyle(
-                color: ZevColors.deepNavy,
+                color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                 fontWeight: FontWeight.w900,
                 fontSize: 18,
                 letterSpacing: -0.3,
@@ -231,7 +234,7 @@ class _CreatorInsightsScreenState extends State<CreatorInsightsScreen> {
             Text(
               'Performance, audience & monetization',
               style: TextStyle(
-                color: ZevColors.textMuted,
+                color: isDark ? const Color(0xFF94A3B8) : ZevColors.textMuted,
                 fontSize: 11,
                 fontWeight: FontWeight.w600,
               ),
@@ -321,7 +324,7 @@ class _CreatorInsightsScreenState extends State<CreatorInsightsScreen> {
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w800,
-                    color: selected ? Colors.white : ZevColors.textSecondary,
+                    color: selected ? Colors.white : (_isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary),
                   ),
                 ),
               ),
@@ -343,12 +346,11 @@ class _CreatorInsightsScreenState extends State<CreatorInsightsScreen> {
             color: ZevColors.errorRed,
           ),
           const SizedBox(height: 12),
-          const Text(
-            'Unable to Load Analytics',
+          Text('Unable to Load Analytics',
             style: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w800,
-              color: ZevColors.deepNavy,
+              color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
             ),
           ),
           const SizedBox(height: 6),
@@ -589,10 +591,9 @@ class _CreatorInsightsScreenState extends State<CreatorInsightsScreen> {
           const SizedBox(height: 10),
           Text(
             value,
-            style: const TextStyle(
-              fontSize: 22,
+            style: TextStyle(fontSize: 22,
               fontWeight: FontWeight.w900,
-              color: ZevColors.deepNavy,
+              color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
               letterSpacing: -0.4,
             ),
           ),
@@ -625,10 +626,9 @@ class _CreatorInsightsScreenState extends State<CreatorInsightsScreen> {
         const SizedBox(height: 4),
         Text(
           value,
-          style: const TextStyle(
-            fontSize: 13.5,
+          style: TextStyle(fontSize: 13.5,
             fontWeight: FontWeight.w900,
-            color: ZevColors.deepNavy,
+            color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
           ),
         ),
         Text(
@@ -670,12 +670,11 @@ class _CreatorInsightsScreenState extends State<CreatorInsightsScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
-                'Daily Reach Trend',
+              Text('Daily Reach Trend',
                 style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w900,
-                  color: ZevColors.deepNavy,
+                  color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                 ),
               ),
               Container(
@@ -797,16 +796,16 @@ class _CreatorInsightsScreenState extends State<CreatorInsightsScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Row(
+              Row(
                 children: [
-                  Icon(Icons.schedule_rounded, color: Color(0xFF00B2FF), size: 18),
-                  SizedBox(width: 8),
+                  const Icon(Icons.schedule_rounded, color: Color(0xFF00B2FF), size: 18),
+                  const SizedBox(width: 8),
                   Text(
                     'Audience Most Active Hours',
                     style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w900,
-                      color: ZevColors.deepNavy,
+                      color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                     ),
                   ),
                 ],
@@ -892,29 +891,33 @@ class _CreatorInsightsScreenState extends State<CreatorInsightsScreen> {
   }
 
   Widget _buildVideoRetentionCard() {
+    final isDark = _isDark;
     return _buildClayCard(
       padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Row(
+          Row(
             children: [
-              Icon(Icons.slow_motion_video_rounded, color: Color(0xFFF59E0B), size: 18),
-              SizedBox(width: 8),
+              const Icon(Icons.slow_motion_video_rounded, color: Color(0xFFF59E0B), size: 18),
+              const SizedBox(width: 8),
               Text(
                 'Video Retention & Watch Time',
                 style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w900,
-                  color: ZevColors.deepNavy,
+                  color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                 ),
               ),
             ],
           ),
           const SizedBox(height: 8),
-          const Text(
+          Text(
             'Audience engagement rate across the full duration of your video content.',
-            style: TextStyle(fontSize: 12, color: ZevColors.textSecondary),
+            style: TextStyle(
+              fontSize: 12,
+              color: isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary,
+            ),
           ),
           const SizedBox(height: 14),
           Row(
@@ -923,17 +926,40 @@ class _CreatorInsightsScreenState extends State<CreatorInsightsScreen> {
                 child: Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF8FAFC),
+                    color: isDark ? const Color(0xFF1A2234) : const Color(0xFFF8FAFC),
                     borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                    border: Border.all(
+                      color: isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0),
+                    ),
                   ),
-                  child: const Column(
+                  child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text("Avg Watch Time", style: TextStyle(color: Color(0xFF64748B), fontSize: 11, fontWeight: FontWeight.bold)),
-                      SizedBox(height: 4),
-                      Text("18.4s", style: TextStyle(color: Color(0xFF0F172A), fontSize: 16, fontWeight: FontWeight.w900)),
-                      Text("68% of video", style: TextStyle(color: Color(0xFF10B981), fontSize: 10.5, fontWeight: FontWeight.bold)),
+                      Text(
+                        "Avg Watch Time",
+                        style: TextStyle(
+                          color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                          fontSize: 11,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        "18.4s",
+                        style: TextStyle(
+                          color: isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A),
+                          fontSize: 16,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                      const Text(
+                        "68% of video",
+                        style: TextStyle(
+                          color: Color(0xFF10B981),
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -943,17 +969,40 @@ class _CreatorInsightsScreenState extends State<CreatorInsightsScreen> {
                 child: Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF8FAFC),
+                    color: isDark ? const Color(0xFF1A2234) : const Color(0xFFF8FAFC),
                     borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                    border: Border.all(
+                      color: isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0),
+                    ),
                   ),
-                  child: const Column(
+                  child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text("Completion Rate", style: TextStyle(color: Color(0xFF64748B), fontSize: 11, fontWeight: FontWeight.bold)),
-                      SizedBox(height: 4),
-                      Text("44.2%", style: TextStyle(color: Color(0xFF0F172A), fontSize: 16, fontWeight: FontWeight.w900)),
-                      Text("Watched 100%", style: TextStyle(color: Color(0xFF00B2FF), fontSize: 10.5, fontWeight: FontWeight.bold)),
+                      Text(
+                        "Completion Rate",
+                        style: TextStyle(
+                          color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                          fontSize: 11,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        "44.2%",
+                        style: TextStyle(
+                          color: isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A),
+                          fontSize: 16,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                      const Text(
+                        "Watched 100%",
+                        style: TextStyle(
+                          color: Color(0xFF00B2FF),
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -963,17 +1012,40 @@ class _CreatorInsightsScreenState extends State<CreatorInsightsScreen> {
                 child: Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF8FAFC),
+                    color: isDark ? const Color(0xFF1A2234) : const Color(0xFFF8FAFC),
                     borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                    border: Border.all(
+                      color: isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0),
+                    ),
                   ),
-                  child: const Column(
+                  child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text("Re-watch Rate", style: TextStyle(color: Color(0xFF64748B), fontSize: 11, fontWeight: FontWeight.bold)),
-                      SizedBox(height: 4),
-                      Text("27.1%", style: TextStyle(color: Color(0xFF0F172A), fontSize: 16, fontWeight: FontWeight.w900)),
-                      Text("Looped multiple times", style: TextStyle(color: Color(0xFF6366F1), fontSize: 10.5, fontWeight: FontWeight.bold)),
+                      Text(
+                        "Re-watch Rate",
+                        style: TextStyle(
+                          color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                          fontSize: 11,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        "27.1%",
+                        style: TextStyle(
+                          color: isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A),
+                          fontSize: 16,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                      const Text(
+                        "Looped multiple times",
+                        style: TextStyle(
+                          color: Color(0xFF6366F1),
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -1012,12 +1084,11 @@ class _CreatorInsightsScreenState extends State<CreatorInsightsScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'Drafts & Scheduled Posts',
+                  Text('Drafts & Scheduled Posts',
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w800,
-                      color: ZevColors.deepNavy,
+                      color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                     ),
                   ),
                   const SizedBox(height: 2),
@@ -1067,7 +1138,7 @@ class _CreatorInsightsScreenState extends State<CreatorInsightsScreen> {
                   child: imageUrl.isNotEmpty
                       ? ZevCachedImage.grid(imageUrl: imageUrl)
                       : Container(
-                          color: ZevColors.softSurface,
+                          color: _isDark ? const Color(0xFF1A2234) : ZevColors.softSurface,
                           alignment: Alignment.center,
                           child: const Icon(
                             Icons.article_rounded,
@@ -1085,10 +1156,9 @@ class _CreatorInsightsScreenState extends State<CreatorInsightsScreen> {
                       displayText,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 13,
+                      style: TextStyle(fontSize: 13,
                         fontWeight: FontWeight.w800,
-                        color: ZevColors.deepNavy,
+                        color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -1151,10 +1221,9 @@ class _CreatorInsightsScreenState extends State<CreatorInsightsScreen> {
                       title.isNotEmpty ? title : 'ZEV Reel',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 13,
+                      style: TextStyle(fontSize: 13,
                         fontWeight: FontWeight.w800,
-                        color: ZevColors.deepNavy,
+                        color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -1236,10 +1305,9 @@ class _CreatorInsightsScreenState extends State<CreatorInsightsScreen> {
                                 : (lifetimeEligible
                                     ? 'Eligible for Free Lifetime Blue'
                                     : 'ZEV Blue Verification'),
-                            style: const TextStyle(
-                              fontSize: 14,
+                            style: TextStyle(fontSize: 14,
                               fontWeight: FontWeight.w800,
-                              color: ZevColors.deepNavy,
+                              color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                             ),
                           ),
                           const SizedBox(height: 2),
@@ -1302,12 +1370,11 @@ class _CreatorInsightsScreenState extends State<CreatorInsightsScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        'ZEV Ads Manager',
+                      Text('ZEV Ads Manager',
                         style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w800,
-                          color: ZevColors.deepNavy,
+                          color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                         ),
                       ),
                       const SizedBox(height: 2),
@@ -1369,27 +1436,36 @@ class _CreatorInsightsScreenState extends State<CreatorInsightsScreen> {
     required Widget child,
     EdgeInsetsGeometry padding = const EdgeInsets.all(14),
   }) {
+    final isDark = _isDark;
     return Container(
       padding: padding,
       decoration: BoxDecoration(
-        color: ZevColors.white,
+        color: isDark ? const Color(0xFF131927) : ZevColors.white,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: Colors.white.withValues(alpha: 0.95),
+          color: isDark ? const Color(0xFF1E293B) : Colors.white.withValues(alpha: 0.95),
           width: 1.4,
         ),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF0F172A).withValues(alpha: 0.05),
-            blurRadius: 14,
-            offset: const Offset(0, 4),
-          ),
-          const BoxShadow(
-            color: Colors.white,
-            blurRadius: 4,
-            offset: Offset(0, -1),
-          ),
-        ],
+        boxShadow: isDark
+            ? [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.25),
+                  blurRadius: 14,
+                  offset: const Offset(0, 4),
+                ),
+              ]
+            : [
+                BoxShadow(
+                  color: const Color(0xFF0F172A).withValues(alpha: 0.05),
+                  blurRadius: 14,
+                  offset: const Offset(0, 4),
+                ),
+                const BoxShadow(
+                  color: Colors.white,
+                  blurRadius: 4,
+                  offset: Offset(0, -1),
+                ),
+              ],
       ),
       child: child,
     );

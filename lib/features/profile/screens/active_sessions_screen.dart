@@ -73,20 +73,37 @@ class _ActiveSessionsScreenState extends State<ActiveSessionsScreen> {
   }
 
   Future<void> _terminateAllOtherSessions() async {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-        title: const Text("Log Out of All Other Devices?", style: TextStyle(color: Color(0xFF0F172A), fontWeight: FontWeight.w900)),
-        content: const Text(
+        backgroundColor: isDark ? const Color(0xFF131927) : Colors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(22),
+          side: BorderSide(color: isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0)),
+        ),
+        title: Text(
+          "Log Out of All Other Devices?",
+          style: TextStyle(
+            color: isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A),
+            fontWeight: FontWeight.w900,
+          ),
+        ),
+        content: Text(
           "All sessions except your current device will be terminated immediately. You will need to log back in on those devices.",
-          style: TextStyle(color: Color(0xFF64748B), fontSize: 13, height: 1.4),
+          style: TextStyle(
+            color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+            fontSize: 13,
+            height: 1.4,
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text("Cancel", style: TextStyle(color: Color(0xFF64748B))),
+            child: Text(
+              "Cancel",
+              style: TextStyle(color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B)),
+            ),
           ),
           ElevatedButton(
             onPressed: () => Navigator.pop(ctx, true),
@@ -137,22 +154,27 @@ class _ActiveSessionsScreenState extends State<ActiveSessionsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final otherSessions = _sessions.skip(1).toList();
     final currentSession = _sessions.isNotEmpty ? _sessions.first : null;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: isDark ? const Color(0xFF0B0F19) : const Color(0xFFF8FAFC),
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: isDark ? const Color(0xFF0B0F19) : Colors.white,
         elevation: 0,
         surfaceTintColor: Colors.transparent,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Color(0xFF0F172A), size: 20),
+          icon: Icon(Icons.arrow_back_ios_new_rounded, color: isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A), size: 20),
           onPressed: () => Navigator.pop(context),
         ),
-        title: const Text(
+        title: Text(
           "Active Sessions & Devices",
-          style: TextStyle(color: Color(0xFF0F172A), fontWeight: FontWeight.w900, fontSize: 18),
+          style: TextStyle(
+            color: isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A),
+            fontWeight: FontWeight.w900,
+            fontSize: 18,
+          ),
         ),
         centerTitle: true,
       ),
@@ -165,25 +187,29 @@ class _ActiveSessionsScreenState extends State<ActiveSessionsScreen> {
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: isDark ? const Color(0xFF131927) : Colors.white,
                     borderRadius: BorderRadius.circular(18),
-                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                    border: Border.all(color: isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0)),
                     boxShadow: [
                       BoxShadow(
-                        color: const Color(0xFF0F172A).withValues(alpha: 0.04),
+                        color: isDark ? Colors.black.withValues(alpha: 0.3) : const Color(0xFF0F172A).withValues(alpha: 0.04),
                         blurRadius: 8,
                         offset: const Offset(0, 2),
                       ),
                     ],
                   ),
-                  child: const Row(
+                  child: Row(
                     children: [
-                      Icon(Icons.shield_outlined, color: Color(0xFF0284C7), size: 24),
-                      SizedBox(width: 14),
+                      const Icon(Icons.shield_outlined, color: Color(0xFF0284C7), size: 24),
+                      const SizedBox(width: 14),
                       Expanded(
                         child: Text(
                           "You can monitor all devices logged into your ZEV account and revoke access remotely if you notice any unrecognized activity.",
-                          style: TextStyle(color: Color(0xFF475569), fontSize: 12.5, height: 1.4),
+                          style: TextStyle(
+                            color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF475569),
+                            fontSize: 12.5,
+                            height: 1.4,
+                          ),
                         ),
                       ),
                     ],
@@ -263,13 +289,18 @@ class _ActiveSessionsScreenState extends State<ActiveSessionsScreen> {
                 const SizedBox(height: 24),
 
                 // Current Device Section
-                const Text(
+                Text(
                   "THIS DEVICE (CURRENT)",
-                  style: TextStyle(color: Color(0xFF64748B), fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 1.1),
+                  style: TextStyle(
+                    color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 1.1,
+                  ),
                 ),
                 const SizedBox(height: 10),
 
-                if (currentSession != null) _buildCurrentDeviceCard(currentSession),
+                if (currentSession != null) _buildCurrentDeviceCard(currentSession, isDark),
 
                 const SizedBox(height: 24),
 
@@ -277,9 +308,14 @@ class _ActiveSessionsScreenState extends State<ActiveSessionsScreen> {
                 if (otherSessions.isNotEmpty) ...[
                   Row(
                     children: [
-                      const Text(
+                      Text(
                         "OTHER ACTIVE SESSIONS",
-                        style: TextStyle(color: Color(0xFF64748B), fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 1.1),
+                        style: TextStyle(
+                          color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                          fontSize: 12,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 1.1,
+                        ),
                       ),
                       const Spacer(),
                       TextButton(
@@ -289,7 +325,7 @@ class _ActiveSessionsScreenState extends State<ActiveSessionsScreen> {
                     ],
                   ),
                   const SizedBox(height: 10),
-                  ...otherSessions.map((s) => _buildOtherDeviceCard(s)),
+                  ...otherSessions.map((s) => _buildOtherDeviceCard(s, isDark)),
                 ] else ...[
                   const Center(
                     child: Padding(
@@ -307,7 +343,7 @@ class _ActiveSessionsScreenState extends State<ActiveSessionsScreen> {
     );
   }
 
-  Widget _buildCurrentDeviceCard(Map<String, dynamic> s) {
+  Widget _buildCurrentDeviceCard(Map<String, dynamic> s, bool isDark) {
     final devName = s['device_name'] ?? s['platform'] ?? 'This Device';
     final platform = s['platform'] ?? '';
     final ip = s['ip_address'] ?? 'Protected IP';
@@ -316,7 +352,7 @@ class _ActiveSessionsScreenState extends State<ActiveSessionsScreen> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: isDark ? const Color(0xFF131927) : Colors.white,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: const Color(0xFF10B981).withValues(alpha: 0.5), width: 1.5),
         boxShadow: [
@@ -347,7 +383,11 @@ class _ActiveSessionsScreenState extends State<ActiveSessionsScreen> {
                     Expanded(
                       child: Text(
                         devName,
-                        style: const TextStyle(color: Color(0xFF0F172A), fontWeight: FontWeight.w900, fontSize: 14.5),
+                        style: TextStyle(
+                          color: isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A),
+                          fontWeight: FontWeight.w900,
+                          fontSize: 14.5,
+                        ),
                       ),
                     ),
                     Container(
@@ -368,8 +408,14 @@ class _ActiveSessionsScreenState extends State<ActiveSessionsScreen> {
                   ],
                 ),
                 const SizedBox(height: 4),
-                Text("$platform • IP: $ip", style: const TextStyle(color: Color(0xFF64748B), fontSize: 11.5)),
-                Text("Last active: $activeStr", style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 11)),
+                Text(
+                  "$platform • IP: $ip",
+                  style: TextStyle(color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B), fontSize: 11.5),
+                ),
+                Text(
+                  "Last active: $activeStr",
+                  style: TextStyle(color: isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8), fontSize: 11),
+                ),
               ],
             ),
           ),
@@ -378,7 +424,7 @@ class _ActiveSessionsScreenState extends State<ActiveSessionsScreen> {
     );
   }
 
-  Widget _buildOtherDeviceCard(Map<String, dynamic> s) {
+  Widget _buildOtherDeviceCard(Map<String, dynamic> s, bool isDark) {
     final sessionId = s['id'];
     final devName = s['device_name'] ?? s['platform'] ?? 'Remote Device';
     final platform = s['platform'] ?? '';
@@ -389,12 +435,12 @@ class _ActiveSessionsScreenState extends State<ActiveSessionsScreen> {
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: isDark ? const Color(0xFF131927) : Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0)),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF0F172A).withValues(alpha: 0.04),
+            color: isDark ? Colors.black.withValues(alpha: 0.3) : const Color(0xFF0F172A).withValues(alpha: 0.04),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -405,10 +451,10 @@ class _ActiveSessionsScreenState extends State<ActiveSessionsScreen> {
           Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: const Color(0xFFF1F5F9),
+              color: isDark ? const Color(0xFF1A2234) : const Color(0xFFF1F5F9),
               borderRadius: BorderRadius.circular(12),
             ),
-            child: Icon(_getDeviceIcon(platform), color: const Color(0xFF64748B), size: 20),
+            child: Icon(_getDeviceIcon(platform), color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B), size: 20),
           ),
           const SizedBox(width: 14),
           Expanded(
@@ -417,11 +463,21 @@ class _ActiveSessionsScreenState extends State<ActiveSessionsScreen> {
               children: [
                 Text(
                   devName,
-                  style: const TextStyle(color: Color(0xFF0F172A), fontWeight: FontWeight.w800, fontSize: 13.5),
+                  style: TextStyle(
+                    color: isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A),
+                    fontWeight: FontWeight.w800,
+                    fontSize: 13.5,
+                  ),
                 ),
                 const SizedBox(height: 2),
-                Text("$platform • $ip", style: const TextStyle(color: Color(0xFF64748B), fontSize: 11)),
-                Text("Last active: $activeStr", style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 10.5)),
+                Text(
+                  "$platform • $ip",
+                  style: TextStyle(color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B), fontSize: 11),
+                ),
+                Text(
+                  "Last active: $activeStr",
+                  style: TextStyle(color: isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8), fontSize: 10.5),
+                ),
               ],
             ),
           ),

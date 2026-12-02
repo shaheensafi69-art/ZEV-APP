@@ -167,6 +167,14 @@ class _VideoTrimmerSheetState extends State<VideoTrimmerSheet> {
     }
   }
 
+  bool get _isDark => Theme.of(context).brightness == Brightness.dark;
+  Color get _cardColor => _isDark ? const Color(0xFF131927) : ZevColors.white;
+  Color get _innerColor => _isDark ? const Color(0xFF1A2234) : ZevColors.softSurface;
+  Color get _borderColor => _isDark ? const Color(0xFF1E293B) : ZevColors.border;
+  Color get _textColor => _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy;
+  Color get _textSecColor => _isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary;
+  Color get _textMutedColor => _isDark ? const Color(0xFF64748B) : ZevColors.textMuted;
+
   @override
   Widget build(BuildContext context) {
     final maxAllowedSec = widget.maxDuration.inSeconds.toDouble();
@@ -175,12 +183,12 @@ class _VideoTrimmerSheetState extends State<VideoTrimmerSheet> {
     return Container(
       height: MediaQuery.of(context).size.height * 0.92,
       decoration: BoxDecoration(
-        color: ZevColors.white,
+        color: _cardColor,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
-        border: Border.all(color: Colors.white, width: 1.5),
+        border: Border.all(color: _isDark ? _borderColor : Colors.white, width: 1.5),
         boxShadow: [
           BoxShadow(
-            color: ZevColors.deepNavy.withValues(alpha: 0.12),
+            color: (_isDark ? Colors.black : ZevColors.deepNavy).withValues(alpha: _isDark ? 0.4 : 0.12),
             blurRadius: 24,
             offset: const Offset(0, -4),
           ),
@@ -196,7 +204,7 @@ class _VideoTrimmerSheetState extends State<VideoTrimmerSheet> {
               width: 44,
               height: 5,
               decoration: BoxDecoration(
-                color: ZevColors.border,
+                color: _borderColor,
                 borderRadius: BorderRadius.circular(3),
               ),
             ),
@@ -209,15 +217,15 @@ class _VideoTrimmerSheetState extends State<VideoTrimmerSheet> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   IconButton(
-                    icon: const Icon(Icons.close_rounded, color: ZevColors.deepNavy),
+                    icon: Icon(Icons.close_rounded, color: _textColor),
                     onPressed: () => Navigator.pop(context),
                   ),
                   Column(
                     children: [
-                      const Text(
+                      Text(
                         "Trim Video (Max 1:30)",
                         style: TextStyle(
-                          color: ZevColors.deepNavy,
+                          color: _textColor,
                           fontSize: 16,
                           fontWeight: FontWeight.w800,
                         ),
@@ -244,7 +252,7 @@ class _VideoTrimmerSheetState extends State<VideoTrimmerSheet> {
                     onPressed: _isProcessing ? null : _trimAndConfirm,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: ZevColors.primaryBlue,
-                      foregroundColor: ZevColors.deepNavy,
+                      foregroundColor: _isDark ? const Color(0xFF080D1A) : ZevColors.deepNavy,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14),
                       ),
@@ -252,12 +260,12 @@ class _VideoTrimmerSheetState extends State<VideoTrimmerSheet> {
                       elevation: 0,
                     ),
                     child: _isProcessing
-                        ? const SizedBox(
+                        ? SizedBox(
                             width: 18,
                             height: 18,
                             child: CircularProgressIndicator(
                               strokeWidth: 2,
-                              color: ZevColors.deepNavy,
+                              color: _isDark ? const Color(0xFF080D1A) : ZevColors.deepNavy,
                             ),
                           )
                         : const Text(
@@ -276,9 +284,9 @@ class _VideoTrimmerSheetState extends State<VideoTrimmerSheet> {
               child: Container(
                 margin: const EdgeInsets.symmetric(horizontal: 16),
                 decoration: BoxDecoration(
-                  color: ZevColors.softSurface,
+                  color: _innerColor,
                   borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: ZevColors.border, width: 1.2),
+                  border: Border.all(color: _borderColor, width: 1.2),
                 ),
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(19),
@@ -301,7 +309,7 @@ class _VideoTrimmerSheetState extends State<VideoTrimmerSheet> {
 
             const SizedBox(height: 18),
 
-            // Light Clearmorphic Video Slider Trimmer
+            // Video Slider Trimmer
             if (_isInitialized && _totalDurationSec > 0)
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -312,8 +320,8 @@ class _VideoTrimmerSheetState extends State<VideoTrimmerSheet> {
                       children: [
                         Text(
                           _formatTime(_startSec),
-                          style: const TextStyle(
-                            color: ZevColors.textSecondary,
+                          style: TextStyle(
+                            color: _textSecColor,
                             fontSize: 13,
                             fontWeight: FontWeight.w700,
                           ),
@@ -322,14 +330,14 @@ class _VideoTrimmerSheetState extends State<VideoTrimmerSheet> {
                           padding: const EdgeInsets.symmetric(
                               horizontal: 10, vertical: 3),
                           decoration: BoxDecoration(
-                            color: ZevColors.softSurface,
+                            color: _innerColor,
                             borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: ZevColors.border, width: 1),
+                            border: Border.all(color: _borderColor, width: 1),
                           ),
                           child: Text(
                             "Selected: ${_formatTime(selectedDuration)}",
-                            style: const TextStyle(
-                              color: ZevColors.deepNavy,
+                            style: TextStyle(
+                              color: _textColor,
                               fontSize: 12,
                               fontWeight: FontWeight.w800,
                             ),
@@ -337,8 +345,8 @@ class _VideoTrimmerSheetState extends State<VideoTrimmerSheet> {
                         ),
                         Text(
                           _formatTime(_endSec),
-                          style: const TextStyle(
-                            color: ZevColors.textSecondary,
+                          style: TextStyle(
+                            color: _textSecColor,
                             fontSize: 13,
                             fontWeight: FontWeight.w700,
                           ),
@@ -351,16 +359,16 @@ class _VideoTrimmerSheetState extends State<VideoTrimmerSheet> {
                     Container(
                       padding: const EdgeInsets.symmetric(vertical: 4),
                       decoration: BoxDecoration(
-                        color: ZevColors.softSurface,
+                        color: _innerColor,
                         borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: ZevColors.border, width: 1.5),
+                        border: Border.all(color: _borderColor, width: 1.5),
                       ),
                       child: RangeSlider(
                         values: RangeValues(_startSec, _endSec),
                         min: 0.0,
                         max: _totalDurationSec,
                         activeColor: ZevColors.primaryBlue,
-                        inactiveColor: ZevColors.border,
+                        inactiveColor: _borderColor,
                         onChanged: (RangeValues values) {
                           double newStart = values.start;
                           double newEnd = values.end;
@@ -389,7 +397,7 @@ class _VideoTrimmerSheetState extends State<VideoTrimmerSheet> {
                     const SizedBox(height: 6),
                     Text(
                       "Total Video Length: ${_formatTime(_totalDurationSec)} • Drag handles to select 90s",
-                      style: const TextStyle(color: ZevColors.textMuted, fontSize: 11.5),
+                      style: TextStyle(color: _textMutedColor, fontSize: 11.5),
                     ),
                   ],
                 ),

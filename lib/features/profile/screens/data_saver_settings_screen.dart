@@ -39,21 +39,26 @@ class _DataSaverSettingsScreenState extends State<DataSaverSettingsScreen> {
   Widget build(BuildContext context) {
     final mode = _service.mode;
     final autoDl = _service.autoDownload;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: isDark ? const Color(0xFF0B0F19) : const Color(0xFFF8FAFC),
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: isDark ? const Color(0xFF131927) : Colors.white,
         elevation: 0,
         surfaceTintColor: Colors.transparent,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Color(0xFF0F172A), size: 20),
+          icon: Icon(
+            Icons.arrow_back_ios_new_rounded,
+            color: isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A),
+            size: 20,
+          ),
           onPressed: () => Navigator.pop(context),
         ),
-        title: const Text(
+        title: Text(
           "Data Saver & Quality",
           style: TextStyle(
-            color: Color(0xFF0F172A),
+            color: isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A),
             fontWeight: FontWeight.w900,
             fontSize: 18,
           ),
@@ -67,10 +72,10 @@ class _DataSaverSettingsScreenState extends State<DataSaverSettingsScreen> {
           _buildHeroBanner(mode),
 
           const SizedBox(height: 24),
-          const Text(
+          Text(
             "DATA SAVER MODE",
             style: TextStyle(
-              color: Color(0xFF64748B),
+              color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
               fontSize: 12,
               fontWeight: FontWeight.w800,
               letterSpacing: 1.1,
@@ -111,15 +116,15 @@ class _DataSaverSettingsScreenState extends State<DataSaverSettingsScreen> {
             title: "Standard Quality (Off)",
             subtitle: "Original high resolution, 60fps reels, and full uncompressed media stream.",
             badge: "Full Quality",
-            badgeColor: const Color(0xFF64748B),
+            badgeColor: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
             icon: Icons.hd_rounded,
           ),
 
           const SizedBox(height: 28),
-          const Text(
+          Text(
             "MEDIA AUTO-DOWNLOAD ON MOBILE DATA",
             style: TextStyle(
-              color: Color(0xFF64748B),
+              color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
               fontSize: 12,
               fontWeight: FontWeight.w800,
               letterSpacing: 1.1,
@@ -129,16 +134,26 @@ class _DataSaverSettingsScreenState extends State<DataSaverSettingsScreen> {
 
           Container(
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: isDark ? const Color(0xFF131927) : Colors.white,
               borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
-              boxShadow: [
-                BoxShadow(
-                  color: const Color(0xFF0F172A).withValues(alpha: 0.04),
-                  blurRadius: 8,
-                  offset: const Offset(0, 2),
-                ),
-              ],
+              border: Border.all(
+                color: isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0),
+              ),
+              boxShadow: isDark
+                  ? [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.25),
+                        blurRadius: 8,
+                        offset: const Offset(0, 2),
+                      ),
+                    ]
+                  : [
+                      BoxShadow(
+                        color: const Color(0xFF0F172A).withValues(alpha: 0.04),
+                        blurRadius: 8,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
             ),
             child: Column(
               children: [
@@ -148,14 +163,14 @@ class _DataSaverSettingsScreenState extends State<DataSaverSettingsScreen> {
                   selected: autoDl == MediaAutoDownload.never,
                   onTap: () => _service.setAutoDownload(MediaAutoDownload.never),
                 ),
-                const Divider(height: 1, color: Color(0xFFE2E8F0)),
+                Divider(height: 1, color: isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0)),
                 _buildRadioTile(
                   title: "Wi-Fi Only (Recommended)",
                   subtitle: "Auto-download media when connected to Wi-Fi",
                   selected: autoDl == MediaAutoDownload.wifiOnly,
                   onTap: () => _service.setAutoDownload(MediaAutoDownload.wifiOnly),
                 ),
-                const Divider(height: 1, color: Color(0xFFE2E8F0)),
+                Divider(height: 1, color: isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0)),
                 _buildRadioTile(
                   title: "Always auto-download",
                   subtitle: "Download all media even on cellular data",
@@ -167,10 +182,10 @@ class _DataSaverSettingsScreenState extends State<DataSaverSettingsScreen> {
           ),
 
           const SizedBox(height: 28),
-          const Text(
+          Text(
             "STORAGE & CACHE MANAGEMENT",
             style: TextStyle(
-              color: Color(0xFF64748B),
+              color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
               fontSize: 12,
               fontWeight: FontWeight.w800,
               letterSpacing: 1.1,
@@ -181,16 +196,26 @@ class _DataSaverSettingsScreenState extends State<DataSaverSettingsScreen> {
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: isDark ? const Color(0xFF131927) : Colors.white,
               borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
-              boxShadow: [
-                BoxShadow(
-                  color: const Color(0xFF0F172A).withValues(alpha: 0.04),
-                  blurRadius: 8,
-                  offset: const Offset(0, 2),
-                ),
-              ],
+              border: Border.all(
+                color: isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0),
+              ),
+              boxShadow: isDark
+                  ? [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.25),
+                        blurRadius: 8,
+                        offset: const Offset(0, 2),
+                      ),
+                    ]
+                  : [
+                      BoxShadow(
+                        color: const Color(0xFF0F172A).withValues(alpha: 0.04),
+                        blurRadius: 8,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
             ),
             child: Row(
               children: [
@@ -207,7 +232,7 @@ class _DataSaverSettingsScreenState extends State<DataSaverSettingsScreen> {
                   ),
                 ),
                 const SizedBox(width: 14),
-                const Expanded(
+                Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -216,15 +241,15 @@ class _DataSaverSettingsScreenState extends State<DataSaverSettingsScreen> {
                         style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w800,
-                          color: Color(0xFF0F172A),
+                          color: isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A),
                         ),
                       ),
-                      SizedBox(height: 2),
+                      const SizedBox(height: 2),
                       Text(
                         "148.6 MB used • Safe to clear",
                         style: TextStyle(
                           fontSize: 12,
-                          color: Color(0xFF64748B),
+                          color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
                         ),
                       ),
                     ],
@@ -242,8 +267,8 @@ class _DataSaverSettingsScreenState extends State<DataSaverSettingsScreen> {
                     );
                   },
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFFF1F5F9),
-                    foregroundColor: const Color(0xFF0F172A),
+                    backgroundColor: isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9),
+                    foregroundColor: isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A),
                     elevation: 0,
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                     shape: RoundedRectangleBorder(
@@ -269,6 +294,7 @@ class _DataSaverSettingsScreenState extends State<DataSaverSettingsScreen> {
   }
 
   Widget _buildHeroBanner(DataSaverMode mode) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final isExtreme = mode == DataSaverMode.extreme;
     final isStd = mode == DataSaverMode.standard;
     final isActive = isExtreme || isStd;
@@ -281,14 +307,16 @@ class _DataSaverSettingsScreenState extends State<DataSaverSettingsScreen> {
               ? [const Color(0xFF0284C7), const Color(0xFF0369A1)]
               : isStd
                   ? [const Color(0xFF0284C7), const Color(0xFF38BDF8)]
-                  : [const Color(0xFFF1F5F9), const Color(0xFFE2E8F0)],
+                  : (isDark
+                      ? [const Color(0xFF1E293B), const Color(0xFF131927)]
+                      : [const Color(0xFFF1F5F9), const Color(0xFFE2E8F0)]),
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(22),
         boxShadow: [
           BoxShadow(
-            color: (isActive ? const Color(0xFF0284C7) : Colors.black).withValues(alpha: 0.18),
+            color: (isActive ? const Color(0xFF0284C7) : Colors.black).withValues(alpha: isDark ? 0.3 : 0.18),
             blurRadius: 16,
             offset: const Offset(0, 5),
           ),
@@ -302,7 +330,9 @@ class _DataSaverSettingsScreenState extends State<DataSaverSettingsScreen> {
               Container(
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: isActive ? Colors.white.withValues(alpha: 0.2) : Colors.white,
+                  color: isActive
+                      ? Colors.white.withValues(alpha: 0.2)
+                      : (isDark ? const Color(0xFF131927) : Colors.white),
                   shape: BoxShape.circle,
                 ),
                 child: Icon(
@@ -311,7 +341,7 @@ class _DataSaverSettingsScreenState extends State<DataSaverSettingsScreen> {
                       : isStd
                           ? Icons.wifi_tethering_rounded
                           : Icons.data_usage_rounded,
-                  color: isActive ? Colors.white : const Color(0xFF64748B),
+                  color: isActive ? Colors.white : (isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B)),
                   size: 26,
                 ),
               ),
@@ -323,7 +353,7 @@ class _DataSaverSettingsScreenState extends State<DataSaverSettingsScreen> {
                     Text(
                       isActive ? "Data Saver is Active" : "Full Bandwidth Mode",
                       style: TextStyle(
-                        color: isActive ? Colors.white : const Color(0xFF0F172A),
+                        color: isActive ? Colors.white : (isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A)),
                         fontSize: 16.5,
                         fontWeight: FontWeight.w900,
                       ),
@@ -336,7 +366,7 @@ class _DataSaverSettingsScreenState extends State<DataSaverSettingsScreen> {
                               ? "Balanced mode active: videos load efficiently"
                               : "No data limits applied: high-res 60fps streaming",
                       style: TextStyle(
-                        color: isActive ? const Color(0xFFE0F2FE) : const Color(0xFF64748B),
+                        color: isActive ? const Color(0xFFE0F2FE) : (isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B)),
                         fontSize: 12,
                       ),
                     ),
@@ -360,6 +390,7 @@ class _DataSaverSettingsScreenState extends State<DataSaverSettingsScreen> {
     required IconData icon,
   }) {
     final isSelected = mode == currentMode;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return InkWell(
       onTap: () => _service.setMode(mode),
@@ -368,19 +399,31 @@ class _DataSaverSettingsScreenState extends State<DataSaverSettingsScreen> {
         duration: const Duration(milliseconds: 200),
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFFF0F9FF) : Colors.white,
+          color: isSelected
+              ? (isDark ? const Color(0xFF0C243B) : const Color(0xFFF0F9FF))
+              : (isDark ? const Color(0xFF131927) : Colors.white),
           borderRadius: BorderRadius.circular(18),
           border: Border.all(
-            color: isSelected ? const Color(0xFF0284C7) : const Color(0xFFE2E8F0),
+            color: isSelected
+                ? (isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7))
+                : (isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0)),
             width: isSelected ? 1.8 : 1,
           ),
-          boxShadow: [
-            BoxShadow(
-              color: const Color(0xFF0F172A).withValues(alpha: 0.04),
-              blurRadius: 8,
-              offset: const Offset(0, 2),
-            ),
-          ],
+          boxShadow: isDark
+              ? [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.25),
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
+                  ),
+                ]
+              : [
+                  BoxShadow(
+                    color: const Color(0xFF0F172A).withValues(alpha: 0.04),
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -388,12 +431,17 @@ class _DataSaverSettingsScreenState extends State<DataSaverSettingsScreen> {
             Container(
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: (isSelected ? const Color(0xFF0284C7) : const Color(0xFF64748B)).withValues(alpha: 0.1),
+                color: (isSelected
+                        ? (isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7))
+                        : (isDark ? const Color(0xFF475569) : const Color(0xFF64748B)))
+                    .withValues(alpha: 0.12),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Icon(
                 icon,
-                color: isSelected ? const Color(0xFF0284C7) : const Color(0xFF64748B),
+                color: isSelected
+                    ? (isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7))
+                    : (isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B)),
                 size: 22,
               ),
             ),
@@ -408,7 +456,7 @@ class _DataSaverSettingsScreenState extends State<DataSaverSettingsScreen> {
                         child: Text(
                           title,
                           style: TextStyle(
-                            color: const Color(0xFF0F172A),
+                            color: isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A),
                             fontSize: 14.5,
                             fontWeight: isSelected ? FontWeight.w900 : FontWeight.w700,
                           ),
@@ -435,8 +483,8 @@ class _DataSaverSettingsScreenState extends State<DataSaverSettingsScreen> {
                   const SizedBox(height: 4),
                   Text(
                     subtitle,
-                    style: const TextStyle(
-                      color: Color(0xFF64748B),
+                    style: TextStyle(
+                      color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
                       fontSize: 12,
                       height: 1.35,
                     ),
@@ -447,7 +495,9 @@ class _DataSaverSettingsScreenState extends State<DataSaverSettingsScreen> {
             const SizedBox(width: 8),
             Icon(
               isSelected ? Icons.check_circle_rounded : Icons.radio_button_off_rounded,
-              color: isSelected ? const Color(0xFF0284C7) : const Color(0xFFCBD5E1),
+              color: isSelected
+                  ? (isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7))
+                  : (isDark ? const Color(0xFF475569) : const Color(0xFFCBD5E1)),
               size: 20,
             ),
           ],
@@ -462,23 +512,30 @@ class _DataSaverSettingsScreenState extends State<DataSaverSettingsScreen> {
     required bool selected,
     required VoidCallback onTap,
   }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return ListTile(
       onTap: onTap,
       title: Text(
         title,
         style: TextStyle(
-          color: const Color(0xFF0F172A),
+          color: isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A),
           fontSize: 13.5,
           fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
         ),
       ),
       subtitle: Text(
         subtitle,
-        style: const TextStyle(color: Color(0xFF64748B), fontSize: 11.5),
+        style: TextStyle(
+          color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+          fontSize: 11.5,
+        ),
       ),
       trailing: Icon(
         selected ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded,
-        color: selected ? const Color(0xFF0284C7) : const Color(0xFFCBD5E1),
+        color: selected
+            ? (isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7))
+            : (isDark ? const Color(0xFF475569) : const Color(0xFFCBD5E1)),
         size: 20,
       ),
     );

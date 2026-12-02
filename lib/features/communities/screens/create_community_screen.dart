@@ -89,65 +89,68 @@ class _CreateCommunityScreenState extends State<CreateCommunityScreen> {
     }
   }
 
+  bool get _isDark => Theme.of(context).brightness == Brightness.dark;
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: _isDark ? const Color(0xFF0B0F19) : const Color(0xFFF8FAFC),
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: _isDark ? const Color(0xFF0B0F19) : Colors.white,
         elevation: 0,
         surfaceTintColor: Colors.transparent,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Color(0xFF0F172A), size: 20),
+          icon: Icon(Icons.arrow_back_ios_new_rounded, color: _isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A), size: 20),
           onPressed: () => Navigator.pop(context),
         ),
-        title: const Text(
+        title: Text(
           "Create Community",
-          style: TextStyle(color: Color(0xFF0F172A), fontWeight: FontWeight.w900, fontSize: 18),
+          style: TextStyle(color: _isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A), fontWeight: FontWeight.w900, fontSize: 18),
         ),
         centerTitle: true,
       ),
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
-          const Text(
+          Text(
             "COMMUNITY NAME",
-            style: TextStyle(color: Color(0xFF64748B), fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 1.1),
+            style: TextStyle(color: _isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B), fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 1.1),
           ),
           const SizedBox(height: 8),
           TextField(
             controller: _nameController,
-            style: const TextStyle(color: Color(0xFF0F172A), fontWeight: FontWeight.w600),
+            style: TextStyle(color: _isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A), fontWeight: FontWeight.w600),
             decoration: InputDecoration(
               hintText: "e.g. Flutter Masterclass Afghan, Crypto Pro Traders",
-              hintStyle: const TextStyle(color: Color(0xFF94A3B8), fontSize: 13),
+              hintStyle: TextStyle(color: _isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8), fontSize: 13),
               filled: true,
-              fillColor: Colors.white,
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFFE2E8F0))),
-              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFFE2E8F0))),
-              focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFF0284C7), width: 1.5)),
+              fillColor: _isDark ? const Color(0xFF131927) : Colors.white,
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: _isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0))),
+              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: _isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0))),
+              focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: _isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7), width: 1.5)),
             ),
           ),
           const SizedBox(height: 20),
 
-          const Text(
+          Text(
             "CATEGORY",
-            style: TextStyle(color: Color(0xFF64748B), fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 1.1),
+            style: TextStyle(color: _isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B), fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 1.1),
           ),
           const SizedBox(height: 8),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: _isDark ? const Color(0xFF131927) : Colors.white,
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
+              border: Border.all(color: _isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0)),
             ),
             child: DropdownButtonHideUnderline(
               child: DropdownButton<String>(
                 value: _category,
                 isExpanded: true,
-                dropdownColor: Colors.white,
-                style: const TextStyle(color: Color(0xFF0F172A), fontWeight: FontWeight.bold),
+                dropdownColor: _isDark ? const Color(0xFF131927) : Colors.white,
+                iconEnabledColor: _isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                style: TextStyle(color: _isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A), fontWeight: FontWeight.bold),
                 items: _categories.map((c) {
                   return DropdownMenuItem<String>(
                     value: c['id'],
@@ -162,23 +165,23 @@ class _CreateCommunityScreenState extends State<CreateCommunityScreen> {
           ),
           const SizedBox(height: 20),
 
-          const Text(
+          Text(
             "DESCRIPTION",
-            style: TextStyle(color: Color(0xFF64748B), fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 1.1),
+            style: TextStyle(color: _isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B), fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 1.1),
           ),
           const SizedBox(height: 8),
           TextField(
             controller: _descController,
             maxLines: 4,
-            style: const TextStyle(color: Color(0xFF0F172A), fontWeight: FontWeight.w500),
+            style: TextStyle(color: _isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A), fontWeight: FontWeight.w500),
             decoration: InputDecoration(
               hintText: "What is this group about? Who should join?",
-              hintStyle: const TextStyle(color: Color(0xFF94A3B8), fontSize: 13),
+              hintStyle: TextStyle(color: _isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8), fontSize: 13),
               filled: true,
-              fillColor: Colors.white,
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFFE2E8F0))),
-              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFFE2E8F0))),
-              focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFF0284C7), width: 1.5)),
+              fillColor: _isDark ? const Color(0xFF131927) : Colors.white,
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: _isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0))),
+              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: _isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0))),
+              focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: _isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7), width: 1.5)),
             ),
           ),
           const SizedBox(height: 20),
@@ -187,20 +190,22 @@ class _CreateCommunityScreenState extends State<CreateCommunityScreen> {
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: _isDark ? const Color(0xFF131927) : Colors.white,
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
-              boxShadow: [
-                BoxShadow(
-                  color: const Color(0xFF0F172A).withValues(alpha: 0.04),
-                  blurRadius: 8,
-                  offset: const Offset(0, 2),
-                ),
-              ],
+              border: Border.all(color: _isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0)),
+              boxShadow: _isDark
+                  ? []
+                  : [
+                      BoxShadow(
+                        color: const Color(0xFF0F172A).withValues(alpha: 0.04),
+                        blurRadius: 8,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
             ),
             child: Row(
               children: [
-                Icon(_isPrivate ? Icons.lock_rounded : Icons.public_rounded, color: const Color(0xFF0284C7), size: 24),
+                Icon(_isPrivate ? Icons.lock_rounded : Icons.public_rounded, color: _isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7), size: 24),
                 const SizedBox(width: 14),
                 Expanded(
                   child: Column(
@@ -208,18 +213,18 @@ class _CreateCommunityScreenState extends State<CreateCommunityScreen> {
                     children: [
                       Text(
                         _isPrivate ? "Private Community" : "Public Community",
-                        style: const TextStyle(color: Color(0xFF0F172A), fontWeight: FontWeight.w800, fontSize: 14),
+                        style: TextStyle(color: _isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A), fontWeight: FontWeight.w800, fontSize: 14),
                       ),
                       Text(
                         _isPrivate ? "Only approved members can view and post" : "Anyone on ZEV can find and view posts",
-                        style: const TextStyle(color: Color(0xFF64748B), fontSize: 11.5),
+                        style: TextStyle(color: _isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B), fontSize: 11.5),
                       ),
                     ],
                   ),
                 ),
                 Switch(
                   value: _isPrivate,
-                  activeThumbColor: const Color(0xFF0284C7),
+                  activeThumbColor: _isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7),
                   onChanged: (val) => setState(() => _isPrivate = val),
                 ),
               ],

@@ -148,6 +148,14 @@ class _StoryViewerScreenState extends State<StoryViewerScreen>
     with SingleTickerProviderStateMixin {
   final SupabaseClient supabase = Supabase.instance.client;
 
+  bool get _isDark => Theme.of(context).brightness == Brightness.dark;
+  Color get _cardColor => _isDark ? const Color(0xFF131927) : ZevColors.white;
+  Color get _innerColor => _isDark ? const Color(0xFF1A2234) : ZevColors.softSurface;
+  Color get _borderColor => _isDark ? const Color(0xFF1E293B) : ZevColors.border;
+  Color get _textColor => _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy;
+  Color get _textSecColor => _isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary;
+  Color get _textMutedColor => _isDark ? const Color(0xFF64748B) : ZevColors.textMuted;
+
   late int _currentFriendIndex;
   late ActiveFriendStory _currentFriendStory;
   String? _pendingInitialStoryId;
@@ -657,23 +665,26 @@ class _StoryViewerScreenState extends State<StoryViewerScreen>
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: ZevColors.white,
+        backgroundColor: _cardColor,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text(
+        title: Text(
           'Delete Story?',
           style: TextStyle(
             fontWeight: FontWeight.w800,
-            color: ZevColors.deepNavy,
+            color: _textColor,
           ),
         ),
-        content: const Text(
+        content: Text(
           'This story will be removed from your active stories.',
-          style: TextStyle(color: ZevColors.textSecondary),
+          style: TextStyle(color: _textSecColor),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: Text(
+              'Cancel',
+              style: TextStyle(color: _textSecColor),
+            ),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
@@ -761,9 +772,9 @@ class _StoryViewerScreenState extends State<StoryViewerScreen>
       backgroundColor: Colors.transparent,
       builder: (sheetCtx) => Container(
         padding: const EdgeInsets.fromLTRB(18, 12, 18, 22),
-        decoration: const BoxDecoration(
-          color: ZevColors.softSurface,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        decoration: BoxDecoration(
+          color: _innerColor,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
         ),
         child: SafeArea(
           top: false,
@@ -774,7 +785,7 @@ class _StoryViewerScreenState extends State<StoryViewerScreen>
                 width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: ZevColors.border,
+                  color: _borderColor,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -783,7 +794,7 @@ class _StoryViewerScreenState extends State<StoryViewerScreen>
                 _buildOptionTile(
                   icon: Icons.visibility_outlined,
                   title: 'Story Insights & Viewers',
-                  color: ZevColors.deepNavy,
+                  color: _textColor,
                   onTap: () {
                     Navigator.pop(sheetCtx);
                     _openInsightsSheet(storyId);
@@ -793,7 +804,7 @@ class _StoryViewerScreenState extends State<StoryViewerScreen>
                 _buildOptionTile(
                   icon: Icons.bookmark_add_outlined,
                   title: 'Save to Highlight',
-                  color: ZevColors.deepNavy,
+                  color: _textColor,
                   onTap: () {
                     Navigator.pop(sheetCtx);
                     _openSaveToHighlightSheet(story);
@@ -823,7 +834,7 @@ class _StoryViewerScreenState extends State<StoryViewerScreen>
                 _buildOptionTile(
                   icon: Icons.person_outline_rounded,
                   title: 'View @$_ownerUsername\'s Profile',
-                  color: ZevColors.deepNavy,
+                  color: _textColor,
                   onTap: () {
                     Navigator.pop(sheetCtx);
                     ProfileScreen.open(
@@ -836,7 +847,7 @@ class _StoryViewerScreenState extends State<StoryViewerScreen>
                 _buildOptionTile(
                   icon: Icons.volume_off_outlined,
                   title: 'Mute @$_ownerUsername\'s Stories',
-                  color: ZevColors.deepNavy,
+                  color: _textColor,
                   onTap: () {
                     Navigator.pop(sheetCtx);
                     _muteUserStories();
@@ -878,9 +889,9 @@ class _StoryViewerScreenState extends State<StoryViewerScreen>
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
         decoration: BoxDecoration(
-          color: ZevColors.white,
+          color: _cardColor,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: ZevColors.border),
+          border: Border.all(color: _borderColor),
         ),
         child: Row(
           children: [
@@ -896,10 +907,10 @@ class _StoryViewerScreenState extends State<StoryViewerScreen>
                 ),
               ),
             ),
-            const Icon(
+            Icon(
               Icons.chevron_right_rounded,
               size: 19,
-              color: ZevColors.textMuted,
+              color: _textMutedColor,
             ),
           ],
         ),
@@ -1705,6 +1716,15 @@ class _StoryInsightsSheet extends StatefulWidget {
 }
 
 class _StoryInsightsSheetState extends State<_StoryInsightsSheet> {
+  bool get _isDark => Theme.of(context).brightness == Brightness.dark;
+  Color get _canvasColor => _isDark ? const Color(0xFF0B0F19) : ZevColors.white;
+  Color get _cardColor => _isDark ? const Color(0xFF131927) : ZevColors.white;
+  Color get _innerColor => _isDark ? const Color(0xFF1A2234) : ZevColors.softSurface;
+  Color get _borderColor => _isDark ? const Color(0xFF1E293B) : ZevColors.border;
+  Color get _textColor => _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy;
+  Color get _textSecColor => _isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary;
+  Color get _textMutedColor => _isDark ? const Color(0xFF64748B) : ZevColors.textMuted;
+
   bool _loading = true;
   int _tab = 0; // 0: Viewers, 1: Reactions, 2: Replies
   int _viewsCount = 0;
@@ -1759,9 +1779,9 @@ class _StoryInsightsSheetState extends State<_StoryInsightsSheet> {
   Widget build(BuildContext context) {
     return Container(
       height: MediaQuery.of(context).size.height * 0.72,
-      decoration: const BoxDecoration(
-        color: ZevColors.softSurface,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      decoration: BoxDecoration(
+        color: _canvasColor,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
       ),
       child: SafeArea(
         top: false,
@@ -1772,7 +1792,7 @@ class _StoryInsightsSheetState extends State<_StoryInsightsSheet> {
               width: 40,
               height: 4,
               decoration: BoxDecoration(
-                color: ZevColors.border,
+                color: _borderColor,
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
@@ -1780,12 +1800,12 @@ class _StoryInsightsSheetState extends State<_StoryInsightsSheet> {
               padding: const EdgeInsets.fromLTRB(18, 14, 18, 10),
               child: Row(
                 children: [
-                  const Text(
+                  Text(
                     'Story Activity',
                     style: TextStyle(
                       fontSize: 17,
                       fontWeight: FontWeight.w900,
-                      color: ZevColors.deepNavy,
+                      color: _textColor,
                     ),
                   ),
                   const Spacer(),
@@ -1836,21 +1856,25 @@ class _StoryInsightsSheetState extends State<_StoryInsightsSheet> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
       decoration: BoxDecoration(
-        color: ZevColors.white,
+        color: _cardColor,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: ZevColors.border),
+        border: Border.all(color: _borderColor),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 14, color: ZevColors.secondaryBlue),
+          Icon(
+            icon,
+            size: 14,
+            color: _isDark ? const Color(0xFF38BDF8) : ZevColors.secondaryBlue,
+          ),
           const SizedBox(width: 4),
           Text(
             value,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w800,
-              color: ZevColors.deepNavy,
+              color: _textColor,
             ),
           ),
         ],
@@ -1866,10 +1890,10 @@ class _StoryInsightsSheetState extends State<_StoryInsightsSheet> {
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 9),
           decoration: BoxDecoration(
-            color: active ? ZevColors.primaryBlue : ZevColors.white,
+            color: active ? ZevColors.primaryBlue : _cardColor,
             borderRadius: BorderRadius.circular(13),
             border: Border.all(
-              color: active ? ZevColors.primaryBlue : ZevColors.border,
+              color: active ? ZevColors.primaryBlue : _borderColor,
             ),
           ),
           child: Center(
@@ -1880,7 +1904,7 @@ class _StoryInsightsSheetState extends State<_StoryInsightsSheet> {
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: active ? FontWeight.w800 : FontWeight.w600,
-                color: active ? ZevColors.deepNavy : ZevColors.textSecondary,
+                color: active ? ZevColors.deepNavy : _textSecColor,
               ),
             ),
           ),
@@ -2000,9 +2024,9 @@ class _StoryInsightsSheetState extends State<_StoryInsightsSheet> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         decoration: BoxDecoration(
-          color: ZevColors.white,
+          color: _cardColor,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: ZevColors.border),
+          border: Border.all(color: _borderColor),
         ),
         child: Row(
           children: [
@@ -2011,13 +2035,13 @@ class _StoryInsightsSheetState extends State<_StoryInsightsSheet> {
                 : Container(
                     width: 40,
                     height: 40,
-                    decoration: const BoxDecoration(
+                    decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: ZevColors.softSurface,
+                      color: _innerColor,
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.person_rounded,
-                      color: ZevColors.textMuted,
+                      color: _textMutedColor,
                       size: 20,
                     ),
                   ),
@@ -2033,10 +2057,10 @@ class _StoryInsightsSheetState extends State<_StoryInsightsSheet> {
                           '@$username',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 13.5,
                             fontWeight: FontWeight.w800,
-                            color: ZevColors.deepNavy,
+                            color: _textColor,
                           ),
                         ),
                       ),
@@ -2055,9 +2079,9 @@ class _StoryInsightsSheetState extends State<_StoryInsightsSheet> {
                       subtitle,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
-                        color: ZevColors.textSecondary,
+                        color: _textSecColor,
                       ),
                     ),
                 ],
@@ -2077,9 +2101,9 @@ class _StoryInsightsSheetState extends State<_StoryInsightsSheet> {
     return Center(
       child: Text(
         msg,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 13.5,
-          color: ZevColors.textSecondary,
+          color: _textSecColor,
           fontWeight: FontWeight.w600,
         ),
       ),
@@ -2108,6 +2132,14 @@ class _SaveStoryToHighlightSheetState
     extends State<_SaveStoryToHighlightSheet> {
   final StoryHighlightService _service = StoryHighlightService();
   final TextEditingController _titleCtrl = TextEditingController();
+
+  bool get _isDark => Theme.of(context).brightness == Brightness.dark;
+  Color get _cardColor => _isDark ? const Color(0xFF131927) : ZevColors.white;
+  Color get _innerColor => _isDark ? const Color(0xFF1A2234) : ZevColors.softSurface;
+  Color get _borderColor => _isDark ? const Color(0xFF1E293B) : ZevColors.border;
+  Color get _textColor => _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy;
+  Color get _textSecColor => _isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary;
+  Color get _textMutedColor => _isDark ? const Color(0xFF64748B) : ZevColors.textMuted;
 
   bool _loading = true;
   bool _saving = false;
@@ -2225,9 +2257,9 @@ class _SaveStoryToHighlightSheetState
         18,
         MediaQuery.of(context).viewInsets.bottom + 20,
       ),
-      decoration: const BoxDecoration(
-        color: ZevColors.softSurface,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      decoration: BoxDecoration(
+        color: _innerColor,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
       ),
       child: SafeArea(
         top: false,
@@ -2240,18 +2272,18 @@ class _SaveStoryToHighlightSheetState
                 width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: ZevColors.border,
+                  color: _borderColor,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
             ),
             const SizedBox(height: 14),
-            const Text(
+            Text(
               'Save to Highlight',
               style: TextStyle(
                 fontSize: 17,
                 fontWeight: FontWeight.w900,
-                color: ZevColors.deepNavy,
+                color: _textColor,
               ),
             ),
             const SizedBox(height: 12),
@@ -2262,14 +2294,23 @@ class _SaveStoryToHighlightSheetState
                     height: 44,
                     padding: const EdgeInsets.symmetric(horizontal: 14),
                     decoration: BoxDecoration(
-                      color: ZevColors.white,
+                      color: _cardColor,
                       borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: ZevColors.border),
+                      border: Border.all(color: _borderColor),
                     ),
                     child: TextField(
                       controller: _titleCtrl,
-                      decoration: const InputDecoration(
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: _textColor,
+                      ),
+                      decoration: InputDecoration(
                         hintText: 'New highlight title...',
+                        hintStyle: TextStyle(
+                          color: _textMutedColor,
+                          fontSize: 14,
+                        ),
                         border: InputBorder.none,
                         isDense: true,
                       ),
@@ -2293,12 +2334,12 @@ class _SaveStoryToHighlightSheetState
             if (_loading)
               const ZevSkeleton(width: double.infinity, height: 60)
             else if (_highlights.isNotEmpty) ...[
-              const Text(
+              Text(
                 'Or add to existing',
                 style: TextStyle(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w700,
-                  color: ZevColors.textSecondary,
+                  color: _textSecColor,
                 ),
               ),
               const SizedBox(height: 8),
@@ -2326,7 +2367,7 @@ class _SaveStoryToHighlightSheetState
                                   color: ZevColors.primaryBlue,
                                   width: 1.5,
                                 ),
-                                color: ZevColors.white,
+                                color: _cardColor,
                               ),
                               child: h.coverUrl.isNotEmpty
                                   ? ZevCachedImage.avatar(
@@ -2343,10 +2384,10 @@ class _SaveStoryToHighlightSheetState
                               h.title,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 11.5,
                                 fontWeight: FontWeight.w700,
-                                color: ZevColors.deepNavy,
+                                color: _textColor,
                               ),
                             ),
                           ],

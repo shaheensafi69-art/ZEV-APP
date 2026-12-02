@@ -385,23 +385,29 @@ class _UserFollowsScreenState extends State<UserFollowsScreen>
     String followerId,
     String username,
   ) async {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     HapticFeedback.lightImpact();
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: ZevColors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-        title: const Text(
+        backgroundColor: isDark ? const Color(0xFF131927) : ZevColors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(22),
+          side: isDark
+              ? const BorderSide(color: Color(0xFF1E293B), width: 1.2)
+              : BorderSide.none,
+        ),
+        title: Text(
           'Remove Follower?',
           style: TextStyle(
             fontWeight: FontWeight.w800,
-            color: ZevColors.deepNavy,
+            color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
           ),
         ),
         content: Text(
           'ZEV won\'t tell @$username they were removed from your followers.',
-          style: const TextStyle(
-            color: ZevColors.textSecondary,
+          style: TextStyle(
+            color: isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary,
             fontSize: 13.5,
             height: 1.4,
           ),
@@ -409,7 +415,13 @@ class _UserFollowsScreenState extends State<UserFollowsScreen>
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: Text(
+              'Cancel',
+              style: TextStyle(
+                color: isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
           ),
           ElevatedButton(
             onPressed: () => Navigator.pop(ctx, true),
@@ -495,16 +507,17 @@ class _UserFollowsScreenState extends State<UserFollowsScreen>
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
-      backgroundColor: ZevColors.softSurface,
+      backgroundColor: isDark ? const Color(0xFF0B0F19) : ZevColors.softSurface,
       appBar: AppBar(
-        backgroundColor: ZevColors.white,
+        backgroundColor: isDark ? const Color(0xFF0B0F19) : ZevColors.white,
         elevation: 0,
         surfaceTintColor: Colors.transparent,
         leading: IconButton(
-          icon: const Icon(
+          icon: Icon(
             Icons.arrow_back_ios_new_rounded,
-            color: ZevColors.deepNavy,
+            color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
             size: 20,
           ),
           onPressed: () => Navigator.pop(context),
@@ -515,24 +528,28 @@ class _UserFollowsScreenState extends State<UserFollowsScreen>
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               decoration: BoxDecoration(
-                color: ZevColors.secondaryBlue.withValues(alpha: 0.1),
+                color: isDark
+                    ? const Color(0xFF1A2234)
+                    : ZevColors.secondaryBlue.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.people_alt_rounded,
                     size: 15,
-                    color: ZevColors.secondaryBlue,
+                    color: isDark
+                        ? const Color(0xFF00D4FF)
+                        : ZevColors.secondaryBlue,
                   ),
                   const SizedBox(width: 6),
                   Text(
                     "@${widget.username}",
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w800,
-                      color: ZevColors.deepNavy,
+                      color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                       letterSpacing: -0.2,
                     ),
                   ),
@@ -570,19 +587,30 @@ class _UserFollowsScreenState extends State<UserFollowsScreen>
                           height: 48,
                           padding: const EdgeInsets.all(4),
                           decoration: BoxDecoration(
-                            color: ZevColors.border,
+                            color: isDark
+                                ? const Color(0xFF131927)
+                                : ZevColors.border,
                             borderRadius: BorderRadius.circular(24),
+                            border: Border.all(
+                              color: isDark
+                                  ? const Color(0xFF1E293B)
+                                  : Colors.white,
+                              width: 1.2,
+                            ),
                             boxShadow: [
                               BoxShadow(
-                                color: ZevColors.deepNavy.withValues(alpha: 0.05),
+                                color: isDark
+                                    ? Colors.black.withValues(alpha: 0.3)
+                                    : ZevColors.deepNavy.withValues(alpha: 0.05),
                                 blurRadius: 6,
                                 offset: const Offset(0, 2),
                               ),
-                              const BoxShadow(
-                                color: ZevColors.white,
-                                blurRadius: 4,
-                                offset: Offset(0, -1),
-                              ),
+                              if (!isDark)
+                                const BoxShadow(
+                                  color: ZevColors.white,
+                                  blurRadius: 4,
+                                  offset: Offset(0, -1),
+                                ),
                             ],
                           ),
                           child: Row(
@@ -624,23 +652,28 @@ class _UserFollowsScreenState extends State<UserFollowsScreen>
                         child: Container(
                           height: 44,
                           decoration: BoxDecoration(
-                            color: ZevColors.white,
+                            color: isDark ? const Color(0xFF131927) : ZevColors.white,
                             borderRadius: BorderRadius.circular(22),
                             border: Border.all(
-                              color: ZevColors.white.withValues(alpha: 0.95),
+                              color: isDark
+                                  ? const Color(0xFF1E293B)
+                                  : ZevColors.white.withValues(alpha: 0.95),
                               width: 1.5,
                             ),
                             boxShadow: [
                               BoxShadow(
-                                color: ZevColors.deepNavy.withValues(alpha: 0.05),
+                                color: isDark
+                                    ? Colors.black.withValues(alpha: 0.25)
+                                    : ZevColors.deepNavy.withValues(alpha: 0.05),
                                 blurRadius: 10,
                                 offset: const Offset(0, 3),
                               ),
-                              const BoxShadow(
-                                color: ZevColors.white,
-                                blurRadius: 5,
-                                offset: Offset(0, -1),
-                              ),
+                              if (!isDark)
+                                const BoxShadow(
+                                  color: ZevColors.white,
+                                  blurRadius: 5,
+                                  offset: Offset(0, -1),
+                                ),
                             ],
                           ),
                           padding: const EdgeInsets.symmetric(horizontal: 14),
@@ -650,32 +683,40 @@ class _UserFollowsScreenState extends State<UserFollowsScreen>
                                 width: 26,
                                 height: 26,
                                 decoration: BoxDecoration(
-                                  color: ZevColors.secondaryBlue.withValues(
-                                    alpha: 0.12,
-                                  ),
+                                  color: isDark
+                                      ? const Color(0xFF1A2234)
+                                      : ZevColors.secondaryBlue.withValues(
+                                          alpha: 0.12,
+                                        ),
                                   shape: BoxShape.circle,
                                 ),
-                                child: const Icon(
+                                child: Icon(
                                   Icons.search_rounded,
                                   size: 16,
-                                  color: ZevColors.secondaryBlue,
+                                  color: isDark
+                                      ? const Color(0xFF00D4FF)
+                                      : ZevColors.secondaryBlue,
                                 ),
                               ),
                               const SizedBox(width: 10),
                               Expanded(
                                 child: TextField(
                                   controller: _searchCtrl,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 13.5,
                                     fontWeight: FontWeight.w600,
-                                    color: ZevColors.deepNavy,
+                                    color: isDark
+                                        ? const Color(0xFFF8FAFC)
+                                        : ZevColors.deepNavy,
                                   ),
-                                  decoration: const InputDecoration(
+                                  decoration: InputDecoration(
                                     hintText: "Search people...",
                                     hintStyle: TextStyle(
                                       fontSize: 13,
                                       fontWeight: FontWeight.w500,
-                                      color: ZevColors.textMuted,
+                                      color: isDark
+                                          ? const Color(0xFF64748B)
+                                          : ZevColors.textMuted,
                                     ),
                                     border: InputBorder.none,
                                     isDense: true,
@@ -691,14 +732,18 @@ class _UserFollowsScreenState extends State<UserFollowsScreen>
                                   },
                                   child: Container(
                                     padding: const EdgeInsets.all(3),
-                                    decoration: const BoxDecoration(
-                                      color: ZevColors.border,
+                                    decoration: BoxDecoration(
+                                      color: isDark
+                                          ? const Color(0xFF1A2234)
+                                          : ZevColors.border,
                                       shape: BoxShape.circle,
                                     ),
-                                    child: const Icon(
+                                    child: Icon(
                                       Icons.close_rounded,
                                       size: 13,
-                                      color: ZevColors.textSecondary,
+                                      color: isDark
+                                          ? const Color(0xFF94A3B8)
+                                          : ZevColors.textSecondary,
                                     ),
                                   ),
                                 ),
@@ -747,6 +792,7 @@ class _UserFollowsScreenState extends State<UserFollowsScreen>
     required int count,
   }) {
     final isSelected = _activeTabIndex == index;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return GestureDetector(
       onTap: () {
@@ -758,23 +804,31 @@ class _UserFollowsScreenState extends State<UserFollowsScreen>
         curve: Curves.easeOutCubic,
         padding: const EdgeInsets.symmetric(horizontal: 6),
         decoration: BoxDecoration(
-          color: isSelected ? ZevColors.white : Colors.transparent,
+          color: isSelected
+              ? (isDark ? const Color(0xFF1A2234) : ZevColors.white)
+              : Colors.transparent,
           borderRadius: BorderRadius.circular(20),
           border: isSelected
-              ? Border.all(color: ZevColors.white, width: 1.2)
+              ? Border.all(
+                  color: isDark ? const Color(0xFF1E293B) : ZevColors.white,
+                  width: 1.2,
+                )
               : null,
           boxShadow: isSelected
               ? [
                   BoxShadow(
-                    color: ZevColors.deepNavy.withValues(alpha: 0.08),
+                    color: isDark
+                        ? Colors.black.withValues(alpha: 0.3)
+                        : ZevColors.deepNavy.withValues(alpha: 0.08),
                     blurRadius: 10,
                     offset: const Offset(0, 3),
                   ),
-                  const BoxShadow(
-                    color: ZevColors.white,
-                    blurRadius: 4,
-                    offset: Offset(0, -1),
-                  ),
+                  if (!isDark)
+                    const BoxShadow(
+                      color: ZevColors.white,
+                      blurRadius: 4,
+                      offset: Offset(0, -1),
+                    ),
                 ]
               : null,
         ),
@@ -790,8 +844,8 @@ class _UserFollowsScreenState extends State<UserFollowsScreen>
                   fontSize: 12.5,
                   fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
                   color: isSelected
-                      ? ZevColors.deepNavy
-                      : ZevColors.textSecondary,
+                      ? (isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy)
+                      : (isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary),
                 ),
               ),
               const SizedBox(width: 5),
@@ -800,8 +854,12 @@ class _UserFollowsScreenState extends State<UserFollowsScreen>
                     const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 decoration: BoxDecoration(
                   color: isSelected
-                      ? ZevColors.secondaryBlue.withValues(alpha: 0.14)
-                      : ZevColors.textMuted.withValues(alpha: 0.2),
+                      ? (isDark
+                          ? const Color(0xFF00D4FF).withValues(alpha: 0.18)
+                          : ZevColors.secondaryBlue.withValues(alpha: 0.14))
+                      : (isDark
+                          ? const Color(0xFF1E293B)
+                          : ZevColors.textMuted.withValues(alpha: 0.2)),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Text(
@@ -812,8 +870,8 @@ class _UserFollowsScreenState extends State<UserFollowsScreen>
                     fontSize: 10.5,
                     fontWeight: FontWeight.w800,
                     color: isSelected
-                        ? ZevColors.secondaryBlue
-                        : ZevColors.textSecondary,
+                        ? (isDark ? const Color(0xFF00D4FF) : ZevColors.secondaryBlue)
+                        : (isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary),
                   ),
                 ),
               ),
@@ -902,27 +960,33 @@ class _UserFollowsScreenState extends State<UserFollowsScreen>
         final fullName = (req['full_name'] ?? username).toString();
         final avatar = (req['avatar_url'] ?? '').toString();
         final isVerified = req['is_verified'] == true;
+        final isDark = Theme.of(context).brightness == Brightness.dark;
 
         return Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           decoration: BoxDecoration(
-            color: ZevColors.white,
+            color: isDark ? const Color(0xFF131927) : ZevColors.white,
             borderRadius: BorderRadius.circular(20),
             border: Border.all(
-              color: ZevColors.white.withValues(alpha: 0.95),
+              color: isDark
+                  ? const Color(0xFF1E293B)
+                  : ZevColors.white.withValues(alpha: 0.95),
               width: 1.2,
             ),
             boxShadow: [
               BoxShadow(
-                color: ZevColors.deepNavy.withValues(alpha: 0.04),
+                color: isDark
+                    ? Colors.black.withValues(alpha: 0.3)
+                    : ZevColors.deepNavy.withValues(alpha: 0.04),
                 blurRadius: 10,
                 offset: const Offset(0, 3),
               ),
-              const BoxShadow(
-                color: ZevColors.white,
-                blurRadius: 4,
-                offset: Offset(0, -1),
-              ),
+              if (!isDark)
+                const BoxShadow(
+                  color: ZevColors.white,
+                  blurRadius: 4,
+                  offset: Offset(0, -1),
+                ),
             ],
           ),
           child: Row(
@@ -946,19 +1010,23 @@ class _UserFollowsScreenState extends State<UserFollowsScreen>
                                     username,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 14,
                                       fontWeight: FontWeight.w800,
-                                      color: ZevColors.deepNavy,
+                                      color: isDark
+                                          ? const Color(0xFFF8FAFC)
+                                          : ZevColors.deepNavy,
                                     ),
                                   ),
                                 ),
                                 if (isVerified) ...[
                                   const SizedBox(width: 4),
-                                  const Icon(
+                                  Icon(
                                     Icons.verified_rounded,
                                     size: 14,
-                                    color: ZevColors.primaryBlue,
+                                    color: isDark
+                                        ? const Color(0xFF00D4FF)
+                                        : ZevColors.primaryBlue,
                                   ),
                                 ],
                               ],
@@ -968,10 +1036,12 @@ class _UserFollowsScreenState extends State<UserFollowsScreen>
                               fullName,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w500,
-                                color: ZevColors.textSecondary,
+                                color: isDark
+                                    ? const Color(0xFF94A3B8)
+                                    : ZevColors.textSecondary,
                               ),
                             ),
                           ],
@@ -988,15 +1058,19 @@ class _UserFollowsScreenState extends State<UserFollowsScreen>
                   padding:
                       const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
                   decoration: BoxDecoration(
-                    color: ZevColors.secondaryBlue,
+                    color: isDark
+                        ? const Color(0xFF00D4FF)
+                        : ZevColors.secondaryBlue,
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: const Text(
+                  child: Text(
                     'Confirm',
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w800,
-                      color: ZevColors.white,
+                      color: isDark
+                          ? const Color(0xFF080D1A)
+                          : ZevColors.white,
                     ),
                   ),
                 ),
@@ -1007,14 +1081,20 @@ class _UserFollowsScreenState extends State<UserFollowsScreen>
                 child: Container(
                   padding: const EdgeInsets.all(7),
                   decoration: BoxDecoration(
-                    color: ZevColors.softSurface,
+                    color: isDark
+                        ? const Color(0xFF1A2234)
+                        : ZevColors.softSurface,
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: ZevColors.border),
+                    border: Border.all(
+                      color: isDark ? const Color(0xFF1E293B) : ZevColors.border,
+                    ),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.close_rounded,
                     size: 16,
-                    color: ZevColors.textSecondary,
+                    color: isDark
+                        ? const Color(0xFF94A3B8)
+                        : ZevColors.textSecondary,
                   ),
                 ),
               ),
@@ -1036,26 +1116,32 @@ class _UserFollowsScreenState extends State<UserFollowsScreen>
     required bool isRequested,
     bool allowRemoveFollower = false,
   }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
-        color: ZevColors.white,
+        color: isDark ? const Color(0xFF131927) : ZevColors.white,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: ZevColors.white.withValues(alpha: 0.95),
+          color: isDark
+              ? const Color(0xFF1E293B)
+              : ZevColors.white.withValues(alpha: 0.95),
           width: 1.2,
         ),
         boxShadow: [
           BoxShadow(
-            color: ZevColors.deepNavy.withValues(alpha: 0.04),
+            color: isDark
+                ? Colors.black.withValues(alpha: 0.3)
+                : ZevColors.deepNavy.withValues(alpha: 0.04),
             blurRadius: 10,
             offset: const Offset(0, 3),
           ),
-          const BoxShadow(
-            color: ZevColors.white,
-            blurRadius: 4,
-            offset: Offset(0, -1),
-          ),
+          if (!isDark)
+            const BoxShadow(
+              color: ZevColors.white,
+              blurRadius: 4,
+              offset: Offset(0, -1),
+            ),
         ],
       ),
       child: Row(
@@ -1075,12 +1161,16 @@ class _UserFollowsScreenState extends State<UserFollowsScreen>
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       border: Border.all(
-                        color: ZevColors.secondaryBlue.withValues(alpha: 0.35),
+                        color: isDark
+                            ? const Color(0xFF00D4FF).withValues(alpha: 0.45)
+                            : ZevColors.secondaryBlue.withValues(alpha: 0.35),
                         width: 1.5,
                       ),
                       boxShadow: [
                         BoxShadow(
-                          color: ZevColors.deepNavy.withValues(alpha: 0.06),
+                          color: isDark
+                              ? Colors.black.withValues(alpha: 0.2)
+                              : ZevColors.deepNavy.withValues(alpha: 0.06),
                           blurRadius: 6,
                           offset: const Offset(0, 2),
                         ),
@@ -1093,10 +1183,14 @@ class _UserFollowsScreenState extends State<UserFollowsScreen>
                               size: 46,
                             )
                           : Container(
-                              color: ZevColors.border,
-                              child: const Icon(
+                              color: isDark
+                                  ? const Color(0xFF1A2234)
+                                  : ZevColors.border,
+                              child: Icon(
                                 Icons.person_rounded,
-                                color: ZevColors.textMuted,
+                                color: isDark
+                                    ? const Color(0xFF64748B)
+                                    : ZevColors.textMuted,
                                 size: 24,
                               ),
                             ),
@@ -1112,10 +1206,12 @@ class _UserFollowsScreenState extends State<UserFollowsScreen>
                             Flexible(
                               child: Text(
                                 username,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 14,
                                   fontWeight: FontWeight.w800,
-                                  color: ZevColors.deepNavy,
+                                  color: isDark
+                                      ? const Color(0xFFF8FAFC)
+                                      : ZevColors.deepNavy,
                                   letterSpacing: -0.2,
                                 ),
                                 maxLines: 1,
@@ -1124,10 +1220,12 @@ class _UserFollowsScreenState extends State<UserFollowsScreen>
                             ),
                             if (isVerified) ...[
                               const SizedBox(width: 4),
-                              const Icon(
+                              Icon(
                                 Icons.verified_rounded,
                                 size: 14,
-                                color: ZevColors.primaryBlue,
+                                color: isDark
+                                    ? const Color(0xFF00D4FF)
+                                    : ZevColors.primaryBlue,
                               ),
                             ],
                           ],
@@ -1135,10 +1233,12 @@ class _UserFollowsScreenState extends State<UserFollowsScreen>
                         const SizedBox(height: 2),
                         Text(
                           name,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w500,
-                            color: ZevColors.textSecondary,
+                            color: isDark
+                                ? const Color(0xFF94A3B8)
+                                : ZevColors.textSecondary,
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -1168,14 +1268,20 @@ class _UserFollowsScreenState extends State<UserFollowsScreen>
                   width: 32,
                   height: 32,
                   decoration: BoxDecoration(
-                    color: ZevColors.softSurface,
+                    color: isDark
+                        ? const Color(0xFF1A2234)
+                        : ZevColors.softSurface,
                     shape: BoxShape.circle,
-                    border: Border.all(color: ZevColors.border),
+                    border: Border.all(
+                      color: isDark ? const Color(0xFF1E293B) : ZevColors.border,
+                    ),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.close_rounded,
                     size: 16,
-                    color: ZevColors.textSecondary,
+                    color: isDark
+                        ? const Color(0xFF94A3B8)
+                        : ZevColors.textSecondary,
                   ),
                 ),
               ),
@@ -1196,6 +1302,7 @@ class _UserFollowsScreenState extends State<UserFollowsScreen>
     final label = isFollowing
         ? "Following"
         : (isRequested ? "Requested" : "Follow");
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return GestureDetector(
       onTap: () => _toggleFollow(userId, username),
@@ -1204,30 +1311,41 @@ class _UserFollowsScreenState extends State<UserFollowsScreen>
         curve: Curves.easeOut,
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         decoration: BoxDecoration(
-          color: isPassive ? ZevColors.softSurface : ZevColors.secondaryBlue,
+          color: isPassive
+              ? (isDark ? const Color(0xFF1A2234) : ZevColors.softSurface)
+              : (isDark ? const Color(0xFF00D4FF) : ZevColors.secondaryBlue),
           borderRadius: BorderRadius.circular(14),
           border: isPassive
-              ? Border.all(color: ZevColors.border, width: 1.2)
+              ? Border.all(
+                  color: isDark ? const Color(0xFF1E293B) : ZevColors.border,
+                  width: 1.2,
+                )
               : null,
           boxShadow: isPassive
               ? [
                   BoxShadow(
-                    color: ZevColors.deepNavy.withValues(alpha: 0.03),
+                    color: isDark
+                        ? Colors.black.withValues(alpha: 0.2)
+                        : ZevColors.deepNavy.withValues(alpha: 0.03),
                     blurRadius: 4,
                     offset: const Offset(0, 1),
                   ),
                 ]
               : [
                   BoxShadow(
-                    color: ZevColors.secondaryBlue.withValues(alpha: 0.35),
+                    color: (isDark
+                            ? const Color(0xFF00D4FF)
+                            : ZevColors.secondaryBlue)
+                        .withValues(alpha: 0.35),
                     blurRadius: 10,
                     offset: const Offset(0, 3),
                   ),
-                  const BoxShadow(
-                    color: ZevColors.white,
-                    blurRadius: 3,
-                    offset: Offset(0, -1),
-                  ),
+                  if (!isDark)
+                    const BoxShadow(
+                      color: ZevColors.white,
+                      blurRadius: 3,
+                      offset: Offset(0, -1),
+                    ),
                 ],
         ),
         child: Text(
@@ -1235,7 +1353,9 @@ class _UserFollowsScreenState extends State<UserFollowsScreen>
           style: TextStyle(
             fontSize: 12.5,
             fontWeight: FontWeight.w800,
-            color: isPassive ? ZevColors.deepNavy : ZevColors.white,
+            color: isPassive
+                ? (isDark ? const Color(0xFF94A3B8) : ZevColors.deepNavy)
+                : (isDark ? const Color(0xFF080D1A) : ZevColors.white),
             letterSpacing: 0.1,
           ),
         ),
@@ -1248,6 +1368,7 @@ class _UserFollowsScreenState extends State<UserFollowsScreen>
     required String title,
     required String subtitle,
   }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Center(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 36),
@@ -1258,38 +1379,41 @@ class _UserFollowsScreenState extends State<UserFollowsScreen>
               width: 80,
               height: 80,
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: isDark ? const Color(0xFF131927) : Colors.white,
                 shape: BoxShape.circle,
                 border: Border.all(
-                  color: Colors.white,
+                  color: isDark ? const Color(0xFF1E293B) : Colors.white,
                   width: 2,
                 ),
                 boxShadow: [
                   BoxShadow(
-                    color: const Color(0xFF0F172A).withValues(alpha: 0.06),
+                    color: isDark
+                        ? Colors.black.withValues(alpha: 0.3)
+                        : const Color(0xFF0F172A).withValues(alpha: 0.06),
                     blurRadius: 20,
                     offset: const Offset(0, 6),
                   ),
-                  const BoxShadow(
-                    color: Colors.white,
-                    blurRadius: 8,
-                    offset: Offset(0, -2),
-                  ),
+                  if (!isDark)
+                    const BoxShadow(
+                      color: Colors.white,
+                      blurRadius: 8,
+                      offset: Offset(0, -2),
+                    ),
                 ],
               ),
               child: Icon(
                 icon,
                 size: 38,
-                color: const Color(0xFF94A3B8),
+                color: isDark ? const Color(0xFF00D4FF) : const Color(0xFF94A3B8),
               ),
             ),
             const SizedBox(height: 18),
             Text(
               title,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w900,
-                color: Color(0xFF0F172A),
+                color: isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A),
                 letterSpacing: -0.2,
               ),
             ),
@@ -1297,10 +1421,10 @@ class _UserFollowsScreenState extends State<UserFollowsScreen>
             Text(
               subtitle,
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12.5,
                 fontWeight: FontWeight.w500,
-                color: Color(0xFF64748B),
+                color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
                 height: 1.4,
               ),
             ),
@@ -1311,6 +1435,7 @@ class _UserFollowsScreenState extends State<UserFollowsScreen>
   }
 
   Widget _buildClayShimmerList() {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return ListView.separated(
       physics: const NeverScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(18, 6, 18, 30),
@@ -1320,11 +1445,16 @@ class _UserFollowsScreenState extends State<UserFollowsScreen>
         return Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: isDark ? const Color(0xFF131927) : Colors.white,
             borderRadius: BorderRadius.circular(20),
+            border: isDark
+                ? Border.all(color: const Color(0xFF1E293B), width: 1.2)
+                : null,
             boxShadow: [
               BoxShadow(
-                color: const Color(0xFF0F172A).withValues(alpha: 0.03),
+                color: isDark
+                    ? Colors.black.withValues(alpha: 0.2)
+                    : const Color(0xFF0F172A).withValues(alpha: 0.03),
                 blurRadius: 8,
                 offset: const Offset(0, 2),
               ),
@@ -1335,8 +1465,10 @@ class _UserFollowsScreenState extends State<UserFollowsScreen>
               Container(
                 width: 46,
                 height: 46,
-                decoration: const BoxDecoration(
-                  color: Color(0xFFE2E8F0),
+                decoration: BoxDecoration(
+                  color: isDark
+                      ? const Color(0xFF1E293B)
+                      : const Color(0xFFE2E8F0),
                   shape: BoxShape.circle,
                 ),
               ),
@@ -1349,7 +1481,9 @@ class _UserFollowsScreenState extends State<UserFollowsScreen>
                       width: 120,
                       height: 14,
                       decoration: BoxDecoration(
-                        color: const Color(0xFFE2E8F0),
+                        color: isDark
+                            ? const Color(0xFF1E293B)
+                            : const Color(0xFFE2E8F0),
                         borderRadius: BorderRadius.circular(6),
                       ),
                     ),
@@ -1358,7 +1492,9 @@ class _UserFollowsScreenState extends State<UserFollowsScreen>
                       width: 80,
                       height: 10,
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF1F5F9),
+                        color: isDark
+                            ? const Color(0xFF1A2234)
+                            : const Color(0xFFF1F5F9),
                         borderRadius: BorderRadius.circular(6),
                       ),
                     ),
@@ -1369,7 +1505,9 @@ class _UserFollowsScreenState extends State<UserFollowsScreen>
                 width: 76,
                 height: 32,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF1F5F9),
+                  color: isDark
+                      ? const Color(0xFF1A2234)
+                      : const Color(0xFFF1F5F9),
                   borderRadius: BorderRadius.circular(12),
                 ),
               ),

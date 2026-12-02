@@ -40,6 +40,8 @@ class _UserActivityScreenState extends State<UserActivityScreen>
     with SingleTickerProviderStateMixin {
   final supabase = Supabase.instance.client;
 
+  bool get _isDark => mounted && Theme.of(context).brightness == Brightness.dark;
+
   late final AnimationController _animCtrl;
   late final Animation<double> _fadeAnim;
   late final Animation<Offset> _slideAnim;
@@ -183,9 +185,9 @@ class _UserActivityScreenState extends State<UserActivityScreen>
       context: context,
       backgroundColor: Colors.transparent,
       builder: (ctx) => Container(
-        decoration: const BoxDecoration(
-          color: ZevColors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        decoration: BoxDecoration(
+          color: _isDark ? const Color(0xFF131927) : ZevColors.white,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
         ),
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
         child: SafeArea(
@@ -199,26 +201,26 @@ class _UserActivityScreenState extends State<UserActivityScreen>
                   width: 40,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: ZevColors.border,
+                    color: _isDark ? const Color(0xFF1E293B) : ZevColors.border,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
               ),
               const SizedBox(height: 18),
-              const Text(
+              Text(
                 "Set Daily Break Reminder",
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.w900,
-                  color: ZevColors.deepNavy,
+                  color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                 ),
               ),
               const SizedBox(height: 4),
-              const Text(
+              Text(
                 "ZEV will remind you to take a breather after continuous active screen time.",
                 style: TextStyle(
                   fontSize: 12.5,
-                  color: ZevColors.textSecondary,
+                  color: _isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary,
                 ),
               ),
               const SizedBox(height: 16),
@@ -238,14 +240,14 @@ class _UserActivityScreenState extends State<UserActivityScreen>
                     decoration: BoxDecoration(
                       color: isSelected
                           ? ZevColors.secondaryBlue.withValues(alpha: 0.15)
-                          : ZevColors.softSurface,
+                          : (_isDark ? const Color(0xFF1A2234) : ZevColors.softSurface),
                       shape: BoxShape.circle,
                     ),
                     child: Icon(
                       Icons.timer_rounded,
                       color: isSelected
                           ? ZevColors.secondaryBlue
-                          : ZevColors.textSecondary,
+                          : (_isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary),
                       size: 18,
                     ),
                   ),
@@ -258,7 +260,7 @@ class _UserActivityScreenState extends State<UserActivityScreen>
                           : FontWeight.w600,
                       color: isSelected
                           ? ZevColors.secondaryBlue
-                          : ZevColors.deepNavy,
+                          : (_isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy),
                     ),
                   ),
                   trailing: isSelected
@@ -389,9 +391,9 @@ class _UserActivityScreenState extends State<UserActivityScreen>
               maxHeight: MediaQuery.of(ctx).size.height * 0.78,
             ),
             child: Container(
-              decoration: const BoxDecoration(
-                color: ZevColors.white,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+              decoration: BoxDecoration(
+                color: _isDark ? const Color(0xFF131927) : ZevColors.white,
+                borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
               ),
               padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
               child: SafeArea(
@@ -405,26 +407,26 @@ class _UserActivityScreenState extends State<UserActivityScreen>
                         width: 40,
                         height: 4,
                         decoration: BoxDecoration(
-                          color: ZevColors.border,
+                          color: _isDark ? const Color(0xFF1E293B) : ZevColors.border,
                           borderRadius: BorderRadius.circular(2),
                         ),
                       ),
                     ),
                     const SizedBox(height: 18),
-                    const Text(
+                    Text(
                       "Account Milestones & Security Log",
                       style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w900,
-                        color: ZevColors.deepNavy,
+                        color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                       ),
                     ),
                     const SizedBox(height: 4),
-                    const Text(
+                    Text(
                       "Key account events and security actions synced from ZEV.",
                       style: TextStyle(
                         fontSize: 12.5,
-                        color: ZevColors.textSecondary,
+                        color: _isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary,
                       ),
                     ),
                     const SizedBox(height: 16),
@@ -439,8 +441,8 @@ class _UserActivityScreenState extends State<UserActivityScreen>
                               subtitle: "Member since $memberSince",
                               color: ZevColors.secondaryBlue,
                             ),
-                            const Divider(
-                              color: ZevColors.softSurface,
+                            Divider(
+                              color: _isDark ? const Color(0xFF1E293B) : ZevColors.softSurface,
                               height: 18,
                             ),
                             _buildHistoryItem(
@@ -451,8 +453,8 @@ class _UserActivityScreenState extends State<UserActivityScreen>
                                   : "Account is Public (Discoverable by everyone)",
                               color: const Color(0xFFF59E0B),
                             ),
-                            const Divider(
-                              color: ZevColors.softSurface,
+                            Divider(
+                              color: _isDark ? const Color(0xFF1E293B) : ZevColors.softSurface,
                               height: 18,
                             ),
                             _buildHistoryItem(
@@ -463,12 +465,12 @@ class _UserActivityScreenState extends State<UserActivityScreen>
                               color: const Color(0xFF6366F1),
                             ),
                             const SizedBox(height: 18),
-                            const Text(
+                            Text(
                               'RECENT SECURITY EVENTS',
                               style: TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w800,
-                                color: ZevColors.textMuted,
+                                color: _isDark ? const Color(0xFF64748B) : ZevColors.textMuted,
                                 letterSpacing: 0.7,
                               ),
                             ),
@@ -484,13 +486,13 @@ class _UserActivityScreenState extends State<UserActivityScreen>
                                 ),
                               )
                             else if (logs.isEmpty)
-                              const Padding(
-                                padding: EdgeInsets.symmetric(vertical: 8),
+                              Padding(
+                                padding: const EdgeInsets.symmetric(vertical: 8),
                                 child: Text(
                                   'No recent security log entries recorded.',
                                   style: TextStyle(
                                     fontSize: 12.5,
-                                    color: ZevColors.textSecondary,
+                                    color: _isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary,
                                   ),
                                 ),
                               )
@@ -570,9 +572,9 @@ class _UserActivityScreenState extends State<UserActivityScreen>
               maxHeight: MediaQuery.of(ctx).size.height * 0.72,
             ),
             child: Container(
-              decoration: const BoxDecoration(
-                color: ZevColors.white,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+              decoration: BoxDecoration(
+                color: _isDark ? const Color(0xFF131927) : ZevColors.white,
+                borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
               ),
               padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
               child: SafeArea(
@@ -586,7 +588,7 @@ class _UserActivityScreenState extends State<UserActivityScreen>
                         width: 40,
                         height: 4,
                         decoration: BoxDecoration(
-                          color: ZevColors.border,
+                          color: _isDark ? const Color(0xFF1E293B) : ZevColors.border,
                           borderRadius: BorderRadius.circular(2),
                         ),
                       ),
@@ -595,12 +597,12 @@ class _UserActivityScreenState extends State<UserActivityScreen>
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text(
+                        Text(
                           "Recent Searches",
                           style: TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.w900,
-                            color: ZevColors.deepNavy,
+                            color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                           ),
                         ),
                         if (history.isNotEmpty && userId != null)
@@ -649,11 +651,11 @@ class _UserActivityScreenState extends State<UserActivityScreen>
                           ),
                       ],
                     ),
-                    const Text(
+                    Text(
                       "Synced to your ZEV search history.",
                       style: TextStyle(
                         fontSize: 12,
-                        color: ZevColors.textSecondary,
+                        color: _isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary,
                       ),
                     ),
                     const SizedBox(height: 14),
@@ -667,14 +669,14 @@ class _UserActivityScreenState extends State<UserActivityScreen>
                         ),
                       )
                     else if (history.isEmpty)
-                      const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 28),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 28),
                         child: Center(
                           child: Text(
                             'No recent searches.',
                             style: TextStyle(
                               fontSize: 13.5,
-                              color: ZevColors.textSecondary,
+                              color: _isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
@@ -696,9 +698,9 @@ class _UserActivityScreenState extends State<UserActivityScreen>
                               padding: const EdgeInsets.symmetric(vertical: 3),
                               child: Row(
                                 children: [
-                                  const Icon(
+                                  Icon(
                                     Icons.history_rounded,
-                                    color: ZevColors.textMuted,
+                                    color: _isDark ? const Color(0xFF64748B) : ZevColors.textMuted,
                                     size: 18,
                                   ),
                                   const SizedBox(width: 12),
@@ -711,27 +713,27 @@ class _UserActivityScreenState extends State<UserActivityScreen>
                                           query,
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                             fontSize: 14,
                                             fontWeight: FontWeight.w700,
-                                            color: ZevColors.deepNavy,
+                                            color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                                           ),
                                         ),
                                         Text(
                                           type,
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                             fontSize: 11,
-                                            color: ZevColors.textMuted,
+                                            color: _isDark ? const Color(0xFF64748B) : ZevColors.textMuted,
                                           ),
                                         ),
                                       ],
                                     ),
                                   ),
                                   IconButton(
-                                    icon: const Icon(
+                                    icon: Icon(
                                       Icons.close_rounded,
                                       size: 17,
-                                      color: ZevColors.textMuted,
+                                      color: _isDark ? const Color(0xFF64748B) : ZevColors.textMuted,
                                     ),
                                     onPressed: () async {
                                       HapticFeedback.lightImpact();
@@ -790,16 +792,19 @@ class _UserActivityScreenState extends State<UserActivityScreen>
             children: [
               Text(
                 title,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w800,
-                  color: Color(0xFF0F172A),
+                  color: _isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A),
                 ),
               ),
               const SizedBox(height: 2),
               Text(
                 subtitle,
-                style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                style: TextStyle(
+                  fontSize: 12,
+                  color: _isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                ),
               ),
             ],
           ),
@@ -815,28 +820,28 @@ class _UserActivityScreenState extends State<UserActivityScreen>
     final isDesktop = MediaQuery.of(context).size.width >= 720;
 
     return Scaffold(
-      backgroundColor: ZevColors.softSurface,
+      backgroundColor: _isDark ? const Color(0xFF0B0F19) : ZevColors.softSurface,
       appBar: AppBar(
-        backgroundColor: ZevColors.white,
+        backgroundColor: _isDark ? const Color(0xFF0B0F19) : ZevColors.white,
         elevation: 0,
         surfaceTintColor: Colors.transparent,
         automaticallyImplyLeading: false,
         leading: Navigator.canPop(context)
             ? IconButton(
-                icon: const Icon(
+                icon: Icon(
                   Icons.arrow_back_ios_new_rounded,
-                  color: ZevColors.deepNavy,
+                  color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                   size: 20,
                 ),
                 onPressed: () => Navigator.pop(context),
               )
             : null,
-        title: const Text(
+        title: Text(
           "Your activity",
           style: TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.w900,
-            color: ZevColors.deepNavy,
+            color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
             letterSpacing: -0.3,
           ),
         ),
@@ -880,7 +885,7 @@ class _UserActivityScreenState extends State<UserActivityScreen>
                                 ),
                               ),
                               const SizedBox(width: 14),
-                              const Expanded(
+                              Expanded(
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
@@ -889,14 +894,14 @@ class _UserActivityScreenState extends State<UserActivityScreen>
                                       style: TextStyle(
                                         fontSize: 16,
                                         fontWeight: FontWeight.w900,
-                                        color: ZevColors.deepNavy,
+                                        color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                                       ),
                                     ),
                                     Text(
                                       "Daily average this week",
                                       style: TextStyle(
                                         fontSize: 12,
-                                        color: ZevColors.textSecondary,
+                                        color: _isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary,
                                       ),
                                     ),
                                   ],
@@ -925,12 +930,12 @@ class _UserActivityScreenState extends State<UserActivityScreen>
                               ),
                               decoration: BoxDecoration(
                                 color: ZevColors.secondaryBlue.withValues(
-                                  alpha: 0.08,
+                                  alpha: _isDark ? 0.15 : 0.08,
                                 ),
                                 borderRadius: BorderRadius.circular(20),
                                 border: Border.all(
                                   color: ZevColors.secondaryBlue.withValues(
-                                    alpha: 0.2,
+                                    alpha: _isDark ? 0.35 : 0.2,
                                   ),
                                   width: 1,
                                 ),
@@ -972,7 +977,7 @@ class _UserActivityScreenState extends State<UserActivityScreen>
                                       width: 18,
                                       height: 68,
                                       decoration: BoxDecoration(
-                                        color: ZevColors.softSurface,
+                                        color: _isDark ? const Color(0xFF1A2234) : ZevColors.softSurface,
                                         borderRadius: BorderRadius.circular(9),
                                         border: isSelected
                                             ? Border.all(
@@ -995,10 +1000,10 @@ class _UserActivityScreenState extends State<UserActivityScreen>
                                                   begin: Alignment.bottomCenter,
                                                   end: Alignment.topCenter,
                                                 )
-                                              : const LinearGradient(
+                                              : LinearGradient(
                                                   colors: [
-                                                    ZevColors.textMuted,
-                                                    ZevColors.border,
+                                                    _isDark ? const Color(0xFF334155) : ZevColors.textMuted,
+                                                    _isDark ? const Color(0xFF1E293B) : ZevColors.border,
                                                   ],
                                                   begin: Alignment.bottomCenter,
                                                   end: Alignment.topCenter,
@@ -1019,7 +1024,7 @@ class _UserActivityScreenState extends State<UserActivityScreen>
                                             : FontWeight.w600,
                                         color: isSelected
                                             ? ZevColors.secondaryBlue
-                                            : ZevColors.textSecondary,
+                                            : (_isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary),
                                       ),
                                     ),
                                   ],
@@ -1029,7 +1034,7 @@ class _UserActivityScreenState extends State<UserActivityScreen>
                           ),
 
                           const SizedBox(height: 18),
-                          const Divider(color: ZevColors.softSurface),
+                          Divider(color: _isDark ? const Color(0xFF1E293B) : ZevColors.softSurface),
                           const SizedBox(height: 10),
 
                           // Break Reminder Action
@@ -1043,21 +1048,21 @@ class _UserActivityScreenState extends State<UserActivityScreen>
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
                                     children: [
-                                      const Text(
+                                      Text(
                                         "Daily Break Reminder",
                                         style: TextStyle(
                                           fontSize: 13.5,
                                           fontWeight: FontWeight.w800,
-                                          color: ZevColors.deepNavy,
+                                          color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                                         ),
                                       ),
                                       Text(
                                         _breakReminderEnabled
                                             ? "Reminds every $_breakReminderMinutes mins • Tap to change"
                                             : "Schedule reminders to take a break from screen",
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           fontSize: 11.5,
-                                          color: ZevColors.textSecondary,
+                                          color: _isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary,
                                         ),
                                       ),
                                     ],
@@ -1291,10 +1296,10 @@ class _UserActivityScreenState extends State<UserActivityScreen>
       padding: const EdgeInsets.only(left: 4, bottom: 8, top: 2),
       child: Text(
         title,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 11,
           fontWeight: FontWeight.w800,
-          color: Color(0xFF94A3B8),
+          color: _isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8),
           letterSpacing: 0.8,
         ),
       ),
@@ -1305,24 +1310,34 @@ class _UserActivityScreenState extends State<UserActivityScreen>
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: _isDark ? const Color(0xFF131927) : Colors.white,
         borderRadius: BorderRadius.circular(22),
         border: Border.all(
-          color: Colors.white.withValues(alpha: 0.95),
+          color: _isDark
+              ? const Color(0xFF1E293B)
+              : Colors.white.withValues(alpha: 0.95),
           width: 1.2,
         ),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF0F172A).withValues(alpha: 0.04),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-          const BoxShadow(
-            color: Colors.white,
-            blurRadius: 4,
-            offset: Offset(0, -1),
-          ),
-        ],
+        boxShadow: _isDark
+            ? [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.3),
+                  blurRadius: 12,
+                  offset: const Offset(0, 4),
+                ),
+              ]
+            : [
+                BoxShadow(
+                  color: const Color(0xFF0F172A).withValues(alpha: 0.04),
+                  blurRadius: 12,
+                  offset: const Offset(0, 4),
+                ),
+                const BoxShadow(
+                  color: Colors.white,
+                  blurRadius: 4,
+                  offset: Offset(0, -1),
+                ),
+              ],
       ),
       child: child,
     );
@@ -1337,24 +1352,34 @@ class _UserActivityScreenState extends State<UserActivityScreen>
   }) {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: _isDark ? const Color(0xFF131927) : Colors.white,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: Colors.white.withValues(alpha: 0.95),
+          color: _isDark
+              ? const Color(0xFF1E293B)
+              : Colors.white.withValues(alpha: 0.95),
           width: 1.2,
         ),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF0F172A).withValues(alpha: 0.04),
-            blurRadius: 10,
-            offset: const Offset(0, 3),
-          ),
-          const BoxShadow(
-            color: Colors.white,
-            blurRadius: 4,
-            offset: Offset(0, -1),
-          ),
-        ],
+        boxShadow: _isDark
+            ? [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.25),
+                  blurRadius: 10,
+                  offset: const Offset(0, 3),
+                ),
+              ]
+            : [
+                BoxShadow(
+                  color: const Color(0xFF0F172A).withValues(alpha: 0.04),
+                  blurRadius: 10,
+                  offset: const Offset(0, 3),
+                ),
+                const BoxShadow(
+                  color: Colors.white,
+                  blurRadius: 4,
+                  offset: Offset(0, -1),
+                ),
+              ],
       ),
       child: Material(
         color: Colors.transparent,
@@ -1380,30 +1405,30 @@ class _UserActivityScreenState extends State<UserActivityScreen>
                       ),
                       child: Icon(icon, color: color, size: 20),
                     ),
-                    const Icon(
+                    Icon(
                       Icons.arrow_forward_ios_rounded,
                       size: 12,
-                      color: Color(0xFFCBD5E1),
+                      color: _isDark ? const Color(0xFF475569) : const Color(0xFFCBD5E1),
                     ),
                   ],
                 ),
                 const SizedBox(height: 12),
                 Text(
                   count,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 22,
                     fontWeight: FontWeight.w900,
-                    color: Color(0xFF0F172A),
+                    color: _isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A),
                     letterSpacing: -0.5,
                   ),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   title,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
-                    color: Color(0xFF64748B),
+                    color: _isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
                   ),
                 ),
               ],
@@ -1424,24 +1449,34 @@ class _UserActivityScreenState extends State<UserActivityScreen>
   }) {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: _isDark ? const Color(0xFF131927) : Colors.white,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(
-          color: Colors.white.withValues(alpha: 0.95),
+          color: _isDark
+              ? const Color(0xFF1E293B)
+              : Colors.white.withValues(alpha: 0.95),
           width: 1.2,
         ),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF0F172A).withValues(alpha: 0.04),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-          const BoxShadow(
-            color: Colors.white,
-            blurRadius: 3,
-            offset: Offset(0, -1),
-          ),
-        ],
+        boxShadow: _isDark
+            ? [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.2),
+                  blurRadius: 8,
+                  offset: const Offset(0, 2),
+                ),
+              ]
+            : [
+                BoxShadow(
+                  color: const Color(0xFF0F172A).withValues(alpha: 0.04),
+                  blurRadius: 8,
+                  offset: const Offset(0, 2),
+                ),
+                const BoxShadow(
+                  color: Colors.white,
+                  blurRadius: 3,
+                  offset: Offset(0, -1),
+                ),
+              ],
       ),
       child: Material(
         color: Colors.transparent,
@@ -1470,18 +1505,18 @@ class _UserActivityScreenState extends State<UserActivityScreen>
                     children: [
                       Text(
                         title,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w800,
-                          color: Color(0xFF0F172A),
+                          color: _isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A),
                         ),
                       ),
                       const SizedBox(height: 2),
                       Text(
                         subtitle,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 11.5,
-                          color: Color(0xFF64748B),
+                          color: _isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
                         ),
                       ),
                     ],
@@ -1507,10 +1542,10 @@ class _UserActivityScreenState extends State<UserActivityScreen>
                       ),
                     ),
                   ),
-                const Icon(
+                Icon(
                   Icons.arrow_forward_ios_rounded,
                   size: 13,
-                  color: Color(0xFFCBD5E1),
+                  color: _isDark ? const Color(0xFF475569) : const Color(0xFFCBD5E1),
                 ),
               ],
             ),

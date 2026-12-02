@@ -90,6 +90,14 @@ class _StoryStickersSheetState extends State<StoryStickersSheet> {
   final TextEditingController _linkUrlCtrl = TextEditingController(text: "https://");
   final TextEditingController _linkTitleCtrl = TextEditingController(text: "Visit Link ↗");
 
+  bool get _isDark => Theme.of(context).brightness == Brightness.dark;
+  Color get _cardColor => _isDark ? const Color(0xFF131927) : Colors.white;
+  Color get _innerColor => _isDark ? const Color(0xFF1A2234) : const Color(0xFFF1F5F9);
+  Color get _borderColor => _isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0);
+  Color get _textColor => _isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A);
+  Color get _textMuted => _isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8);
+  Color get _dragHandle => _isDark ? const Color(0xFF334155) : const Color(0xFFCBD5E1);
+
   @override
   void dispose() {
     _titleCtrl.dispose();
@@ -142,9 +150,9 @@ class _StoryStickersSheetState extends State<StoryStickersSheet> {
       padding: EdgeInsets.only(
         bottom: MediaQuery.of(context).viewInsets.bottom + 20,
       ),
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      decoration: BoxDecoration(
+        color: _cardColor,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -156,7 +164,7 @@ class _StoryStickersSheetState extends State<StoryStickersSheet> {
               width: 38,
               height: 4.5,
               decoration: BoxDecoration(
-                color: const Color(0xFFCBD5E1),
+                color: _dragHandle,
                 borderRadius: BorderRadius.circular(10),
               ),
             ),
@@ -168,12 +176,12 @@ class _StoryStickersSheetState extends State<StoryStickersSheet> {
               children: [
                 const Icon(Icons.sticky_note_2_rounded, color: ZevColors.primaryBlue),
                 const SizedBox(width: 8),
-                const Text(
+                Text(
                   'Story Stickers',
                   style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.w900,
-                    color: Color(0xFF0F172A),
+                    color: _textColor,
                   ),
                 ),
                 const Spacer(),
@@ -229,17 +237,17 @@ class _StoryStickersSheetState extends State<StoryStickersSheet> {
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 10),
           decoration: BoxDecoration(
-            color: isSel ? const Color(0xFF0284C7) : const Color(0xFFF1F5F9),
+            color: isSel ? const Color(0xFF0284C7) : _innerColor,
             borderRadius: BorderRadius.circular(14),
             border: Border.all(
-              color: isSel ? const Color(0xFF0284C7) : const Color(0xFFE2E8F0),
+              color: isSel ? const Color(0xFF0284C7) : _borderColor,
             ),
           ),
           alignment: Alignment.center,
           child: Text(
             label,
             style: TextStyle(
-              color: isSel ? Colors.white : const Color(0xFF334155),
+              color: isSel ? Colors.white : _textColor,
               fontWeight: FontWeight.w800,
               fontSize: 13,
             ),
@@ -256,12 +264,22 @@ class _StoryStickersSheetState extends State<StoryStickersSheet> {
           children: [
             TextField(
               controller: _titleCtrl,
+              style: TextStyle(color: _textColor),
               decoration: InputDecoration(
                 labelText: "Question / Poll Title",
+                labelStyle: TextStyle(color: _textMuted),
                 hintText: "Ask something...",
+                hintStyle: TextStyle(color: _textMuted),
                 filled: true,
-                fillColor: const Color(0xFFF8FAFC),
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+                fillColor: _innerColor,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: BorderSide(color: _borderColor),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: BorderSide(color: _borderColor),
+                ),
               ),
             ),
             const SizedBox(height: 10),
@@ -270,11 +288,20 @@ class _StoryStickersSheetState extends State<StoryStickersSheet> {
                 Expanded(
                   child: TextField(
                     controller: _optACtrl,
+                    style: TextStyle(color: _textColor),
                     decoration: InputDecoration(
                       labelText: "Option 1",
+                      labelStyle: TextStyle(color: _textMuted),
                       filled: true,
-                      fillColor: const Color(0xFFF8FAFC),
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+                      fillColor: _innerColor,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: BorderSide(color: _borderColor),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: BorderSide(color: _borderColor),
+                      ),
                     ),
                   ),
                 ),
@@ -282,11 +309,20 @@ class _StoryStickersSheetState extends State<StoryStickersSheet> {
                 Expanded(
                   child: TextField(
                     controller: _optBCtrl,
+                    style: TextStyle(color: _textColor),
                     decoration: InputDecoration(
                       labelText: "Option 2",
+                      labelStyle: TextStyle(color: _textMuted),
                       filled: true,
-                      fillColor: const Color(0xFFF8FAFC),
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+                      fillColor: _innerColor,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: BorderSide(color: _borderColor),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: BorderSide(color: _borderColor),
+                      ),
                     ),
                   ),
                 ),
@@ -297,12 +333,22 @@ class _StoryStickersSheetState extends State<StoryStickersSheet> {
       case StoryStickerType.question:
         return TextField(
           controller: _questionCtrl,
+          style: TextStyle(color: _textColor),
           decoration: InputDecoration(
             labelText: "Question Box Prompt",
+            labelStyle: TextStyle(color: _textMuted),
             hintText: "Ask me a question...",
+            hintStyle: TextStyle(color: _textMuted),
             filled: true,
-            fillColor: const Color(0xFFF8FAFC),
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+            fillColor: _innerColor,
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(14),
+              borderSide: BorderSide(color: _borderColor),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(14),
+              borderSide: BorderSide(color: _borderColor),
+            ),
           ),
         );
       case StoryStickerType.link:
@@ -310,23 +356,43 @@ class _StoryStickersSheetState extends State<StoryStickersSheet> {
           children: [
             TextField(
               controller: _linkUrlCtrl,
+              style: TextStyle(color: _textColor),
               decoration: InputDecoration(
                 labelText: "URL (https://...)",
+                labelStyle: TextStyle(color: _textMuted),
                 hintText: "https://yourwebsite.com",
+                hintStyle: TextStyle(color: _textMuted),
                 filled: true,
-                fillColor: const Color(0xFFF8FAFC),
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+                fillColor: _innerColor,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: BorderSide(color: _borderColor),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: BorderSide(color: _borderColor),
+                ),
               ),
             ),
             const SizedBox(height: 10),
             TextField(
               controller: _linkTitleCtrl,
+              style: TextStyle(color: _textColor),
               decoration: InputDecoration(
                 labelText: "Sticker Button Text",
+                labelStyle: TextStyle(color: _textMuted),
                 hintText: "e.g. Visit Store ↗",
+                hintStyle: TextStyle(color: _textMuted),
                 filled: true,
-                fillColor: const Color(0xFFF8FAFC),
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+                fillColor: _innerColor,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: BorderSide(color: _borderColor),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: BorderSide(color: _borderColor),
+                ),
               ),
             ),
           ],
@@ -354,6 +420,17 @@ class _InteractiveStoryStickerState extends State<InteractiveStorySticker> {
   int? _votedOption;
   late int _countA;
   late int _countB;
+
+  bool get _isDark => Theme.of(context).brightness == Brightness.dark;
+  Color get _stickerBg => _isDark
+      ? const Color(0xFF131927).withValues(alpha: 0.94)
+      : Colors.white.withValues(alpha: 0.94);
+  Color get _stickerText =>
+      _isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A);
+  Color get _stickerInner =>
+      _isDark ? const Color(0xFF1A2234) : const Color(0xFFF1F5F9);
+  Color get _stickerBorder =>
+      _isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0);
 
   @override
   void initState() {
@@ -384,7 +461,7 @@ class _InteractiveStoryStickerState extends State<InteractiveStorySticker> {
           width: 250,
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.94),
+            color: _stickerBg,
             borderRadius: BorderRadius.circular(22),
             boxShadow: [
               BoxShadow(
@@ -400,10 +477,10 @@ class _InteractiveStoryStickerState extends State<InteractiveStorySticker> {
               Text(
                 widget.sticker.title,
                 textAlign: TextAlign.center,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w900,
-                  color: Color(0xFF0F172A),
+                  color: _stickerText,
                 ),
               ),
               const SizedBox(height: 12),
@@ -437,7 +514,7 @@ class _InteractiveStoryStickerState extends State<InteractiveStorySticker> {
           width: 250,
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.94),
+            color: _stickerBg,
             borderRadius: BorderRadius.circular(22),
             boxShadow: [
               BoxShadow(
@@ -453,10 +530,10 @@ class _InteractiveStoryStickerState extends State<InteractiveStorySticker> {
               Text(
                 widget.sticker.title,
                 textAlign: TextAlign.center,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 14.5,
                   fontWeight: FontWeight.w900,
-                  color: Color(0xFF0F172A),
+                  color: _stickerText,
                 ),
               ),
               const SizedBox(height: 10),
@@ -464,12 +541,15 @@ class _InteractiveStoryStickerState extends State<InteractiveStorySticker> {
                 width: double.infinity,
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF1F5F9),
+                  color: _stickerInner,
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: const Text(
+                child: Text(
                   'Type something...',
-                  style: TextStyle(color: Color(0xFF94A3B8), fontSize: 13),
+                  style: TextStyle(
+                    color: _isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8),
+                    fontSize: 13,
+                  ),
                 ),
               ),
             ],
@@ -489,7 +569,7 @@ class _InteractiveStoryStickerState extends State<InteractiveStorySticker> {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.94),
+              color: _stickerBg,
               borderRadius: BorderRadius.circular(24),
               boxShadow: [
                 BoxShadow(
@@ -512,10 +592,10 @@ class _InteractiveStoryStickerState extends State<InteractiveStorySticker> {
                   widget.sticker.linkTitle.isNotEmpty
                       ? widget.sticker.linkTitle
                       : 'Visit Link ↗',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w800,
-                    color: Color(0xFF0F172A),
+                    color: _stickerText,
                   ),
                 ),
               ],
@@ -539,10 +619,10 @@ class _InteractiveStoryStickerState extends State<InteractiveStorySticker> {
         height: 44,
         clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
-          color: const Color(0xFFF1F5F9),
+          color: _stickerInner,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
-            color: isVoted ? const Color(0xFF0284C7) : const Color(0xFFE2E8F0),
+            color: isVoted ? const Color(0xFF0284C7) : _stickerBorder,
             width: isVoted ? 1.8 : 1,
           ),
         ),
@@ -569,10 +649,10 @@ class _InteractiveStoryStickerState extends State<InteractiveStorySticker> {
                       label,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12.5,
                         fontWeight: FontWeight.w800,
-                        color: Color(0xFF0F172A),
+                        color: _stickerText,
                       ),
                     ),
                   ),

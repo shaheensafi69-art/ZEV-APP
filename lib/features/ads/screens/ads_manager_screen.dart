@@ -161,6 +161,15 @@ class _AdsManagerScreenState extends State<AdsManagerScreen>
     'Education',
   ];
 
+  bool get _isDark => Theme.of(context).brightness == Brightness.dark;
+  Color get _canvasColor => _isDark ? const Color(0xFF0B0F19) : ZevColors.softSurface;
+  Color get _cardColor => _isDark ? const Color(0xFF131927) : ZevColors.white;
+  Color get _innerColor => _isDark ? const Color(0xFF1A2234) : ZevColors.softSurface;
+  Color get _borderColor => _isDark ? const Color(0xFF1E293B) : ZevColors.border;
+  Color get _textColor => _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy;
+  Color get _textSecColor => _isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary;
+  Color get _textMutedColor => _isDark ? const Color(0xFF64748B) : ZevColors.textMuted;
+
   @override
   void initState() {
     super.initState();
@@ -246,9 +255,9 @@ class _AdsManagerScreenState extends State<AdsManagerScreen>
         return Container(
           height: MediaQuery.of(sheetCtx).size.height * 0.72,
           padding: const EdgeInsets.fromLTRB(18, 12, 18, 20),
-          decoration: const BoxDecoration(
-            color: ZevColors.white,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+          decoration: BoxDecoration(
+            color: _cardColor,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -258,26 +267,26 @@ class _AdsManagerScreenState extends State<AdsManagerScreen>
                   width: 40,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: ZevColors.border,
+                    color: _borderColor,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
               ),
               const SizedBox(height: 14),
-              const Text(
+              Text(
                 'Select a Post to Advertise',
                 style: TextStyle(
                   fontSize: 17,
                   fontWeight: FontWeight.w900,
-                  color: ZevColors.deepNavy,
+                  color: _textColor,
                 ),
               ),
               const SizedBox(height: 4),
-              const Text(
+              Text(
                 'Choose any of your previous ZEV posts to turn into a sponsored campaign.',
                 style: TextStyle(
                   fontSize: 12,
-                  color: ZevColors.textSecondary,
+                  color: _textSecColor,
                 ),
               ),
               const SizedBox(height: 14),
@@ -294,12 +303,12 @@ class _AdsManagerScreenState extends State<AdsManagerScreen>
                     }
                     final posts = snap.data ?? const <FeedPostItem>[];
                     if (posts.isEmpty) {
-                      return const Center(
+                      return Center(
                         child: Text(
                           'No published posts found yet. Create a post first!',
                           textAlign: TextAlign.center,
                           style: TextStyle(
-                            color: ZevColors.textSecondary,
+                            color: _textSecColor,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -327,12 +336,12 @@ class _AdsManagerScreenState extends State<AdsManagerScreen>
                           child: Container(
                             padding: const EdgeInsets.all(10),
                             decoration: BoxDecoration(
-                              color: ZevColors.softSurface,
+                              color: _innerColor,
                               borderRadius: BorderRadius.circular(16),
                               border: Border.all(
                                 color: _sourcePostId == p.id
                                     ? ZevColors.primaryBlue
-                                    : ZevColors.border,
+                                    : _borderColor,
                                 width: _sourcePostId == p.id ? 1.5 : 1.0,
                               ),
                             ),
@@ -357,7 +366,7 @@ class _AdsManagerScreenState extends State<AdsManagerScreen>
                                                 fit: BoxFit.cover,
                                               ))
                                         : Container(
-                                            color: ZevColors.white,
+                                            color: _cardColor,
                                             child: const Icon(
                                               Icons.article_outlined,
                                               color: ZevColors.secondaryBlue,
@@ -374,18 +383,18 @@ class _AdsManagerScreenState extends State<AdsManagerScreen>
                                         headline,
                                         maxLines: 2,
                                         overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           fontSize: 13.5,
                                           fontWeight: FontWeight.w800,
-                                          color: ZevColors.deepNavy,
+                                          color: _textColor,
                                         ),
                                       ),
                                       const SizedBox(height: 3),
                                       Text(
                                         p.createdAt.toIso8601String().substring(0, 10),
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           fontSize: 11,
-                                          color: ZevColors.textMuted,
+                                          color: _textMutedColor,
                                         ),
                                       ),
                                     ],
@@ -488,8 +497,8 @@ class _AdsManagerScreenState extends State<AdsManagerScreen>
             Expanded(
               child: Text(
                 msg,
-                style: const TextStyle(
-                  color: ZevColors.deepNavy,
+                style: TextStyle(
+                  color: _textColor,
                   fontWeight: FontWeight.w700,
                   fontSize: 13,
                 ),
@@ -540,9 +549,9 @@ class _AdsManagerScreenState extends State<AdsManagerScreen>
         final bottomInset = MediaQuery.of(ctx).viewInsets.bottom;
         return Container(
           padding: EdgeInsets.fromLTRB(20, 14, 20, 24 + bottomInset),
-          decoration: const BoxDecoration(
-            color: ZevColors.white,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+          decoration: BoxDecoration(
+            color: _cardColor,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
           ),
           child: SingleChildScrollView(
             child: Column(
@@ -554,18 +563,18 @@ class _AdsManagerScreenState extends State<AdsManagerScreen>
                     width: 40,
                     height: 4,
                     decoration: BoxDecoration(
-                      color: ZevColors.border,
+                      color: _borderColor,
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
                 ),
                 const SizedBox(height: 16),
-                const Text(
+                Text(
                   'Advertiser Profile',
                   style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.w900,
-                    color: ZevColors.deepNavy,
+                    color: _textColor,
                   ),
                 ),
                 const SizedBox(height: 14),
@@ -858,28 +867,28 @@ class _AdsManagerScreenState extends State<AdsManagerScreen>
     final isDesktop = MediaQuery.of(context).size.width >= 720;
 
     return Scaffold(
-      backgroundColor: ZevColors.softSurface,
+      backgroundColor: _canvasColor,
       appBar: AppBar(
-        backgroundColor: ZevColors.white,
+        backgroundColor: _cardColor,
         elevation: 0,
         surfaceTintColor: Colors.transparent,
         automaticallyImplyLeading: false,
         leading: Navigator.canPop(context)
             ? IconButton(
-                icon: const Icon(
+                icon: Icon(
                   Icons.arrow_back_ios_new_rounded,
-                  color: ZevColors.deepNavy,
+                  color: _textColor,
                   size: 20,
                 ),
                 onPressed: () => Navigator.pop(context),
               )
             : null,
-        title: const Text(
+        title: Text(
           'ZEV Ads Manager',
           style: TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.w900,
-            color: ZevColors.deepNavy,
+            color: _textColor,
             letterSpacing: -0.3,
           ),
         ),
@@ -887,7 +896,7 @@ class _AdsManagerScreenState extends State<AdsManagerScreen>
           IconButton(
             tooltip: 'Refresh',
             onPressed: _isLoading ? null : _loadDashboard,
-            icon: const Icon(Icons.refresh_rounded, color: ZevColors.deepNavy),
+            icon: Icon(Icons.refresh_rounded, color: _textColor),
           ),
         ],
       ),
@@ -908,12 +917,14 @@ class _AdsManagerScreenState extends State<AdsManagerScreen>
                     height: 46,
                     padding: const EdgeInsets.all(4),
                     decoration: BoxDecoration(
-                      color: ZevColors.white,
+                      color: _cardColor,
                       borderRadius: BorderRadius.circular(23),
-                      border: Border.all(color: ZevColors.border, width: 1.2),
+                      border: Border.all(color: _borderColor, width: 1.2),
                       boxShadow: [
                         BoxShadow(
-                          color: ZevColors.deepNavy.withValues(alpha: 0.04),
+                          color: _isDark
+                              ? Colors.black.withValues(alpha: 0.3)
+                              : ZevColors.deepNavy.withValues(alpha: 0.04),
                           blurRadius: 10,
                           offset: const Offset(0, 3),
                         ),
@@ -991,7 +1002,7 @@ class _AdsManagerScreenState extends State<AdsManagerScreen>
             style: TextStyle(
               fontSize: 12.5,
               fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-              color: isSelected ? Colors.white : ZevColors.textSecondary,
+              color: isSelected ? Colors.white : _textSecColor,
             ),
           ),
         ),
@@ -1013,21 +1024,21 @@ class _AdsManagerScreenState extends State<AdsManagerScreen>
                 color: ZevColors.secondaryBlue,
               ),
               const SizedBox(height: 12),
-              const Text(
+              Text(
                 'Could not load Ads Manager',
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w900,
-                  color: ZevColors.deepNavy,
+                  color: _textColor,
                 ),
               ),
               const SizedBox(height: 6),
               Text(
                 _errorMsg ?? 'Unknown network error.',
                 textAlign: TextAlign.center,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 12.5,
-                  color: ZevColors.textSecondary,
+                  color: _textSecColor,
                 ),
               ),
               const SizedBox(height: 16),
@@ -1107,10 +1118,10 @@ class _AdsManagerScreenState extends State<AdsManagerScreen>
                               adv.businessName,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.w900,
-                                color: ZevColors.deepNavy,
+                                color: _textColor,
                               ),
                             ),
                             const SizedBox(height: 3),
@@ -1154,9 +1165,9 @@ class _AdsManagerScreenState extends State<AdsManagerScreen>
                       vertical: 12,
                     ),
                     decoration: BoxDecoration(
-                      color: ZevColors.softSurface,
+                      color: _innerColor,
                       borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: ZevColors.border),
+                      border: Border.all(color: _borderColor),
                     ),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -1164,22 +1175,22 @@ class _AdsManagerScreenState extends State<AdsManagerScreen>
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
+                            Text(
                               'AVAILABLE AD CREDIT',
                               style: TextStyle(
                                 fontSize: 10,
                                 fontWeight: FontWeight.w800,
-                                color: ZevColors.textMuted,
+                                color: _textMutedColor,
                                 letterSpacing: 0.6,
                               ),
                             ),
                             const SizedBox(height: 2),
                             Text(
                               '\$${adv.balance.toStringAsFixed(2)} ${adv.currency}',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 20,
                                 fontWeight: FontWeight.w900,
-                                color: ZevColors.deepNavy,
+                                color: _textColor,
                               ),
                             ),
                           ],
@@ -1312,21 +1323,21 @@ class _AdsManagerScreenState extends State<AdsManagerScreen>
                       color: ZevColors.secondaryBlue,
                     ),
                     const SizedBox(height: 10),
-                    const Text(
+                    Text(
                       'No campaigns yet',
                       style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w900,
-                        color: ZevColors.deepNavy,
+                        color: _textColor,
                       ),
                     ),
                     const SizedBox(height: 4),
-                    const Text(
+                    Text(
                       'Create your first ZEV Feed, Story, Reel, or Explore campaign in under a minute.',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 12.5,
-                        color: ZevColors.textSecondary,
+                        color: _textSecColor,
                       ),
                     ),
                     const SizedBox(height: 14),
@@ -1336,7 +1347,7 @@ class _AdsManagerScreenState extends State<AdsManagerScreen>
                       label: const Text('Create Campaign'),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: ZevColors.primaryBlue,
-                        foregroundColor: ZevColors.deepNavy,
+                        foregroundColor: Colors.white,
                       ),
                     ),
                   ],
@@ -1482,9 +1493,9 @@ class _AdsManagerScreenState extends State<AdsManagerScreen>
       child: Container(
         padding: const EdgeInsets.all(9),
         decoration: BoxDecoration(
-          color: ZevColors.softSurface,
+          color: _innerColor,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: ZevColors.border),
+          border: Border.all(color: _borderColor),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -1511,19 +1522,19 @@ class _AdsManagerScreenState extends State<AdsManagerScreen>
               title,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 11.5,
                 fontWeight: FontWeight.w800,
-                color: ZevColors.deepNavy,
+                color: _textColor,
               ),
             ),
             Text(
               sub,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 10,
-                color: ZevColors.textMuted,
+                color: _textMutedColor,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -1558,7 +1569,7 @@ class _AdsManagerScreenState extends State<AdsManagerScreen>
                       height: 64,
                       child: (c.creativeMediaType ?? 'image') == 'video'
                           ? Container(
-                              color: ZevColors.softSurface,
+                              color: _innerColor,
                               child: const Icon(
                                 Icons.play_circle_filled_rounded,
                                 color: ZevColors.secondaryBlue,
@@ -1576,9 +1587,9 @@ class _AdsManagerScreenState extends State<AdsManagerScreen>
                     width: 64,
                     height: 64,
                     decoration: BoxDecoration(
-                      color: ZevColors.softSurface,
+                      color: _innerColor,
                       borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: ZevColors.border),
+                      border: Border.all(color: _borderColor),
                     ),
                     child: const Icon(
                       Icons.campaign_outlined,
@@ -1595,10 +1606,10 @@ class _AdsManagerScreenState extends State<AdsManagerScreen>
                         c.name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w900,
-                          color: ZevColors.deepNavy,
+                          color: _textColor,
                         ),
                       ),
                       const SizedBox(height: 4),
@@ -1643,9 +1654,9 @@ class _AdsManagerScreenState extends State<AdsManagerScreen>
                               vertical: 3,
                             ),
                             decoration: BoxDecoration(
-                              color: ZevColors.softSurface,
+                              color: _innerColor,
                               borderRadius: BorderRadius.circular(8),
-                              border: Border.all(color: ZevColors.border),
+                              border: Border.all(color: _borderColor),
                             ),
                             child: Text(
                               '${c.placement.toUpperCase()} • ${c.pricingModel} \$${c.bidAmount.toStringAsFixed(2)}',
@@ -1682,10 +1693,10 @@ class _AdsManagerScreenState extends State<AdsManagerScreen>
               const SizedBox(height: 10),
               Text(
                 c.creativeTitle!,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
-                  color: ZevColors.deepNavy,
+                  color: _textColor,
                 ),
               ),
             ],
@@ -1751,7 +1762,7 @@ class _AdsManagerScreenState extends State<AdsManagerScreen>
               child: LinearProgressIndicator(
                 value: progress,
                 minHeight: 7,
-                backgroundColor: ZevColors.softSurface,
+                backgroundColor: _innerColor,
                 valueColor: const AlwaysStoppedAnimation<Color>(
                   ZevColors.secondaryBlue,
                 ),
@@ -1790,12 +1801,12 @@ class _AdsManagerScreenState extends State<AdsManagerScreen>
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              Text(
                 '1. Campaign Setup',
                 style: TextStyle(
                   fontSize: 15.5,
                   fontWeight: FontWeight.w900,
-                  color: ZevColors.deepNavy,
+                  color: _textColor,
                 ),
               ),
               const SizedBox(height: 12),
@@ -1805,12 +1816,12 @@ class _AdsManagerScreenState extends State<AdsManagerScreen>
                 hint: 'e.g. Spring Collection Launch',
               ),
               const SizedBox(height: 12),
-              const Text(
+              Text(
                 'Objective',
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w800,
-                  color: ZevColors.deepNavy,
+                  color: _textColor,
                 ),
               ),
               const SizedBox(height: 6),
@@ -1828,12 +1839,12 @@ class _AdsManagerScreenState extends State<AdsManagerScreen>
                     .toList(),
               ),
               const SizedBox(height: 12),
-              const Text(
+              Text(
                 'Placement',
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w800,
-                  color: ZevColors.deepNavy,
+                  color: _textColor,
                 ),
               ),
               const SizedBox(height: 6),
@@ -1860,12 +1871,12 @@ class _AdsManagerScreenState extends State<AdsManagerScreen>
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              Text(
                 '2. Pricing, Budget & Delivery Caps',
                 style: TextStyle(
                   fontSize: 15.5,
                   fontWeight: FontWeight.w900,
-                  color: ZevColors.deepNavy,
+                  color: _textColor,
                 ),
               ),
               const SizedBox(height: 10),
@@ -1924,10 +1935,10 @@ class _AdsManagerScreenState extends State<AdsManagerScreen>
                 children: [
                   Text(
                     'Daily Frequency Cap: $_dailyFrequencyCap / user',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
-                      color: ZevColors.deepNavy,
+                      color: _textColor,
                     ),
                   ),
                   Row(
@@ -1959,10 +1970,10 @@ class _AdsManagerScreenState extends State<AdsManagerScreen>
                 children: [
                   Text(
                     'End Date: ${_endsAt == null ? 'Run until budget spent' : _endsAt!.toIso8601String().substring(0, 10)}',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
-                      color: ZevColors.textSecondary,
+                      color: _textSecColor,
                     ),
                   ),
                   TextButton(
@@ -1992,12 +2003,12 @@ class _AdsManagerScreenState extends State<AdsManagerScreen>
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              Text(
                 '3. Ad Creative (R2 Media)',
                 style: TextStyle(
                   fontSize: 15.5,
                   fontWeight: FontWeight.w900,
-                  color: ZevColors.deepNavy,
+                  color: _textColor,
                 ),
               ),
               const SizedBox(height: 12),
@@ -2011,8 +2022,8 @@ class _AdsManagerScreenState extends State<AdsManagerScreen>
                       icon: const Icon(Icons.image_outlined, size: 18),
                       label: const Text('Upload Image'),
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: ZevColors.deepNavy,
-                        side: const BorderSide(color: ZevColors.border),
+                        foregroundColor: _textColor,
+                        side: BorderSide(color: _borderColor),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(14),
                         ),
@@ -2028,8 +2039,8 @@ class _AdsManagerScreenState extends State<AdsManagerScreen>
                       icon: const Icon(Icons.videocam_outlined, size: 18),
                       label: const Text('Upload Video'),
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: ZevColors.deepNavy,
-                        side: const BorderSide(color: ZevColors.border),
+                        foregroundColor: _textColor,
+                        side: BorderSide(color: _borderColor),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(14),
                         ),
@@ -2042,7 +2053,7 @@ class _AdsManagerScreenState extends State<AdsManagerScreen>
                 const SizedBox(height: 10),
                 LinearProgressIndicator(
                   value: _uploadProgress,
-                  backgroundColor: ZevColors.softSurface,
+                  backgroundColor: _innerColor,
                   valueColor: const AlwaysStoppedAnimation<Color>(
                     ZevColors.primaryBlue,
                   ),
@@ -2050,9 +2061,9 @@ class _AdsManagerScreenState extends State<AdsManagerScreen>
                 const SizedBox(height: 4),
                 Text(
                   'Uploading creative ${(100 * _uploadProgress).round()}%...',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11.5,
-                    color: ZevColors.textSecondary,
+                    color: _textSecColor,
                   ),
                 ),
               ],
@@ -2071,9 +2082,9 @@ class _AdsManagerScreenState extends State<AdsManagerScreen>
                 Container(
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: ZevColors.softSurface,
+                    color: _innerColor,
                     borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: ZevColors.border),
+                    border: Border.all(color: _borderColor),
                   ),
                   child: Row(
                     children: [
@@ -2111,10 +2122,10 @@ class _AdsManagerScreenState extends State<AdsManagerScreen>
                           _sourcePostId != null
                               ? 'Post media attached and ready for promotion'
                               : 'Creative uploaded and ready for delivery',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
-                            color: ZevColors.deepNavy,
+                            color: _textColor,
                           ),
                         ),
                       ),
@@ -2185,21 +2196,21 @@ class _AdsManagerScreenState extends State<AdsManagerScreen>
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              Text(
                 '4. Audience Targeting',
                 style: TextStyle(
                   fontSize: 15.5,
                   fontWeight: FontWeight.w900,
-                  color: ZevColors.deepNavy,
+                  color: _textColor,
                 ),
               ),
               const SizedBox(height: 10),
-              const Text(
+              Text(
                 'Target Countries (leave unselected for Global)',
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
-                  color: ZevColors.textSecondary,
+                  color: _textSecColor,
                 ),
               ),
               const SizedBox(height: 6),
@@ -2283,10 +2294,10 @@ class _AdsManagerScreenState extends State<AdsManagerScreen>
               const SizedBox(height: 12),
               Text(
                 'Age Range: ${_ageRange.start.round()} – ${_ageRange.end.round() >= 65 ? '65+' : _ageRange.end.round()}',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
-                  color: ZevColors.deepNavy,
+                  color: _textColor,
                 ),
               ),
               RangeSlider(
@@ -2409,10 +2420,10 @@ class _AdsManagerScreenState extends State<AdsManagerScreen>
                             : 'Post #${_sourcePostId!.substring(0, 6)}'),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13.5,
                       fontWeight: FontWeight.w800,
-                      color: ZevColors.deepNavy,
+                      color: _textColor,
                     ),
                   ),
                   const Text(
@@ -2459,7 +2470,7 @@ class _AdsManagerScreenState extends State<AdsManagerScreen>
             ),
           ),
           const SizedBox(width: 12),
-          const Expanded(
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -2468,15 +2479,15 @@ class _AdsManagerScreenState extends State<AdsManagerScreen>
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w900,
-                    color: ZevColors.deepNavy,
+                    color: _textColor,
                   ),
                 ),
-                SizedBox(height: 2),
+                const SizedBox(height: 2),
                 Text(
                   'Or fill the form below to build a custom creative from scratch.',
                   style: TextStyle(
                     fontSize: 11.5,
-                    color: ZevColors.textSecondary,
+                    color: _textSecColor,
                   ),
                 ),
               ],
@@ -2545,9 +2556,9 @@ class _AdsManagerScreenState extends State<AdsManagerScreen>
           const SizedBox(height: 10),
           Container(
             decoration: BoxDecoration(
-              color: ZevColors.softSurface,
+              color: _innerColor,
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: ZevColors.border, width: 1.2),
+              border: Border.all(color: _borderColor, width: 1.2),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -2580,8 +2591,8 @@ class _AdsManagerScreenState extends State<AdsManagerScreen>
                           brandName,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: ZevColors.deepNavy,
+                          style: TextStyle(
+                            color: _textColor,
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
                           ),
@@ -2589,8 +2600,8 @@ class _AdsManagerScreenState extends State<AdsManagerScreen>
                       ),
                       Text(
                         _sourcePostId != null ? 'Promoted Post' : 'ZEV Ads',
-                        style: const TextStyle(
-                          color: ZevColors.textMuted,
+                        style: TextStyle(
+                          color: _textMutedColor,
                           fontSize: 10,
                           fontWeight: FontWeight.w600,
                         ),
@@ -2647,10 +2658,10 @@ class _AdsManagerScreenState extends State<AdsManagerScreen>
                         headline,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w900,
-                          color: ZevColors.deepNavy,
+                          color: _textColor,
                         ),
                       ),
                       const SizedBox(height: 4),
@@ -2658,9 +2669,9 @@ class _AdsManagerScreenState extends State<AdsManagerScreen>
                         copy,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
-                          color: ZevColors.textSecondary,
+                          color: _textSecColor,
                         ),
                       ),
                       const SizedBox(height: 10),
@@ -2728,18 +2739,18 @@ class _AdsManagerScreenState extends State<AdsManagerScreen>
                   adv != null
                       ? '\$${adv.balance.toStringAsFixed(2)} ${adv.currency}'
                       : '\$0.00 USD',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 28,
                     fontWeight: FontWeight.w900,
-                    color: ZevColors.deepNavy,
+                    color: _textColor,
                   ),
                 ),
                 const SizedBox(height: 6),
-                const Text(
+                Text(
                   'Ad spend is deducted atomically per served impression/click/conversion. Wallet top-ups are verified and credited by ZEV Billing Admins.',
                   style: TextStyle(
                     fontSize: 12,
-                    color: ZevColors.textSecondary,
+                    color: _textSecColor,
                     height: 1.4,
                   ),
                 ),
@@ -2747,13 +2758,24 @@ class _AdsManagerScreenState extends State<AdsManagerScreen>
                 if (campaigns.isNotEmpty) ...[
                   DropdownButtonFormField<String?>(
                     initialValue: _selectedInvoiceCampaignId,
+                    dropdownColor: _cardColor,
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w600,
+                      color: _textColor,
+                    ),
                     decoration: InputDecoration(
                       labelText: 'Invoice Scope',
+                      labelStyle: TextStyle(color: _textSecColor),
                       filled: true,
-                      fillColor: ZevColors.softSurface,
+                      fillColor: _innerColor,
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(14),
-                        borderSide: const BorderSide(color: ZevColors.border),
+                        borderSide: BorderSide(color: _borderColor),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: BorderSide(color: _borderColor),
                       ),
                     ),
                     items: [
@@ -2819,20 +2841,20 @@ class _AdsManagerScreenState extends State<AdsManagerScreen>
           ),
           if (invoices.isEmpty)
             _clearCard(
-              child: const Column(
+              child: Column(
                 children: [
-                  Icon(
+                  const Icon(
                     Icons.receipt_outlined,
                     size: 34,
                     color: ZevColors.textMuted,
                   ),
-                  SizedBox(height: 8),
+                  const SizedBox(height: 8),
                   Text(
                     'No invoices generated yet',
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w800,
-                      color: ZevColors.deepNavy,
+                      color: _textColor,
                     ),
                   ),
                 ],
@@ -2864,10 +2886,10 @@ class _AdsManagerScreenState extends State<AdsManagerScreen>
                           children: [
                             Text(
                               inv.invoiceNumber,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 13.5,
                                 fontWeight: FontWeight.w900,
-                                color: ZevColors.deepNavy,
+                                color: _textColor,
                               ),
                             ),
                             const SizedBox(height: 2),
@@ -2888,10 +2910,10 @@ class _AdsManagerScreenState extends State<AdsManagerScreen>
                         children: [
                           Text(
                             '\$${inv.amount.toStringAsFixed(2)} ${inv.currency}',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.w900,
-                              color: ZevColors.deepNavy,
+                              color: _textColor,
                             ),
                           ),
                           const SizedBox(height: 4),
@@ -2915,20 +2937,23 @@ class _AdsManagerScreenState extends State<AdsManagerScreen>
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: ZevColors.white,
+        color: _cardColor,
         borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: ZevColors.border, width: 1.2),
+        border: Border.all(color: _borderColor, width: 1.2),
         boxShadow: [
           BoxShadow(
-            color: ZevColors.deepNavy.withValues(alpha: 0.05),
+            color: _isDark
+                ? Colors.black.withValues(alpha: 0.35)
+                : ZevColors.deepNavy.withValues(alpha: 0.05),
             blurRadius: 16,
             offset: const Offset(0, 5),
           ),
-          const BoxShadow(
-            color: Colors.white,
-            blurRadius: 4,
-            offset: Offset(0, -1),
-          ),
+          if (!_isDark)
+            const BoxShadow(
+              color: Colors.white,
+              blurRadius: 4,
+              offset: Offset(0, -1),
+            ),
         ],
       ),
       child: child,
@@ -2947,10 +2972,10 @@ class _AdsManagerScreenState extends State<AdsManagerScreen>
       children: [
         Text(
           label,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.w800,
-            color: ZevColors.deepNavy,
+            color: _textColor,
           ),
         ),
         const SizedBox(height: 6),
@@ -2958,26 +2983,26 @@ class _AdsManagerScreenState extends State<AdsManagerScreen>
           controller: controller,
           keyboardType: keyboardType,
           maxLines: maxLines,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 13.5,
             fontWeight: FontWeight.w600,
-            color: ZevColors.deepNavy,
+            color: _textColor,
           ),
           decoration: InputDecoration(
             hintText: hint,
-            hintStyle: const TextStyle(
-              color: ZevColors.textMuted,
+            hintStyle: TextStyle(
+              color: _textMutedColor,
               fontSize: 12.5,
             ),
             filled: true,
-            fillColor: ZevColors.softSurface,
+            fillColor: _innerColor,
             contentPadding: const EdgeInsets.symmetric(
               horizontal: 14,
               vertical: 11,
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),
-              borderSide: const BorderSide(color: ZevColors.border),
+              borderSide: BorderSide(color: _borderColor),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),
@@ -3007,10 +3032,10 @@ class _AdsManagerScreenState extends State<AdsManagerScreen>
         padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
         decoration: BoxDecoration(
           gradient: selected ? ZevColors.brandGradient : null,
-          color: selected ? null : ZevColors.softSurface,
+          color: selected ? null : _innerColor,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
-            color: selected ? Colors.transparent : ZevColors.border,
+            color: selected ? Colors.transparent : _borderColor,
           ),
         ),
         child: Text(
@@ -3018,7 +3043,7 @@ class _AdsManagerScreenState extends State<AdsManagerScreen>
           style: TextStyle(
             fontSize: 11.5,
             fontWeight: FontWeight.w800,
-            color: selected ? Colors.white : ZevColors.textSecondary,
+            color: selected ? Colors.white : _textSecColor,
           ),
         ),
       ),
@@ -3032,11 +3057,11 @@ class _AdsManagerScreenState extends State<AdsManagerScreen>
         width: 30,
         height: 30,
         decoration: BoxDecoration(
-          color: ZevColors.softSurface,
+          color: _innerColor,
           borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: ZevColors.border),
+          border: Border.all(color: _borderColor),
         ),
-        child: Icon(icon, size: 17, color: ZevColors.deepNavy),
+        child: Icon(icon, size: 17, color: _textColor),
       ),
     );
   }
@@ -3050,9 +3075,9 @@ class _AdsManagerScreenState extends State<AdsManagerScreen>
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 11),
       decoration: BoxDecoration(
-        color: ZevColors.white,
+        color: _cardColor,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: ZevColors.border),
+        border: Border.all(color: _borderColor),
       ),
       child: Column(
         children: [
@@ -3062,18 +3087,18 @@ class _AdsManagerScreenState extends State<AdsManagerScreen>
             value,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 13.5,
               fontWeight: FontWeight.w900,
-              color: ZevColors.deepNavy,
+              color: _textColor,
             ),
           ),
           Text(
             label,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 10,
               fontWeight: FontWeight.w700,
-              color: ZevColors.textMuted,
+              color: _textMutedColor,
             ),
           ),
         ],
@@ -3087,25 +3112,25 @@ class _AdsManagerScreenState extends State<AdsManagerScreen>
         margin: const EdgeInsets.only(right: 6),
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 7),
         decoration: BoxDecoration(
-          color: ZevColors.softSurface,
+          color: _innerColor,
           borderRadius: BorderRadius.circular(10),
         ),
         child: Column(
           children: [
             Text(
               value,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w900,
-                color: ZevColors.deepNavy,
+                color: _textColor,
               ),
             ),
             Text(
               label,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 9.5,
                 fontWeight: FontWeight.w600,
-                color: ZevColors.textMuted,
+                color: _textMutedColor,
               ),
             ),
           ],

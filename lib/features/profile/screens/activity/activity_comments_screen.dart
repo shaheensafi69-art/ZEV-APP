@@ -30,6 +30,8 @@ class ActivityCommentsScreen extends StatefulWidget {
 class _ActivityCommentsScreenState extends State<ActivityCommentsScreen> {
   final supabase = Supabase.instance.client;
 
+  bool get _isDark => mounted && Theme.of(context).brightness == Brightness.dark;
+
   bool _isLoading = true;
   List<Map<String, dynamic>> _comments = [];
 
@@ -221,25 +223,34 @@ class _ActivityCommentsScreenState extends State<ActivityCommentsScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: ZevColors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text(
+        backgroundColor: _isDark ? const Color(0xFF131927) : ZevColors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: BorderSide(
+            color: _isDark ? const Color(0xFF1E293B) : Colors.transparent,
+          ),
+        ),
+        title: Text(
           'Delete Comment?',
           style: TextStyle(
-            color: ZevColors.deepNavy,
+            color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
             fontWeight: FontWeight.w800,
           ),
         ),
-        content: const Text(
+        content: Text(
           'This will remove your comment from the thread.',
-          style: TextStyle(color: ZevColors.textSecondary),
+          style: TextStyle(
+            color: _isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary,
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text(
+            child: Text(
               'Cancel',
-              style: TextStyle(color: ZevColors.textMuted),
+              style: TextStyle(
+                color: _isDark ? const Color(0xFF64748B) : ZevColors.textMuted,
+              ),
             ),
           ),
           ElevatedButton(
@@ -308,36 +319,37 @@ class _ActivityCommentsScreenState extends State<ActivityCommentsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: ZevColors.softSurface,
+      backgroundColor:
+          _isDark ? const Color(0xFF0B0F19) : ZevColors.softSurface,
       appBar: AppBar(
-        backgroundColor: ZevColors.white,
+        backgroundColor: _isDark ? const Color(0xFF0B0F19) : ZevColors.white,
         elevation: 0,
         surfaceTintColor: Colors.transparent,
         leading: IconButton(
-          icon: const Icon(
+          icon: Icon(
             Icons.arrow_back_ios_new_rounded,
-            color: ZevColors.deepNavy,
+            color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
             size: 20,
           ),
           onPressed: () => Navigator.pop(context),
         ),
         title: Column(
           children: [
-            const Text(
+            Text(
               'Comments',
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w900,
-                color: ZevColors.deepNavy,
+                color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                 letterSpacing: -0.3,
               ),
             ),
             Text(
               '${_comments.length} comments shared',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 11.5,
                 fontWeight: FontWeight.w600,
-                color: ZevColors.textMuted,
+                color: _isDark ? const Color(0xFF94A3B8) : ZevColors.textMuted,
               ),
             ),
           ],
@@ -377,16 +389,21 @@ class _ActivityCommentsScreenState extends State<ActivityCommentsScreen> {
 
     return Container(
       decoration: BoxDecoration(
-        color: ZevColors.white,
+        color: _isDark ? const Color(0xFF131927) : ZevColors.white,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: ZevColors.border, width: 1),
-        boxShadow: [
-          BoxShadow(
-            color: ZevColors.deepNavy.withValues(alpha: 0.04),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
+        border: Border.all(
+          color: _isDark ? const Color(0xFF1E293B) : ZevColors.border,
+          width: 1,
+        ),
+        boxShadow: _isDark
+            ? null
+            : [
+                BoxShadow(
+                  color: ZevColors.deepNavy.withValues(alpha: 0.04),
+                  blurRadius: 8,
+                  offset: const Offset(0, 2),
+                ),
+              ],
       ),
       child: Material(
         color: Colors.transparent,
@@ -410,14 +427,18 @@ class _ActivityCommentsScreenState extends State<ActivityCommentsScreen> {
                 Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: ZevColors.primaryBlue.withValues(alpha: 0.14),
+                    color: _isDark
+                        ? const Color(0xFF1A2234)
+                        : ZevColors.primaryBlue.withValues(alpha: 0.14),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Icon(
                     isReel
                         ? Icons.play_arrow_rounded
                         : Icons.chat_bubble_rounded,
-                    color: ZevColors.secondaryBlue,
+                    color: _isDark
+                        ? const Color(0xFF38BDF8)
+                        : ZevColors.secondaryBlue,
                     size: 18,
                   ),
                 ),
@@ -431,10 +452,12 @@ class _ActivityCommentsScreenState extends State<ActivityCommentsScreen> {
                         children: [
                           Text(
                             isReel ? 'Comment on Reel' : 'Comment on Post',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
-                              color: ZevColors.textSecondary,
+                              color: _isDark
+                                  ? const Color(0xFF94A3B8)
+                                  : ZevColors.textSecondary,
                             ),
                           ),
                           Row(
@@ -448,18 +471,22 @@ class _ActivityCommentsScreenState extends State<ActivityCommentsScreen> {
                                 const SizedBox(width: 3),
                                 Text(
                                   '$likesCount  •  ',
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 11,
-                                    color: ZevColors.textMuted,
+                                    color: _isDark
+                                        ? const Color(0xFF64748B)
+                                        : ZevColors.textMuted,
                                     fontWeight: FontWeight.w600,
                                   ),
                                 ),
                               ],
                               Text(
                                 timeStr,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 11,
-                                  color: ZevColors.textMuted,
+                                  color: _isDark
+                                      ? const Color(0xFF64748B)
+                                      : ZevColors.textMuted,
                                 ),
                               ),
                             ],
@@ -469,10 +496,12 @@ class _ActivityCommentsScreenState extends State<ActivityCommentsScreen> {
                       const SizedBox(height: 6),
                       Text(
                         content,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13.5,
                           fontWeight: FontWeight.w600,
-                          color: ZevColors.deepNavy,
+                          color: _isDark
+                              ? const Color(0xFFF8FAFC)
+                              : ZevColors.deepNavy,
                           height: 1.35,
                         ),
                       ),
@@ -481,10 +510,12 @@ class _ActivityCommentsScreenState extends State<ActivityCommentsScreen> {
                 ),
                 const SizedBox(width: 4),
                 IconButton(
-                  icon: const Icon(
+                  icon: Icon(
                     Icons.delete_outline_rounded,
                     size: 18,
-                    color: ZevColors.textMuted,
+                    color: _isDark
+                        ? const Color(0xFF64748B)
+                        : ZevColors.textMuted,
                   ),
                   tooltip: 'Delete comment',
                   onPressed: () => _deleteOwnComment(item),
@@ -508,39 +539,46 @@ class _ActivityCommentsScreenState extends State<ActivityCommentsScreen> {
               width: 76,
               height: 76,
               decoration: BoxDecoration(
-                color: ZevColors.white,
+                color: _isDark ? const Color(0xFF131927) : ZevColors.white,
                 shape: BoxShape.circle,
-                border: Border.all(color: ZevColors.border, width: 1.5),
-                boxShadow: [
-                  BoxShadow(
-                    color: ZevColors.deepNavy.withValues(alpha: 0.05),
-                    blurRadius: 16,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
+                border: Border.all(
+                  color: _isDark ? const Color(0xFF1E293B) : ZevColors.border,
+                  width: 1.5,
+                ),
+                boxShadow: _isDark
+                    ? null
+                    : [
+                        BoxShadow(
+                          color: ZevColors.deepNavy.withValues(alpha: 0.05),
+                          blurRadius: 16,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.chat_bubble_outline_rounded,
                 size: 34,
-                color: ZevColors.secondaryBlue,
+                color: _isDark
+                    ? const Color(0xFF38BDF8)
+                    : ZevColors.secondaryBlue,
               ),
             ),
             const SizedBox(height: 16),
-            const Text(
+            Text(
               'No Comments Yet',
               style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w900,
-                color: ZevColors.deepNavy,
+                color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
               ),
             ),
             const SizedBox(height: 6),
-            const Text(
+            Text(
               'When you comment on posts and reels across ZEV, they will appear here.',
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 12.5,
-                color: ZevColors.textMuted,
+                color: _isDark ? const Color(0xFF94A3B8) : ZevColors.textMuted,
                 height: 1.4,
               ),
             ),
@@ -559,9 +597,11 @@ class _ActivityCommentsScreenState extends State<ActivityCommentsScreen> {
       itemBuilder: (context, index) => Container(
         height: 76,
         decoration: BoxDecoration(
-          color: ZevColors.white,
+          color: _isDark ? const Color(0xFF131927) : ZevColors.white,
           borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: ZevColors.border),
+          border: Border.all(
+            color: _isDark ? const Color(0xFF1E293B) : ZevColors.border,
+          ),
         ),
       ),
     );

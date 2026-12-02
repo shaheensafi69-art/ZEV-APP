@@ -65,6 +65,15 @@ class _GoogleProfileCompletionScreenState
   bool _isLoading = false;
   String? _errorMsg;
 
+  bool get _isDark => Theme.of(context).brightness == Brightness.dark;
+  Color get _canvasColor => _isDark ? const Color(0xFF0B0F19) : ZevColors.white;
+  Color get _cardColor => _isDark ? const Color(0xFF131927) : ZevColors.white;
+  Color get _innerColor => _isDark ? const Color(0xFF1A2234) : ZevColors.softSurface;
+  Color get _borderColor => _isDark ? const Color(0xFF1E293B) : ZevColors.border;
+  Color get _textColor => _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy;
+  Color get _textSecColor => _isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary;
+  Color get _textMutedColor => _isDark ? const Color(0xFF64748B) : ZevColors.textMuted;
+
   @override
   void initState() {
     super.initState();
@@ -242,11 +251,21 @@ class _GoogleProfileCompletionScreenState
       builder: (context, child) {
         return Theme(
           data: Theme.of(context).copyWith(
-            colorScheme: const ColorScheme.light(
-              primary: ZevColors.primaryBlue,
-              onPrimary: ZevColors.deepNavy,
-              surface: Colors.white,
-              onSurface: ZevColors.deepNavy,
+            colorScheme: _isDark
+                ? const ColorScheme.dark(
+                    primary: ZevColors.primaryBlue,
+                    onPrimary: Colors.white,
+                    surface: Color(0xFF131927),
+                    onSurface: Color(0xFFF8FAFC),
+                  )
+                : const ColorScheme.light(
+                    primary: ZevColors.primaryBlue,
+                    onPrimary: ZevColors.deepNavy,
+                    surface: Colors.white,
+                    onSurface: ZevColors.deepNavy,
+                  ),
+            dialogTheme: DialogThemeData(
+              backgroundColor: _isDark ? const Color(0xFF131927) : Colors.white,
             ),
           ),
           child: child!,
@@ -378,16 +397,16 @@ class _GoogleProfileCompletionScreenState
     final userEmail = widget.user.email ?? '';
 
     return Scaffold(
-      backgroundColor: ZevColors.white,
+      backgroundColor: _canvasColor,
       appBar: AppBar(
-        backgroundColor: ZevColors.white,
+        backgroundColor: _canvasColor,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         centerTitle: true,
-        title: const Text(
+        title: Text(
           "Complete Your Profile",
           style: TextStyle(
-            color: ZevColors.deepNavy,
+            color: _textColor,
             fontSize: 18,
             fontWeight: FontWeight.w900,
             letterSpacing: -0.3,
@@ -408,9 +427,9 @@ class _GoogleProfileCompletionScreenState
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
                     decoration: BoxDecoration(
-                      color: ZevColors.softSurface,
+                      color: _innerColor,
                       borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: ZevColors.border),
+                      border: Border.all(color: _borderColor),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
@@ -419,19 +438,19 @@ class _GoogleProfileCompletionScreenState
                           'assets/icon/google_logo.png',
                           width: 17,
                           height: 17,
-                          errorBuilder: (context, error, stackTrace) => const Icon(
+                          errorBuilder: (context, error, stackTrace) => Icon(
                             Icons.account_circle_rounded,
                             size: 17,
-                            color: ZevColors.secondaryBlue,
+                            color: _isDark ? ZevColors.darkSecondaryBlue : ZevColors.secondaryBlue,
                           ),
                         ),
                         const SizedBox(width: 8),
                         Text(
                           userEmail,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12.5,
                             fontWeight: FontWeight.w700,
-                            color: ZevColors.deepNavy,
+                            color: _textColor,
                           ),
                         ),
                         const SizedBox(width: 6),
@@ -501,14 +520,14 @@ class _GoogleProfileCompletionScreenState
                             width: 30,
                             height: 30,
                             decoration: BoxDecoration(
-                              color: ZevColors.deepNavy,
+                              color: _cardColor,
                               shape: BoxShape.circle,
-                              border: Border.all(color: Colors.white, width: 2),
+                              border: Border.all(color: _borderColor, width: 2),
                             ),
-                            child: const Center(
+                            child: Center(
                               child: Icon(
                                 Icons.camera_alt_rounded,
-                                color: Colors.white,
+                                color: _textColor,
                                 size: 15,
                               ),
                             ),
@@ -519,12 +538,12 @@ class _GoogleProfileCompletionScreenState
                   ),
 
                   const SizedBox(height: 12),
-                  const Text(
+                  Text(
                     "Set Profile Picture",
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
-                      color: ZevColors.secondaryBlue,
+                      color: _isDark ? ZevColors.darkSecondaryBlue : ZevColors.secondaryBlue,
                     ),
                   ),
 
@@ -536,9 +555,9 @@ class _GoogleProfileCompletionScreenState
                       width: double.infinity,
                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFFEF2F2),
+                        color: _isDark ? const Color(0xFF450A0A).withValues(alpha: 0.5) : const Color(0xFFFEF2F2),
                         borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: const Color(0xFFFCA5A5)),
+                        border: Border.all(color: _isDark ? const Color(0xFF7F1D1D) : const Color(0xFFFCA5A5)),
                       ),
                       child: Row(
                         children: [
@@ -551,8 +570,8 @@ class _GoogleProfileCompletionScreenState
                           Expanded(
                             child: Text(
                               _errorMsg!,
-                              style: const TextStyle(
-                                color: Color(0xFFB91C1C),
+                              style: TextStyle(
+                                color: _isDark ? const Color(0xFFFCA5A5) : const Color(0xFFB91C1C),
                                 fontSize: 12.5,
                                 fontWeight: FontWeight.w600,
                               ),
@@ -658,14 +677,14 @@ class _GoogleProfileCompletionScreenState
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Padding(
-                        padding: EdgeInsets.only(left: 4, bottom: 6),
+                      Padding(
+                        padding: const EdgeInsets.only(left: 4, bottom: 6),
                         child: Text(
                           "Date of Birth",
                           style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w700,
-                            color: ZevColors.deepNavy,
+                            color: _textColor,
                           ),
                         ),
                       ),
@@ -679,15 +698,15 @@ class _GoogleProfileCompletionScreenState
                             vertical: 14,
                           ),
                           decoration: BoxDecoration(
-                            color: ZevColors.softSurface,
+                            color: _innerColor,
                             borderRadius: BorderRadius.circular(16),
-                            border: Border.all(color: ZevColors.border, width: 1.2),
+                            border: Border.all(color: _borderColor, width: 1.2),
                           ),
                           child: Row(
                             children: [
-                              const Icon(
+                              Icon(
                                 Icons.cake_outlined,
-                                color: ZevColors.textSecondary,
+                                color: _textSecColor,
                                 size: 20,
                               ),
                               const SizedBox(width: 12),
@@ -701,8 +720,8 @@ class _GoogleProfileCompletionScreenState
                                       ? FontWeight.w700
                                       : FontWeight.w500,
                                   color: _dob != null
-                                      ? ZevColors.deepNavy
-                                      : const Color(0xFF94A3B8),
+                                      ? _textColor
+                                      : _textMutedColor,
                                 ),
                               ),
                               const Spacer(),
@@ -724,14 +743,14 @@ class _GoogleProfileCompletionScreenState
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Padding(
-                        padding: EdgeInsets.only(left: 4, bottom: 6),
+                      Padding(
+                        padding: const EdgeInsets.only(left: 4, bottom: 6),
                         child: Text(
                           "Country",
                           style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w700,
-                            color: ZevColors.deepNavy,
+                            color: _textColor,
                           ),
                         ),
                       ),
@@ -751,9 +770,9 @@ class _GoogleProfileCompletionScreenState
                         child: Container(
                           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                           decoration: BoxDecoration(
-                            color: ZevColors.softSurface,
+                            color: _innerColor,
                             borderRadius: BorderRadius.circular(16),
-                            border: Border.all(color: ZevColors.border, width: 1.2),
+                            border: Border.all(color: _borderColor, width: 1.2),
                           ),
                           child: Row(
                             children: [
@@ -765,16 +784,16 @@ class _GoogleProfileCompletionScreenState
                               Expanded(
                                 child: Text(
                                   _selectedCountry,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 14,
                                     fontWeight: FontWeight.w700,
-                                    color: ZevColors.deepNavy,
+                                    color: _textColor,
                                   ),
                                 ),
                               ),
-                              const Icon(
+                              Icon(
                                 Icons.keyboard_arrow_down_rounded,
-                                color: ZevColors.deepNavy,
+                                color: _textColor,
                               ),
                             ],
                           ),

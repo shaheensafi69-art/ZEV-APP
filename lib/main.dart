@@ -10,6 +10,7 @@ import 'core/services/auth_session_manager.dart';
 import 'core/services/deep_link_service.dart';
 import 'core/services/notification_service.dart';
 import 'core/services/secure_local_storage.dart';
+import 'core/services/theme_service.dart';
 import 'core/services/user_presence_service.dart';
 import 'core/services/zev_pip_service.dart';
 import 'core/services/zev_realtime_sync_service.dart';
@@ -30,10 +31,15 @@ Future<void> main() async {
   PaintingBinding.instance.imageCache.maximumSizeBytes = 250 << 20; // 250 MB
   PaintingBinding.instance.imageCache.maximumSize = 500;
 
-  // 1. Enable Full-Screen Immersive Mode & Hide System Navigation Bar
-  await SystemUiHelper.enableFullScreen();
+  // 1. Initialize High-Performance Theme Service (Auto-detects phone system sensor)
+  await ThemeService.instance.init();
 
-  // 2. Initialize OS-encrypted Supabase session storage (Keystore / Keychain)
+  // 2. Enable Full-Screen Immersive Mode & Hide System Navigation Bar
+  await SystemUiHelper.enableFullScreen(
+    isDark: ThemeService.instance.isDarkMode,
+  );
+
+  // 3. Initialize OS-encrypted Supabase session storage (Keystore / Keychain)
   final secureStorage = SecureLocalStorage(
     persistSessionKey: AppConfig.supabasePersistSessionKey,
   );
@@ -85,7 +91,7 @@ class _ZevAppState extends State<ZevApp> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    SystemUiHelper.enableFullScreen();
+    SystemUiHelper.enableFullScreen(isDark: ThemeService.instance.isDarkMode);
     UserPresenceService.instance.startPresenceHeartbeat();
     ZevPipService.instance.init();
     ZevRealtimeSyncService.instance.init();
@@ -108,7 +114,7 @@ class _ZevAppState extends State<ZevApp> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       NotificationService.isAppInForeground = true;
-      SystemUiHelper.enableFullScreen();
+      SystemUiHelper.enableFullScreen(isDark: ThemeService.instance.isDarkMode);
       ZevSecurityLockService.instance.onAppResumed();
       unawaited(AuthSessionManager.instance.ensureValidSession());
       unawaited(AuthHelper.syncCurrentUserFcmTokenIfLoggedIn());
@@ -141,33 +147,40 @@ class _ZevAppState extends State<ZevApp> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      navigatorKey: appNavigatorKey,
-      title: 'ZEV',
-      debugShowCheckedModeBanner: false,
-      theme: ZevColors.lightTheme,
-      locale: const Locale('en', 'US'),
-      supportedLocales: const [Locale('en', 'US')],
-      onGenerateRoute: (settings) {
-        return MaterialPageRoute(builder: (_) => const ZevSplashScreen());
-      },
-      builder: (context, child) {
-        return Directionality(
-          textDirection: TextDirection.ltr,
-          child: Stack(
-            children: [
-              child ?? const SizedBox.shrink(),
-              const Positioned.fill(
-                child: ZevFloatingCallBanner(),
+    return ListenableBuilder(
+      listenable: ThemeService.instance,
+      builder: (context, _) {
+        return MaterialApp(
+          navigatorKey: appNavigatorKey,
+          title: 'ZEV',
+          debugShowCheckedModeBanner: false,
+          theme: ZevColors.lightTheme,
+          darkTheme: ZevColors.darkTheme,
+          themeMode: ThemeService.instance.themeMode,
+          locale: const Locale('en', 'US'),
+          supportedLocales: const [Locale('en', 'US')],
+          onGenerateRoute: (settings) {
+            return MaterialPageRoute(builder: (_) => const ZevSplashScreen());
+          },
+          builder: (context, child) {
+            return Directionality(
+              textDirection: TextDirection.ltr,
+              child: Stack(
+                children: [
+                  child ?? const SizedBox.shrink(),
+                  const Positioned.fill(
+                    child: ZevFloatingCallBanner(),
+                  ),
+                  const Positioned.fill(
+                    child: ZevAppLockOverlay(),
+                  ),
+                ],
               ),
-              const Positioned.fill(
-                child: ZevAppLockOverlay(),
-              ),
-            ],
-          ),
+            );
+          },
+          home: widget.home,
         );
       },
-      home: widget.home,
     );
   }
 }

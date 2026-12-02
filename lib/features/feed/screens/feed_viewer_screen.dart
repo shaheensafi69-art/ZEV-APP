@@ -580,29 +580,38 @@ class _FeedViewerScreenState extends State<FeedViewerScreen> {
     if (_dismissSuggestedCarousel || _suggestedUsers.isEmpty) {
       return const SizedBox.shrink();
     }
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
       padding: const EdgeInsets.symmetric(vertical: 14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: isDark ? const Color(0xFF131927) : Colors.white,
         borderRadius: BorderRadius.circular(24),
         border: Border.all(
-          color: Colors.white.withValues(alpha: 0.95),
+          color: isDark ? const Color(0xFF1E293B) : Colors.white.withValues(alpha: 0.95),
           width: 1.8,
         ),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF0F172A).withValues(alpha: 0.05),
-            blurRadius: 18,
-            offset: const Offset(0, 5),
-          ),
-          const BoxShadow(
-            color: Colors.white,
-            blurRadius: 8,
-            offset: Offset(0, -2),
-          ),
-        ],
+        boxShadow: isDark
+            ? [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.35),
+                  blurRadius: 18,
+                  offset: const Offset(0, 5),
+                ),
+              ]
+            : [
+                BoxShadow(
+                  color: const Color(0xFF0F172A).withValues(alpha: 0.05),
+                  blurRadius: 18,
+                  offset: const Offset(0, 5),
+                ),
+                const BoxShadow(
+                  color: Colors.white,
+                  blurRadius: 8,
+                  offset: Offset(0, -2),
+                ),
+              ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -613,12 +622,12 @@ class _FeedViewerScreenState extends State<FeedViewerScreen> {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text(
+                Text(
                   "Suggested for you",
                   style: TextStyle(
                     fontSize: 14.5,
                     fontWeight: FontWeight.w800,
-                    color: ZevColors.deepNavy,
+                    color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                     letterSpacing: -0.2,
                   ),
                 ),
@@ -630,8 +639,12 @@ class _FeedViewerScreenState extends State<FeedViewerScreen> {
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF1F5F9),
+                      color: isDark ? const Color(0xFF1A2234) : const Color(0xFFF1F5F9),
                       borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: isDark ? const Color(0xFF1E293B) : Colors.transparent,
+                        width: 0.8,
+                      ),
                     ),
                     child: const Text(
                       "See all",
@@ -667,12 +680,17 @@ class _FeedViewerScreenState extends State<FeedViewerScreen> {
                 return Container(
                   width: 154,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF8FAFC),
+                    color: isDark ? const Color(0xFF1A2234) : const Color(0xFFF8FAFC),
                     borderRadius: BorderRadius.circular(18),
-                    border: Border.all(color: Colors.white, width: 1.5),
+                    border: Border.all(
+                      color: isDark ? const Color(0xFF1E293B) : Colors.white,
+                      width: 1.5,
+                    ),
                     boxShadow: [
                       BoxShadow(
-                        color: const Color(0xFF0F172A).withValues(alpha: 0.04),
+                        color: isDark
+                            ? Colors.black.withValues(alpha: 0.25)
+                            : const Color(0xFF0F172A).withValues(alpha: 0.04),
                         blurRadius: 8,
                         offset: const Offset(0, 3),
                       ),
@@ -729,14 +747,16 @@ class _FeedViewerScreenState extends State<FeedViewerScreen> {
                                 height: 68,
                                 decoration: BoxDecoration(
                                   shape: BoxShape.circle,
-                                  color: Colors.white,
+                                  color: isDark ? const Color(0xFF131927) : Colors.white,
                                   border: Border.all(
-                                    color: Colors.white,
+                                    color: isDark ? const Color(0xFF1E293B) : Colors.white,
                                     width: 2.0,
                                   ),
                                   boxShadow: [
                                     BoxShadow(
-                                      color: const Color(0xFF0F172A).withValues(alpha: 0.08),
+                                      color: isDark
+                                          ? Colors.black.withValues(alpha: 0.3)
+                                          : const Color(0xFF0F172A).withValues(alpha: 0.08),
                                       blurRadius: 6,
                                       offset: const Offset(0, 2),
                                     ),
@@ -767,10 +787,10 @@ class _FeedViewerScreenState extends State<FeedViewerScreen> {
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 textAlign: TextAlign.center,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w800,
-                                  color: ZevColors.deepNavy,
+                                  color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                                 ),
                               ),
                             ),
@@ -849,29 +869,38 @@ class _FeedViewerScreenState extends State<FeedViewerScreen> {
     if (_dismissSuggestedReels || _suggestedReels.isEmpty) {
       return const SizedBox.shrink();
     }
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
       padding: const EdgeInsets.symmetric(vertical: 14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: isDark ? const Color(0xFF131927) : Colors.white,
         borderRadius: BorderRadius.circular(24),
         border: Border.all(
-          color: Colors.white.withValues(alpha: 0.95),
+          color: isDark ? const Color(0xFF1E293B) : Colors.white.withValues(alpha: 0.95),
           width: 1.8,
         ),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF0F172A).withValues(alpha: 0.05),
-            blurRadius: 18,
-            offset: const Offset(0, 5),
-          ),
-          const BoxShadow(
-            color: Colors.white,
-            blurRadius: 8,
-            offset: Offset(0, -2),
-          ),
-        ],
+        boxShadow: isDark
+            ? [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.35),
+                  blurRadius: 18,
+                  offset: const Offset(0, 5),
+                ),
+              ]
+            : [
+                BoxShadow(
+                  color: const Color(0xFF0F172A).withValues(alpha: 0.05),
+                  blurRadius: 18,
+                  offset: const Offset(0, 5),
+                ),
+                const BoxShadow(
+                  color: Colors.white,
+                  blurRadius: 8,
+                  offset: Offset(0, -2),
+                ),
+              ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -882,12 +911,12 @@ class _FeedViewerScreenState extends State<FeedViewerScreen> {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text(
+                Text(
                   "Suggested reels",
                   style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w800,
-                    color: ZevColors.deepNavy,
+                    color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                     letterSpacing: -0.2,
                   ),
                 ),
@@ -897,17 +926,17 @@ class _FeedViewerScreenState extends State<FeedViewerScreen> {
                   child: Container(
                     padding: const EdgeInsets.all(6),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF8FAFC),
+                      color: isDark ? const Color(0xFF1A2234) : const Color(0xFFF8FAFC),
                       shape: BoxShape.circle,
                       border: Border.all(
-                        color: const Color(0xFFE2E8F0),
+                        color: isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0),
                         width: 0.8,
                       ),
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.more_vert_rounded,
                       size: 18,
-                      color: ZevColors.deepNavy,
+                      color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                     ),
                   ),
                 ),
@@ -1192,29 +1221,38 @@ class _FeedViewerScreenState extends State<FeedViewerScreen> {
     if (_activeLiveStreams.isEmpty) {
       return const SizedBox.shrink();
     }
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
       padding: const EdgeInsets.symmetric(vertical: 14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: isDark ? const Color(0xFF131927) : Colors.white,
         borderRadius: BorderRadius.circular(24),
         border: Border.all(
-          color: Colors.white.withValues(alpha: 0.95),
+          color: isDark ? const Color(0xFF1E293B) : Colors.white.withValues(alpha: 0.95),
           width: 1.8,
         ),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF0F172A).withValues(alpha: 0.05),
-            blurRadius: 18,
-            offset: const Offset(0, 5),
-          ),
-          const BoxShadow(
-            color: Colors.white,
-            blurRadius: 8,
-            offset: Offset(0, -2),
-          ),
-        ],
+        boxShadow: isDark
+            ? [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.35),
+                  blurRadius: 18,
+                  offset: const Offset(0, 5),
+                ),
+              ]
+            : [
+                BoxShadow(
+                  color: const Color(0xFF0F172A).withValues(alpha: 0.05),
+                  blurRadius: 18,
+                  offset: const Offset(0, 5),
+                ),
+                const BoxShadow(
+                  color: Colors.white,
+                  blurRadius: 8,
+                  offset: Offset(0, -2),
+                ),
+              ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1271,12 +1309,12 @@ class _FeedViewerScreenState extends State<FeedViewerScreen> {
                       ),
                     ),
                     const SizedBox(width: 8),
-                    const Text(
+                    Text(
                       "Live Broadcasts",
                       style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w800,
-                        color: ZevColors.deepNavy,
+                        color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                         letterSpacing: -0.2,
                       ),
                     ),
@@ -1294,8 +1332,12 @@ class _FeedViewerScreenState extends State<FeedViewerScreen> {
                       vertical: 5,
                     ),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF1F5F9),
+                      color: isDark ? const Color(0xFF1A2234) : const Color(0xFFF1F5F9),
                       borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: isDark ? const Color(0xFF1E293B) : Colors.transparent,
+                        width: 0.8,
+                      ),
                     ),
                     child: const Row(
                       mainAxisSize: MainAxisSize.min,
@@ -1606,10 +1648,11 @@ class _FeedViewerScreenState extends State<FeedViewerScreen> {
   }
 
   void _showSuggestedReelsMenu() {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     HapticFeedback.lightImpact();
     showModalBottomSheet(
       context: context,
-      backgroundColor: Colors.white,
+      backgroundColor: isDark ? const Color(0xFF131927) : Colors.white,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -1623,27 +1666,27 @@ class _FeedViewerScreenState extends State<FeedViewerScreen> {
                 width: 38,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFCBD5E1),
+                  color: isDark ? const Color(0xFF334155) : const Color(0xFFCBD5E1),
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
               const SizedBox(height: 14),
               ListTile(
-                leading: const Icon(
+                leading: Icon(
                   Icons.visibility_off_outlined,
-                  color: ZevColors.deepNavy,
+                  color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                 ),
-                title: const Text(
+                title: Text(
                   "Hide suggested reels",
                   style: TextStyle(
                     fontWeight: FontWeight.w600,
                     fontSize: 14.5,
-                    color: ZevColors.deepNavy,
+                    color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                   ),
                 ),
-                subtitle: const Text(
+                subtitle: Text(
                   "Don't show reels suggestions in your feed for now",
-                  style: TextStyle(fontSize: 12, color: ZevColors.textMuted),
+                  style: TextStyle(fontSize: 12, color: isDark ? const Color(0xFF94A3B8) : ZevColors.textMuted),
                 ),
                 onTap: () {
                   Navigator.pop(ctx);
@@ -1652,21 +1695,21 @@ class _FeedViewerScreenState extends State<FeedViewerScreen> {
                 },
               ),
               ListTile(
-                leading: const Icon(
+                leading: Icon(
                   Icons.explore_outlined,
-                  color: ZevColors.deepNavy,
+                  color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                 ),
-                title: const Text(
+                title: Text(
                   "Explore all reels",
                   style: TextStyle(
                     fontWeight: FontWeight.w600,
                     fontSize: 14.5,
-                    color: ZevColors.deepNavy,
+                    color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                   ),
                 ),
-                subtitle: const Text(
+                subtitle: Text(
                   "Discover creators and trending short videos",
-                  style: TextStyle(fontSize: 12, color: ZevColors.textMuted),
+                  style: TextStyle(fontSize: 12, color: isDark ? const Color(0xFF94A3B8) : ZevColors.textMuted),
                 ),
                 onTap: () {
                   Navigator.pop(ctx);
@@ -1688,6 +1731,7 @@ class _FeedViewerScreenState extends State<FeedViewerScreen> {
     required Widget child,
     required VoidCallback onTap,
     required String tooltip,
+    bool isDark = false,
   }) {
     return GestureDetector(
       onTap: () {
@@ -1699,20 +1743,26 @@ class _FeedViewerScreenState extends State<FeedViewerScreen> {
         height: 38,
         margin: const EdgeInsets.symmetric(horizontal: 3),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: isDark ? const Color(0xFF131927) : Colors.white,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: Colors.white, width: 1.2),
+          border: Border.all(
+            color: isDark ? const Color(0xFF1E293B) : Colors.white,
+            width: 1.2,
+          ),
           boxShadow: [
             BoxShadow(
-              color: const Color(0xFF0F172A).withValues(alpha: 0.05),
+              color: isDark
+                  ? Colors.black.withValues(alpha: 0.3)
+                  : const Color(0xFF0F172A).withValues(alpha: 0.05),
               blurRadius: 8,
               offset: const Offset(0, 2),
             ),
-            const BoxShadow(
-              color: Colors.white,
-              blurRadius: 4,
-              offset: Offset(0, -1),
-            ),
+            if (!isDark)
+              const BoxShadow(
+                color: Colors.white,
+                blurRadius: 4,
+                offset: Offset(0, -1),
+              ),
           ],
         ),
         child: Center(child: child),
@@ -1722,6 +1772,7 @@ class _FeedViewerScreenState extends State<FeedViewerScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final screenWidth = MediaQuery.sizeOf(context).width;
     final isDesktop = screenWidth >= 720;
     final isWideDesktop = screenWidth >= 1080;
@@ -1755,17 +1806,17 @@ class _FeedViewerScreenState extends State<FeedViewerScreen> {
                 floating: true,
                 pinned: false,
                 snap: true,
-                backgroundColor: const Color(0xFFF1F5F9),
+                backgroundColor: isDark ? const Color(0xFF0B0F19) : const Color(0xFFF1F5F9),
                 surfaceTintColor: Colors.transparent,
                 elevation: 0,
                 centerTitle: false,
                 title: PopupMenuButton<bool>(
                   tooltip: 'Switch Feed Mode',
-                  color: Colors.white,
+                  color: isDark ? const Color(0xFF131927) : Colors.white,
                   elevation: 10,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(18),
-                    side: const BorderSide(color: ZevColors.border),
+                    side: BorderSide(color: isDark ? const Color(0xFF1E293B) : ZevColors.border),
                   ),
                   initialValue: _followingOnly,
                   onSelected: (followOnly) {
@@ -1794,7 +1845,7 @@ class _FeedViewerScreenState extends State<FeedViewerScreen> {
                             size: 18,
                             color: !_followingOnly
                                 ? ZevColors.secondaryBlue
-                                : ZevColors.textMuted,
+                                : (isDark ? const Color(0xFF64748B) : ZevColors.textMuted),
                           ),
                           const SizedBox(width: 10),
                           Text(
@@ -1803,7 +1854,7 @@ class _FeedViewerScreenState extends State<FeedViewerScreen> {
                               fontWeight: !_followingOnly
                                   ? FontWeight.w800
                                   : FontWeight.w600,
-                              color: ZevColors.deepNavy,
+                              color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                             ),
                           ),
                           if (!_followingOnly) ...[
@@ -1826,7 +1877,7 @@ class _FeedViewerScreenState extends State<FeedViewerScreen> {
                             size: 18,
                             color: _followingOnly
                                 ? ZevColors.secondaryBlue
-                                : ZevColors.textMuted,
+                                : (isDark ? const Color(0xFF64748B) : ZevColors.textMuted),
                           ),
                           const SizedBox(width: 10),
                           Text(
@@ -1835,7 +1886,7 @@ class _FeedViewerScreenState extends State<FeedViewerScreen> {
                               fontWeight: _followingOnly
                                   ? FontWeight.w800
                                   : FontWeight.w600,
-                              color: ZevColors.deepNavy,
+                              color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                             ),
                           ),
                           if (_followingOnly) ...[
@@ -1856,13 +1907,17 @@ class _FeedViewerScreenState extends State<FeedViewerScreen> {
                       Container(
                         padding: const EdgeInsets.all(5),
                         decoration: BoxDecoration(
-                          color: Colors.white,
+                          color: isDark ? const Color(0xFF131927) : Colors.white,
                           borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: Colors.white, width: 1.2),
+                          border: Border.all(
+                            color: isDark ? const Color(0xFF1E293B) : Colors.white,
+                            width: 1.2,
+                          ),
                           boxShadow: [
                             BoxShadow(
-                              color: const Color(0xFF0F172A)
-                                  .withValues(alpha: 0.05),
+                              color: isDark
+                                  ? Colors.black.withValues(alpha: 0.3)
+                                  : const Color(0xFF0F172A).withValues(alpha: 0.05),
                               blurRadius: 8,
                               offset: const Offset(0, 2),
                             ),
@@ -1881,12 +1936,12 @@ class _FeedViewerScreenState extends State<FeedViewerScreen> {
                         ),
                       ),
                       const SizedBox(width: 8),
-                      const Text(
+                      Text(
                         "ZEV",
                         style: TextStyle(
                           fontSize: 22,
                           fontWeight: FontWeight.w900,
-                          color: ZevColors.deepNavy,
+                          color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                           letterSpacing: -0.5,
                         ),
                       ),
@@ -1898,9 +1953,9 @@ class _FeedViewerScreenState extends State<FeedViewerScreen> {
                             vertical: 3,
                           ),
                           decoration: BoxDecoration(
-                            color: Colors.white,
+                            color: isDark ? const Color(0xFF131927) : Colors.white,
                             borderRadius: BorderRadius.circular(999),
-                            border: Border.all(color: ZevColors.border),
+                            border: Border.all(color: isDark ? const Color(0xFF1E293B) : ZevColors.border),
                           ),
                           child: const Text(
                             'Following',
@@ -1913,10 +1968,10 @@ class _FeedViewerScreenState extends State<FeedViewerScreen> {
                         ),
                       ],
                       const SizedBox(width: 3),
-                      const Icon(
+                      Icon(
                         Icons.keyboard_arrow_down_rounded,
                         size: 20,
-                        color: ZevColors.deepNavy,
+                        color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                       ),
                     ],
                   ),
@@ -1936,21 +1991,26 @@ class _FeedViewerScreenState extends State<FeedViewerScreen> {
                       ),
                       padding: const EdgeInsets.symmetric(horizontal: 10),
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: isDark ? const Color(0xFF131927) : Colors.white,
                         borderRadius: BorderRadius.circular(999),
-                        border: Border.all(color: Colors.white, width: 1.2),
+                        border: Border.all(
+                          color: isDark ? const Color(0xFF1E293B) : Colors.white,
+                          width: 1.2,
+                        ),
                         boxShadow: [
                           BoxShadow(
-                            color: const Color(0xFF0F172A)
-                                .withValues(alpha: 0.05),
+                            color: isDark
+                                ? Colors.black.withValues(alpha: 0.3)
+                                : const Color(0xFF0F172A).withValues(alpha: 0.05),
                             blurRadius: 8,
                             offset: const Offset(0, 2),
                           ),
-                          const BoxShadow(
-                            color: Colors.white,
-                            blurRadius: 4,
-                            offset: Offset(0, -1),
-                          ),
+                          if (!isDark)
+                            const BoxShadow(
+                              color: Colors.white,
+                              blurRadius: 4,
+                              offset: Offset(0, -1),
+                            ),
                         ],
                       ),
                       child: Row(
@@ -1965,12 +2025,12 @@ class _FeedViewerScreenState extends State<FeedViewerScreen> {
                             ),
                           ),
                           const SizedBox(width: 5),
-                          const Text(
+                          Text(
                             'Live',
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w800,
-                              color: ZevColors.deepNavy,
+                              color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                             ),
                           ),
                         ],
@@ -1982,9 +2042,10 @@ class _FeedViewerScreenState extends State<FeedViewerScreen> {
                   _buildClayAppbarButton(
                     tooltip: "Create Post",
                     onTap: _openCreatePostModal,
-                    child: const Icon(
+                    isDark: isDark,
+                    child: Icon(
                       Icons.add_rounded,
-                      color: ZevColors.deepNavy,
+                      color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                       size: 24,
                     ),
                   ),
@@ -2003,6 +2064,7 @@ class _FeedViewerScreenState extends State<FeedViewerScreen> {
                           children: [
                             _buildClayAppbarButton(
                               tooltip: "Notifications",
+                              isDark: isDark,
                               onTap: () async {
                                 HapticFeedback.lightImpact();
                                 BadgeCounterService.instance
@@ -2014,9 +2076,9 @@ class _FeedViewerScreenState extends State<FeedViewerScreen> {
                                   BadgeCounterService.instance.refreshCounts();
                                 }
                               },
-                              child: const Icon(
+                              child: Icon(
                                 Icons.favorite_border_rounded,
-                                color: ZevColors.deepNavy,
+                                color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                                 size: 21,
                               ),
                             ),
@@ -2038,7 +2100,7 @@ class _FeedViewerScreenState extends State<FeedViewerScreen> {
                                       color: const Color(0xFFFF3040),
                                       borderRadius: BorderRadius.circular(10),
                                       border: Border.all(
-                                        color: Colors.white,
+                                        color: isDark ? const Color(0xFF131927) : Colors.white,
                                         width: 1.5,
                                       ),
                                     ),
@@ -2074,6 +2136,7 @@ class _FeedViewerScreenState extends State<FeedViewerScreen> {
                           children: [
                             _buildClayAppbarButton(
                               tooltip: "Messages",
+                              isDark: isDark,
                               onTap: () async {
                                 if (widget.onOpenMessages != null) {
                                   widget.onOpenMessages!();
@@ -2082,9 +2145,9 @@ class _FeedViewerScreenState extends State<FeedViewerScreen> {
                                   BadgeCounterService.instance.refreshCounts();
                                 }
                               },
-                              child: const Icon(
+                              child: Icon(
                                 Icons.send_rounded,
-                                color: ZevColors.deepNavy,
+                                color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                                 size: 19,
                               ),
                             ),
@@ -2106,7 +2169,7 @@ class _FeedViewerScreenState extends State<FeedViewerScreen> {
                                       color: const Color(0xFFFF3040),
                                       borderRadius: BorderRadius.circular(10),
                                       border: Border.all(
-                                        color: Colors.white,
+                                        color: isDark ? const Color(0xFF131927) : Colors.white,
                                         width: 1.5,
                                       ),
                                     ),
@@ -2203,21 +2266,21 @@ class _FeedViewerScreenState extends State<FeedViewerScreen> {
                             color: ZevColors.textMuted,
                           ),
                           const SizedBox(height: 14),
-                          const Text(
+                          Text(
                             "Couldn't load feed",
                             style: TextStyle(
                               fontSize: 17,
                               fontWeight: FontWeight.w800,
-                              color: ZevColors.deepNavy,
+                              color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                             ),
                           ),
                           const SizedBox(height: 6),
                           Text(
                             _errorMsg!,
                             textAlign: TextAlign.center,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 13,
-                              color: ZevColors.textSecondary,
+                              color: isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary,
                             ),
                           ),
                           const SizedBox(height: 18),
@@ -2247,23 +2310,26 @@ class _FeedViewerScreenState extends State<FeedViewerScreen> {
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
                         decoration: BoxDecoration(
-                          color: Colors.white,
+                          color: isDark ? const Color(0xFF131927) : Colors.white,
                           borderRadius: BorderRadius.circular(28),
                           border: Border.all(
-                            color: Colors.white.withValues(alpha: 0.95),
+                            color: isDark ? const Color(0xFF1E293B) : Colors.white.withValues(alpha: 0.95),
                             width: 1.8,
                           ),
                           boxShadow: [
                             BoxShadow(
-                              color: const Color(0xFF0F172A).withValues(alpha: 0.06),
+                              color: isDark
+                                  ? Colors.black.withValues(alpha: 0.4)
+                                  : const Color(0xFF0F172A).withValues(alpha: 0.06),
                               blurRadius: 20,
                               offset: const Offset(0, 6),
                             ),
-                            const BoxShadow(
-                              color: Colors.white,
-                              blurRadius: 10,
-                              offset: Offset(0, -2),
-                            ),
+                            if (!isDark)
+                              const BoxShadow(
+                                color: Colors.white,
+                                blurRadius: 10,
+                                offset: Offset(0, -2),
+                              ),
                           ],
                         ),
                         child: Column(
@@ -2274,11 +2340,16 @@ class _FeedViewerScreenState extends State<FeedViewerScreen> {
                               height: 76,
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
-                                color: const Color(0xFFF1F5F9),
-                                border: Border.all(color: Colors.white, width: 2.0),
+                                color: isDark ? const Color(0xFF1A2234) : const Color(0xFFF1F5F9),
+                                border: Border.all(
+                                  color: isDark ? const Color(0xFF1E293B) : Colors.white,
+                                  width: 2.0,
+                                ),
                                 boxShadow: [
                                   BoxShadow(
-                                    color: const Color(0xFF0F172A).withValues(alpha: 0.06),
+                                    color: isDark
+                                        ? Colors.black.withValues(alpha: 0.3)
+                                        : const Color(0xFF0F172A).withValues(alpha: 0.06),
                                     blurRadius: 10,
                                     offset: const Offset(0, 3),
                                   ),
@@ -2295,10 +2366,10 @@ class _FeedViewerScreenState extends State<FeedViewerScreen> {
                               _followingOnly
                                   ? "No posts from Following yet"
                                   : "Welcome to your Feed",
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 19,
                                 fontWeight: FontWeight.w900,
-                                color: ZevColors.deepNavy,
+                                color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                                 letterSpacing: -0.3,
                               ),
                             ),
@@ -2308,9 +2379,9 @@ class _FeedViewerScreenState extends State<FeedViewerScreen> {
                                   ? "Follow creators you like or switch back to For You to explore the community."
                                   : "When creators and friends share stories, photos, and thoughts, they will appear here.",
                               textAlign: TextAlign.center,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 13.5,
-                                color: ZevColors.textSecondary,
+                                color: isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary,
                                 height: 1.4,
                               ),
                             ),
@@ -2517,7 +2588,7 @@ class _FeedViewerScreenState extends State<FeedViewerScreen> {
       );
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF1F5F9),
+      backgroundColor: isDark ? const Color(0xFF0B0F19) : const Color(0xFFF1F5F9),
       body: SafeArea(
         child: isWideDesktop
             ? Center(

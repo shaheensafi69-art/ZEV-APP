@@ -662,6 +662,7 @@ class _CommentsThreadSheetState extends State<CommentsThreadSheet> {
     final isAuthor = currentUserId == comment.authorId;
     final isOwner = currentUserId == _ownerId;
     final isTopLevel = comment.parentCommentId == null;
+    final isDark = widget.isDarkTheme || Theme.of(context).brightness == Brightness.dark;
 
     HapticFeedback.lightImpact();
     showModalBottomSheet(
@@ -670,9 +671,12 @@ class _CommentsThreadSheetState extends State<CommentsThreadSheet> {
       builder: (ctx) => Container(
         padding: const EdgeInsets.fromLTRB(18, 12, 18, 26),
         decoration: BoxDecoration(
-          color: const Color(0xFFF1F5F9),
+          color: isDark ? const Color(0xFF131927) : const Color(0xFFF1F5F9),
           borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-          border: Border.all(color: Colors.white, width: 1.5),
+          border: Border.all(
+            color: isDark ? const Color(0xFF1E293B) : Colors.white,
+            width: 1.5,
+          ),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -681,7 +685,7 @@ class _CommentsThreadSheetState extends State<CommentsThreadSheet> {
               width: 40,
               height: 4,
               decoration: BoxDecoration(
-                color: const Color(0xFFCBD5E1),
+                color: isDark ? const Color(0xFF334155) : const Color(0xFFCBD5E1),
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
@@ -689,7 +693,7 @@ class _CommentsThreadSheetState extends State<CommentsThreadSheet> {
             _actionTile(
               icon: Icons.reply_rounded,
               label: 'Reply',
-              color: ZevColors.deepNavy,
+              color: isDark ? const Color(0xFF00D4FF) : ZevColors.deepNavy,
               onTap: () {
                 Navigator.pop(ctx);
                 _startReply(comment);
@@ -702,7 +706,7 @@ class _CommentsThreadSheetState extends State<CommentsThreadSheet> {
                     ? Icons.push_pin_outlined
                     : Icons.push_pin_rounded,
                 label: comment.isPinned ? 'Unpin Comment' : 'Pin Comment',
-                color: ZevColors.secondaryBlue,
+                color: isDark ? const Color(0xFF38BDF8) : ZevColors.secondaryBlue,
                 onTap: () {
                   Navigator.pop(ctx);
                   _togglePinComment(comment);
@@ -714,7 +718,7 @@ class _CommentsThreadSheetState extends State<CommentsThreadSheet> {
               _actionTile(
                 icon: Icons.edit_outlined,
                 label: 'Edit Comment',
-                color: ZevColors.deepNavy,
+                color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                 onTap: () {
                   Navigator.pop(ctx);
                   _startEdit(comment);
@@ -763,14 +767,18 @@ class _CommentsThreadSheetState extends State<CommentsThreadSheet> {
     required Color color,
     required VoidCallback onTap,
   }) {
+    final isDark = widget.isDarkTheme || Theme.of(context).brightness == Brightness.dark;
     return GestureDetector(
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: isDark ? const Color(0xFF1A2234) : Colors.white,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: Colors.white, width: 1.2),
+          border: Border.all(
+            color: isDark ? const Color(0xFF1E293B) : Colors.white,
+            width: 1.2,
+          ),
         ),
         child: Row(
           children: [
@@ -781,7 +789,9 @@ class _CommentsThreadSheetState extends State<CommentsThreadSheet> {
               style: TextStyle(
                 fontSize: 14.5,
                 fontWeight: FontWeight.w700,
-                color: color,
+                color: color == ZevColors.deepNavy && isDark
+                    ? const Color(0xFFF8FAFC)
+                    : color,
               ),
             ),
           ],
@@ -835,7 +845,7 @@ class _CommentsThreadSheetState extends State<CommentsThreadSheet> {
       return a.createdAt.compareTo(b.createdAt);
     });
 
-    final isDark = widget.isDarkTheme;
+    final isDark = widget.isDarkTheme || Theme.of(context).brightness == Brightness.dark;
 
     return Container(
       height: widget.isEmbedded
@@ -1243,7 +1253,7 @@ class _CommentsThreadSheetState extends State<CommentsThreadSheet> {
   }
 
   Widget _buildCommentCard(_CommentItem c, {required bool isReply}) {
-    final isDark = widget.isDarkTheme;
+    final isDark = widget.isDarkTheme || Theme.of(context).brightness == Brightness.dark;
     final isRtl = TextDirectionHelper.isRtl(c.text);
     final timeStr = TimeAgo.format(c.createdAt);
     final avatarSize = isReply ? 26.0 : 34.0;

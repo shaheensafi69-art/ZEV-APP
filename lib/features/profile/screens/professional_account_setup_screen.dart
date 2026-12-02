@@ -38,6 +38,8 @@ class _ProfessionalAccountSetupScreenState
     extends State<ProfessionalAccountSetupScreen> {
   final SupabaseClient _supabase = Supabase.instance.client;
 
+  bool get _isDark => mounted && Theme.of(context).brightness == Brightness.dark;
+
   int _currentStep = 0; // 0: Intro Carousel, 1: Category, 2: Account Type, 3: Contact Info, 4: Confirmation
   bool _isSaving = false;
 
@@ -191,8 +193,13 @@ class _ProfessionalAccountSetupScreenState
       context: context,
       barrierDismissible: false,
       builder: (ctx) => AlertDialog(
-        backgroundColor: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        backgroundColor: _isDark ? const Color(0xFF131927) : Colors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(24),
+          side: _isDark
+              ? const BorderSide(color: Color(0xFF1E293B))
+              : BorderSide.none,
+        ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -224,10 +231,10 @@ class _ProfessionalAccountSetupScreenState
             Text(
               "Welcome, ${_selectedAccountType == 'creator' ? 'Creator' : 'Business'}!",
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.w900,
-                color: ZevColors.deepNavy,
+                color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                 letterSpacing: -0.3,
               ),
             ),
@@ -235,9 +242,9 @@ class _ProfessionalAccountSetupScreenState
             Text(
               "Your ZEV profile is now upgraded to a Professional ${_selectedAccountType == 'creator' ? 'Creator' : 'Business'} Account. You now have access to real-time Creator Insights, Ads Manager, and audience growth tools.",
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13,
-                color: ZevColors.textSecondary,
+                color: _isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary,
                 height: 1.45,
               ),
             ),
@@ -276,15 +283,15 @@ class _ProfessionalAccountSetupScreenState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: ZevColors.softSurface,
+      backgroundColor: _isDark ? const Color(0xFF0B0F19) : ZevColors.softSurface,
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: _isDark ? const Color(0xFF0B0F19) : Colors.white,
         elevation: 0,
         surfaceTintColor: Colors.transparent,
         leading: IconButton(
-          icon: const Icon(
+          icon: Icon(
             Icons.arrow_back_ios_new_rounded,
-            color: ZevColors.deepNavy,
+            color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
             size: 20,
           ),
           onPressed: () {
@@ -297,8 +304,8 @@ class _ProfessionalAccountSetupScreenState
         ),
         title: Text(
           _getStepTitle(),
-          style: const TextStyle(
-            color: ZevColors.deepNavy,
+          style: TextStyle(
+            color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
             fontWeight: FontWeight.w900,
             fontSize: 17,
             letterSpacing: -0.2,
@@ -312,10 +319,10 @@ class _ProfessionalAccountSetupScreenState
               child: Center(
                 child: Text(
                   "Step $_currentStep of 3",
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
-                    color: ZevColors.textSecondary,
+                    color: _isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary,
                   ),
                 ),
               ),
@@ -407,12 +414,15 @@ class _ProfessionalAccountSetupScreenState
                       width: 110,
                       height: 110,
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: _isDark ? const Color(0xFF131927) : Colors.white,
                         shape: BoxShape.circle,
-                        border: Border.all(color: Colors.white, width: 2),
+                        border: Border.all(
+                          color: _isDark ? const Color(0xFF1E293B) : Colors.white,
+                          width: 2,
+                        ),
                         boxShadow: [
                           BoxShadow(
-                            color: ZevColors.primaryBlue.withValues(alpha: 0.2),
+                            color: (_isDark ? const Color(0xFF38BDF8) : ZevColors.primaryBlue).withValues(alpha: 0.2),
                             blurRadius: 24,
                             offset: const Offset(0, 8),
                           ),
@@ -421,17 +431,17 @@ class _ProfessionalAccountSetupScreenState
                       child: Icon(
                         s['icon'] as IconData,
                         size: 52,
-                        color: ZevColors.primaryBlue,
+                        color: _isDark ? const Color(0xFF38BDF8) : ZevColors.primaryBlue,
                       ),
                     ),
                     const SizedBox(height: 36),
                     Text(
                       s['title'] as String,
                       textAlign: TextAlign.center,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 22,
                         fontWeight: FontWeight.w900,
-                        color: ZevColors.deepNavy,
+                        color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                         letterSpacing: -0.4,
                       ),
                     ),
@@ -439,9 +449,9 @@ class _ProfessionalAccountSetupScreenState
                     Text(
                       s['desc'] as String,
                       textAlign: TextAlign.center,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 14,
-                        color: ZevColors.textSecondary,
+                        color: _isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary,
                         height: 1.5,
                       ),
                     ),
@@ -464,8 +474,8 @@ class _ProfessionalAccountSetupScreenState
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(4),
                 color: _carouselIndex == idx
-                    ? ZevColors.primaryBlue
-                    : ZevColors.border,
+                    ? (_isDark ? const Color(0xFF38BDF8) : ZevColors.primaryBlue)
+                    : (_isDark ? const Color(0xFF1E293B) : ZevColors.border),
               ),
             ),
           ),
@@ -488,21 +498,21 @@ class _ProfessionalAccountSetupScreenState
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              Text(
                 "What best describes you?",
                 style: TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.w900,
-                  color: ZevColors.deepNavy,
+                  color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                   letterSpacing: -0.3,
                 ),
               ),
               const SizedBox(height: 6),
-              const Text(
+              Text(
                 "Categories help people discover what you create or sell on ZEV. You can change this at any time.",
                 style: TextStyle(
                   fontSize: 13,
-                  color: ZevColors.textSecondary,
+                  color: _isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary,
                   height: 1.4,
                 ),
               ),
@@ -511,12 +521,12 @@ class _ProfessionalAccountSetupScreenState
               Container(
                 height: 46,
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: _isDark ? const Color(0xFF1A2234) : Colors.white,
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: ZevColors.border),
+                  border: Border.all(color: _isDark ? const Color(0xFF1E293B) : ZevColors.border),
                   boxShadow: [
                     BoxShadow(
-                      color: ZevColors.deepNavy.withValues(alpha: 0.04),
+                      color: Colors.black.withValues(alpha: _isDark ? 0.2 : 0.04),
                       blurRadius: 8,
                       offset: const Offset(0, 2),
                     ),
@@ -525,24 +535,27 @@ class _ProfessionalAccountSetupScreenState
                 padding: const EdgeInsets.symmetric(horizontal: 14),
                 child: Row(
                   children: [
-                    const Icon(Icons.search_rounded,
-                        color: ZevColors.textSecondary, size: 20),
+                    Icon(
+                      Icons.search_rounded,
+                      color: _isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary,
+                      size: 20,
+                    ),
                     const SizedBox(width: 10),
                     Expanded(
                       child: TextField(
                         controller: _categorySearchCtrl,
                         onChanged: (val) =>
                             setState(() => _categorySearchQuery = val),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
-                          color: ZevColors.deepNavy,
+                          color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                         ),
-                        decoration: const InputDecoration(
+                        decoration: InputDecoration(
                           hintText: "Search categories...",
                           hintStyle: TextStyle(
                             fontSize: 13.5,
-                            color: ZevColors.textMuted,
+                            color: _isDark ? const Color(0xFF64748B) : ZevColors.textMuted,
                           ),
                           border: InputBorder.none,
                           isDense: true,
@@ -555,10 +568,10 @@ class _ProfessionalAccountSetupScreenState
                           _categorySearchCtrl.clear();
                           setState(() => _categorySearchQuery = '');
                         },
-                        child: const Icon(
+                        child: Icon(
                           Icons.clear_rounded,
                           size: 18,
-                          color: ZevColors.textSecondary,
+                          color: _isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary,
                         ),
                       ),
                   ],
@@ -570,13 +583,13 @@ class _ProfessionalAccountSetupScreenState
                 padding:
                     const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: _isDark ? const Color(0xFF131927) : Colors.white,
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: ZevColors.border),
+                  border: Border.all(color: _isDark ? const Color(0xFF1E293B) : ZevColors.border),
                 ),
                 child: Row(
                   children: [
-                    const Expanded(
+                    Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -585,15 +598,15 @@ class _ProfessionalAccountSetupScreenState
                             style: TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.w800,
-                              color: ZevColors.deepNavy,
+                              color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                             ),
                           ),
-                          SizedBox(height: 2),
+                          const SizedBox(height: 2),
                           Text(
                             "Show your category badge under your name",
                             style: TextStyle(
                               fontSize: 12,
-                              color: ZevColors.textSecondary,
+                              color: _isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary,
                             ),
                           ),
                         ],
@@ -601,7 +614,7 @@ class _ProfessionalAccountSetupScreenState
                     ),
                     Switch.adaptive(
                       value: _showCategoryOnProfile,
-                      activeTrackColor: ZevColors.primaryBlue,
+                      activeTrackColor: _isDark ? const Color(0xFF38BDF8) : ZevColors.primaryBlue,
                       onChanged: (val) =>
                           setState(() => _showCategoryOnProfile = val),
                     ),
@@ -611,7 +624,7 @@ class _ProfessionalAccountSetupScreenState
             ],
           ),
         ),
-        const Divider(height: 1, color: ZevColors.border),
+        Divider(height: 1, color: _isDark ? const Color(0xFF1E293B) : ZevColors.border),
         Expanded(
           child: ListView.separated(
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
@@ -633,13 +646,15 @@ class _ProfessionalAccountSetupScreenState
                       const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                   decoration: BoxDecoration(
                     color: isSelected
-                        ? ZevColors.primaryBlue.withValues(alpha: 0.08)
-                        : Colors.white,
+                        ? (_isDark
+                            ? const Color(0xFF38BDF8).withValues(alpha: 0.15)
+                            : ZevColors.primaryBlue.withValues(alpha: 0.08))
+                        : (_isDark ? const Color(0xFF131927) : Colors.white),
                     borderRadius: BorderRadius.circular(16),
                     border: Border.all(
                       color: isSelected
-                          ? ZevColors.primaryBlue
-                          : ZevColors.border,
+                          ? (_isDark ? const Color(0xFF38BDF8) : ZevColors.primaryBlue)
+                          : (_isDark ? const Color(0xFF1E293B) : ZevColors.border),
                       width: isSelected ? 1.6 : 1,
                     ),
                   ),
@@ -649,8 +664,8 @@ class _ProfessionalAccountSetupScreenState
                         catIcon,
                         size: 20,
                         color: isSelected
-                            ? ZevColors.primaryBlue
-                            : ZevColors.textSecondary,
+                            ? (_isDark ? const Color(0xFF38BDF8) : ZevColors.primaryBlue)
+                            : (_isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary),
                       ),
                       const SizedBox(width: 14),
                       Expanded(
@@ -662,16 +677,16 @@ class _ProfessionalAccountSetupScreenState
                                 ? FontWeight.w800
                                 : FontWeight.w600,
                             color: isSelected
-                                ? ZevColors.primaryBlue
-                                : ZevColors.deepNavy,
+                                ? (_isDark ? const Color(0xFF38BDF8) : ZevColors.primaryBlue)
+                                : (_isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy),
                           ),
                         ),
                       ),
                       if (isSelected)
-                        const Icon(
+                        Icon(
                           Icons.check_circle_rounded,
                           size: 20,
-                          color: ZevColors.primaryBlue,
+                          color: _isDark ? const Color(0xFF38BDF8) : ZevColors.primaryBlue,
                         ),
                     ],
                   ),
@@ -693,21 +708,21 @@ class _ProfessionalAccountSetupScreenState
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             "Are you a Creator or a Business?",
             style: TextStyle(
               fontSize: 20,
               fontWeight: FontWeight.w900,
-              color: ZevColors.deepNavy,
+              color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
               letterSpacing: -0.3,
             ),
           ),
           const SizedBox(height: 6),
-          const Text(
+          Text(
             "Choose the type that best fits your goals on ZEV. You can switch between them at any time.",
             style: TextStyle(
               fontSize: 13,
-              color: ZevColors.textSecondary,
+              color: _isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary,
               height: 1.4,
             ),
           ),
@@ -746,28 +761,28 @@ class _ProfessionalAccountSetupScreenState
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: const Color(0xFFEFF6FF),
+              color: _isDark ? const Color(0xFF0C2440) : const Color(0xFFEFF6FF),
               borderRadius: BorderRadius.circular(16),
               border: Border.all(
-                color: const Color(0xFF93C5FD),
+                color: _isDark ? const Color(0xFF1E3A8A) : const Color(0xFF93C5FD),
                 width: 1.2,
               ),
             ),
-            child: const Row(
+            child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Icon(
                   Icons.public_rounded,
-                  color: Color(0xFF1D4ED8),
+                  color: _isDark ? const Color(0xFF38BDF8) : const Color(0xFF1D4ED8),
                   size: 20,
                 ),
-                SizedBox(width: 12),
+                const SizedBox(width: 12),
                 Expanded(
                   child: Text(
                     "Note: Professional accounts are public by default so anyone on ZEV can discover your content and business. If your account is currently private, it will become public upon completion.",
                     style: TextStyle(
                       fontSize: 12.5,
-                      color: Color(0xFF1E3A8A),
+                      color: _isDark ? const Color(0xFFBAE6FD) : const Color(0xFF1E3A8A),
                       height: 1.45,
                       fontWeight: FontWeight.w600,
                     ),
@@ -799,17 +814,19 @@ class _ProfessionalAccountSetupScreenState
         duration: const Duration(milliseconds: 200),
         padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: _isDark ? const Color(0xFF131927) : Colors.white,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: isSelected ? ZevColors.primaryBlue : ZevColors.border,
+            color: isSelected
+                ? (_isDark ? const Color(0xFF38BDF8) : ZevColors.primaryBlue)
+                : (_isDark ? const Color(0xFF1E293B) : ZevColors.border),
             width: isSelected ? 2 : 1,
           ),
           boxShadow: [
             BoxShadow(
               color: isSelected
-                  ? ZevColors.primaryBlue.withValues(alpha: 0.12)
-                  : ZevColors.deepNavy.withValues(alpha: 0.04),
+                  ? (_isDark ? const Color(0xFF38BDF8) : ZevColors.primaryBlue).withValues(alpha: 0.15)
+                  : Colors.black.withValues(alpha: _isDark ? 0.2 : 0.04),
               blurRadius: 14,
               offset: const Offset(0, 4),
             ),
@@ -825,14 +842,16 @@ class _ProfessionalAccountSetupScreenState
                   height: 44,
                   decoration: BoxDecoration(
                     color: isSelected
-                        ? ZevColors.primaryBlue
-                        : ZevColors.softSurface,
+                        ? (_isDark ? const Color(0xFF38BDF8) : ZevColors.primaryBlue)
+                        : (_isDark ? const Color(0xFF1A2234) : ZevColors.softSurface),
                     shape: BoxShape.circle,
                   ),
                   child: Icon(
                     icon,
                     size: 22,
-                    color: isSelected ? Colors.white : ZevColors.deepNavy,
+                    color: isSelected
+                        ? Colors.white
+                        : (_isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy),
                   ),
                 ),
                 const SizedBox(width: 14),
@@ -843,8 +862,8 @@ class _ProfessionalAccountSetupScreenState
                       fontSize: 18,
                       fontWeight: FontWeight.w900,
                       color: isSelected
-                          ? ZevColors.primaryBlue
-                          : ZevColors.deepNavy,
+                          ? (_isDark ? const Color(0xFF38BDF8) : ZevColors.primaryBlue)
+                          : (_isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy),
                     ),
                   ),
                 ),
@@ -855,12 +874,12 @@ class _ProfessionalAccountSetupScreenState
                     shape: BoxShape.circle,
                     border: Border.all(
                       color: isSelected
-                          ? ZevColors.primaryBlue
-                          : ZevColors.border,
+                          ? (_isDark ? const Color(0xFF38BDF8) : ZevColors.primaryBlue)
+                          : (_isDark ? const Color(0xFF1E293B) : ZevColors.border),
                       width: 2,
                     ),
                     color: isSelected
-                        ? ZevColors.primaryBlue
+                        ? (_isDark ? const Color(0xFF38BDF8) : ZevColors.primaryBlue)
                         : Colors.transparent,
                   ),
                   child: isSelected
@@ -876,33 +895,33 @@ class _ProfessionalAccountSetupScreenState
             const SizedBox(height: 12),
             Text(
               subtitle,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13,
-                color: ZevColors.textSecondary,
+                color: _isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary,
                 height: 1.4,
               ),
             ),
             const SizedBox(height: 14),
-            const Divider(height: 1, color: ZevColors.border),
+            Divider(height: 1, color: _isDark ? const Color(0xFF1E293B) : ZevColors.border),
             const SizedBox(height: 12),
             ...features.map(
               (f) => Padding(
                 padding: const EdgeInsets.only(bottom: 6),
                 child: Row(
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.done_all_rounded,
                       size: 16,
-                      color: ZevColors.secondaryBlue,
+                      color: _isDark ? const Color(0xFF38BDF8) : ZevColors.secondaryBlue,
                     ),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         f,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w600,
-                          color: ZevColors.deepNavy,
+                          color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                         ),
                       ),
                     ),
@@ -925,21 +944,21 @@ class _ProfessionalAccountSetupScreenState
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             "Review your contact info",
             style: TextStyle(
               fontSize: 20,
               fontWeight: FontWeight.w900,
-              color: ZevColors.deepNavy,
+              color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
               letterSpacing: -0.3,
             ),
           ),
           const SizedBox(height: 6),
-          const Text(
+          Text(
             "People can reach out to you using this info. You can edit or hide these details at any time.",
             style: TextStyle(
               fontSize: 13,
-              color: ZevColors.textSecondary,
+              color: _isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary,
               height: 1.4,
             ),
           ),
@@ -949,13 +968,13 @@ class _ProfessionalAccountSetupScreenState
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: _isDark ? const Color(0xFF131927) : Colors.white,
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: ZevColors.border),
+              border: Border.all(color: _isDark ? const Color(0xFF1E293B) : ZevColors.border),
             ),
             child: Row(
               children: [
-                const Expanded(
+                Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -964,15 +983,15 @@ class _ProfessionalAccountSetupScreenState
                         style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w800,
-                          color: ZevColors.deepNavy,
+                          color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                         ),
                       ),
-                      SizedBox(height: 2),
+                      const SizedBox(height: 2),
                       Text(
                         "Show direct contact options on your profile",
                         style: TextStyle(
                           fontSize: 12,
-                          color: ZevColors.textSecondary,
+                          color: _isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary,
                         ),
                       ),
                     ],
@@ -980,7 +999,7 @@ class _ProfessionalAccountSetupScreenState
                 ),
                 Switch.adaptive(
                   value: _showContactInfo,
-                  activeTrackColor: ZevColors.primaryBlue,
+                  activeTrackColor: _isDark ? const Color(0xFF38BDF8) : ZevColors.primaryBlue,
                   onChanged: (val) => setState(() => _showContactInfo = val),
                 ),
               ],
@@ -1026,19 +1045,19 @@ class _ProfessionalAccountSetupScreenState
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: _isDark ? const Color(0xFF131927) : Colors.white,
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: ZevColors.border),
+              border: Border.all(color: _isDark ? const Color(0xFF1E293B) : ZevColors.border),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
+                Text(
                   "Account Overview",
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w900,
-                    color: ZevColors.deepNavy,
+                    color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                   ),
                 ),
                 const SizedBox(height: 10),
@@ -1060,10 +1079,10 @@ class _ProfessionalAccountSetupScreenState
       padding: const EdgeInsets.only(bottom: 6),
       child: Text(
         label,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 13,
           fontWeight: FontWeight.w800,
-          color: ZevColors.deepNavy,
+          color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
         ),
       ),
     );
@@ -1078,29 +1097,29 @@ class _ProfessionalAccountSetupScreenState
     return Container(
       height: 48,
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: _isDark ? const Color(0xFF1A2234) : Colors.white,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: ZevColors.border),
+        border: Border.all(color: _isDark ? const Color(0xFF1E293B) : ZevColors.border),
       ),
       padding: const EdgeInsets.symmetric(horizontal: 14),
       child: Row(
         children: [
-          Icon(icon, size: 18, color: ZevColors.textSecondary),
+          Icon(icon, size: 18, color: _isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary),
           const SizedBox(width: 10),
           Expanded(
             child: TextField(
               controller: controller,
               keyboardType: keyboardType,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
-                color: ZevColors.deepNavy,
+                color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
               ),
               decoration: InputDecoration(
                 hintText: hint,
-                hintStyle: const TextStyle(
+                hintStyle: TextStyle(
                   fontSize: 13.5,
-                  color: ZevColors.textMuted,
+                  color: _isDark ? const Color(0xFF64748B) : ZevColors.textMuted,
                 ),
                 border: InputBorder.none,
                 isDense: true,
@@ -1118,17 +1137,17 @@ class _ProfessionalAccountSetupScreenState
       children: [
         Text(
           label,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 12.5,
-            color: ZevColors.textSecondary,
+            color: _isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary,
           ),
         ),
         Text(
           value,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 12.5,
             fontWeight: FontWeight.w700,
-            color: ZevColors.deepNavy,
+            color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
           ),
         ),
       ],
@@ -1142,11 +1161,11 @@ class _ProfessionalAccountSetupScreenState
     return Container(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
       decoration: BoxDecoration(
-        color: Colors.white,
-        border: const Border(top: BorderSide(color: ZevColors.border)),
+        color: _isDark ? const Color(0xFF0B0F19) : Colors.white,
+        border: Border(top: BorderSide(color: _isDark ? const Color(0xFF1E293B) : ZevColors.border)),
         boxShadow: [
           BoxShadow(
-            color: ZevColors.deepNavy.withValues(alpha: 0.04),
+            color: Colors.black.withValues(alpha: _isDark ? 0.3 : 0.04),
             blurRadius: 10,
             offset: const Offset(0, -3),
           ),
@@ -1160,8 +1179,8 @@ class _ProfessionalAccountSetupScreenState
                   ? null
                   : () => setState(() => _currentStep -= 1),
               style: OutlinedButton.styleFrom(
-                foregroundColor: ZevColors.deepNavy,
-                side: const BorderSide(color: ZevColors.border),
+                foregroundColor: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
+                side: BorderSide(color: _isDark ? const Color(0xFF1E293B) : ZevColors.border),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14),
                 ),
@@ -1178,8 +1197,8 @@ class _ProfessionalAccountSetupScreenState
             child: ElevatedButton(
               onPressed: _isSaving ? null : _handleNextStep,
               style: ElevatedButton.styleFrom(
-                backgroundColor: ZevColors.primaryBlue,
-                foregroundColor: Colors.white,
+                backgroundColor: _isDark ? const Color(0xFF38BDF8) : ZevColors.primaryBlue,
+                foregroundColor: _isDark ? const Color(0xFF0B0F19) : Colors.white,
                 elevation: 0,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14),
@@ -1187,12 +1206,12 @@ class _ProfessionalAccountSetupScreenState
                 padding: const EdgeInsets.symmetric(vertical: 14),
               ),
               child: _isSaving
-                  ? const SizedBox(
+                  ? SizedBox(
                       width: 20,
                       height: 20,
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
-                        valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                        valueColor: AlwaysStoppedAnimation<Color>(_isDark ? const Color(0xFF0B0F19) : Colors.white),
                       ),
                     )
                   : Text(

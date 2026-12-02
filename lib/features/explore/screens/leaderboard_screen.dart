@@ -30,6 +30,7 @@ class LeaderboardScreen extends StatefulWidget {
 }
 
 class _LeaderboardScreenState extends State<LeaderboardScreen> with SingleTickerProviderStateMixin {
+  bool get _isDark => mounted && Theme.of(context).brightness == Brightness.dark;
   LeaderboardCategory _category = LeaderboardCategory.topGifters;
   LeaderboardTimeframe _timeframe = LeaderboardTimeframe.weekly;
   bool _isLoading = true;
@@ -136,12 +137,17 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> with SingleTicker
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
               decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.96),
+                color: _isDark
+                    ? const Color(0xFF131927).withValues(alpha: 0.96)
+                    : Colors.white.withValues(alpha: 0.96),
                 borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-                border: Border.all(color: ZevColors.border, width: 1.2),
+                border: Border.all(
+                  color: _isDark ? const Color(0xFF1E293B) : ZevColors.border,
+                  width: 1.2,
+                ),
                 boxShadow: [
                   BoxShadow(
-                    color: ZevColors.deepNavy.withValues(alpha: 0.12),
+                    color: (_isDark ? Colors.black : ZevColors.deepNavy).withValues(alpha: 0.12),
                     blurRadius: 30,
                     offset: const Offset(0, -4),
                   ),
@@ -154,17 +160,17 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> with SingleTicker
                     width: 44,
                     height: 5,
                     decoration: BoxDecoration(
-                      color: const Color(0xFFCBD5E1),
+                      color: _isDark ? const Color(0xFF334155) : const Color(0xFFCBD5E1),
                       borderRadius: BorderRadius.circular(10),
                     ),
                   ),
                   const SizedBox(height: 18),
-                  const Text(
+                  Text(
                     'Select Ranking Period',
                     style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.w800,
-                      color: ZevColors.deepNavy,
+                      color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                       letterSpacing: 0.3,
                     ),
                   ),
@@ -197,10 +203,16 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> with SingleTicker
         margin: const EdgeInsets.symmetric(vertical: 6),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         decoration: BoxDecoration(
-          color: isSelected ? ZevColors.primaryBlue.withValues(alpha: 0.09) : ZevColors.softSurface,
+          color: isSelected
+              ? (_isDark
+                  ? const Color(0xFF38BDF8).withValues(alpha: 0.15)
+                  : ZevColors.primaryBlue.withValues(alpha: 0.09))
+              : (_isDark ? const Color(0xFF1A2234) : ZevColors.softSurface),
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: isSelected ? ZevColors.primaryBlue : ZevColors.border,
+            color: isSelected
+                ? (_isDark ? const Color(0xFF38BDF8) : ZevColors.primaryBlue)
+                : (_isDark ? const Color(0xFF1E293B) : ZevColors.border),
             width: isSelected ? 1.5 : 1.0,
           ),
         ),
@@ -208,7 +220,9 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> with SingleTicker
           children: [
             Icon(
               isSelected ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
-              color: isSelected ? ZevColors.primaryBlue : ZevColors.textMuted,
+              color: isSelected
+                  ? (_isDark ? const Color(0xFF38BDF8) : ZevColors.primaryBlue)
+                  : (_isDark ? const Color(0xFF64748B) : ZevColors.textMuted),
               size: 22,
             ),
             const SizedBox(width: 14),
@@ -220,12 +234,17 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> with SingleTicker
                   style: TextStyle(
                     fontWeight: FontWeight.w700,
                     fontSize: 15,
-                    color: isSelected ? ZevColors.deepNavy : ZevColors.textSecondary,
+                    color: isSelected
+                        ? (_isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy)
+                        : (_isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary),
                   ),
                 ),
                 Text(
                   subtitle,
-                  style: const TextStyle(fontSize: 12, color: ZevColors.textMuted),
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: _isDark ? const Color(0xFF64748B) : ZevColors.textMuted,
+                  ),
                 ),
               ],
             ),
@@ -243,35 +262,45 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> with SingleTicker
     final rest = _rankings.length > 3 ? _rankings.sublist(3) : <Map<String, dynamic>>[];
 
     return Scaffold(
-      backgroundColor: ZevColors.white,
+      backgroundColor: _isDark ? const Color(0xFF0B0F19) : ZevColors.white,
       appBar: AppBar(
-        backgroundColor: ZevColors.white,
+        backgroundColor: _isDark ? const Color(0xFF0B0F19) : ZevColors.white,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         centerTitle: true,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: ZevColors.deepNavy, size: 20),
+          icon: Icon(
+            Icons.arrow_back_ios_new_rounded,
+            color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
+            size: 20,
+          ),
           onPressed: () => Navigator.pop(context),
         ),
-        title: const Text(
+        title: Text(
           'Hall of Fame & Coins',
           style: TextStyle(
             fontWeight: FontWeight.w800,
             fontSize: 19,
             letterSpacing: 0.3,
-            color: ZevColors.deepNavy,
+            color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
           ),
         ),
         actions: [
           Container(
             margin: const EdgeInsets.only(right: 12),
             decoration: BoxDecoration(
-              color: ZevColors.softSurface,
+              color: _isDark ? const Color(0xFF131927) : ZevColors.softSurface,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: ZevColors.border),
+              border: Border.all(
+                color: _isDark ? const Color(0xFF1E293B) : ZevColors.border,
+              ),
             ),
             child: IconButton(
-              icon: const Icon(Icons.calendar_month_rounded, color: ZevColors.deepNavy, size: 20),
+              icon: Icon(
+                Icons.calendar_month_rounded,
+                color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
+                size: 20,
+              ),
               tooltip: 'Change Period',
               onPressed: _showTimeframeDrawer,
             ),
@@ -291,7 +320,8 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> with SingleTicker
                 shape: BoxShape.circle,
                 gradient: RadialGradient(
                   colors: [
-                    ZevColors.primaryBlue.withValues(alpha: 0.08),
+                    (_isDark ? const Color(0xFF00D4FF) : ZevColors.primaryBlue)
+                        .withValues(alpha: _isDark ? 0.05 : 0.08),
                     Colors.transparent,
                   ],
                 ),
@@ -308,7 +338,8 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> with SingleTicker
                 shape: BoxShape.circle,
                 gradient: RadialGradient(
                   colors: [
-                    ZevColors.secondaryBlue.withValues(alpha: 0.06),
+                    (_isDark ? const Color(0xFF38BDF8) : ZevColors.secondaryBlue)
+                        .withValues(alpha: _isDark ? 0.04 : 0.06),
                     Colors.transparent,
                   ],
                 ),
@@ -338,8 +369,8 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> with SingleTicker
                                 : (_category == LeaderboardCategory.topStreamers
                                     ? 'Top Live Earners'
                                     : 'Trending Creators'),
-                            style: const TextStyle(
-                              color: ZevColors.deepNavy,
+                            style: TextStyle(
+                              color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                               fontSize: 13,
                               fontWeight: FontWeight.w700,
                             ),
@@ -351,9 +382,11 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> with SingleTicker
                         child: Container(
                           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
                           decoration: BoxDecoration(
-                            color: ZevColors.softSurface,
+                            color: _isDark ? const Color(0xFF131927) : ZevColors.softSurface,
                             borderRadius: BorderRadius.circular(20),
-                            border: Border.all(color: ZevColors.border),
+                            border: Border.all(
+                              color: _isDark ? const Color(0xFF1E293B) : ZevColors.border,
+                            ),
                           ),
                           child: Row(
                             children: [
@@ -361,14 +394,18 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> with SingleTicker
                                 _timeframe == LeaderboardTimeframe.weekly
                                     ? 'Weekly'
                                     : (_timeframe == LeaderboardTimeframe.monthly ? 'Monthly' : 'All-Time'),
-                                style: const TextStyle(
-                                  color: ZevColors.secondaryBlue,
+                                style: TextStyle(
+                                  color: _isDark ? const Color(0xFF38BDF8) : ZevColors.secondaryBlue,
                                   fontSize: 12,
                                   fontWeight: FontWeight.w800,
                                 ),
                               ),
-                              const SizedBox(width: 4),
-                              const Icon(Icons.keyboard_arrow_down_rounded, color: ZevColors.secondaryBlue, size: 16),
+                              SizedBox(width: 4),
+                              Icon(
+                                Icons.keyboard_arrow_down_rounded,
+                                color: _isDark ? const Color(0xFF38BDF8) : ZevColors.secondaryBlue,
+                                size: 16,
+                              ),
                             ],
                           ),
                         ),
@@ -382,13 +419,15 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> with SingleTicker
                 // Main Content
                 Expanded(
                   child: _isLoading
-                      ? const Center(
-                          child: CircularProgressIndicator(color: ZevColors.primaryBlue),
+                      ? Center(
+                          child: CircularProgressIndicator(
+                            color: _isDark ? const Color(0xFF38BDF8) : ZevColors.primaryBlue,
+                          ),
                         )
                       : RefreshIndicator(
                           onRefresh: _fetchLeaderboard,
-                          color: ZevColors.primaryBlue,
-                          backgroundColor: ZevColors.white,
+                          color: _isDark ? const Color(0xFF38BDF8) : ZevColors.primaryBlue,
+                          backgroundColor: _isDark ? const Color(0xFF131927) : ZevColors.white,
                           child: CustomScrollView(
                             physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
                             slivers: [
@@ -408,10 +447,10 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> with SingleTicker
                                     padding: const EdgeInsets.fromLTRB(20, 10, 20, 12),
                                     child: Row(
                                       children: [
-                                        const Text(
+                                        Text(
                                           'ALL RANKINGS',
                                           style: TextStyle(
-                                            color: ZevColors.textMuted,
+                                            color: _isDark ? const Color(0xFF64748B) : ZevColors.textMuted,
                                             fontSize: 11,
                                             fontWeight: FontWeight.w800,
                                             letterSpacing: 1.2,
@@ -419,7 +458,10 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> with SingleTicker
                                         ),
                                         const SizedBox(width: 10),
                                         Expanded(
-                                          child: Container(height: 1, color: ZevColors.border),
+                                          child: Container(
+                                            height: 1,
+                                            color: _isDark ? const Color(0xFF1E293B) : ZevColors.border,
+                                          ),
                                         ),
                                       ],
                                     ),
@@ -451,21 +493,23 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> with SingleTicker
                                         Container(
                                           padding: const EdgeInsets.all(20),
                                           decoration: BoxDecoration(
-                                            color: ZevColors.softSurface,
+                                            color: _isDark ? const Color(0xFF131927) : ZevColors.softSurface,
                                             shape: BoxShape.circle,
-                                            border: Border.all(color: ZevColors.border),
+                                            border: Border.all(
+                                              color: _isDark ? const Color(0xFF1E293B) : ZevColors.border,
+                                            ),
                                           ),
-                                          child: const Icon(
+                                          child: Icon(
                                             Icons.emoji_events_outlined,
                                             size: 48,
-                                            color: ZevColors.textMuted,
+                                            color: _isDark ? const Color(0xFF64748B) : ZevColors.textMuted,
                                           ),
                                         ),
                                         const SizedBox(height: 16),
-                                        const Text(
+                                        Text(
                                           'No rankings recorded yet for this period.',
                                           style: TextStyle(
-                                            color: ZevColors.textSecondary,
+                                            color: _isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary,
                                             fontSize: 14,
                                             fontWeight: FontWeight.w600,
                                           ),
@@ -510,23 +554,28 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> with SingleTicker
     return Container(
       height: 66,
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.94),
+        color: _isDark
+            ? const Color(0xFF131927).withValues(alpha: 0.94)
+            : Colors.white.withValues(alpha: 0.94),
         borderRadius: BorderRadius.circular(36),
         border: Border.all(
-          color: Colors.white,
+          color: _isDark ? const Color(0xFF1E293B) : Colors.white,
           width: 1.8,
         ),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF0F172A).withValues(alpha: 0.12),
+            color: (_isDark ? Colors.black : const Color(0xFF0F172A))
+                .withValues(alpha: _isDark ? 0.35 : 0.12),
             blurRadius: 28,
             offset: const Offset(0, 10),
             spreadRadius: 1,
           ),
-          const BoxShadow(
-            color: Colors.white,
+          BoxShadow(
+            color: _isDark
+                ? const Color(0xFF1E293B).withValues(alpha: 0.5)
+                : Colors.white,
             blurRadius: 10,
-            offset: Offset(0, -2),
+            offset: const Offset(0, -2),
           ),
         ],
       ),
@@ -578,8 +627,8 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> with SingleTicker
     required IconData activeIcon,
     required bool isSelected,
   }) {
-    const inactiveColor = Color(0xFF8E9BAE);
-    const activeColor = ZevColors.deepNavy;
+    final inactiveColor = _isDark ? const Color(0xFF64748B) : const Color(0xFF8E9BAE);
+    final activeColor = _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy;
 
     return GestureDetector(
       onTap: () => _handleBottomTab(index),
@@ -616,12 +665,15 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> with SingleTicker
                 width: isSelected ? 12 : 0,
                 height: 3,
                 decoration: BoxDecoration(
-                  color: isSelected ? ZevColors.primaryBlue : Colors.transparent,
+                  color: isSelected
+                      ? (_isDark ? const Color(0xFF38BDF8) : ZevColors.primaryBlue)
+                      : Colors.transparent,
                   borderRadius: BorderRadius.circular(2),
                   boxShadow: isSelected
                       ? [
                           BoxShadow(
-                            color: ZevColors.primaryBlue.withValues(alpha: 0.8),
+                            color: (_isDark ? const Color(0xFF38BDF8) : ZevColors.primaryBlue)
+                                .withValues(alpha: 0.8),
                             blurRadius: 6,
                             offset: const Offset(0, 1),
                           ),
@@ -661,10 +713,10 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> with SingleTicker
                 blurRadius: 12,
                 offset: const Offset(0, 3),
               ),
-              const BoxShadow(
-                color: Colors.white,
+              BoxShadow(
+                color: _isDark ? const Color(0xFF1E293B) : Colors.white,
                 blurRadius: 4,
-                offset: Offset(0, -1),
+                offset: const Offset(0, -1),
               ),
             ],
           ),
@@ -686,7 +738,10 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> with SingleTicker
           height: 30,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            border: Border.all(color: const Color(0xFFCBD5E1), width: 1.5),
+            border: Border.all(
+              color: _isDark ? const Color(0xFF334155) : const Color(0xFFCBD5E1),
+              width: 1.5,
+            ),
           ),
           child: ClipOval(
             child: ValueListenableBuilder<String?>(
@@ -696,12 +751,21 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> with SingleTicker
                   return CachedNetworkImage(
                     imageUrl: avatarUrl,
                     fit: BoxFit.cover,
-                    placeholder: (context, url) => Container(color: ZevColors.softSurface),
-                    errorWidget: (context, url, error) =>
-                        const Icon(Icons.person, size: 16, color: ZevColors.textMuted),
+                    placeholder: (context, url) => Container(
+                      color: _isDark ? const Color(0xFF1A2234) : ZevColors.softSurface,
+                    ),
+                    errorWidget: (context, url, error) => Icon(
+                      Icons.person,
+                      size: 16,
+                      color: _isDark ? const Color(0xFF64748B) : ZevColors.textMuted,
+                    ),
                   );
                 }
-                return const Icon(Icons.person, size: 16, color: ZevColors.textMuted);
+                return Icon(
+                  Icons.person,
+                  size: 16,
+                  color: _isDark ? const Color(0xFF64748B) : ZevColors.textMuted,
+                );
               },
             ),
           ),
@@ -715,9 +779,11 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> with SingleTicker
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: ZevColors.softSurface,
+        color: _isDark ? const Color(0xFF131927) : ZevColors.softSurface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: ZevColors.border),
+        border: Border.all(
+          color: _isDark ? const Color(0xFF1E293B) : ZevColors.border,
+        ),
       ),
       child: Row(
         children: [
@@ -749,7 +815,8 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> with SingleTicker
             boxShadow: isSelected
                 ? [
                     BoxShadow(
-                      color: ZevColors.primaryBlue.withValues(alpha: 0.35),
+                      color: (_isDark ? const Color(0xFF38BDF8) : ZevColors.primaryBlue)
+                          .withValues(alpha: 0.35),
                       blurRadius: 10,
                       offset: const Offset(0, 3),
                     ),
@@ -762,13 +829,17 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> with SingleTicker
               Icon(
                 icon,
                 size: 15,
-                color: isSelected ? Colors.white : ZevColors.textSecondary,
+                color: isSelected
+                    ? Colors.white
+                    : (_isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary),
               ),
               const SizedBox(width: 6),
               Text(
                 title,
                 style: TextStyle(
-                  color: isSelected ? Colors.white : ZevColors.textSecondary,
+                  color: isSelected
+                      ? Colors.white
+                      : (_isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary),
                   fontSize: 12,
                   fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
                 ),
@@ -799,10 +870,10 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> with SingleTicker
                 item: top2,
                 rank: 2,
                 height: 150,
-                color: const Color(0xFF64748B),
+                color: const Color(0xFF94A3B8),
                 crownIcon: Icons.workspace_premium_rounded,
-                bgColor: const Color(0xFFF1F5F9),
-                pillBg: const Color(0xFFF1F5F9),
+                bgColor: _isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9),
+                pillBg: _isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9),
               ),
             )
           else
@@ -818,11 +889,11 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> with SingleTicker
                 item: top1,
                 rank: 1,
                 height: 190,
-                color: const Color(0xFFD97706),
+                color: const Color(0xFFF59E0B),
                 crownIcon: Icons.military_tech_rounded,
                 isChampion: true,
-                bgColor: const Color(0xFFFFFBEB),
-                pillBg: const Color(0xFFFEF3C7),
+                bgColor: _isDark ? const Color(0xFF2E220D) : const Color(0xFFFFFBEB),
+                pillBg: _isDark ? const Color(0xFF3D2B0F) : const Color(0xFFFEF3C7),
               ),
             ),
           ),
@@ -836,10 +907,10 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> with SingleTicker
                 item: top3,
                 rank: 3,
                 height: 130,
-                color: const Color(0xFFB45309),
+                color: const Color(0xFFD97706),
                 crownIcon: Icons.military_tech_outlined,
-                bgColor: const Color(0xFFFFF7ED),
-                pillBg: const Color(0xFFFFEDD5),
+                bgColor: _isDark ? const Color(0xFF291B10) : const Color(0xFFFFF7ED),
+                pillBg: _isDark ? const Color(0xFF382214) : const Color(0xFFFFEDD5),
               ),
             )
           else
@@ -933,7 +1004,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> with SingleTicker
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: TextStyle(
-            color: ZevColors.deepNavy,
+            color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
             fontWeight: isChampion ? FontWeight.w800 : FontWeight.w600,
             fontSize: isChampion ? 13 : 11,
           ),
@@ -965,7 +1036,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> with SingleTicker
           ),
         ),
 
-        // Clearmorphic Light Pillar base
+        // Clearmorphic Light / Dark Pillar base
         ClipRRect(
           borderRadius: const BorderRadius.vertical(top: Radius.circular(18)),
           child: BackdropFilter(
@@ -979,14 +1050,22 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> with SingleTicker
                   end: Alignment.bottomCenter,
                   colors: [
                     bgColor,
-                    Colors.white.withValues(alpha: 0.8),
+                    _isDark
+                        ? const Color(0xFF131927).withValues(alpha: 0.8)
+                        : Colors.white.withValues(alpha: 0.8),
                   ],
                 ),
                 borderRadius: const BorderRadius.vertical(top: Radius.circular(18)),
                 border: Border(
                   top: BorderSide(color: color.withValues(alpha: 0.6), width: 2),
-                  left: BorderSide(color: ZevColors.border, width: 1),
-                  right: BorderSide(color: ZevColors.border, width: 1),
+                  left: BorderSide(
+                    color: _isDark ? const Color(0xFF1E293B) : ZevColors.border,
+                    width: 1,
+                  ),
+                  right: BorderSide(
+                    color: _isDark ? const Color(0xFF1E293B) : ZevColors.border,
+                    width: 1,
+                  ),
                 ),
                 boxShadow: [
                   BoxShadow(
@@ -1002,7 +1081,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> with SingleTicker
                   style: TextStyle(
                     fontSize: isChampion ? 52 : 38,
                     fontWeight: FontWeight.w900,
-                    color: color.withValues(alpha: 0.18),
+                    color: color.withValues(alpha: _isDark ? 0.30 : 0.18),
                   ),
                 ),
               ),
@@ -1027,16 +1106,20 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> with SingleTicker
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           decoration: BoxDecoration(
-            color: ZevColors.white,
+            color: _isDark ? const Color(0xFF131927) : ZevColors.white,
             borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: ZevColors.border),
-            boxShadow: [
-              BoxShadow(
-                color: const Color(0xFF0F172A).withValues(alpha: 0.03),
-                blurRadius: 8,
-                offset: const Offset(0, 2),
-              ),
-            ],
+            border: Border.all(
+              color: _isDark ? const Color(0xFF1E293B) : ZevColors.border,
+            ),
+            boxShadow: _isDark
+                ? []
+                : [
+                    BoxShadow(
+                      color: const Color(0xFF0F172A).withValues(alpha: 0.03),
+                      blurRadius: 8,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
           ),
           child: Row(
             children: [
@@ -1045,8 +1128,8 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> with SingleTicker
                 width: 32,
                 child: Text(
                   '#$rank',
-                  style: const TextStyle(
-                    color: ZevColors.textMuted,
+                  style: TextStyle(
+                    color: _isDark ? const Color(0xFF64748B) : ZevColors.textMuted,
                     fontWeight: FontWeight.w800,
                     fontSize: 13,
                   ),
@@ -1059,7 +1142,9 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> with SingleTicker
                 height: 44,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  border: Border.all(color: ZevColors.border),
+                  border: Border.all(
+                    color: _isDark ? const Color(0xFF1E293B) : ZevColors.border,
+                  ),
                 ),
                 child: ClipOval(
                   child: avatarUrl != null && avatarUrl.isNotEmpty
@@ -1068,9 +1153,15 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> with SingleTicker
                           fit: BoxFit.cover,
                           memCacheWidth: 140,
                           memCacheHeight: 140,
-                          errorWidget: (ctx, url, err) => _avatarPlaceholder(username, ZevColors.textMuted),
+                          errorWidget: (ctx, url, err) => _avatarPlaceholder(
+                            username,
+                            _isDark ? const Color(0xFF64748B) : ZevColors.textMuted,
+                          ),
                         )
-                      : _avatarPlaceholder(username, ZevColors.textMuted),
+                      : _avatarPlaceholder(
+                          username,
+                          _isDark ? const Color(0xFF64748B) : ZevColors.textMuted,
+                        ),
                 ),
               ),
               const SizedBox(width: 12),
@@ -1087,8 +1178,8 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> with SingleTicker
                             fullName,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: ZevColors.deepNavy,
+                            style: TextStyle(
+                              color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                               fontWeight: FontWeight.w700,
                               fontSize: 14,
                             ),
@@ -1096,13 +1187,20 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> with SingleTicker
                         ),
                         if (isVerified) ...[
                           const SizedBox(width: 4),
-                          const Icon(Icons.verified, color: ZevColors.primaryBlue, size: 14),
+                          Icon(
+                            Icons.verified,
+                            color: _isDark ? const Color(0xFF38BDF8) : ZevColors.primaryBlue,
+                            size: 14,
+                          ),
                         ],
                       ],
                     ),
                     Text(
                       '@$username',
-                      style: const TextStyle(color: ZevColors.textMuted, fontSize: 12),
+                      style: TextStyle(
+                        color: _isDark ? const Color(0xFF64748B) : ZevColors.textMuted,
+                        fontSize: 12,
+                      ),
                     ),
                   ],
                 ),
@@ -1112,18 +1210,20 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> with SingleTicker
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFEF3C7),
+                  color: _isDark ? const Color(0xFF2E220D) : const Color(0xFFFEF3C7),
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: const Color(0xFFFDE68A)),
+                  border: Border.all(
+                    color: _isDark ? const Color(0xFF4D3814) : const Color(0xFFFDE68A),
+                  ),
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.monetization_on_rounded, color: Color(0xFFD97706), size: 13),
+                    const Icon(Icons.monetization_on_rounded, color: Color(0xFFF59E0B), size: 13),
                     const SizedBox(width: 4),
                     Text(
                       _formatScore(score),
-                      style: const TextStyle(
-                        color: Color(0xFFB45309),
+                      style: TextStyle(
+                        color: _isDark ? const Color(0xFFFCD34D) : const Color(0xFFB45309),
                         fontWeight: FontWeight.w800,
                         fontSize: 12,
                       ),
@@ -1140,7 +1240,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> with SingleTicker
 
   Widget _avatarPlaceholder(String username, Color color) {
     return Container(
-      color: ZevColors.softSurface,
+      color: _isDark ? const Color(0xFF1A2234) : ZevColors.softSurface,
       alignment: Alignment.center,
       child: Text(
         username.isNotEmpty ? username[0].toUpperCase() : 'Z',

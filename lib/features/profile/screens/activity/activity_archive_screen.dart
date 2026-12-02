@@ -31,6 +31,8 @@ class _ActivityArchiveScreenState extends State<ActivityArchiveScreen>
   final supabase = Supabase.instance.client;
   late final TabController _tabCtrl;
 
+  bool get _isDark => mounted && Theme.of(context).brightness == Brightness.dark;
+
   bool _isLoading = true;
   List<Map<String, dynamic>> _archivedStories = [];
   List<Map<String, dynamic>> _archivedPosts = [];
@@ -160,7 +162,8 @@ class _ActivityArchiveScreenState extends State<ActivityArchiveScreen>
 
   void _openStoryActionsSheet(Map<String, dynamic> story) {
     final mediaUrl = (story['media_url'] ?? '').toString();
-    final isVideo = story['media_type'] == 'video' || _isVideoMediaUrl(mediaUrl);
+    final isVideo =
+        story['media_type'] == 'video' || _isVideoMediaUrl(mediaUrl);
     final caption = (story['caption'] ?? '').toString();
     final views = (story['views_count'] as int?) ?? 0;
     final createdAt = DateTime.tryParse(story['created_at']?.toString() ?? '');
@@ -174,9 +177,14 @@ class _ActivityArchiveScreenState extends State<ActivityArchiveScreen>
       isScrollControlled: true,
       builder: (sheetCtx) => Container(
         padding: const EdgeInsets.fromLTRB(20, 14, 20, 28),
-        decoration: const BoxDecoration(
-          color: ZevColors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        decoration: BoxDecoration(
+          color: _isDark ? const Color(0xFF131927) : ZevColors.white,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+          border: _isDark
+              ? const Border(
+                  top: BorderSide(color: Color(0xFF1E293B), width: 1),
+                )
+              : null,
         ),
         child: SafeArea(
           top: false,
@@ -189,7 +197,7 @@ class _ActivityArchiveScreenState extends State<ActivityArchiveScreen>
                   width: 40,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: ZevColors.border,
+                    color: _isDark ? const Color(0xFF1E293B) : ZevColors.border,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -197,21 +205,25 @@ class _ActivityArchiveScreenState extends State<ActivityArchiveScreen>
               const SizedBox(height: 14),
               Row(
                 children: [
-                  const Text(
+                  Text(
                     'Archived Story',
                     style: TextStyle(
                       fontSize: 17,
                       fontWeight: FontWeight.w900,
-                      color: ZevColors.deepNavy,
+                      color: _isDark
+                          ? const Color(0xFFF8FAFC)
+                          : ZevColors.deepNavy,
                     ),
                   ),
                   const Spacer(),
                   Text(
                     '$views views${dateLabel.isNotEmpty ? ' • $dateLabel' : ''}',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
-                      color: ZevColors.textMuted,
+                      color: _isDark
+                          ? const Color(0xFF94A3B8)
+                          : ZevColors.textMuted,
                     ),
                   ),
                 ],
@@ -239,9 +251,11 @@ class _ActivityArchiveScreenState extends State<ActivityArchiveScreen>
                 const SizedBox(height: 10),
                 Text(
                   caption,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13.5,
-                    color: ZevColors.textSecondary,
+                    color: _isDark
+                        ? const Color(0xFF94A3B8)
+                        : ZevColors.textSecondary,
                   ),
                 ),
               ],
@@ -267,7 +281,11 @@ class _ActivityArchiveScreenState extends State<ActivityArchiveScreen>
                         ),
                       ),
                       style: OutlinedButton.styleFrom(
-                        side: const BorderSide(color: Color(0xFFFCA5A5)),
+                        side: BorderSide(
+                          color: _isDark
+                              ? const Color(0xFF7F1D1D)
+                              : const Color(0xFFFCA5A5),
+                        ),
                         padding: const EdgeInsets.symmetric(vertical: 13),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(14),
@@ -339,9 +357,14 @@ class _ActivityArchiveScreenState extends State<ActivityArchiveScreen>
       isScrollControlled: true,
       builder: (sheetCtx) => Container(
         padding: const EdgeInsets.fromLTRB(20, 14, 20, 28),
-        decoration: const BoxDecoration(
-          color: ZevColors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        decoration: BoxDecoration(
+          color: _isDark ? const Color(0xFF131927) : ZevColors.white,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+          border: _isDark
+              ? const Border(
+                  top: BorderSide(color: Color(0xFF1E293B), width: 1),
+                )
+              : null,
         ),
         child: SafeArea(
           top: false,
@@ -354,18 +377,20 @@ class _ActivityArchiveScreenState extends State<ActivityArchiveScreen>
                   width: 40,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: ZevColors.border,
+                    color: _isDark ? const Color(0xFF1E293B) : ZevColors.border,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
               ),
               const SizedBox(height: 14),
-              const Text(
+              Text(
                 'Archived Post',
                 style: TextStyle(
                   fontSize: 17,
                   fontWeight: FontWeight.w900,
-                  color: ZevColors.deepNavy,
+                  color: _isDark
+                      ? const Color(0xFFF8FAFC)
+                      : ZevColors.deepNavy,
                 ),
               ),
               const SizedBox(height: 12),
@@ -393,10 +418,12 @@ class _ActivityArchiveScreenState extends State<ActivityArchiveScreen>
               if (title.isNotEmpty)
                 Text(
                   title,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w800,
-                    color: ZevColors.deepNavy,
+                    color: _isDark
+                        ? const Color(0xFFF8FAFC)
+                        : ZevColors.deepNavy,
                   ),
                 ),
               if (content.isNotEmpty) ...[
@@ -405,9 +432,11 @@ class _ActivityArchiveScreenState extends State<ActivityArchiveScreen>
                   content,
                   maxLines: 5,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13.5,
-                    color: ZevColors.textSecondary,
+                    color: _isDark
+                        ? const Color(0xFF94A3B8)
+                        : ZevColors.textSecondary,
                     height: 1.4,
                   ),
                 ),
@@ -438,7 +467,11 @@ class _ActivityArchiveScreenState extends State<ActivityArchiveScreen>
                         ),
                       ),
                       style: OutlinedButton.styleFrom(
-                        side: const BorderSide(color: Color(0xFFFCA5A5)),
+                        side: BorderSide(
+                          color: _isDark
+                              ? const Color(0xFF7F1D1D)
+                              : const Color(0xFFFCA5A5),
+                        ),
                         padding: const EdgeInsets.symmetric(vertical: 13),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(14),
@@ -489,36 +522,37 @@ class _ActivityArchiveScreenState extends State<ActivityArchiveScreen>
     final activeItems = isStoriesTab ? _archivedStories : _archivedPosts;
 
     return Scaffold(
-      backgroundColor: ZevColors.softSurface,
+      backgroundColor:
+          _isDark ? const Color(0xFF0B0F19) : ZevColors.softSurface,
       appBar: AppBar(
-        backgroundColor: ZevColors.white,
+        backgroundColor: _isDark ? const Color(0xFF0B0F19) : ZevColors.white,
         elevation: 0,
         surfaceTintColor: Colors.transparent,
         leading: IconButton(
-          icon: const Icon(
+          icon: Icon(
             Icons.arrow_back_ios_new_rounded,
-            color: ZevColors.deepNavy,
+            color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
             size: 20,
           ),
           onPressed: () => Navigator.pop(context),
         ),
         title: Column(
           children: [
-            const Text(
+            Text(
               'Archive',
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w900,
-                color: ZevColors.deepNavy,
+                color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                 letterSpacing: -0.3,
               ),
             ),
             Text(
               '${_archivedStories.length} stories • ${_archivedPosts.length} posts',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 11.5,
                 fontWeight: FontWeight.w600,
-                color: ZevColors.textMuted,
+                color: _isDark ? const Color(0xFF94A3B8) : ZevColors.textMuted,
               ),
             ),
           ],
@@ -535,8 +569,11 @@ class _ActivityArchiveScreenState extends State<ActivityArchiveScreen>
                 height: 44,
                 padding: const EdgeInsets.all(4),
                 decoration: BoxDecoration(
-                  color: ZevColors.border,
+                  color: _isDark ? const Color(0xFF131927) : ZevColors.border,
                   borderRadius: BorderRadius.circular(22),
+                  border: _isDark
+                      ? Border.all(color: const Color(0xFF1E293B), width: 1)
+                      : null,
                 ),
                 child: Row(
                   children: [
@@ -593,7 +630,8 @@ class _ActivityArchiveScreenState extends State<ActivityArchiveScreen>
     final isVideo =
         story['media_type'] == 'video' || _isVideoMediaUrl(mediaUrl);
     final dt = DateTime.tryParse(story['created_at']?.toString() ?? '');
-    final dateBadge = dt != null ? '${dt.toLocal().month}/${dt.toLocal().day}' : '';
+    final dateBadge =
+        dt != null ? '${dt.toLocal().month}/${dt.toLocal().day}' : '';
 
     return GestureDetector(
       onTap: () {
@@ -602,9 +640,11 @@ class _ActivityArchiveScreenState extends State<ActivityArchiveScreen>
       },
       child: Container(
         decoration: BoxDecoration(
-          color: ZevColors.white,
+          color: _isDark ? const Color(0xFF131927) : ZevColors.white,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: ZevColors.border),
+          border: Border.all(
+            color: _isDark ? const Color(0xFF1E293B) : ZevColors.border,
+          ),
         ),
         clipBehavior: Clip.antiAlias,
         child: Stack(
@@ -624,10 +664,13 @@ class _ActivityArchiveScreenState extends State<ActivityArchiveScreen>
               )
             else
               Container(
-                color: ZevColors.softSurface,
-                child: const Icon(
+                color:
+                    _isDark ? const Color(0xFF1A2234) : ZevColors.softSurface,
+                child: Icon(
                   Icons.history_rounded,
-                  color: ZevColors.textMuted,
+                  color: _isDark
+                      ? const Color(0xFF64748B)
+                      : ZevColors.textMuted,
                 ),
               ),
             if (dateBadge.isNotEmpty)
@@ -635,17 +678,22 @@ class _ActivityArchiveScreenState extends State<ActivityArchiveScreen>
                 top: 6,
                 left: 6,
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
                   decoration: BoxDecoration(
-                    color: ZevColors.white.withValues(alpha: 0.9),
+                    color: _isDark
+                        ? const Color(0xFF1E293B).withValues(alpha: 0.9)
+                        : ZevColors.white.withValues(alpha: 0.9),
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(
                     dateBadge,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 10,
                       fontWeight: FontWeight.w800,
-                      color: ZevColors.deepNavy,
+                      color: _isDark
+                          ? const Color(0xFFF8FAFC)
+                          : ZevColors.deepNavy,
                     ),
                   ),
                 ),
@@ -679,9 +727,11 @@ class _ActivityArchiveScreenState extends State<ActivityArchiveScreen>
       },
       child: Container(
         decoration: BoxDecoration(
-          color: ZevColors.white,
+          color: _isDark ? const Color(0xFF131927) : ZevColors.white,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: ZevColors.border),
+          border: Border.all(
+            color: _isDark ? const Color(0xFF1E293B) : ZevColors.border,
+          ),
         ),
         clipBehavior: Clip.antiAlias,
         child: Stack(
@@ -701,7 +751,8 @@ class _ActivityArchiveScreenState extends State<ActivityArchiveScreen>
               )
             else
               Container(
-                color: ZevColors.softSurface,
+                color:
+                    _isDark ? const Color(0xFF1A2234) : ZevColors.softSurface,
                 padding: const EdgeInsets.all(10),
                 alignment: Alignment.center,
                 child: Text(
@@ -709,10 +760,12 @@ class _ActivityArchiveScreenState extends State<ActivityArchiveScreen>
                   maxLines: 4,
                   overflow: TextOverflow.ellipsis,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
-                    color: ZevColors.textSecondary,
+                    color: _isDark
+                        ? const Color(0xFF94A3B8)
+                        : ZevColors.textSecondary,
                   ),
                 ),
               ),
@@ -722,13 +775,17 @@ class _ActivityArchiveScreenState extends State<ActivityArchiveScreen>
               child: Container(
                 padding: const EdgeInsets.all(4),
                 decoration: BoxDecoration(
-                  color: ZevColors.white.withValues(alpha: 0.9),
+                  color: _isDark
+                      ? const Color(0xFF1E293B).withValues(alpha: 0.9)
+                      : ZevColors.white.withValues(alpha: 0.9),
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.archive_rounded,
                   size: 13,
-                  color: ZevColors.secondaryBlue,
+                  color: _isDark
+                      ? const Color(0xFF38BDF8)
+                      : ZevColors.secondaryBlue,
                 ),
               ),
             ),
@@ -749,30 +806,37 @@ class _ActivityArchiveScreenState extends State<ActivityArchiveScreen>
               width: 76,
               height: 76,
               decoration: BoxDecoration(
-                color: ZevColors.white,
+                color: _isDark ? const Color(0xFF131927) : ZevColors.white,
                 shape: BoxShape.circle,
-                border: Border.all(color: ZevColors.border, width: 1.5),
-                boxShadow: [
-                  BoxShadow(
-                    color: ZevColors.deepNavy.withValues(alpha: 0.05),
-                    blurRadius: 16,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
+                border: Border.all(
+                  color: _isDark ? const Color(0xFF1E293B) : ZevColors.border,
+                  width: 1.5,
+                ),
+                boxShadow: _isDark
+                    ? null
+                    : [
+                        BoxShadow(
+                          color: ZevColors.deepNavy.withValues(alpha: 0.05),
+                          blurRadius: 16,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.archive_outlined,
                 size: 34,
-                color: ZevColors.secondaryBlue,
+                color: _isDark
+                    ? const Color(0xFF38BDF8)
+                    : ZevColors.secondaryBlue,
               ),
             ),
             const SizedBox(height: 16),
             Text(
               isStoriesTab ? 'No Archived Stories' : 'No Archived Posts',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w900,
-                color: ZevColors.deepNavy,
+                color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
               ),
             ),
             const SizedBox(height: 6),
@@ -781,9 +845,9 @@ class _ActivityArchiveScreenState extends State<ActivityArchiveScreen>
                   ? 'Your stories are automatically archived here after 24 hours so only you can view or re-share them.'
                   : 'Posts you archive from your profile without deleting them will appear here.',
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12.5,
-                color: ZevColors.textMuted,
+                color: _isDark ? const Color(0xFF94A3B8) : ZevColors.textMuted,
                 height: 1.45,
               ),
             ),
@@ -806,8 +870,11 @@ class _ActivityArchiveScreenState extends State<ActivityArchiveScreen>
       itemCount: 9,
       itemBuilder: (context, index) => Container(
         decoration: BoxDecoration(
-          color: ZevColors.border,
+          color: _isDark ? const Color(0xFF131927) : ZevColors.border,
           borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: _isDark ? const Color(0xFF1E293B) : Colors.transparent,
+          ),
         ),
       ),
     );
@@ -829,9 +896,11 @@ class _ActivityArchiveScreenState extends State<ActivityArchiveScreen>
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 200),
           decoration: BoxDecoration(
-            color: isSelected ? ZevColors.white : Colors.transparent,
+            color: isSelected
+                ? (_isDark ? const Color(0xFF1E293B) : ZevColors.white)
+                : Colors.transparent,
             borderRadius: BorderRadius.circular(18),
-            boxShadow: isSelected
+            boxShadow: (isSelected && !_isDark)
                 ? [
                     BoxShadow(
                       color: ZevColors.deepNavy.withValues(alpha: 0.08),
@@ -850,8 +919,13 @@ class _ActivityArchiveScreenState extends State<ActivityArchiveScreen>
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-                  color:
-                      isSelected ? ZevColors.deepNavy : ZevColors.textSecondary,
+                  color: isSelected
+                      ? (_isDark
+                          ? const Color(0xFFF8FAFC)
+                          : ZevColors.deepNavy)
+                      : (_isDark
+                          ? const Color(0xFF94A3B8)
+                          : ZevColors.textSecondary),
                 ),
               ),
               const SizedBox(width: 4),
@@ -861,8 +935,12 @@ class _ActivityArchiveScreenState extends State<ActivityArchiveScreen>
                   fontSize: 11,
                   fontWeight: FontWeight.w700,
                   color: isSelected
-                      ? ZevColors.secondaryBlue
-                      : ZevColors.textMuted,
+                      ? (_isDark
+                          ? const Color(0xFF38BDF8)
+                          : ZevColors.secondaryBlue)
+                      : (_isDark
+                          ? const Color(0xFF64748B)
+                          : ZevColors.textMuted),
                 ),
               ),
             ],

@@ -659,6 +659,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
   /// Long-Press Quick Peek Dialog with real Share & Not Interested wiring
   void _showQuickPreview(ExploreGridItem item) {
     HapticFeedback.heavyImpact();
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     showGeneralDialog(
       context: context,
       barrierDismissible: true,
@@ -672,11 +673,12 @@ class _ExploreScreenState extends State<ExploreScreen> {
             child: Container(
               margin: const EdgeInsets.symmetric(horizontal: 22),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: isDark ? const Color(0xFF131927) : Colors.white,
                 borderRadius: BorderRadius.circular(24),
+                border: isDark ? Border.all(color: const Color(0xFF1E293B), width: 1.5) : null,
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.3),
+                    color: Colors.black.withValues(alpha: isDark ? 0.5 : 0.3),
                     blurRadius: 30,
                     offset: const Offset(0, 10),
                   ),
@@ -708,13 +710,13 @@ class _ExploreScreenState extends State<ExploreScreen> {
                                 : Container(
                                     width: 36,
                                     height: 36,
-                                    decoration: const BoxDecoration(
-                                      color: Color(0xFFE2E8F0),
+                                    decoration: BoxDecoration(
+                                      color: isDark ? const Color(0xFF1A2234) : const Color(0xFFE2E8F0),
                                       shape: BoxShape.circle,
                                     ),
-                                    child: const Icon(
+                                    child: Icon(
                                       Icons.person,
-                                      color: Color(0xFF94A3B8),
+                                      color: isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8),
                                       size: 18,
                                     ),
                                   ),
@@ -729,10 +731,10 @@ class _ExploreScreenState extends State<ExploreScreen> {
                                         child: Text(
                                           "@${item.authorUsername}",
                                           overflow: TextOverflow.ellipsis,
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                             fontWeight: FontWeight.w800,
                                             fontSize: 14,
-                                            color: ZevColors.deepNavy,
+                                            color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                                           ),
                                         ),
                                       ),
@@ -749,9 +751,9 @@ class _ExploreScreenState extends State<ExploreScreen> {
                                   if (item.authorFullName.isNotEmpty)
                                     Text(
                                       item.authorFullName,
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontSize: 11.5,
-                                        color: ZevColors.textSecondary,
+                                        color: isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary,
                                       ),
                                     ),
                                 ],
@@ -793,7 +795,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                         vertical: 10,
                         horizontal: 12,
                       ),
-                      color: ZevColors.softSurface,
+                      color: isDark ? const Color(0xFF1A2234) : ZevColors.softSurface,
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceAround,
                         children: [
@@ -803,7 +805,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                               Icons.favorite_border_rounded,
                               size: 24,
                             ),
-                            color: ZevColors.deepNavy,
+                            color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                             onPressed: () {
                               Navigator.pop(dialogCtx);
                               _openDetail(item);
@@ -812,7 +814,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                           IconButton(
                             tooltip: "Share",
                             icon: const Icon(Icons.share_outlined, size: 22),
-                            color: ZevColors.deepNavy,
+                            color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                             onPressed: () {
                               Navigator.pop(dialogCtx);
                               HapticFeedback.lightImpact();
@@ -843,7 +845,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                               Icons.visibility_off_outlined,
                               size: 22,
                             ),
-                            color: ZevColors.textSecondary,
+                            color: isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary,
                             onPressed: () async {
                               Navigator.pop(dialogCtx);
                               final ok = await SocialGraphService.instance
@@ -899,11 +901,12 @@ class _ExploreScreenState extends State<ExploreScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final bool showDiscoveryPanel =
         _isSearchFocused && _searchCtrl.text.trim().isEmpty;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF1F5F9),
+      backgroundColor: isDark ? const Color(0xFF0B0F19) : const Color(0xFFF1F5F9),
       body: SafeArea(
         bottom: false,
         child: Column(
@@ -938,6 +941,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
   }
 
   Widget _buildSearchBar() {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final showCancel = _isSearchFocused || _isSearching;
 
     return Padding(
@@ -948,34 +952,35 @@ class _ExploreScreenState extends State<ExploreScreen> {
             child: Container(
               height: 48,
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: isDark ? const Color(0xFF131927) : Colors.white,
                 borderRadius: BorderRadius.circular(22),
                 border: Border.all(
                   color: (_isSearchFocused || _isSearching)
                       ? ZevColors.primaryBlue.withValues(alpha: 0.65)
-                      : Colors.white,
+                      : (isDark ? const Color(0xFF1E293B) : Colors.white),
                   width: 1.5,
                 ),
                 boxShadow: [
                   BoxShadow(
-                    color: const Color(0xFF0F172A).withValues(alpha: 0.05),
+                    color: (isDark ? Colors.black : const Color(0xFF0F172A)).withValues(alpha: isDark ? 0.35 : 0.05),
                     blurRadius: 14,
                     offset: const Offset(0, 3),
                   ),
-                  const BoxShadow(
-                    color: Colors.white,
-                    blurRadius: 6,
-                    offset: Offset(0, -1),
-                  ),
+                  if (!isDark)
+                    const BoxShadow(
+                      color: Colors.white,
+                      blurRadius: 6,
+                      offset: Offset(0, -1),
+                    ),
                 ],
               ),
               child: Row(
                 children: [
-                  const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 14),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
                     child: Icon(
                       Icons.search_rounded,
-                      color: Color(0xFF64748B),
+                      color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
                       size: 22,
                     ),
                   ),
@@ -995,16 +1000,16 @@ class _ExploreScreenState extends State<ExploreScreen> {
                         }
                       },
                       textInputAction: TextInputAction.search,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 14.5,
                         fontWeight: FontWeight.w600,
-                        color: ZevColors.deepNavy,
+                        color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                       ),
-                      decoration: const InputDecoration(
+                      decoration: InputDecoration(
                         hintText: "Search accounts, reels, #tags...",
                         hintStyle: TextStyle(
                           fontSize: 14,
-                          color: ZevColors.textMuted,
+                          color: isDark ? const Color(0xFF64748B) : ZevColors.textMuted,
                           fontWeight: FontWeight.w500,
                         ),
                         border: InputBorder.none,
@@ -1015,10 +1020,10 @@ class _ExploreScreenState extends State<ExploreScreen> {
                   ),
                   if (_searchCtrl.text.isNotEmpty)
                     IconButton(
-                      icon: const Icon(
+                      icon: Icon(
                         Icons.close_rounded,
                         size: 18,
-                        color: Color(0xFF64748B),
+                        color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
                       ),
                       onPressed: () {
                         _searchCtrl.clear();
@@ -1045,16 +1050,16 @@ class _ExploreScreenState extends State<ExploreScreen> {
                   vertical: 11,
                 ),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: isDark ? const Color(0xFF1A2234) : Colors.white,
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: ZevColors.border),
+                  border: Border.all(color: isDark ? const Color(0xFF1E293B) : ZevColors.border),
                 ),
-                child: const Text(
+                child: Text(
                   "Cancel",
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
-                    color: ZevColors.deepNavy,
+                    color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                   ),
                 ),
               ),
@@ -1070,12 +1075,15 @@ class _ExploreScreenState extends State<ExploreScreen> {
                 width: 48,
                 height: 48,
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: isDark ? const Color(0xFF1A2234) : Colors.white,
                   borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: Colors.white, width: 1.5),
+                  border: Border.all(
+                    color: isDark ? const Color(0xFF1E293B) : Colors.white,
+                    width: 1.5,
+                  ),
                   boxShadow: [
                     BoxShadow(
-                      color: const Color(0xFF0F172A).withValues(alpha: 0.05),
+                      color: (isDark ? Colors.black : const Color(0xFF0F172A)).withValues(alpha: isDark ? 0.3 : 0.05),
                       blurRadius: 12,
                       offset: const Offset(0, 3),
                     ),
@@ -1098,20 +1106,23 @@ class _ExploreScreenState extends State<ExploreScreen> {
                 width: 48,
                 height: 48,
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: isDark ? const Color(0xFF1A2234) : Colors.white,
                   borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: Colors.white, width: 1.5),
+                  border: Border.all(
+                    color: isDark ? const Color(0xFF1E293B) : Colors.white,
+                    width: 1.5,
+                  ),
                   boxShadow: [
                     BoxShadow(
-                      color: const Color(0xFF0F172A).withValues(alpha: 0.05),
+                      color: (isDark ? Colors.black : const Color(0xFF0F172A)).withValues(alpha: isDark ? 0.3 : 0.05),
                       blurRadius: 12,
                       offset: const Offset(0, 3),
                     ),
                   ],
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.person_add_alt_1_rounded,
-                  color: ZevColors.deepNavy,
+                  color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                   size: 21,
                 ),
               ),
@@ -1123,6 +1134,8 @@ class _ExploreScreenState extends State<ExploreScreen> {
   }
 
   Widget _buildSearchDiscoveryPanel() {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return ListView(
       physics: const BouncingScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 110),
@@ -1136,12 +1149,15 @@ class _ExploreScreenState extends State<ExploreScreen> {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: isDark ? const Color(0xFF131927) : Colors.white,
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: Colors.white, width: 1.5),
+              border: Border.all(
+                color: isDark ? const Color(0xFF1E293B) : Colors.white,
+                width: 1.5,
+              ),
               boxShadow: [
                 BoxShadow(
-                  color: const Color(0xFF0F172A).withValues(alpha: 0.05),
+                  color: (isDark ? Colors.black : const Color(0xFF0F172A)).withValues(alpha: isDark ? 0.35 : 0.05),
                   blurRadius: 14,
                   offset: const Offset(0, 3),
                 ),
@@ -1165,7 +1181,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                   ),
                 ),
                 const SizedBox(width: 12),
-                const Expanded(
+                Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -1174,23 +1190,23 @@ class _ExploreScreenState extends State<ExploreScreen> {
                         style: TextStyle(
                           fontSize: 14.5,
                           fontWeight: FontWeight.w800,
-                          color: ZevColors.deepNavy,
+                          color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                         ),
                       ),
-                      SizedBox(height: 2),
+                      const SizedBox(height: 2),
                       Text(
                         "Browse verified creators, rising voices, and new accounts.",
                         style: TextStyle(
                           fontSize: 12,
-                          color: ZevColors.textSecondary,
+                          color: isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary,
                         ),
                       ),
                     ],
                   ),
                 ),
-                const Icon(
+                Icon(
                   Icons.chevron_right_rounded,
-                  color: ZevColors.textMuted,
+                  color: isDark ? const Color(0xFF64748B) : ZevColors.textMuted,
                 ),
               ],
             ),
@@ -1200,12 +1216,12 @@ class _ExploreScreenState extends State<ExploreScreen> {
 
         // Trending Hashtags
         if (_trendingHashtags.isNotEmpty) ...[
-          const Text(
+          Text(
             "Trending Hashtags",
             style: TextStyle(
               fontSize: 14.5,
               fontWeight: FontWeight.w800,
-              color: ZevColors.deepNavy,
+              color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
             ),
           ),
           const SizedBox(height: 10),
@@ -1227,29 +1243,29 @@ class _ExploreScreenState extends State<ExploreScreen> {
                     vertical: 8,
                   ),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: isDark ? const Color(0xFF1A2234) : Colors.white,
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: ZevColors.border),
+                    border: Border.all(color: isDark ? const Color(0xFF1E293B) : ZevColors.border),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
                         "#$tag",
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w800,
-                          color: ZevColors.secondaryBlue,
+                          color: isDark ? const Color(0xFF38BDF8) : ZevColors.secondaryBlue,
                         ),
                       ),
                       if (total > 0) ...[
                         const SizedBox(width: 6),
                         Text(
                           _formatCount(total),
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 11.5,
                             fontWeight: FontWeight.w600,
-                            color: ZevColors.textMuted,
+                            color: isDark ? const Color(0xFF94A3B8) : ZevColors.textMuted,
                           ),
                         ),
                       ],
@@ -1265,24 +1281,24 @@ class _ExploreScreenState extends State<ExploreScreen> {
         // Recent Searches
         Row(
           children: [
-            const Text(
+            Text(
               "Recent Searches",
               style: TextStyle(
                 fontSize: 14.5,
                 fontWeight: FontWeight.w800,
-                color: ZevColors.deepNavy,
+                color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
               ),
             ),
             const Spacer(),
             if (_recentSearches.isNotEmpty)
               GestureDetector(
                 onTap: () => _clearSearchHistory(),
-                child: const Text(
+                child: Text(
                   "Clear All",
                   style: TextStyle(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w700,
-                    color: ZevColors.secondaryBlue,
+                    color: isDark ? const Color(0xFF38BDF8) : ZevColors.secondaryBlue,
                   ),
                 ),
               ),
@@ -1301,16 +1317,16 @@ class _ExploreScreenState extends State<ExploreScreen> {
           Container(
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: isDark ? const Color(0xFF131927) : Colors.white,
               borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: ZevColors.border),
+              border: Border.all(color: isDark ? const Color(0xFF1E293B) : ZevColors.border),
             ),
-            child: const Text(
+            child: Text(
               "Your recent searches for accounts, hashtags, and topics will appear here.",
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 13,
-                color: ZevColors.textSecondary,
+                color: isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary,
               ),
             ),
           )
@@ -1333,9 +1349,9 @@ class _ExploreScreenState extends State<ExploreScreen> {
             return Container(
               margin: const EdgeInsets.only(bottom: 8),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: isDark ? const Color(0xFF1A2234) : Colors.white,
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: ZevColors.border),
+                border: Border.all(color: isDark ? const Color(0xFF1E293B) : ZevColors.border),
               ),
               child: ListTile(
                 dense: true,
@@ -1362,20 +1378,20 @@ class _ExploreScreenState extends State<ExploreScreen> {
                     _onSearchQueryChanged(query);
                   }
                 },
-                leading: Icon(icon, size: 20, color: ZevColors.secondaryBlue),
+                leading: Icon(icon, size: 20, color: isDark ? const Color(0xFF38BDF8) : ZevColors.secondaryBlue),
                 title: Text(
                   query,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w700,
-                    color: ZevColors.deepNavy,
+                    color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                   ),
                 ),
                 trailing: IconButton(
-                  icon: const Icon(
+                  icon: Icon(
                     Icons.close_rounded,
                     size: 18,
-                    color: ZevColors.textMuted,
+                    color: isDark ? const Color(0xFF64748B) : ZevColors.textMuted,
                   ),
                   onPressed: () => _clearSearchHistory(id: id),
                 ),
@@ -1387,6 +1403,8 @@ class _ExploreScreenState extends State<ExploreScreen> {
   }
 
   Widget _buildCategoryChips() {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return SizedBox(
       height: 48,
       child: ListView.separated(
@@ -1410,10 +1428,14 @@ class _ExploreScreenState extends State<ExploreScreen> {
               duration: const Duration(milliseconds: 200),
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
               decoration: BoxDecoration(
-                color: isSelected ? ZevColors.primaryBlue : Colors.white,
+                color: isSelected
+                    ? ZevColors.primaryBlue
+                    : (isDark ? const Color(0xFF131927) : Colors.white),
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(
-                  color: isSelected ? Colors.transparent : Colors.white,
+                  color: isSelected
+                      ? Colors.transparent
+                      : (isDark ? const Color(0xFF1E293B) : Colors.white),
                   width: 1.2,
                 ),
                 boxShadow: isSelected
@@ -1426,7 +1448,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                       ]
                     : [
                         BoxShadow(
-                          color: const Color(0xFF0F172A).withValues(alpha: 0.04),
+                          color: (isDark ? Colors.black : const Color(0xFF0F172A)).withValues(alpha: isDark ? 0.25 : 0.04),
                           blurRadius: 8,
                           offset: const Offset(0, 2),
                         ),
@@ -1440,7 +1462,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                     fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
                     color: isSelected
                         ? ZevColors.deepNavy
-                        : const Color(0xFF475569),
+                        : (isDark ? const Color(0xFF94A3B8) : const Color(0xFF475569)),
                   ),
                 ),
               ),
@@ -1531,20 +1553,24 @@ class _ExploreScreenState extends State<ExploreScreen> {
   }
 
   Widget _buildExploreGridTile(ExploreGridItem item) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return GestureDetector(
       onTap: () => _openDetail(item),
       onLongPress: () => _showQuickPreview(item),
       child: Container(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(16),
-          color: Colors.white,
+          color: isDark ? const Color(0xFF131927) : Colors.white,
           border: Border.all(
-            color: Colors.white.withValues(alpha: 0.9),
+            color: isDark
+                ? const Color(0xFF1E293B)
+                : Colors.white.withValues(alpha: 0.9),
             width: 1.2,
           ),
           boxShadow: [
             BoxShadow(
-              color: const Color(0xFF0F172A).withValues(alpha: 0.06),
+              color: (isDark ? Colors.black : const Color(0xFF0F172A)).withValues(alpha: isDark ? 0.35 : 0.06),
               blurRadius: 10,
               offset: const Offset(0, 3),
             ),
@@ -1678,13 +1704,15 @@ class _ExploreScreenState extends State<ExploreScreen> {
   }
 
   Widget _buildFallbackTile(ExploreGridItem item) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return Container(
-      color: const Color(0xFFE2E8F0),
+      color: isDark ? const Color(0xFF1A2234) : const Color(0xFFE2E8F0),
       padding: const EdgeInsets.all(10),
       child: Center(
         child: Icon(
           item.isReel ? Icons.movie_filter_rounded : Icons.photo_rounded,
-          color: const Color(0xFF94A3B8),
+          color: isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8),
           size: 32,
         ),
       ),
@@ -1745,6 +1773,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
   }
 
   Widget _buildSearchFilterTab(int index, String label) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final isSelected = _searchTab == index;
     return GestureDetector(
       onTap: () {
@@ -1754,10 +1783,14 @@ class _ExploreScreenState extends State<ExploreScreen> {
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
         decoration: BoxDecoration(
-          color: isSelected ? ZevColors.primaryBlue : Colors.white,
+          color: isSelected
+              ? ZevColors.primaryBlue
+              : (isDark ? const Color(0xFF131927) : Colors.white),
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
-            color: isSelected ? Colors.transparent : Colors.white,
+            color: isSelected
+                ? Colors.transparent
+                : (isDark ? const Color(0xFF1E293B) : Colors.white),
           ),
           boxShadow: isSelected
               ? [
@@ -1777,7 +1810,9 @@ class _ExploreScreenState extends State<ExploreScreen> {
             style: TextStyle(
               fontSize: 11,
               fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-              color: isSelected ? ZevColors.deepNavy : const Color(0xFF64748B),
+              color: isSelected
+                  ? ZevColors.deepNavy
+                  : (isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B)),
             ),
           ),
         ),
@@ -1786,12 +1821,14 @@ class _ExploreScreenState extends State<ExploreScreen> {
   }
 
   Widget _buildCommunitiesSearchResults() {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     if (_searchedCommunities.isEmpty) {
-      return const Center(
+      return Center(
         child: Text(
           "No communities found",
           style: TextStyle(
-            color: Color(0xFF64748B),
+            color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -1821,12 +1858,15 @@ class _ExploreScreenState extends State<ExploreScreen> {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: isDark ? const Color(0xFF131927) : Colors.white,
               borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: Colors.white, width: 1.5),
+              border: Border.all(
+                color: isDark ? const Color(0xFF1E293B) : Colors.white,
+                width: 1.5,
+              ),
               boxShadow: [
                 BoxShadow(
-                  color: const Color(0xFF0F172A).withValues(alpha: 0.04),
+                  color: (isDark ? Colors.black : const Color(0xFF0F172A)).withValues(alpha: isDark ? 0.25 : 0.04),
                   blurRadius: 10,
                   offset: const Offset(0, 2),
                 ),
@@ -1878,10 +1918,10 @@ class _ExploreScreenState extends State<ExploreScreen> {
                               name,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontWeight: FontWeight.w800,
                                 fontSize: 14,
-                                color: ZevColors.deepNavy,
+                                color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                               ),
                             ),
                           ),
@@ -1900,17 +1940,17 @@ class _ExploreScreenState extends State<ExploreScreen> {
                         desc.isNotEmpty ? desc : "${category.toUpperCase()} GROUP",
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 11.5,
-                          color: ZevColors.textSecondary,
+                          color: isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary,
                         ),
                       ),
                       const SizedBox(height: 2),
                       Text(
                         "$membersCount members",
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 10.5,
-                          color: Color(0xFF0284C7),
+                          color: isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7),
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -1940,12 +1980,14 @@ class _ExploreScreenState extends State<ExploreScreen> {
   }
 
   Widget _buildAccountsSearchResults() {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     if (_searchedAccounts.isEmpty) {
-      return const Center(
+      return Center(
         child: Text(
           "No accounts found",
           style: TextStyle(
-            color: Color(0xFF64748B),
+            color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -1981,12 +2023,15 @@ class _ExploreScreenState extends State<ExploreScreen> {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: isDark ? const Color(0xFF131927) : Colors.white,
               borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: Colors.white, width: 1.5),
+              border: Border.all(
+                color: isDark ? const Color(0xFF1E293B) : Colors.white,
+                width: 1.5,
+              ),
               boxShadow: [
                 BoxShadow(
-                  color: const Color(0xFF0F172A).withValues(alpha: 0.04),
+                  color: (isDark ? Colors.black : const Color(0xFF0F172A)).withValues(alpha: isDark ? 0.25 : 0.04),
                   blurRadius: 10,
                   offset: const Offset(0, 2),
                 ),
@@ -1999,13 +2044,13 @@ class _ExploreScreenState extends State<ExploreScreen> {
                     : Container(
                         width: 46,
                         height: 46,
-                        decoration: const BoxDecoration(
-                          color: Color(0xFFE2E8F0),
+                        decoration: BoxDecoration(
+                          color: isDark ? const Color(0xFF1A2234) : const Color(0xFFE2E8F0),
                           shape: BoxShape.circle,
                         ),
-                        child: const Icon(
+                        child: Icon(
                           Icons.person_rounded,
-                          color: Color(0xFF94A3B8),
+                          color: isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8),
                           size: 24,
                         ),
                       ),
@@ -2019,10 +2064,10 @@ class _ExploreScreenState extends State<ExploreScreen> {
                           Flexible(
                             child: Text(
                               "@$username",
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w800,
-                                color: ZevColors.deepNavy,
+                                color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                               ),
                               overflow: TextOverflow.ellipsis,
                             ),
@@ -2037,10 +2082,10 @@ class _ExploreScreenState extends State<ExploreScreen> {
                           ],
                           if (user['is_private'] == true) ...[
                             const SizedBox(width: 4),
-                            const Icon(
+                            Icon(
                               Icons.lock_outline_rounded,
                               size: 13,
-                              color: ZevColors.textMuted,
+                              color: isDark ? const Color(0xFF64748B) : ZevColors.textMuted,
                             ),
                           ],
                         ],
@@ -2049,9 +2094,9 @@ class _ExploreScreenState extends State<ExploreScreen> {
                         const SizedBox(height: 2),
                         Text(
                           fullName,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
-                            color: Color(0xFF64748B),
+                            color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
                             fontWeight: FontWeight.w500,
                           ),
                           maxLines: 1,
@@ -2066,9 +2111,11 @@ class _ExploreScreenState extends State<ExploreScreen> {
                   onPressed: isBusy ? null : () => _toggleSearchAccountFollow(index),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: (isFollowing || isRequested)
-                        ? ZevColors.softSurface
+                        ? (isDark ? const Color(0xFF1A2234) : ZevColors.softSurface)
                         : ZevColors.primaryBlue,
-                    foregroundColor: ZevColors.deepNavy,
+                    foregroundColor: (isFollowing || isRequested)
+                        ? (isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy)
+                        : ZevColors.deepNavy,
                     elevation: 0,
                     padding: const EdgeInsets.symmetric(
                       horizontal: 12,
@@ -2079,7 +2126,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                       borderRadius: BorderRadius.circular(12),
                       side: BorderSide(
                         color: (isFollowing || isRequested)
-                            ? ZevColors.border
+                            ? (isDark ? const Color(0xFF1E293B) : ZevColors.border)
                             : Colors.transparent,
                       ),
                     ),
@@ -2111,12 +2158,14 @@ class _ExploreScreenState extends State<ExploreScreen> {
   }
 
   Widget _buildReelsSearchResults() {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     if (_searchedReels.isEmpty) {
-      return const Center(
+      return Center(
         child: Text(
           "No reels found",
           style: TextStyle(
-            color: Color(0xFF64748B),
+            color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -2160,8 +2209,8 @@ class _ExploreScreenState extends State<ExploreScreen> {
           child: Container(
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(14),
-              color: Colors.white,
-              border: Border.all(color: ZevColors.border),
+              color: isDark ? const Color(0xFF131927) : Colors.white,
+              border: Border.all(color: isDark ? const Color(0xFF1E293B) : ZevColors.border),
             ),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(14),
@@ -2222,12 +2271,14 @@ class _ExploreScreenState extends State<ExploreScreen> {
   }
 
   Widget _buildPostsSearchResults() {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     if (_searchedPosts.isEmpty) {
-      return const Center(
+      return Center(
         child: Text(
           "No posts found",
           style: TextStyle(
-            color: Color(0xFF64748B),
+            color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -2254,12 +2305,14 @@ class _ExploreScreenState extends State<ExploreScreen> {
   }
 
   Widget _buildHashtagsSearchResults() {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     if (_searchedHashtags.isEmpty) {
-      return const Center(
+      return Center(
         child: Text(
           "No hashtags found",
           style: TextStyle(
-            color: Color(0xFF64748B),
+            color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -2285,12 +2338,15 @@ class _ExploreScreenState extends State<ExploreScreen> {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: isDark ? const Color(0xFF131927) : Colors.white,
               borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: Colors.white, width: 1.5),
+              border: Border.all(
+                color: isDark ? const Color(0xFF1E293B) : Colors.white,
+                width: 1.5,
+              ),
               boxShadow: [
                 BoxShadow(
-                  color: const Color(0xFF0F172A).withValues(alpha: 0.04),
+                  color: (isDark ? Colors.black : const Color(0xFF0F172A)).withValues(alpha: isDark ? 0.25 : 0.04),
                   blurRadius: 10,
                   offset: const Offset(0, 2),
                 ),
@@ -2319,27 +2375,27 @@ class _ExploreScreenState extends State<ExploreScreen> {
                     children: [
                       Text(
                         "#$tag",
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w800,
-                          color: ZevColors.deepNavy,
+                          color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                         ),
                       ),
                       const SizedBox(height: 2),
                       Text(
                         "$postsCnt posts  •  $reelsCnt reels",
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
-                          color: ZevColors.textSecondary,
+                          color: isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
                     ],
                   ),
                 ),
-                const Icon(
+                Icon(
                   Icons.chevron_right_rounded,
-                  color: ZevColors.textMuted,
+                  color: isDark ? const Color(0xFF64748B) : ZevColors.textMuted,
                 ),
               ],
             ),
@@ -2367,6 +2423,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
   }
 
   Widget _buildEmptyState() {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final isCategoryFiltered = _selectedCategory != "For You";
 
     return Center(
@@ -2379,11 +2436,12 @@ class _ExploreScreenState extends State<ExploreScreen> {
               width: 72,
               height: 72,
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: isDark ? const Color(0xFF131927) : Colors.white,
                 shape: BoxShape.circle,
+                border: isDark ? Border.all(color: const Color(0xFF1E293B)) : null,
                 boxShadow: [
                   BoxShadow(
-                    color: const Color(0xFF0F172A).withValues(alpha: 0.08),
+                    color: (isDark ? Colors.black : const Color(0xFF0F172A)).withValues(alpha: isDark ? 0.35 : 0.08),
                     blurRadius: 20,
                     offset: const Offset(0, 6),
                   ),
@@ -2402,10 +2460,10 @@ class _ExploreScreenState extends State<ExploreScreen> {
               isCategoryFiltered
                   ? "No items in '$_selectedCategory'"
                   : "Explore ZEV",
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 17,
                 fontWeight: FontWeight.w900,
-                color: ZevColors.deepNavy,
+                color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
               ),
               textAlign: TextAlign.center,
             ),
@@ -2414,7 +2472,10 @@ class _ExploreScreenState extends State<ExploreScreen> {
               isCategoryFiltered
                   ? "Be the first to share content in this topic!"
                   : "Discover trending reels, posts, and creators.",
-              style: const TextStyle(fontSize: 13, color: Color(0xFF64748B)),
+              style: TextStyle(
+                fontSize: 13,
+                color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+              ),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 20),

@@ -217,21 +217,28 @@ class _MfaSettingsScreenState extends State<MfaSettingsScreen> {
   Future<void> _disableTotp() async {
     if (_activeFactor == null) return;
 
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text(
+        backgroundColor: isDark ? const Color(0xFF131927) : Colors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: BorderSide(color: isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0)),
+        ),
+        title: Text(
           "Disable Two-Factor Authentication?",
           style: TextStyle(
-            color: Color(0xFF0F172A),
+            color: isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A),
             fontWeight: FontWeight.w800,
           ),
         ),
-        content: const Text(
+        content: Text(
           "Your account will no longer require a 6-digit Authenticator code upon signing in. This decreases account security.",
-          style: TextStyle(color: Color(0xFF64748B), fontSize: 14),
+          style: TextStyle(
+            color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+            fontSize: 14,
+          ),
         ),
         actions: [
           TextButton(
@@ -322,31 +329,32 @@ class _MfaSettingsScreenState extends State<MfaSettingsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final isDesktop = MediaQuery.of(context).size.width >= 720;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: isDark ? const Color(0xFF0B0F19) : const Color(0xFFF8FAFC),
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: isDark ? const Color(0xFF0B0F19) : Colors.white,
         elevation: 0,
         surfaceTintColor: Colors.transparent,
         automaticallyImplyLeading: false,
         leading: Navigator.canPop(context)
             ? IconButton(
-                icon: const Icon(
+                icon: Icon(
                   Icons.arrow_back_ios_new_rounded,
-                  color: Color(0xFF0F172A),
+                  color: isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A),
                   size: 20,
                 ),
                 onPressed: () => Navigator.pop(context),
               )
             : null,
-        title: const Text(
+        title: Text(
           "Two-Factor Authentication",
           style: TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.w900,
-            color: Color(0xFF0F172A),
+            color: isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A),
             letterSpacing: -0.3,
           ),
         ),
@@ -463,13 +471,13 @@ class _MfaSettingsScreenState extends State<MfaSettingsScreen> {
                           Container(
                             padding: const EdgeInsets.all(16),
                             decoration: BoxDecoration(
-                              color: Colors.white,
+                              color: isDark ? const Color(0xFF131927) : Colors.white,
                               borderRadius: BorderRadius.circular(22),
                               border: Border.all(
-                                color: Colors.white.withValues(alpha: 0.95),
+                                color: isDark ? const Color(0xFF1E293B) : Colors.white.withValues(alpha: 0.95),
                                 width: 1.2,
                               ),
-                              boxShadow: [
+                              boxShadow: isDark ? [] : [
                                 BoxShadow(
                                   color: const Color(
                                     0xFF0F172A,
@@ -506,12 +514,12 @@ class _MfaSettingsScreenState extends State<MfaSettingsScreen> {
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
                                     children: [
-                                      const Text(
+                                      Text(
                                         "Passkey (Face / Fingerprint)",
                                         style: TextStyle(
                                           fontWeight: FontWeight.w800,
                                           fontSize: 14.5,
-                                          color: Color(0xFF0F172A),
+                                          color: isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A),
                                         ),
                                       ),
                                       const SizedBox(height: 2),
@@ -565,25 +573,26 @@ class _MfaSettingsScreenState extends State<MfaSettingsScreen> {
                         Container(
                           padding: const EdgeInsets.all(16),
                           decoration: BoxDecoration(
-                            color: Colors.white,
+                            color: isDark ? const Color(0xFF131927) : Colors.white,
                             borderRadius: BorderRadius.circular(22),
                             border: Border.all(
-                              color: Colors.white.withValues(alpha: 0.95),
+                              color: isDark ? const Color(0xFF1E293B) : Colors.white.withValues(alpha: 0.95),
                               width: 1.2,
                             ),
                             boxShadow: [
                               BoxShadow(
-                                color: const Color(
+                                color: isDark ? Colors.black.withValues(alpha: 0.3) : const Color(
                                   0xFF0F172A,
                                 ).withValues(alpha: 0.04),
                                 blurRadius: 10,
                                 offset: const Offset(0, 3),
                               ),
-                              const BoxShadow(
-                                color: Colors.white,
-                                blurRadius: 4,
-                                offset: Offset(0, -1),
-                              ),
+                              if (!isDark)
+                                const BoxShadow(
+                                  color: Colors.white,
+                                  blurRadius: 4,
+                                  offset: Offset(0, -1),
+                                ),
                             ],
                           ),
                           child: Column(
@@ -611,12 +620,12 @@ class _MfaSettingsScreenState extends State<MfaSettingsScreen> {
                                       crossAxisAlignment:
                                           CrossAxisAlignment.start,
                                       children: [
-                                        const Text(
+                                        Text(
                                           "Authenticator App",
                                           style: TextStyle(
                                             fontWeight: FontWeight.w800,
                                             fontSize: 14.5,
-                                            color: Color(0xFF0F172A),
+                                            color: isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A),
                                           ),
                                         ),
                                         const SizedBox(height: 2),
@@ -628,7 +637,7 @@ class _MfaSettingsScreenState extends State<MfaSettingsScreen> {
                                             fontSize: 12,
                                             color: _hasMfa
                                                 ? const Color(0xFF10B981)
-                                                : const Color(0xFF64748B),
+                                                : (isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B)),
                                             fontWeight: _hasMfa
                                                 ? FontWeight.w700
                                                 : FontWeight.normal,
@@ -678,14 +687,14 @@ class _MfaSettingsScreenState extends State<MfaSettingsScreen> {
                               // Enrollment Sub-panel
                               if (_isEnrolling) ...[
                                 const SizedBox(height: 18),
-                                const Divider(color: Color(0xFFF1F5F9)),
+                                Divider(color: isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9)),
                                 const SizedBox(height: 12),
-                                const Text(
+                                Text(
                                   "1. Copy this setup key and paste it into your Authenticator app:",
                                   style: TextStyle(
                                     fontSize: 13,
                                     fontWeight: FontWeight.w700,
-                                    color: Color(0xFF0F172A),
+                                    color: isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A),
                                   ),
                                 ),
                                 const SizedBox(height: 10),
@@ -695,10 +704,10 @@ class _MfaSettingsScreenState extends State<MfaSettingsScreen> {
                                     vertical: 10,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFFF8FAFC),
+                                    color: isDark ? const Color(0xFF1A2234) : const Color(0xFFF8FAFC),
                                     borderRadius: BorderRadius.circular(12),
                                     border: Border.all(
-                                      color: const Color(0xFFE2E8F0),
+                                      color: isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0),
                                     ),
                                   ),
                                   child: Row(
@@ -747,12 +756,12 @@ class _MfaSettingsScreenState extends State<MfaSettingsScreen> {
                                   ),
                                 ),
                                 const SizedBox(height: 16),
-                                const Text(
+                                Text(
                                   "2. Enter the 6-digit code shown in your Authenticator:",
                                   style: TextStyle(
                                     fontSize: 13,
                                     fontWeight: FontWeight.w700,
-                                    color: Color(0xFF0F172A),
+                                    color: isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A),
                                   ),
                                 ),
                                 const SizedBox(height: 10),
@@ -761,11 +770,11 @@ class _MfaSettingsScreenState extends State<MfaSettingsScreen> {
                                   keyboardType: TextInputType.number,
                                   maxLength: 6,
                                   textAlign: TextAlign.center,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 22,
                                     fontWeight: FontWeight.w900,
                                     letterSpacing: 8,
-                                    color: Color(0xFF0F172A),
+                                    color: isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A),
                                   ),
                                   decoration: InputDecoration(
                                     counterText: "",
@@ -777,11 +786,11 @@ class _MfaSettingsScreenState extends State<MfaSettingsScreen> {
                                       color: Color(0xFFCBD5E1),
                                     ),
                                     filled: true,
-                                    fillColor: const Color(0xFFF8FAFC),
+                                    fillColor: isDark ? const Color(0xFF1A2234) : const Color(0xFFF8FAFC),
                                     border: OutlineInputBorder(
                                       borderRadius: BorderRadius.circular(14),
-                                      borderSide: const BorderSide(
-                                        color: Color(0xFFE2E8F0),
+                                      borderSide: BorderSide(
+                                        color: isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0),
                                       ),
                                     ),
                                     focusedBorder: OutlineInputBorder(
@@ -884,15 +893,15 @@ class _MfaSettingsScreenState extends State<MfaSettingsScreen> {
                           Container(
                             padding: const EdgeInsets.all(16),
                             decoration: BoxDecoration(
-                              color: Colors.white,
+                              color: isDark ? const Color(0xFF131927) : Colors.white,
                               borderRadius: BorderRadius.circular(22),
                               border: Border.all(
-                                color: Colors.white.withValues(alpha: 0.95),
+                                color: isDark ? const Color(0xFF1E293B) : Colors.white.withValues(alpha: 0.95),
                                 width: 1.2,
                               ),
                               boxShadow: [
                                 BoxShadow(
-                                  color: const Color(
+                                  color: isDark ? Colors.black.withValues(alpha: 0.3) : const Color(
                                     0xFF0F172A,
                                   ).withValues(alpha: 0.04),
                                   blurRadius: 10,
@@ -920,7 +929,7 @@ class _MfaSettingsScreenState extends State<MfaSettingsScreen> {
                                       ),
                                     ),
                                     const SizedBox(width: 12),
-                                    const Expanded(
+                                    Expanded(
                                       child: Column(
                                         crossAxisAlignment:
                                             CrossAxisAlignment.start,
@@ -930,15 +939,15 @@ class _MfaSettingsScreenState extends State<MfaSettingsScreen> {
                                             style: TextStyle(
                                               fontWeight: FontWeight.w800,
                                               fontSize: 14.5,
-                                              color: Color(0xFF0F172A),
+                                              color: isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A),
                                             ),
                                           ),
-                                          SizedBox(height: 2),
+                                          const SizedBox(height: 2),
                                           Text(
                                             "New devices must enter your 6-digit Authenticator code once.",
                                             style: TextStyle(
                                               fontSize: 11.5,
-                                              color: Color(0xFF64748B),
+                                              color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
                                             ),
                                           ),
                                         ],
@@ -947,19 +956,19 @@ class _MfaSettingsScreenState extends State<MfaSettingsScreen> {
                                   ],
                                 ),
                                 const SizedBox(height: 16),
-                                const Divider(
-                                  color: Color(0xFFF1F5F9),
+                                Divider(
+                                  color: isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9),
                                   height: 1,
                                 ),
                                 const SizedBox(height: 12),
                                 if (_trustedDevices.isEmpty)
-                                  const Padding(
-                                    padding: EdgeInsets.symmetric(vertical: 8),
+                                  Padding(
+                                    padding: const EdgeInsets.symmetric(vertical: 8),
                                     child: Text(
                                       "This device is currently authorized and active.",
                                       style: TextStyle(
                                         fontSize: 12.5,
-                                        color: Color(0xFF475569),
+                                        color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF475569),
                                       ),
                                     ),
                                   )
@@ -990,7 +999,7 @@ class _MfaSettingsScreenState extends State<MfaSettingsScreen> {
                                                       : Icons
                                                             .phone_android_rounded),
                                             size: 20,
-                                            color: const Color(0xFF475569),
+                                            color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF475569),
                                           ),
                                           const SizedBox(width: 10),
                                           Expanded(
@@ -1003,11 +1012,11 @@ class _MfaSettingsScreenState extends State<MfaSettingsScreen> {
                                                     Flexible(
                                                       child: Text(
                                                         name,
-                                                        style: const TextStyle(
+                                                        style: TextStyle(
                                                           fontWeight:
                                                               FontWeight.w700,
                                                           fontSize: 13,
-                                                          color: Color(
+                                                          color: isDark ? const Color(0xFFF8FAFC) : const Color(
                                                             0xFF0F172A,
                                                           ),
                                                         ),
@@ -1050,11 +1059,11 @@ class _MfaSettingsScreenState extends State<MfaSettingsScreen> {
                                                     ],
                                                   ],
                                                 ),
-                                                const Text(
+                                                Text(
                                                   "Trusted • Verified via 2FA",
                                                   style: TextStyle(
                                                     fontSize: 11,
-                                                    color: Color(0xFF64748B),
+                                                    color: isDark ? const Color(0xFF64748B) : const Color(0xFF64748B),
                                                   ),
                                                 ),
                                               ],

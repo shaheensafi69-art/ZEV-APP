@@ -169,8 +169,10 @@ class _ZevNativeAdCardState extends State<ZevNativeAdCard> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     if (_source == _FeedAdSource.zevSponsored && _sponsoredAd != null) {
-      return _buildInternalSponsoredCard(_sponsoredAd!);
+      return _buildInternalSponsoredCard(_sponsoredAd!, isDark);
     }
 
     if (!kIsWeb &&
@@ -179,16 +181,27 @@ class _ZevNativeAdCardState extends State<ZevNativeAdCard> {
       return Container(
         margin: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         decoration: BoxDecoration(
-          color: ZevColors.white,
+          color: isDark ? const Color(0xFF131927) : ZevColors.white,
           borderRadius: BorderRadius.circular(22),
-          border: Border.all(color: ZevColors.border, width: 1.2),
-          boxShadow: [
-            BoxShadow(
-              color: ZevColors.deepNavy.withValues(alpha: 0.05),
-              blurRadius: 16,
-              offset: const Offset(0, 6),
-            ),
-          ],
+          border: Border.all(
+            color: isDark ? const Color(0xFF1E293B) : ZevColors.border,
+            width: 1.2,
+          ),
+          boxShadow: isDark
+              ? [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.35),
+                    blurRadius: 16,
+                    offset: const Offset(0, 6),
+                  ),
+                ]
+              : [
+                  BoxShadow(
+                    color: ZevColors.deepNavy.withValues(alpha: 0.05),
+                    blurRadius: 16,
+                    offset: const Offset(0, 6),
+                  ),
+                ],
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -203,24 +216,26 @@ class _ZevNativeAdCardState extends State<ZevNativeAdCard> {
                       vertical: 3.5,
                     ),
                     decoration: BoxDecoration(
-                      color: ZevColors.softSurface,
+                      color: isDark ? const Color(0xFF1A2234) : ZevColors.softSurface,
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: ZevColors.border),
+                      border: Border.all(
+                        color: isDark ? const Color(0xFF1E293B) : ZevColors.border,
+                      ),
                     ),
-                    child: const Text(
+                    child: Text(
                       'Partner Ad',
                       style: TextStyle(
-                        color: ZevColors.textSecondary,
+                        color: isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary,
                         fontSize: 10.5,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
                   ),
                   const Spacer(),
-                  const Text(
+                  Text(
                     'Google Ad',
                     style: TextStyle(
-                      color: ZevColors.textMuted,
+                      color: isDark ? const Color(0xFF64748B) : ZevColors.textMuted,
                       fontSize: 10.5,
                       fontWeight: FontWeight.w600,
                     ),
@@ -246,7 +261,7 @@ class _ZevNativeAdCardState extends State<ZevNativeAdCard> {
     return const SizedBox.shrink();
   }
 
-  Widget _buildZevSponsoredHeader(ZevSponsoredAd ad) {
+  Widget _buildZevSponsoredHeader(ZevSponsoredAd ad, bool isDark) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
       child: Row(
@@ -287,8 +302,8 @@ class _ZevNativeAdCardState extends State<ZevNativeAdCard> {
               ad.businessName,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: ZevColors.deepNavy,
+              style: TextStyle(
+                color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                 fontSize: 12.5,
                 fontWeight: FontWeight.w700,
               ),
@@ -296,8 +311,8 @@ class _ZevNativeAdCardState extends State<ZevNativeAdCard> {
           ),
           Text(
             ad.isBoostedPost ? 'Promoted Post' : 'ZEV Ads',
-            style: const TextStyle(
-              color: ZevColors.textMuted,
+            style: TextStyle(
+              color: isDark ? const Color(0xFF64748B) : ZevColors.textMuted,
               fontSize: 10.5,
               fontWeight: FontWeight.w600,
             ),
@@ -307,30 +322,41 @@ class _ZevNativeAdCardState extends State<ZevNativeAdCard> {
     );
   }
 
-  Widget _buildInternalSponsoredCard(ZevSponsoredAd ad) {
+  Widget _buildInternalSponsoredCard(ZevSponsoredAd ad, bool isDark) {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
-        color: ZevColors.white,
+        color: isDark ? const Color(0xFF131927) : ZevColors.white,
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: ZevColors.border, width: 1.3),
-        boxShadow: [
-          BoxShadow(
-            color: ZevColors.deepNavy.withValues(alpha: 0.06),
-            blurRadius: 18,
-            offset: const Offset(0, 6),
-          ),
-          BoxShadow(
-            color: ZevColors.primaryBlue.withValues(alpha: 0.06),
-            blurRadius: 12,
-            offset: const Offset(0, 2),
-          ),
-        ],
+        border: Border.all(
+          color: isDark ? const Color(0xFF1E293B) : ZevColors.border,
+          width: 1.3,
+        ),
+        boxShadow: isDark
+            ? [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.35),
+                  blurRadius: 18,
+                  offset: const Offset(0, 6),
+                ),
+              ]
+            : [
+                BoxShadow(
+                  color: ZevColors.deepNavy.withValues(alpha: 0.06),
+                  blurRadius: 18,
+                  offset: const Offset(0, 6),
+                ),
+                BoxShadow(
+                  color: ZevColors.primaryBlue.withValues(alpha: 0.06),
+                  blurRadius: 12,
+                  offset: const Offset(0, 2),
+                ),
+              ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _buildZevSponsoredHeader(ad),
+          _buildZevSponsoredHeader(ad, isDark),
           if (ad.mediaUrl.isNotEmpty)
             GestureDetector(
               onTap: () => ZevAdsService.instance.openAdDestination(
@@ -341,9 +367,11 @@ class _ZevNativeAdCardState extends State<ZevNativeAdCard> {
               child: Container(
                 margin: const EdgeInsets.symmetric(horizontal: 12),
                 decoration: BoxDecoration(
-                  color: ZevColors.softSurface,
+                  color: isDark ? const Color(0xFF1A2234) : ZevColors.softSurface,
                   borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: ZevColors.border),
+                  border: Border.all(
+                    color: isDark ? const Color(0xFF1E293B) : ZevColors.border,
+                  ),
                 ),
                 clipBehavior: Clip.antiAlias,
                 child: ad.isVideo && _videoCtrl != null && _videoReady
@@ -401,10 +429,10 @@ class _ZevNativeAdCardState extends State<ZevNativeAdCard> {
                 if (ad.title.isNotEmpty)
                   Text(
                     ad.title,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w900,
-                      color: ZevColors.deepNavy,
+                      color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                       height: 1.25,
                     ),
                   ),
@@ -414,9 +442,9 @@ class _ZevNativeAdCardState extends State<ZevNativeAdCard> {
                     ad.body,
                     maxLines: 3,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13,
-                      color: ZevColors.textSecondary,
+                      color: isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary,
                       height: 1.4,
                     ),
                   ),

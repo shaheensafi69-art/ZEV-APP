@@ -230,6 +230,7 @@ class MultiAccountService {
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
       builder: (sheetContext) {
+        final isDark = Theme.of(sheetContext).brightness == Brightness.dark;
         final screenHeight = MediaQuery.of(sheetContext).size.height;
         return Container(
           constraints: BoxConstraints(
@@ -237,11 +238,12 @@ class MultiAccountService {
           ),
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: isDark ? const Color(0xFF131927) : Colors.white,
             borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+            border: isDark ? Border.all(color: const Color(0xFF1E293B)) : null,
             boxShadow: [
               BoxShadow(
-                color: const Color(0xFF0F172A).withValues(alpha: 0.14),
+                color: const Color(0xFF0F172A).withValues(alpha: isDark ? 0.35 : 0.14),
                 blurRadius: 32,
                 offset: const Offset(0, -8),
               ),
@@ -257,7 +259,7 @@ class MultiAccountService {
                   width: 38,
                   height: 4.5,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFCBD5E1),
+                    color: isDark ? const Color(0xFF334155) : const Color(0xFFCBD5E1),
                     borderRadius: BorderRadius.circular(3),
                   ),
                 ),
@@ -267,17 +269,17 @@ class MultiAccountService {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text(
+                    Text(
                       "Switch Accounts",
                       style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w900,
-                        color: ZevColors.deepNavy,
+                        color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                         letterSpacing: -0.3,
                       ),
                     ),
                     IconButton(
-                      icon: const Icon(Icons.close_rounded, color: ZevColors.textMuted, size: 20),
+                      icon: Icon(Icons.close_rounded, color: isDark ? const Color(0xFF94A3B8) : ZevColors.textMuted, size: 20),
                       onPressed: () => Navigator.pop(sheetContext),
                     ),
                   ],
@@ -291,11 +293,11 @@ class MultiAccountService {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         if (accounts.isEmpty)
-                          const Padding(
-                            padding: EdgeInsets.symmetric(vertical: 24),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 24),
                             child: Text(
                               "No saved accounts yet.",
-                              style: TextStyle(color: ZevColors.textMuted),
+                              style: TextStyle(color: isDark ? const Color(0xFF94A3B8) : ZevColors.textMuted),
                             ),
                           )
                         else
@@ -327,13 +329,13 @@ class MultiAccountService {
                                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                                   decoration: BoxDecoration(
                                     color: isCurrent
-                                        ? const Color(0xFFF0FDF4)
-                                        : ZevColors.softSurface,
+                                        ? (isDark ? const Color(0xFF064E3B).withValues(alpha: 0.35) : const Color(0xFFF0FDF4))
+                                        : (isDark ? const Color(0xFF1A2234) : ZevColors.softSurface),
                                     borderRadius: BorderRadius.circular(18),
                                     border: Border.all(
                                       color: isCurrent
-                                          ? const Color(0xFF86EFAC)
-                                          : const Color(0xFFE2E8F0),
+                                          ? const Color(0xFF059669)
+                                          : (isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0)),
                                       width: isCurrent ? 1.6 : 1.2,
                                     ),
                                   ),
@@ -348,7 +350,7 @@ class MultiAccountService {
                                           border: Border.all(
                                             color: isCurrent
                                                 ? const Color(0xFF22C55E)
-                                                : Colors.white,
+                                                : (isDark ? const Color(0xFF1E293B) : Colors.white),
                                             width: 2.0,
                                           ),
                                         ),
@@ -366,10 +368,10 @@ class MultiAccountService {
                                                       acc.username.isNotEmpty
                                                           ? acc.username[0].toUpperCase()
                                                           : 'U',
-                                                      style: const TextStyle(
+                                                      style: TextStyle(
                                                         fontSize: 20,
                                                         fontWeight: FontWeight.w800,
-                                                        color: ZevColors.deepNavy,
+                                                        color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                                                       ),
                                                     ),
                                                   ),
@@ -388,10 +390,10 @@ class MultiAccountService {
                                                 Flexible(
                                                   child: Text(
                                                     "@${acc.username}",
-                                                    style: const TextStyle(
+                                                    style: TextStyle(
                                                       fontSize: 15,
                                                       fontWeight: FontWeight.w800,
-                                                      color: ZevColors.deepNavy,
+                                                      color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                                                     ),
                                                     overflow: TextOverflow.ellipsis,
                                                   ),
@@ -411,10 +413,10 @@ class MultiAccountService {
                                               acc.fullName.isNotEmpty
                                                   ? acc.fullName
                                                   : acc.email,
-                                              style: const TextStyle(
+                                              style: TextStyle(
                                                 fontSize: 12.5,
                                                 fontWeight: FontWeight.w500,
-                                                color: ZevColors.textSecondary,
+                                                color: isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary,
                                               ),
                                               overflow: TextOverflow.ellipsis,
                                             ),
@@ -438,9 +440,9 @@ class MultiAccountService {
                                         )
                                       else
                                         IconButton(
-                                          icon: const Icon(
+                                          icon: Icon(
                                             Icons.close_rounded,
-                                            color: ZevColors.textMuted,
+                                            color: isDark ? const Color(0xFF94A3B8) : ZevColors.textMuted,
                                             size: 18,
                                           ),
                                           onPressed: () async {
@@ -474,24 +476,24 @@ class MultiAccountService {
                             width: double.infinity,
                             padding: const EdgeInsets.symmetric(vertical: 14),
                             decoration: BoxDecoration(
-                              color: ZevColors.softSurface,
+                              color: isDark ? const Color(0xFF1A2234) : ZevColors.softSurface,
                               borderRadius: BorderRadius.circular(16),
                               border: Border.all(
-                                color: const Color(0xFFCBD5E1),
+                                color: isDark ? const Color(0xFF1E293B) : const Color(0xFFCBD5E1),
                                 width: 1.2,
                               ),
                             ),
-                            child: const Row(
+                            child: Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                Icon(Icons.add_rounded, color: ZevColors.deepNavy, size: 20),
-                                SizedBox(width: 8),
+                                Icon(Icons.add_rounded, color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy, size: 20),
+                                const SizedBox(width: 8),
                                 Text(
                                   "Add Another ZEV Account",
                                   style: TextStyle(
                                     fontSize: 14.5,
                                     fontWeight: FontWeight.w800,
-                                    color: ZevColors.deepNavy,
+                                    color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                                   ),
                                 ),
                               ],
@@ -746,6 +748,7 @@ class _AccountLoginSheetState extends State<AccountLoginSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final mediaQuery = MediaQuery.of(context);
     final bottomInset = mediaQuery.viewInsets.bottom;
 
@@ -755,14 +758,15 @@ class _AccountLoginSheetState extends State<AccountLoginSheet> {
         constraints: BoxConstraints(
           maxHeight: mediaQuery.size.height * 0.88,
         ),
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
+        decoration: BoxDecoration(
+          color: isDark ? const Color(0xFF131927) : Colors.white,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
+          border: isDark ? Border.all(color: const Color(0xFF1E293B)) : null,
           boxShadow: [
             BoxShadow(
-              color: Color(0x33080D1A),
+              color: const Color(0x33080D1A).withValues(alpha: isDark ? 0.35 : 0.2),
               blurRadius: 36,
-              offset: Offset(0, -10),
+              offset: const Offset(0, -10),
             ),
           ],
         ),
@@ -781,7 +785,7 @@ class _AccountLoginSheetState extends State<AccountLoginSheet> {
                       width: 44,
                       height: 5,
                       decoration: BoxDecoration(
-                        color: const Color(0xFFCBD5E1),
+                        color: isDark ? const Color(0xFF334155) : const Color(0xFFCBD5E1),
                         borderRadius: BorderRadius.circular(3),
                       ),
                     ),
@@ -811,16 +815,16 @@ class _AccountLoginSheetState extends State<AccountLoginSheet> {
                               size: 72,
                             )
                           : Container(
-                              color: ZevColors.softSurface,
+                              color: isDark ? const Color(0xFF1A2234) : ZevColors.softSurface,
                               child: Center(
                                 child: Text(
                                   widget.account.username.isNotEmpty
                                       ? widget.account.username[0].toUpperCase()
                                       : 'Z',
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 28,
                                     fontWeight: FontWeight.w900,
-                                    color: ZevColors.deepNavy,
+                                    color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                                   ),
                                 ),
                               ),
@@ -835,10 +839,10 @@ class _AccountLoginSheetState extends State<AccountLoginSheet> {
                     children: [
                       Text(
                         "@${widget.account.username}",
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 19,
                           fontWeight: FontWeight.w900,
-                          color: ZevColors.deepNavy,
+                          color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                           letterSpacing: -0.3,
                         ),
                       ),
@@ -857,9 +861,9 @@ class _AccountLoginSheetState extends State<AccountLoginSheet> {
                     widget.account.fullName.isNotEmpty
                         ? widget.account.fullName
                         : widget.account.email,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13,
-                      color: Color(0xFF64748B),
+                      color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
                       fontWeight: FontWeight.w500,
                     ),
                   ),
@@ -999,7 +1003,7 @@ class _AccountLoginSheetState extends State<AccountLoginSheet> {
                       icon: const Icon(Icons.fingerprint_rounded, size: 20),
                       label: const Text("Sign In with Passkey / Face ID"),
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: ZevColors.deepNavy,
+                        foregroundColor: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                         side: BorderSide(
                           color: const Color(0xFF00D4FF).withValues(alpha: 0.6),
                           width: 1.5,
@@ -1017,10 +1021,10 @@ class _AccountLoginSheetState extends State<AccountLoginSheet> {
                   // Cancel
                   TextButton(
                     onPressed: () => Navigator.pop(context),
-                    child: const Text(
+                    child: Text(
                       "Cancel",
                       style: TextStyle(
-                        color: ZevColors.textMuted,
+                        color: isDark ? const Color(0xFF94A3B8) : ZevColors.textMuted,
                         fontSize: 13.5,
                         fontWeight: FontWeight.w600,
                       ),

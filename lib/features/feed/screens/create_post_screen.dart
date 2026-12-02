@@ -100,6 +100,15 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
   String _authorAvatar = '';
   bool _isVerified = false;
 
+  bool get _isDark => Theme.of(context).brightness == Brightness.dark;
+  Color get _canvasColor => _isDark ? const Color(0xFF0B0F19) : const Color(0xFFF8FAFC);
+  Color get _cardColor => _isDark ? const Color(0xFF131927) : Colors.white;
+  Color get _innerColor => _isDark ? const Color(0xFF1A2234) : const Color(0xFFF1F5F9);
+  Color get _borderColor => _isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0);
+  Color get _textColor => _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy;
+  Color get _textSecColor => _isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
+  Color get _textMutedColor => _isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8);
+
   // Category tags
   String _selectedCategory = "Explore";
   final List<String> _categories = const [
@@ -341,12 +350,19 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
       lastDate: now.add(const Duration(days: 90)),
       builder: (ctx, child) => Theme(
         data: Theme.of(ctx).copyWith(
-          colorScheme: const ColorScheme.light(
-            primary: ZevColors.secondaryBlue,
-            onPrimary: Colors.white,
-            surface: ZevColors.white,
-            onSurface: ZevColors.deepNavy,
-          ),
+          colorScheme: _isDark
+              ? const ColorScheme.dark(
+                  primary: ZevColors.secondaryBlue,
+                  onPrimary: Colors.white,
+                  surface: Color(0xFF131927),
+                  onSurface: Color(0xFFF8FAFC),
+                )
+              : const ColorScheme.light(
+                  primary: ZevColors.secondaryBlue,
+                  onPrimary: Colors.white,
+                  surface: ZevColors.white,
+                  onSurface: ZevColors.deepNavy,
+                ),
         ),
         child: child!,
       ),
@@ -358,12 +374,19 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
       initialTime: TimeOfDay.fromDateTime(initial),
       builder: (ctx, child) => Theme(
         data: Theme.of(ctx).copyWith(
-          colorScheme: const ColorScheme.light(
-            primary: ZevColors.secondaryBlue,
-            onPrimary: Colors.white,
-            surface: ZevColors.white,
-            onSurface: ZevColors.deepNavy,
-          ),
+          colorScheme: _isDark
+              ? const ColorScheme.dark(
+                  primary: ZevColors.secondaryBlue,
+                  onPrimary: Colors.white,
+                  surface: Color(0xFF131927),
+                  onSurface: Color(0xFFF8FAFC),
+                )
+              : const ColorScheme.light(
+                  primary: ZevColors.secondaryBlue,
+                  onPrimary: Colors.white,
+                  surface: ZevColors.white,
+                  onSurface: ZevColors.deepNavy,
+                ),
         ),
         child: child!,
       ),
@@ -476,11 +499,11 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                 18 + MediaQuery.of(ctx).viewInsets.bottom,
               ),
               decoration: BoxDecoration(
-                color: ZevColors.softSurface,
+                color: _cardColor,
                 borderRadius: const BorderRadius.vertical(
                   top: Radius.circular(28),
                 ),
-                border: Border.all(color: Colors.white, width: 1.5),
+                border: Border.all(color: _borderColor, width: 1.5),
               ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -489,7 +512,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                     width: 40,
                     height: 4.5,
                     decoration: BoxDecoration(
-                      color: ZevColors.border,
+                      color: _borderColor,
                       borderRadius: BorderRadius.circular(3),
                     ),
                   ),
@@ -504,17 +527,17 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                               forCollaborators
                                   ? 'Invite Collaborators'
                                   : 'Tag People',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 17,
                                 fontWeight: FontWeight.w900,
-                                color: ZevColors.deepNavy,
+                                color: _textColor,
                               ),
                             ),
                             Text(
                               'Select up to $maxCount accounts (${selectedMap.length}/$maxCount)',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 12,
-                                color: ZevColors.textSecondary,
+                                color: _textSecColor,
                               ),
                             ),
                           ],
@@ -554,9 +577,9 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                     decoration: BoxDecoration(
-                      color: ZevColors.white,
+                      color: _innerColor,
                       borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: ZevColors.border),
+                      border: Border.all(color: _borderColor),
                     ),
                     child: TextField(
                       controller: searchCtrl,
@@ -566,21 +589,21 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                           unawaited(runSearch(val, setModalState));
                         });
                       },
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 14,
-                        color: ZevColors.deepNavy,
+                        color: _textColor,
                         fontWeight: FontWeight.w600,
                       ),
-                      decoration: const InputDecoration(
+                      decoration: InputDecoration(
                         prefixIcon: Icon(
                           Icons.search_rounded,
-                          color: ZevColors.textMuted,
+                          color: _textMutedColor,
                           size: 20,
                         ),
                         hintText: 'Search username or name...',
                         hintStyle: TextStyle(
                           fontSize: 13.5,
-                          color: ZevColors.textMuted,
+                          color: _textMutedColor,
                         ),
                         border: InputBorder.none,
                       ),
@@ -595,11 +618,11 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                             ),
                           )
                         : results.isEmpty
-                        ? const Center(
+                        ? Center(
                             child: Text(
                               'No matching accounts found.',
                               style: TextStyle(
-                                color: ZevColors.textMuted,
+                                color: _textMutedColor,
                                 fontSize: 13,
                               ),
                             ),
@@ -628,7 +651,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                                                 'Maximum $maxCount accounts can be selected.',
                                               ),
                                               backgroundColor:
-                                                  ZevColors.deepNavy,
+                                                  _textColor,
                                             ),
                                           );
                                         return;
@@ -643,12 +666,12 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                                     vertical: 10,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: ZevColors.white,
+                                    color: _cardColor,
                                     borderRadius: BorderRadius.circular(16),
                                     border: Border.all(
                                       color: isPicked
                                           ? ZevColors.secondaryBlue
-                                          : ZevColors.border,
+                                          : _borderColor,
                                       width: isPicked ? 1.5 : 1.0,
                                     ),
                                   ),
@@ -662,13 +685,13 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                                           : Container(
                                               width: 38,
                                               height: 38,
-                                              decoration: const BoxDecoration(
+                                              decoration: BoxDecoration(
                                                 shape: BoxShape.circle,
-                                                color: ZevColors.softSurface,
+                                                color: _innerColor,
                                               ),
-                                              child: const Icon(
+                                              child: Icon(
                                                 Icons.person_rounded,
-                                                color: ZevColors.textMuted,
+                                                color: _textMutedColor,
                                               ),
                                             ),
                                       const SizedBox(width: 12),
@@ -685,11 +708,11 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                                                     maxLines: 1,
                                                     overflow:
                                                         TextOverflow.ellipsis,
-                                                    style: const TextStyle(
+                                                    style: TextStyle(
                                                       fontSize: 13.5,
                                                       fontWeight:
                                                           FontWeight.w800,
-                                                      color: ZevColors.deepNavy,
+                                                      color: _textColor,
                                                     ),
                                                   ),
                                                 ),
@@ -709,10 +732,10 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                                                 u.fullName,
                                                 maxLines: 1,
                                                 overflow: TextOverflow.ellipsis,
-                                                style: const TextStyle(
+                                                style: TextStyle(
                                                   fontSize: 11.5,
                                                   color:
-                                                      ZevColors.textSecondary,
+                                                      _textSecColor,
                                                 ),
                                               ),
                                           ],
@@ -724,7 +747,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                                             : Icons.add_circle_outline_rounded,
                                         color: isPicked
                                             ? ZevColors.secondaryBlue
-                                            : ZevColors.textMuted,
+                                            : _textMutedColor,
                                         size: 22,
                                       ),
                                     ],
@@ -1072,13 +1095,15 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     final primaryCtaLabel = _scheduledAt != null ? "Schedule" : "Share";
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: _canvasColor,
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: _cardColor,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 1,
-        shadowColor: const Color(0xFF0F172A).withValues(alpha: 0.06),
+        shadowColor: _isDark
+            ? Colors.black.withValues(alpha: 0.3)
+            : const Color(0xFF0F172A).withValues(alpha: 0.06),
         leadingWidth: 48,
         titleSpacing: 0,
         leading: Padding(
@@ -1097,20 +1122,22 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                 width: 36,
                 height: 36,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF1F5F9),
+                  color: _innerColor,
                   shape: BoxShape.circle,
-                  border: Border.all(color: Colors.white, width: 1.5),
+                  border: Border.all(color: _borderColor, width: 1.2),
                   boxShadow: [
                     BoxShadow(
-                      color: const Color(0xFF0F172A).withValues(alpha: 0.05),
+                      color: _isDark
+                          ? Colors.black.withValues(alpha: 0.3)
+                          : const Color(0xFF0F172A).withValues(alpha: 0.05),
                       blurRadius: 6,
                       offset: const Offset(0, 2),
                     ),
                   ],
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.close_rounded,
-                  color: ZevColors.deepNavy,
+                  color: _textColor,
                   size: 20,
                 ),
               ),
@@ -1124,12 +1151,14 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
           child: Container(
             padding: const EdgeInsets.all(3),
             decoration: BoxDecoration(
-              color: const Color(0xFFF1F5F9),
+              color: _innerColor,
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: Colors.white, width: 1.5),
+              border: Border.all(color: _borderColor, width: 1.2),
               boxShadow: [
                 BoxShadow(
-                  color: const Color(0xFF0F172A).withValues(alpha: 0.04),
+                  color: _isDark
+                      ? Colors.black.withValues(alpha: 0.3)
+                      : const Color(0xFF0F172A).withValues(alpha: 0.04),
                   blurRadius: 8,
                   offset: const Offset(0, 2),
                 ),
@@ -1163,9 +1192,9 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                       onPostPublished: widget.onPostCreated,
                     );
                   },
-            icon: const Icon(
+            icon: Icon(
               Icons.schedule_send_rounded,
-              color: ZevColors.deepNavy,
+              color: _textColor,
               size: 21,
             ),
           ),
@@ -1202,7 +1231,11 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                                   end: Alignment.bottomRight,
                                 )
                               : null,
-                          color: _canPublish ? null : const Color(0xFFE2E8F0),
+                          color: _canPublish
+                              ? null
+                              : (_isDark
+                                  ? const Color(0xFF1E293B)
+                                  : const Color(0xFFE2E8F0)),
                           borderRadius: BorderRadius.circular(16),
                           boxShadow: _canPublish
                               ? [
@@ -1223,7 +1256,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                             fontWeight: FontWeight.w800,
                             color: _canPublish
                                 ? Colors.white
-                                : const Color(0xFF94A3B8),
+                                : _textMutedColor,
                           ),
                         ),
                       ),
@@ -1258,19 +1291,16 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
         duration: const Duration(milliseconds: 200),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
         decoration: BoxDecoration(
-          color: isSelected ? Colors.white : Colors.transparent,
+          color: isSelected ? _cardColor : Colors.transparent,
           borderRadius: BorderRadius.circular(16),
           boxShadow: isSelected
               ? [
                   BoxShadow(
-                    color: const Color(0xFF0F172A).withValues(alpha: 0.08),
+                    color: _isDark
+                        ? Colors.black.withValues(alpha: 0.3)
+                        : const Color(0xFF0F172A).withValues(alpha: 0.08),
                     blurRadius: 6,
                     offset: const Offset(0, 2),
-                  ),
-                  const BoxShadow(
-                    color: Colors.white,
-                    blurRadius: 2,
-                    offset: Offset(0, -1),
                   ),
                 ]
               : null,
@@ -1281,7 +1311,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
             Icon(
               icon,
               size: 15,
-              color: isSelected ? ZevColors.deepNavy : const Color(0xFF64748B),
+              color: isSelected ? _textColor : _textSecColor,
             ),
             const SizedBox(width: 4),
             Text(
@@ -1289,9 +1319,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-                color: isSelected
-                    ? ZevColors.deepNavy
-                    : const Color(0xFF64748B),
+                color: isSelected ? _textColor : _textSecColor,
               ),
             ),
           ],
@@ -1315,14 +1343,14 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
             children: [
               CircleAvatar(
                 radius: 20,
-                backgroundColor: ZevColors.softSurface,
+                backgroundColor: _innerColor,
                 backgroundImage: _authorAvatar.isNotEmpty
                     ? NetworkImage(_authorAvatar)
                     : null,
                 child: _authorAvatar.isEmpty
-                    ? const Icon(
+                    ? Icon(
                         Icons.person_rounded,
-                        color: ZevColors.textMuted,
+                        color: _textMutedColor,
                       )
                     : null,
               ),
@@ -1334,10 +1362,10 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                     children: [
                       Text(
                         _authorUsername,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 14.5,
                           fontWeight: FontWeight.w800,
-                          color: ZevColors.deepNavy,
+                          color: _textColor,
                         ),
                       ),
                       if (_isVerified) ...[
@@ -1357,9 +1385,9 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                       vertical: 2,
                     ),
                     decoration: BoxDecoration(
-                      color: ZevColors.softSurface,
+                      color: _innerColor,
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: ZevColors.border, width: 0.8),
+                      border: Border.all(color: _borderColor, width: 0.8),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
@@ -1371,7 +1399,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                           size: 12,
                           color: _scheduledAt != null
                               ? ZevColors.secondaryBlue
-                              : ZevColors.textMuted,
+                              : _textMutedColor,
                         ),
                         const SizedBox(width: 4),
                         Text(
@@ -1385,7 +1413,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                                 : FontWeight.w500,
                             color: _scheduledAt != null
                                 ? ZevColors.secondaryBlue
-                                : ZevColors.textMuted,
+                                : _textMutedColor,
                           ),
                         ),
                       ],
@@ -1398,12 +1426,12 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
           const SizedBox(height: 16),
 
           // Category Pills
-          const Text(
+          Text(
             "SELECT TOPIC CATEGORY",
             style: TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w800,
-              color: ZevColors.textMuted,
+              color: _textMutedColor,
               letterSpacing: 0.6,
             ),
           ),
@@ -1436,10 +1464,10 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                               end: Alignment.bottomRight,
                             )
                           : null,
-                      color: isSelected ? null : Colors.white,
+                      color: isSelected ? null : _cardColor,
                       borderRadius: BorderRadius.circular(18),
                       border: Border.all(
-                        color: isSelected ? Colors.transparent : Colors.white,
+                        color: isSelected ? Colors.transparent : _borderColor,
                         width: 1.2,
                       ),
                       boxShadow: isSelected
@@ -1454,16 +1482,11 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                             ]
                           : [
                               BoxShadow(
-                                color: const Color(
-                                  0xFF0F172A,
-                                ).withValues(alpha: 0.04),
+                                color: Colors.black.withValues(
+                                  alpha: _isDark ? 0.3 : 0.04,
+                                ),
                                 blurRadius: 6,
                                 offset: const Offset(0, 2),
-                              ),
-                              const BoxShadow(
-                                color: Colors.white,
-                                blurRadius: 3,
-                                offset: Offset(0, -1),
                               ),
                             ],
                     ),
@@ -1473,7 +1496,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                         style: TextStyle(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w800,
-                          color: isSelected ? Colors.white : ZevColors.deepNavy,
+                          color: isSelected ? Colors.white : _textColor,
                         ),
                       ),
                     ),
@@ -1488,21 +1511,21 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
           _buildWhiteInputCard(
             child: TextField(
               controller: _titleCtrl,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 14.5,
                 fontWeight: FontWeight.w700,
-                color: ZevColors.deepNavy,
+                color: _textColor,
               ),
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 hintText: "Title / Headline (optional)",
                 hintStyle: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w500,
-                  color: ZevColors.textMuted,
+                  color: _textMutedColor,
                 ),
                 border: InputBorder.none,
                 isDense: true,
-                contentPadding: EdgeInsets.symmetric(vertical: 12),
+                contentPadding: const EdgeInsets.symmetric(vertical: 12),
               ),
             ),
           ),
@@ -1580,19 +1603,19 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                         height: 36,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color: Colors.white,
+                          color: _cardColor,
                           border: Border.all(
                             color: isPlain
                                 ? ZevColors.primaryBlue
-                                : const Color(0xFFCBD5E1),
+                                : _borderColor,
                             width: isPlain ? 2.5 : 1.2,
                           ),
                         ),
-                        child: const Center(
+                        child: Center(
                           child: Icon(
                             Icons.format_color_reset_rounded,
                             size: 16,
-                            color: ZevColors.textMuted,
+                            color: isPlain ? ZevColors.primaryBlue : _textMutedColor,
                           ),
                         ),
                       ),
@@ -1637,19 +1660,16 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
               constraints: const BoxConstraints(minHeight: 130),
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: _cardColor,
                 borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: Colors.white, width: 1.5),
+                border: Border.all(color: _borderColor, width: 1.5),
                 boxShadow: [
                   BoxShadow(
-                    color: const Color(0xFF0F172A).withValues(alpha: 0.04),
+                    color: Colors.black.withValues(
+                      alpha: _isDark ? 0.3 : 0.04,
+                    ),
                     blurRadius: 10,
                     offset: const Offset(0, 3),
-                  ),
-                  const BoxShadow(
-                    color: Colors.white,
-                    blurRadius: 4,
-                    offset: Offset(0, -1),
                   ),
                 ],
               ),
@@ -1658,17 +1678,17 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                 maxLines: null,
                 minLines: 5,
                 textDirection: isRtl ? TextDirection.rtl : TextDirection.ltr,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 14.5,
-                  color: ZevColors.deepNavy,
+                  color: _textColor,
                   height: 1.4,
                 ),
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   hintText:
                       "What's on your mind? Share thoughts, insights, or tutorials with the ZEV community...",
                   hintStyle: TextStyle(
                     fontSize: 14,
-                    color: ZevColors.textMuted,
+                    color: _textMutedColor,
                   ),
                   border: InputBorder.none,
                   isDense: true,
@@ -1691,7 +1711,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                         height: 36,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color: Colors.white,
+                          color: _cardColor,
                           border: Border.all(
                             color: ZevColors.primaryBlue,
                             width: 2.5,
@@ -1749,17 +1769,17 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                       vertical: 6,
                     ),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: _cardColor,
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
-                        color: const Color(0xFFE2E8F0),
+                        color: _borderColor,
                         width: 1.0,
                       ),
                       boxShadow: [
                         BoxShadow(
-                          color: const Color(
-                            0xFF0F172A,
-                          ).withValues(alpha: 0.04),
+                          color: Colors.black.withValues(
+                            alpha: _isDark ? 0.2 : 0.04,
+                          ),
                           blurRadius: 6,
                           offset: const Offset(0, 2),
                         ),
@@ -1784,15 +1804,15 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                               vertical: 1,
                             ),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFF1F5F9),
+                              color: _innerColor,
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: Text(
                               '${tagItem.count}',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 10,
                                 fontWeight: FontWeight.w800,
-                                color: Color(0xFF64748B),
+                                color: _textSecColor,
                               ),
                             ),
                           ),
@@ -1811,10 +1831,10 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
             child: TextField(
               controller: _locationCtrl,
               maxLength: 80,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
-                color: ZevColors.deepNavy,
+                color: _textColor,
               ),
               decoration: InputDecoration(
                 counterText: '',
@@ -1825,19 +1845,19 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                 ),
                 suffixIcon: _locationCtrl.text.isNotEmpty
                     ? IconButton(
-                        icon: const Icon(
+                        icon: Icon(
                           Icons.close_rounded,
                           size: 18,
-                          color: ZevColors.textMuted,
+                          color: _textMutedColor,
                         ),
                         onPressed: () => _locationCtrl.clear(),
                       )
                     : null,
                 hintText: "Add location (optional)",
-                hintStyle: const TextStyle(
+                hintStyle: TextStyle(
                   fontSize: 13.5,
                   fontWeight: FontWeight.w500,
-                  color: ZevColors.textMuted,
+                  color: _textMutedColor,
                 ),
                 border: InputBorder.none,
                 contentPadding: const EdgeInsets.symmetric(vertical: 12),
@@ -1902,12 +1922,12 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
+              Text(
                 "MEDIA CAROUSEL (UP TO 8 PHOTOS)",
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w800,
-                  color: ZevColors.textMuted,
+                  color: _textMutedColor,
                   letterSpacing: 0.6,
                 ),
               ),
@@ -1933,13 +1953,13 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                     width: double.infinity,
                     height: 320,
                     decoration: BoxDecoration(
-                      color: Colors.white,
-                      border: Border.all(color: Colors.white, width: 2),
+                      color: _cardColor,
+                      border: Border.all(color: _borderColor, width: 2),
                       boxShadow: [
                         BoxShadow(
-                          color: const Color(
-                            0xFF0F172A,
-                          ).withValues(alpha: 0.08),
+                          color: Colors.black.withValues(
+                            alpha: _isDark ? 0.4 : 0.08,
+                          ),
                           blurRadius: 16,
                           offset: const Offset(0, 6),
                         ),
@@ -2128,7 +2148,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                           border: Border.all(
                             color: active
                                 ? ZevColors.secondaryBlue
-                                : Colors.white,
+                                : _borderColor,
                             width: active ? 2.5 : 1.5,
                           ),
                         ),
@@ -2180,12 +2200,14 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
           Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: _cardColor,
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: Colors.white, width: 1.5),
+              border: Border.all(color: _borderColor, width: 1.5),
               boxShadow: [
                 BoxShadow(
-                  color: const Color(0xFF0F172A).withValues(alpha: 0.04),
+                  color: Colors.black.withValues(
+                    alpha: _isDark ? 0.3 : 0.04,
+                  ),
                   blurRadius: 10,
                   offset: const Offset(0, 3),
                 ),
@@ -2194,12 +2216,12 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
+                Text(
                   'PUBLISHING OPTIONS',
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w800,
-                    color: ZevColors.textMuted,
+                    color: _textMutedColor,
                     letterSpacing: 0.6,
                   ),
                 ),
@@ -2211,7 +2233,9 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                       vertical: 8,
                     ),
                     decoration: BoxDecoration(
-                      color: ZevColors.primaryBlue.withValues(alpha: 0.12),
+                      color: ZevColors.primaryBlue.withValues(
+                        alpha: _isDark ? 0.2 : 0.12,
+                      ),
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Row(
@@ -2225,19 +2249,19 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                         Expanded(
                           child: Text(
                             'Will publish on ${_formatScheduleLabel(_scheduledAt!)}',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 12.5,
                               fontWeight: FontWeight.w700,
-                              color: ZevColors.deepNavy,
+                              color: _textColor,
                             ),
                           ),
                         ),
                         GestureDetector(
                           onTap: () => setState(() => _scheduledAt = null),
-                          child: const Icon(
+                          child: Icon(
                             Icons.close_rounded,
                             size: 17,
-                            color: ZevColors.textSecondary,
+                            color: _textSecColor,
                           ),
                         ),
                       ],
@@ -2261,8 +2285,8 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                           ),
                         ),
                         style: OutlinedButton.styleFrom(
-                          foregroundColor: ZevColors.deepNavy,
-                          side: const BorderSide(color: ZevColors.border),
+                          foregroundColor: _textColor,
+                          side: BorderSide(color: _borderColor),
                           padding: const EdgeInsets.symmetric(vertical: 11),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(14),
@@ -2309,9 +2333,9 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
             Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: _cardColor,
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: ZevColors.border),
+                border: Border.all(color: _borderColor),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -2325,10 +2349,10 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                               ? _uploadStage
                               : 'Uploading...',
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12.5,
                             fontWeight: FontWeight.w700,
-                            color: ZevColors.deepNavy,
+                            color: _textColor,
                           ),
                         ),
                       ),
@@ -2349,7 +2373,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                     child: LinearProgressIndicator(
                       value: _uploadProgress > 0 ? _uploadProgress : null,
                       minHeight: 6,
-                      backgroundColor: ZevColors.softSurface,
+                      backgroundColor: _innerColor,
                       valueColor: const AlwaysStoppedAnimation<Color>(
                         ZevColors.primaryBlue,
                       ),
@@ -2394,8 +2418,8 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                         ? null
                         : () => _submitPost(asDraft: _lastAttemptAsDraft),
                     style: TextButton.styleFrom(
-                      backgroundColor: Colors.white,
-                      foregroundColor: ZevColors.deepNavy,
+                      backgroundColor: _innerColor,
+                      foregroundColor: _textColor,
                       padding: const EdgeInsets.symmetric(
                         horizontal: 12,
                         vertical: 6,
@@ -2427,19 +2451,16 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: _cardColor,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.white, width: 1.5),
+        border: Border.all(color: _borderColor, width: 1.5),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF0F172A).withValues(alpha: 0.04),
+            color: Colors.black.withValues(
+              alpha: _isDark ? 0.3 : 0.04,
+            ),
             blurRadius: 10,
             offset: const Offset(0, 3),
-          ),
-          const BoxShadow(
-            color: Colors.white,
-            blurRadius: 4,
-            offset: Offset(0, -1),
           ),
         ],
       ),
@@ -2457,12 +2478,14 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: _cardColor,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: Colors.white, width: 1.5),
+          border: Border.all(color: _borderColor, width: 1.5),
           boxShadow: [
             BoxShadow(
-              color: const Color(0xFF0F172A).withValues(alpha: 0.04),
+              color: Colors.black.withValues(
+                alpha: _isDark ? 0.3 : 0.04,
+              ),
               blurRadius: 8,
               offset: const Offset(0, 3),
             ),
@@ -2478,10 +2501,10 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                 label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
-                  color: ZevColors.deepNavy,
+                  color: _textColor,
                 ),
               ),
             ),
@@ -2499,28 +2522,28 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: _cardColor,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: ZevColors.border),
+        border: Border.all(color: _borderColor),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
             '$prefix @${user.username}',
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w700,
-              color: ZevColors.deepNavy,
+              color: _textColor,
             ),
           ),
           const SizedBox(width: 6),
           GestureDetector(
             onTap: onRemove,
-            child: const Icon(
+            child: Icon(
               Icons.close_rounded,
               size: 15,
-              color: ZevColors.textMuted,
+              color: _textMutedColor,
             ),
           ),
         ],
@@ -2537,19 +2560,16 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
   }) {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: _cardColor,
         borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: Colors.white, width: 1.5),
+        border: Border.all(color: _borderColor, width: 1.5),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF0F172A).withValues(alpha: 0.05),
+            color: Colors.black.withValues(
+              alpha: _isDark ? 0.3 : 0.05,
+            ),
             blurRadius: 14,
             offset: const Offset(0, 4),
-          ),
-          const BoxShadow(
-            color: Colors.white,
-            blurRadius: 4,
-            offset: Offset(0, -1),
           ),
         ],
       ),
@@ -2590,18 +2610,18 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                 const SizedBox(height: 12),
                 Text(
                   title,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 14.5,
                     fontWeight: FontWeight.w800,
-                    color: ZevColors.deepNavy,
+                    color: _textColor,
                   ),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   subtitle,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11.5,
-                    color: ZevColors.textMuted,
+                    color: _textMutedColor,
                     fontWeight: FontWeight.w500,
                   ),
                 ),
@@ -2668,26 +2688,28 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
             width: double.infinity,
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
             decoration: BoxDecoration(
-              color: ZevColors.primaryBlue.withValues(alpha: 0.1),
-              border: const Border(
-                bottom: BorderSide(color: ZevColors.border, width: 0.8),
+              color: ZevColors.primaryBlue.withValues(
+                alpha: _isDark ? 0.18 : 0.1,
+              ),
+              border: Border(
+                bottom: BorderSide(color: _borderColor, width: 0.8),
               ),
             ),
-            child: const Row(
+            child: Row(
               children: [
-                Icon(
+                const Icon(
                   Icons.auto_awesome_rounded,
                   color: ZevColors.primaryBlue,
                   size: 18,
                 ),
-                SizedBox(width: 8),
+                const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     "Live Feed Preview: Exactly how your post appears to followers.",
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
-                      color: ZevColors.deepNavy,
+                      color: _textColor,
                     ),
                   ),
                 ),
@@ -2751,22 +2773,25 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: ZevColors.white,
+        backgroundColor: _cardColor,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-        title: const Text(
+        title: Text(
           "Discard post?",
           style: TextStyle(
-            color: ZevColors.deepNavy,
+            color: _textColor,
             fontWeight: FontWeight.w900,
           ),
         ),
-        content: const Text(
+        content: Text(
           "You can save this post as a draft or discard your changes.",
-          style: TextStyle(color: ZevColors.textSecondary, fontSize: 13.5),
+          style: TextStyle(color: _textSecColor, fontSize: 13.5),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
+            style: TextButton.styleFrom(
+              foregroundColor: _textSecColor,
+            ),
             child: const Text("Cancel"),
           ),
           TextButton(

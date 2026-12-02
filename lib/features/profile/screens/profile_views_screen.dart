@@ -85,32 +85,36 @@ class _ProfileViewsScreenState extends State<ProfileViewsScreen> {
   }
 
   void _showInfoDialog() {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-        title: const Row(
+        backgroundColor: isDark ? const Color(0xFF131927) : Colors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(22),
+          side: BorderSide(color: isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0)),
+        ),
+        title: Row(
           children: [
-            Icon(Icons.remove_red_eye_rounded, color: ZevColors.primaryBlue),
-            SizedBox(width: 8),
+            const Icon(Icons.remove_red_eye_rounded, color: ZevColors.primaryBlue),
+            const SizedBox(width: 8),
             Text(
               'Profile Views',
               style: TextStyle(
                 fontWeight: FontWeight.w900,
                 fontSize: 17,
-                color: ZevColors.deepNavy,
+                color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
               ),
             ),
           ],
         ),
-        content: const Text(
+        content: Text(
           '• Only you can see who viewed your profile in the past 30 days.\n\n'
           '• Only people who visited your profile within the last 30 days are displayed.\n\n'
           '• Records are securely encrypted and automatically expire after 30 days.',
           style: TextStyle(
             fontSize: 13.5,
-            color: ZevColors.textSecondary,
+            color: isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary,
             height: 1.5,
           ),
         ),
@@ -132,26 +136,27 @@ class _ProfileViewsScreenState extends State<ProfileViewsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final isDesktop = MediaQuery.of(context).size.width >= 720;
 
     return Scaffold(
-      backgroundColor: ZevColors.softSurface,
+      backgroundColor: isDark ? const Color(0xFF0B0F19) : ZevColors.softSurface,
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: isDark ? const Color(0xFF0B0F19) : Colors.white,
         elevation: 0,
         centerTitle: true,
         leading: IconButton(
-          icon: const Icon(
+          icon: Icon(
             Icons.arrow_back_ios_new_rounded,
-            color: ZevColors.deepNavy,
+            color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
             size: 20,
           ),
           onPressed: () => Navigator.pop(context),
         ),
-        title: const Text(
+        title: Text(
           'Profile Views',
           style: TextStyle(
-            color: ZevColors.deepNavy,
+            color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
             fontWeight: FontWeight.w900,
             fontSize: 17,
             letterSpacing: -0.3,
@@ -159,9 +164,9 @@ class _ProfileViewsScreenState extends State<ProfileViewsScreen> {
         ),
         actions: [
           IconButton(
-            icon: const Icon(
+            icon: Icon(
               Icons.info_outline_rounded,
-              color: ZevColors.deepNavy,
+              color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
               size: 22,
             ),
             tooltip: 'Profile views info',
@@ -180,9 +185,9 @@ class _ProfileViewsScreenState extends State<ProfileViewsScreen> {
               color: ZevColors.primaryBlue,
               onRefresh: _fetchProfileViews,
               child: _isLoading
-                  ? _buildLoadingShimmer()
+                  ? _buildLoadingShimmer(isDark)
                   : _viewers.isEmpty
-                      ? _buildEmptyState()
+                      ? _buildEmptyState(isDark)
                       : ListView.separated(
                           physics: const AlwaysScrollableScrollPhysics(
                             parent: BouncingScrollPhysics(),
@@ -195,10 +200,10 @@ class _ProfileViewsScreenState extends State<ProfileViewsScreen> {
                           },
                           itemBuilder: (context, index) {
                             if (index == 0) {
-                              return _buildTopNoticeCard();
+                              return _buildTopNoticeCard(isDark);
                             }
                             final viewer = _viewers[index - 1];
-                            return _buildViewerCard(viewer);
+                            return _buildViewerCard(viewer, isDark);
                           },
                         ),
             ),
@@ -208,16 +213,16 @@ class _ProfileViewsScreenState extends State<ProfileViewsScreen> {
     );
   }
 
-  Widget _buildTopNoticeCard() {
+  Widget _buildTopNoticeCard(bool isDark) {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: isDark ? const Color(0xFF131927) : Colors.white,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFE2E8F0), width: 1.2),
+        border: Border.all(color: isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0), width: 1.2),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF0F172A).withValues(alpha: 0.04),
+            color: isDark ? Colors.black.withValues(alpha: 0.3) : const Color(0xFF0F172A).withValues(alpha: 0.04),
             blurRadius: 10,
             offset: const Offset(0, 3),
           ),
@@ -255,10 +260,10 @@ class _ProfileViewsScreenState extends State<ProfileViewsScreen> {
                   children: [
                     Text(
                       '$_viewsCount views',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontWeight: FontWeight.w900,
                         fontSize: 15,
-                        color: ZevColors.deepNavy,
+                        color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                       ),
                     ),
                     const SizedBox(width: 6),
@@ -268,26 +273,26 @@ class _ProfileViewsScreenState extends State<ProfileViewsScreen> {
                         vertical: 2,
                       ),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF1F5F9),
+                        color: isDark ? const Color(0xFF1A2234) : const Color(0xFFF1F5F9),
                         borderRadius: BorderRadius.circular(8),
                       ),
-                      child: const Text(
+                      child: Text(
                         'Past 30 days',
                         style: TextStyle(
                           fontSize: 10.5,
                           fontWeight: FontWeight.w700,
-                          color: ZevColors.textSecondary,
+                          color: isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary,
                         ),
                       ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 3),
-                const Text(
+                Text(
                   'Only you can see who viewed your profile. Viewers are ordered by latest visit.',
                   style: TextStyle(
                     fontSize: 12,
-                    color: ZevColors.textMuted,
+                    color: isDark ? const Color(0xFF94A3B8) : ZevColors.textMuted,
                     height: 1.35,
                   ),
                 ),
@@ -299,7 +304,7 @@ class _ProfileViewsScreenState extends State<ProfileViewsScreen> {
     );
   }
 
-  Widget _buildViewerCard(Map<String, dynamic> viewer) {
+  Widget _buildViewerCard(Map<String, dynamic> viewer, bool isDark) {
     final viewerId = viewer['viewer_id']?.toString() ?? '';
     final username = viewer['username']?.toString() ?? 'user';
     final fullName = viewer['full_name']?.toString() ?? '';
@@ -323,12 +328,12 @@ class _ProfileViewsScreenState extends State<ProfileViewsScreen> {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: isDark ? const Color(0xFF131927) : Colors.white,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: const Color(0xFFF1F5F9), width: 1.2),
+            border: Border.all(color: isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9), width: 1.2),
             boxShadow: [
               BoxShadow(
-                color: const Color(0xFF0F172A).withValues(alpha: 0.025),
+                color: isDark ? Colors.black.withValues(alpha: 0.25) : const Color(0xFF0F172A).withValues(alpha: 0.025),
                 blurRadius: 8,
                 offset: const Offset(0, 2),
               ),
@@ -342,7 +347,7 @@ class _ProfileViewsScreenState extends State<ProfileViewsScreen> {
                 height: 48,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  border: Border.all(color: const Color(0xFFE2E8F0), width: 1.5),
+                  border: Border.all(color: isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0), width: 1.5),
                 ),
                 child: ClipOval(
                   child: avatarUrl.isNotEmpty
@@ -351,10 +356,10 @@ class _ProfileViewsScreenState extends State<ProfileViewsScreen> {
                           size: 48,
                         )
                       : Container(
-                          color: const Color(0xFFF1F5F9),
-                          child: const Icon(
+                          color: isDark ? const Color(0xFF1A2234) : const Color(0xFFF1F5F9),
+                          child: Icon(
                             Icons.person,
-                            color: ZevColors.textMuted,
+                            color: isDark ? const Color(0xFF64748B) : ZevColors.textMuted,
                             size: 26,
                           ),
                         ),
@@ -375,10 +380,10 @@ class _ProfileViewsScreenState extends State<ProfileViewsScreen> {
                             fullName.isNotEmpty ? fullName : '@$username',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 14.5,
                               fontWeight: FontWeight.w800,
-                              color: ZevColors.deepNavy,
+                              color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                             ),
                           ),
                         ),
@@ -398,24 +403,24 @@ class _ProfileViewsScreenState extends State<ProfileViewsScreen> {
                         if (fullName.isNotEmpty) ...[
                           Text(
                             '@$username',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 12,
-                              color: ZevColors.textSecondary,
+                              color: isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary,
                             ),
                           ),
-                          const Text(
+                          Text(
                             ' • ',
                             style: TextStyle(
                               fontSize: 12,
-                              color: ZevColors.textMuted,
+                              color: isDark ? const Color(0xFF64748B) : ZevColors.textMuted,
                             ),
                           ),
                         ],
                         Text(
                           timeStr,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
-                            color: ZevColors.textMuted,
+                            color: isDark ? const Color(0xFF64748B) : ZevColors.textMuted,
                           ),
                         ),
                       ],
@@ -432,10 +437,10 @@ class _ProfileViewsScreenState extends State<ProfileViewsScreen> {
                   onPressed: isBusy ? null : () => _toggleFollowUser(viewer),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: isFollowing
-                        ? const Color(0xFFF1F5F9)
+                        ? (isDark ? const Color(0xFF1A2234) : const Color(0xFFF1F5F9))
                         : ZevColors.primaryBlue,
                     foregroundColor: isFollowing
-                        ? ZevColors.deepNavy
+                        ? (isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy)
                         : Colors.white,
                     elevation: 0,
                     padding: const EdgeInsets.symmetric(horizontal: 14),
@@ -458,7 +463,7 @@ class _ProfileViewsScreenState extends State<ProfileViewsScreen> {
                             fontSize: 12.5,
                             fontWeight: FontWeight.w800,
                             color: isFollowing
-                                ? ZevColors.deepNavy
+                                ? (isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy)
                                 : Colors.white,
                           ),
                         ),
@@ -471,7 +476,7 @@ class _ProfileViewsScreenState extends State<ProfileViewsScreen> {
     );
   }
 
-  Widget _buildEmptyState() {
+  Widget _buildEmptyState(bool isDark) {
     return Center(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 32),
@@ -517,7 +522,7 @@ class _ProfileViewsScreenState extends State<ProfileViewsScreen> {
     );
   }
 
-  Widget _buildLoadingShimmer() {
+  Widget _buildLoadingShimmer(bool isDark) {
     return ListView.separated(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 40),
       itemCount: 6,

@@ -180,12 +180,14 @@ class _CommunityPostDetailScreenState extends State<CommunityPostDetailScreen> {
     }
   }
 
+  bool get _isDark => Theme.of(context).brightness == Brightness.dark;
+
   @override
   Widget build(BuildContext context) {
     if (_post == null && _isLoading) {
-      return const Scaffold(
-        backgroundColor: Color(0xFFF8FAFC),
-        body: Center(child: CircularProgressIndicator(color: Color(0xFF0284C7))),
+      return Scaffold(
+        backgroundColor: _isDark ? const Color(0xFF0B0F19) : const Color(0xFFF8FAFC),
+        body: const Center(child: CircularProgressIndicator(color: Color(0xFF0284C7))),
       );
     }
 
@@ -201,18 +203,18 @@ class _CommunityPostDetailScreenState extends State<CommunityPostDetailScreen> {
     final isSolved = _post?['is_solved'] == true;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: _isDark ? const Color(0xFF0B0F19) : const Color(0xFFF8FAFC),
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: _isDark ? const Color(0xFF0B0F19) : Colors.white,
         elevation: 0,
         surfaceTintColor: Colors.transparent,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Color(0xFF0F172A), size: 20),
+          icon: Icon(Icons.arrow_back_ios_new_rounded, color: _isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A), size: 20),
           onPressed: () => Navigator.pop(context),
         ),
         title: Text(
           isQnA ? "Question & Answers" : "Community Post",
-          style: const TextStyle(color: Color(0xFF0F172A), fontWeight: FontWeight.w900, fontSize: 17),
+          style: TextStyle(color: _isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A), fontWeight: FontWeight.w900, fontSize: 17),
         ),
         centerTitle: true,
       ),
@@ -226,19 +228,21 @@ class _CommunityPostDetailScreenState extends State<CommunityPostDetailScreen> {
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: _isDark ? const Color(0xFF131927) : Colors.white,
                     borderRadius: BorderRadius.circular(20),
                     border: Border.all(
-                      color: isSolved ? const Color(0xFF10B981) : const Color(0xFFE2E8F0),
+                      color: isSolved ? const Color(0xFF10B981) : (_isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0)),
                       width: isSolved ? 1.5 : 1,
                     ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: const Color(0xFF0F172A).withValues(alpha: 0.04),
-                        blurRadius: 10,
-                        offset: const Offset(0, 3),
-                      ),
-                    ],
+                    boxShadow: _isDark
+                        ? []
+                        : [
+                            BoxShadow(
+                              color: const Color(0xFF0F172A).withValues(alpha: 0.04),
+                              blurRadius: 10,
+                              offset: const Offset(0, 3),
+                            ),
+                          ],
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -257,10 +261,10 @@ class _CommunityPostDetailScreenState extends State<CommunityPostDetailScreen> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(authorName, style: const TextStyle(color: Color(0xFF0F172A), fontWeight: FontWeight.w800, fontSize: 14)),
+                                Text(authorName, style: TextStyle(color: _isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A), fontWeight: FontWeight.w800, fontSize: 14)),
                                 Text(
                                   isQnA ? "Asked a question" : "Shared a post",
-                                  style: const TextStyle(color: Color(0xFF64748B), fontSize: 11),
+                                  style: TextStyle(color: _isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B), fontSize: 11),
                                 ),
                               ],
                             ),
@@ -288,14 +292,14 @@ class _CommunityPostDetailScreenState extends State<CommunityPostDetailScreen> {
                       if (title != null && title.isNotEmpty) ...[
                         Text(
                           title,
-                          style: const TextStyle(color: Color(0xFF0F172A), fontWeight: FontWeight.w900, fontSize: 16.5),
+                          style: TextStyle(color: _isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A), fontWeight: FontWeight.w900, fontSize: 16.5),
                         ),
                         const SizedBox(height: 8),
                       ],
 
                       SelectableText(
                         content,
-                        style: const TextStyle(color: Color(0xFF334155), fontSize: 14, height: 1.5),
+                        style: TextStyle(color: _isDark ? const Color(0xFFCBD5E1) : const Color(0xFF334155), fontSize: 14, height: 1.5),
                       ),
                       const SizedBox(height: 16),
 
@@ -304,16 +308,16 @@ class _CommunityPostDetailScreenState extends State<CommunityPostDetailScreen> {
                         children: [
                           Container(
                             decoration: BoxDecoration(
-                              color: const Color(0xFFF1F5F9),
+                              color: _isDark ? const Color(0xFF1A2234) : const Color(0xFFF1F5F9),
                               borderRadius: BorderRadius.circular(14),
-                              border: Border.all(color: const Color(0xFFE2E8F0)),
+                              border: Border.all(color: _isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0)),
                             ),
                             child: Row(
                               children: [
                                 IconButton(
                                   icon: Icon(
                                     Icons.arrow_upward_rounded,
-                                    color: _userVote == 1 ? const Color(0xFF0284C7) : const Color(0xFF64748B),
+                                    color: _userVote == 1 ? const Color(0xFF38BDF8) : (_isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B)),
                                     size: 20,
                                   ),
                                   onPressed: () => _vote(1),
@@ -321,7 +325,7 @@ class _CommunityPostDetailScreenState extends State<CommunityPostDetailScreen> {
                                 Text(
                                   "$upvotes",
                                   style: TextStyle(
-                                    color: _userVote != 0 ? const Color(0xFF0284C7) : const Color(0xFF0F172A),
+                                    color: _userVote != 0 ? const Color(0xFF38BDF8) : (_isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A)),
                                     fontWeight: FontWeight.w900,
                                     fontSize: 13,
                                   ),
@@ -329,7 +333,7 @@ class _CommunityPostDetailScreenState extends State<CommunityPostDetailScreen> {
                                 IconButton(
                                   icon: Icon(
                                     Icons.arrow_downward_rounded,
-                                    color: _userVote == -1 ? Colors.redAccent : const Color(0xFF64748B),
+                                    color: _userVote == -1 ? Colors.redAccent : (_isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B)),
                                     size: 20,
                                   ),
                                   onPressed: () => _vote(-1),
@@ -340,7 +344,7 @@ class _CommunityPostDetailScreenState extends State<CommunityPostDetailScreen> {
                           const SizedBox(width: 14),
                           Text(
                             "${_comments.length} ${isQnA ? 'Answers' : 'Comments'}",
-                            style: const TextStyle(color: Color(0xFF64748B), fontWeight: FontWeight.w700, fontSize: 13),
+                            style: TextStyle(color: _isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B), fontWeight: FontWeight.w700, fontSize: 13),
                           ),
                         ],
                       ),
@@ -351,7 +355,7 @@ class _CommunityPostDetailScreenState extends State<CommunityPostDetailScreen> {
                 const SizedBox(height: 24),
                 Text(
                   isQnA ? "ANSWERS & DISCUSSIONS" : "COMMENTS",
-                  style: const TextStyle(color: Color(0xFF64748B), fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 1.1),
+                  style: TextStyle(color: _isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B), fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 1.1),
                 ),
                 const SizedBox(height: 12),
 
@@ -363,7 +367,7 @@ class _CommunityPostDetailScreenState extends State<CommunityPostDetailScreen> {
                       padding: const EdgeInsets.all(24),
                       child: Text(
                         isQnA ? "No answers yet. Share your knowledge!" : "No comments yet.",
-                        style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 13),
+                        style: TextStyle(color: _isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8), fontSize: 13),
                       ),
                     ),
                   )
@@ -377,9 +381,9 @@ class _CommunityPostDetailScreenState extends State<CommunityPostDetailScreen> {
           SafeArea(
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-              decoration: const BoxDecoration(
-                color: Colors.white,
-                border: Border(top: BorderSide(color: Color(0xFFE2E8F0))),
+              decoration: BoxDecoration(
+                color: _isDark ? const Color(0xFF131927) : Colors.white,
+                border: Border(top: BorderSide(color: _isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0))),
               ),
               child: Row(
                 children: [
@@ -387,16 +391,16 @@ class _CommunityPostDetailScreenState extends State<CommunityPostDetailScreen> {
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 14),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF8FAFC),
+                        color: _isDark ? const Color(0xFF1A2234) : const Color(0xFFF8FAFC),
                         borderRadius: BorderRadius.circular(20),
-                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                        border: Border.all(color: _isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0)),
                       ),
                       child: TextField(
                         controller: _commentController,
-                        style: const TextStyle(color: Color(0xFF0F172A), fontSize: 13.5),
+                        style: TextStyle(color: _isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A), fontSize: 13.5),
                         decoration: InputDecoration(
                           hintText: isQnA ? "Write an answer or helpful solution..." : "Write a comment...",
-                          hintStyle: const TextStyle(color: Color(0xFF94A3B8), fontSize: 12.5),
+                          hintStyle: TextStyle(color: _isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8), fontSize: 12.5),
                           border: InputBorder.none,
                         ),
                       ),
@@ -433,19 +437,23 @@ class _CommunityPostDetailScreenState extends State<CommunityPostDetailScreen> {
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: isBest ? const Color(0xFFECFDF5) : Colors.white,
+        color: isBest
+            ? (_isDark ? const Color(0xFF064E3B).withValues(alpha: 0.35) : const Color(0xFFECFDF5))
+            : (_isDark ? const Color(0xFF131927) : Colors.white),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: isBest ? const Color(0xFF10B981) : const Color(0xFFE2E8F0),
+          color: isBest ? const Color(0xFF10B981) : (_isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0)),
           width: isBest ? 1.5 : 1,
         ),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF0F172A).withValues(alpha: 0.04),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
+        boxShadow: _isDark
+            ? []
+            : [
+                BoxShadow(
+                  color: const Color(0xFF0F172A).withValues(alpha: 0.04),
+                  blurRadius: 8,
+                  offset: const Offset(0, 2),
+                ),
+              ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -460,7 +468,7 @@ class _CommunityPostDetailScreenState extends State<CommunityPostDetailScreen> {
               ),
               const SizedBox(width: 10),
               Expanded(
-                child: Text(cAuthor, style: const TextStyle(color: Color(0xFF0F172A), fontWeight: FontWeight.bold, fontSize: 13)),
+                child: Text(cAuthor, style: TextStyle(color: _isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A), fontWeight: FontWeight.bold, fontSize: 13)),
               ),
               if (isBest)
                 Container(
@@ -489,7 +497,7 @@ class _CommunityPostDetailScreenState extends State<CommunityPostDetailScreen> {
           const SizedBox(height: 8),
           SelectableText(
             cContent,
-            style: const TextStyle(color: Color(0xFF334155), fontSize: 13.5, height: 1.4),
+            style: TextStyle(color: _isDark ? const Color(0xFFCBD5E1) : const Color(0xFF334155), fontSize: 13.5, height: 1.4),
           ),
         ],
       ),

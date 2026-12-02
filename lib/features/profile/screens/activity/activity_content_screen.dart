@@ -35,6 +35,8 @@ class _ActivityContentScreenState extends State<ActivityContentScreen>
   final supabase = Supabase.instance.client;
   late final TabController _tabCtrl;
 
+  bool get _isDark => mounted && Theme.of(context).brightness == Brightness.dark;
+
   bool _isLoading = true;
   List<Map<String, dynamic>> _posts = [];
   List<Map<String, dynamic>> _reels = [];
@@ -237,36 +239,37 @@ class _ActivityContentScreenState extends State<ActivityContentScreen>
     final isReels = _tabCtrl.index == 1;
 
     return Scaffold(
-      backgroundColor: ZevColors.softSurface,
+      backgroundColor:
+          _isDark ? const Color(0xFF0B0F19) : ZevColors.softSurface,
       appBar: AppBar(
-        backgroundColor: ZevColors.white,
+        backgroundColor: _isDark ? const Color(0xFF0B0F19) : ZevColors.white,
         elevation: 0,
         surfaceTintColor: Colors.transparent,
         leading: IconButton(
-          icon: const Icon(
+          icon: Icon(
             Icons.arrow_back_ios_new_rounded,
-            color: ZevColors.deepNavy,
+            color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
             size: 20,
           ),
           onPressed: () => Navigator.pop(context),
         ),
         title: Column(
           children: [
-            const Text(
+            Text(
               'Shared Content',
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w900,
-                color: ZevColors.deepNavy,
+                color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                 letterSpacing: -0.3,
               ),
             ),
             Text(
               '${_posts.length} posts • ${_reels.length} reels',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 11.5,
                 fontWeight: FontWeight.w600,
-                color: ZevColors.textMuted,
+                color: _isDark ? const Color(0xFF94A3B8) : ZevColors.textMuted,
               ),
             ),
           ],
@@ -283,8 +286,11 @@ class _ActivityContentScreenState extends State<ActivityContentScreen>
                 height: 44,
                 padding: const EdgeInsets.all(4),
                 decoration: BoxDecoration(
-                  color: ZevColors.border,
+                  color: _isDark ? const Color(0xFF131927) : ZevColors.border,
                   borderRadius: BorderRadius.circular(22),
+                  border: _isDark
+                      ? Border.all(color: const Color(0xFF1E293B), width: 1)
+                      : null,
                 ),
                 child: Row(
                   children: [
@@ -351,9 +357,11 @@ class _ActivityContentScreenState extends State<ActivityContentScreen>
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 200),
           decoration: BoxDecoration(
-            color: isSelected ? ZevColors.white : Colors.transparent,
+            color: isSelected
+                ? (_isDark ? const Color(0xFF1E293B) : ZevColors.white)
+                : Colors.transparent,
             borderRadius: BorderRadius.circular(18),
-            boxShadow: isSelected
+            boxShadow: (isSelected && !_isDark)
                 ? [
                     BoxShadow(
                       color: ZevColors.deepNavy.withValues(alpha: 0.08),
@@ -372,8 +380,13 @@ class _ActivityContentScreenState extends State<ActivityContentScreen>
                 style: TextStyle(
                   fontSize: 12.5,
                   fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-                  color:
-                      isSelected ? ZevColors.deepNavy : ZevColors.textSecondary,
+                  color: isSelected
+                      ? (_isDark
+                          ? const Color(0xFFF8FAFC)
+                          : ZevColors.deepNavy)
+                      : (_isDark
+                          ? const Color(0xFF94A3B8)
+                          : ZevColors.textSecondary),
                 ),
               ),
               const SizedBox(width: 4),
@@ -383,8 +396,12 @@ class _ActivityContentScreenState extends State<ActivityContentScreen>
                   fontSize: 11,
                   fontWeight: FontWeight.w700,
                   color: isSelected
-                      ? ZevColors.secondaryBlue
-                      : ZevColors.textMuted,
+                      ? (_isDark
+                          ? const Color(0xFF38BDF8)
+                          : ZevColors.secondaryBlue)
+                      : (_isDark
+                          ? const Color(0xFF64748B)
+                          : ZevColors.textMuted),
                 ),
               ),
             ],
@@ -419,16 +436,21 @@ class _ActivityContentScreenState extends State<ActivityContentScreen>
       },
       child: Container(
         decoration: BoxDecoration(
-          color: ZevColors.white,
+          color: _isDark ? const Color(0xFF131927) : ZevColors.white,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: ZevColors.border, width: 1),
-          boxShadow: [
-            BoxShadow(
-              color: ZevColors.deepNavy.withValues(alpha: 0.04),
-              blurRadius: 6,
-              offset: const Offset(0, 2),
-            ),
-          ],
+          border: Border.all(
+            color: _isDark ? const Color(0xFF1E293B) : ZevColors.border,
+            width: 1,
+          ),
+          boxShadow: _isDark
+              ? null
+              : [
+                  BoxShadow(
+                    color: ZevColors.deepNavy.withValues(alpha: 0.04),
+                    blurRadius: 6,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
         ),
         clipBehavior: Clip.antiAlias,
         child: Stack(
@@ -456,7 +478,8 @@ class _ActivityContentScreenState extends State<ActivityContentScreen>
               )
             else
               Container(
-                color: ZevColors.softSurface,
+                color:
+                    _isDark ? const Color(0xFF1A2234) : ZevColors.softSurface,
                 padding: const EdgeInsets.all(10),
                 alignment: Alignment.center,
                 child: Text(
@@ -464,10 +487,12 @@ class _ActivityContentScreenState extends State<ActivityContentScreen>
                   maxLines: 4,
                   overflow: TextOverflow.ellipsis,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
-                    color: ZevColors.textSecondary,
+                    color: _isDark
+                        ? const Color(0xFF94A3B8)
+                        : ZevColors.textSecondary,
                     height: 1.3,
                   ),
                 ),
@@ -550,32 +575,39 @@ class _ActivityContentScreenState extends State<ActivityContentScreen>
               width: 76,
               height: 76,
               decoration: BoxDecoration(
-                color: ZevColors.white,
+                color: _isDark ? const Color(0xFF131927) : ZevColors.white,
                 shape: BoxShape.circle,
-                border: Border.all(color: ZevColors.border, width: 1.5),
-                boxShadow: [
-                  BoxShadow(
-                    color: ZevColors.deepNavy.withValues(alpha: 0.05),
-                    blurRadius: 16,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
+                border: Border.all(
+                  color: _isDark ? const Color(0xFF1E293B) : ZevColors.border,
+                  width: 1.5,
+                ),
+                boxShadow: _isDark
+                    ? null
+                    : [
+                        BoxShadow(
+                          color: ZevColors.deepNavy.withValues(alpha: 0.05),
+                          blurRadius: 16,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
               ),
               child: Icon(
                 isReel
                     ? Icons.video_library_outlined
                     : Icons.grid_on_rounded,
                 size: 34,
-                color: ZevColors.secondaryBlue,
+                color: _isDark
+                    ? const Color(0xFF38BDF8)
+                    : ZevColors.secondaryBlue,
               ),
             ),
             const SizedBox(height: 16),
             Text(
               isReel ? 'No Reels Published' : 'No Posts Published',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w900,
-                color: ZevColors.deepNavy,
+                color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
               ),
             ),
             const SizedBox(height: 6),
@@ -584,9 +616,9 @@ class _ActivityContentScreenState extends State<ActivityContentScreen>
                   ? 'Reels you create and share will be listed here with performance statistics.'
                   : 'Photos and thoughts you share will appear here for quick review.',
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12.5,
-                color: ZevColors.textMuted,
+                color: _isDark ? const Color(0xFF94A3B8) : ZevColors.textMuted,
                 height: 1.4,
               ),
             ),
@@ -609,8 +641,11 @@ class _ActivityContentScreenState extends State<ActivityContentScreen>
       itemCount: 9,
       itemBuilder: (context, index) => Container(
         decoration: BoxDecoration(
-          color: ZevColors.border,
+          color: _isDark ? const Color(0xFF131927) : ZevColors.border,
           borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: _isDark ? const Color(0xFF1E293B) : Colors.transparent,
+          ),
         ),
       ),
     );

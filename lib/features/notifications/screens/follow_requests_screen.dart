@@ -165,38 +165,40 @@ class _FollowRequestsScreenState extends State<FollowRequestsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return PopScope(
       canPop: true,
       onPopInvokedWithResult: (_, _) {
         // Return changes flag if needed
       },
       child: Scaffold(
-        backgroundColor: ZevColors.softSurface,
+        backgroundColor: isDark ? const Color(0xFF0B0F19) : ZevColors.softSurface,
         appBar: AppBar(
           backgroundColor: Colors.transparent,
           elevation: 0,
           centerTitle: true,
           leading: IconButton(
-            icon: const Icon(
+            icon: Icon(
               Icons.arrow_back_ios_new_rounded,
-              color: ZevColors.deepNavy,
+              color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
               size: 20,
             ),
             onPressed: () => Navigator.of(context).pop(_hasChanges),
           ),
           title: Text(
             'Follow requests',
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 17,
               fontWeight: FontWeight.w800,
-              color: ZevColors.deepNavy,
+              color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
             ),
           ),
         ),
         body: _isLoading
-            ? _buildShimmerList()
+            ? _buildShimmerList(isDark)
             : _requests.isEmpty
-                ? _buildEmptyState()
+                ? _buildEmptyState(isDark)
                 : RefreshIndicator(
                     onRefresh: _fetchRequests,
                     color: ZevColors.primaryBlue,
@@ -211,7 +213,7 @@ class _FollowRequestsScreenState extends State<FollowRequestsScreen> {
                       itemCount: _requests.length,
                       separatorBuilder: (_, _) => const SizedBox(height: 10),
                       itemBuilder: (context, index) {
-                        return _buildRequestCard(_requests[index]);
+                        return _buildRequestCard(_requests[index], isDark);
                       },
                     ),
                   ),
@@ -219,7 +221,7 @@ class _FollowRequestsScreenState extends State<FollowRequestsScreen> {
     );
   }
 
-  Widget _buildRequestCard(Map<String, dynamic> req) {
+  Widget _buildRequestCard(Map<String, dynamic> req, bool isDark) {
     final reqId = req['request_id']?.toString() ?? '';
     final requesterId = req['requester_id']?.toString() ?? '';
     final username = req['username']?.toString() ?? 'user';
@@ -235,15 +237,17 @@ class _FollowRequestsScreenState extends State<FollowRequestsScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: isDark ? const Color(0xFF131927) : Colors.white,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: ZevColors.border,
+          color: isDark ? const Color(0xFF1E293B) : ZevColors.border,
           width: 1.2,
         ),
         boxShadow: [
           BoxShadow(
-            color: ZevColors.deepNavy.withValues(alpha: 0.04),
+            color: isDark
+                ? Colors.black.withValues(alpha: 0.3)
+                : ZevColors.deepNavy.withValues(alpha: 0.04),
             blurRadius: 10,
             offset: const Offset(0, 3),
           ),
@@ -273,10 +277,12 @@ class _FollowRequestsScreenState extends State<FollowRequestsScreen> {
                           '@$username',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 13.5,
                             fontWeight: FontWeight.w800,
-                            color: ZevColors.deepNavy,
+                            color: isDark
+                                ? const Color(0xFFF8FAFC)
+                                : ZevColors.deepNavy,
                           ),
                         ),
                       ),
@@ -296,19 +302,23 @@ class _FollowRequestsScreenState extends State<FollowRequestsScreen> {
                       fullName,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w500,
-                        color: ZevColors.textSecondary,
+                        color: isDark
+                            ? const Color(0xFF94A3B8)
+                            : ZevColors.textSecondary,
                       ),
                     ),
                   ],
                   const SizedBox(height: 2),
                   Text(
                     timeStr,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 11,
-                      color: ZevColors.textMuted,
+                      color: isDark
+                          ? const Color(0xFF64748B)
+                          : ZevColors.textMuted,
                       fontWeight: FontWeight.w500,
                     ),
                   ),
@@ -323,20 +333,24 @@ class _FollowRequestsScreenState extends State<FollowRequestsScreen> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
               decoration: BoxDecoration(
-                color: const Color(0xFFF1F5F9),
+                color: isDark
+                    ? const Color(0xFF1A2234)
+                    : const Color(0xFFF1F5F9),
                 borderRadius: BorderRadius.circular(14),
               ),
-              child: const Row(
+              child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.check_rounded, color: Color(0xFF10B981), size: 16),
-                  SizedBox(width: 4),
+                  const Icon(Icons.check_rounded, color: Color(0xFF10B981), size: 16),
+                  const SizedBox(width: 4),
                   Text(
                     'Following',
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
-                      color: ZevColors.textSecondary,
+                      color: isDark
+                          ? const Color(0xFF94A3B8)
+                          : ZevColors.textSecondary,
                     ),
                   ),
                 ],
@@ -392,16 +406,24 @@ class _FollowRequestsScreenState extends State<FollowRequestsScreen> {
                       vertical: 7.5,
                     ),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF1F5F9),
+                      color: isDark
+                          ? const Color(0xFF1A2234)
+                          : const Color(0xFFF1F5F9),
                       borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: const Color(0xFFCBD5E1)),
+                      border: Border.all(
+                        color: isDark
+                            ? const Color(0xFF1E293B)
+                            : const Color(0xFFCBD5E1),
+                      ),
                     ),
-                    child: const Text(
+                    child: Text(
                       'Delete',
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
-                        color: ZevColors.textSecondary,
+                        color: isDark
+                            ? const Color(0xFF94A3B8)
+                            : ZevColors.textSecondary,
                       ),
                     ),
                   ),
@@ -413,7 +435,7 @@ class _FollowRequestsScreenState extends State<FollowRequestsScreen> {
     );
   }
 
-  Widget _buildEmptyState() {
+  Widget _buildEmptyState(bool isDark) {
     return Center(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 40),
@@ -425,31 +447,44 @@ class _FollowRequestsScreenState extends State<FollowRequestsScreen> {
               height: 80,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: const Color(0xFFF1F5F9),
-                border: Border.all(color: const Color(0xFFE2E8F0), width: 1.5),
+                color: isDark
+                    ? const Color(0xFF1A2234)
+                    : const Color(0xFFF1F5F9),
+                border: Border.all(
+                  color: isDark
+                      ? const Color(0xFF1E293B)
+                      : const Color(0xFFE2E8F0),
+                  width: 1.5,
+                ),
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.mark_email_read_outlined,
                 size: 38,
-                color: ZevColors.textMuted,
+                color: isDark
+                    ? const Color(0xFF64748B)
+                    : ZevColors.textMuted,
               ),
             ),
             const SizedBox(height: 18),
-            const Text(
+            Text(
               'No Follow Requests',
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w900,
-                color: ZevColors.deepNavy,
+                color: isDark
+                    ? const Color(0xFFF8FAFC)
+                    : ZevColors.deepNavy,
               ),
             ),
             const SizedBox(height: 6),
-            const Text(
+            Text(
               'When people request to follow your private account, they will appear here.',
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 13,
-                color: ZevColors.textSecondary,
+                color: isDark
+                    ? const Color(0xFF94A3B8)
+                    : ZevColors.textSecondary,
                 height: 1.4,
               ),
             ),
@@ -459,7 +494,7 @@ class _FollowRequestsScreenState extends State<FollowRequestsScreen> {
     );
   }
 
-  Widget _buildShimmerList() {
+  Widget _buildShimmerList(bool isDark) {
     return ListView.separated(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       itemCount: 4,
@@ -467,9 +502,11 @@ class _FollowRequestsScreenState extends State<FollowRequestsScreen> {
       itemBuilder: (_, _) => Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: isDark ? const Color(0xFF131927) : Colors.white,
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: ZevColors.border),
+          border: Border.all(
+            color: isDark ? const Color(0xFF1E293B) : ZevColors.border,
+          ),
         ),
         child: Row(
           children: [

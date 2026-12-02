@@ -116,33 +116,45 @@ class _ShareProfileScreenState extends State<ShareProfileScreen> {
     EdgeInsetsGeometry? padding,
     EdgeInsetsGeometry? margin,
     double borderRadius = 24,
-    Color color = Colors.white,
+    Color? color,
     double depth = 4.0,
     Border? border,
   }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final cardColor = color ?? (isDark ? const Color(0xFF131927) : Colors.white);
     return Container(
       margin: margin,
       padding: padding,
       decoration: BoxDecoration(
-        color: color,
+        color: cardColor,
         borderRadius: BorderRadius.circular(borderRadius),
         border: border ??
             Border.all(
-              color: Colors.white.withValues(alpha: 0.95),
+              color: isDark
+                  ? const Color(0xFF1E293B)
+                  : Colors.white.withValues(alpha: 0.95),
               width: 1.5,
             ),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF0F172A).withValues(alpha: 0.14),
-            blurRadius: depth * 2.8,
-            offset: Offset(depth * 0.7, depth * 0.9),
-          ),
-          BoxShadow(
-            color: Colors.white.withValues(alpha: 0.7),
-            blurRadius: depth * 1.8,
-            offset: Offset(-depth * 0.6, -depth * 0.6),
-          ),
-        ],
+        boxShadow: isDark
+            ? [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.4),
+                  blurRadius: depth * 2.8,
+                  offset: Offset(depth * 0.7, depth * 0.9),
+                ),
+              ]
+            : [
+                BoxShadow(
+                  color: const Color(0xFF0F172A).withValues(alpha: 0.14),
+                  blurRadius: depth * 2.8,
+                  offset: Offset(depth * 0.7, depth * 0.9),
+                ),
+                BoxShadow(
+                  color: Colors.white.withValues(alpha: 0.7),
+                  blurRadius: depth * 1.8,
+                  offset: Offset(-depth * 0.6, -depth * 0.6),
+                ),
+              ],
       ),
       child: child,
     );
@@ -155,6 +167,7 @@ class _ShareProfileScreenState extends State<ShareProfileScreen> {
     final screenHeight = mediaQuery.size.height;
     final isSmall = screenWidth < 360 || screenHeight < 680;
 
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final activeGradient = _themeGradients[_colorThemeIndex];
     final primaryColor = activeGradient.first;
     final themeName = _themeNames[_colorThemeIndex];
@@ -269,7 +282,13 @@ class _ShareProfileScreenState extends State<ShareProfileScreen> {
                       child: _buildClayCard(
                         borderRadius: 32,
                         depth: 6.0,
-                        color: Colors.white,
+                        color: isDark ? const Color(0xFF131927) : Colors.white,
+                        border: isDark
+                            ? Border.all(
+                                color: const Color(0xFF1E293B),
+                                width: 1.5,
+                              )
+                            : null,
                         padding: EdgeInsets.symmetric(
                           vertical: isSmall ? 20 : 26,
                           horizontal: isSmall ? 16 : 22,
@@ -286,7 +305,7 @@ class _ShareProfileScreenState extends State<ShareProfileScreen> {
                                   Container(
                                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3.5),
                                     decoration: BoxDecoration(
-                                      color: primaryColor.withValues(alpha: 0.1),
+                                      color: primaryColor.withValues(alpha: isDark ? 0.2 : 0.1),
                                       borderRadius: BorderRadius.circular(10),
                                     ),
                                     child: Row(
@@ -338,7 +357,9 @@ class _ShareProfileScreenState extends State<ShareProfileScreen> {
                                             size: avatarSize,
                                           )
                                         : Container(
-                                            color: const Color(0xFFF1F5F9),
+                                            color: isDark
+                                                ? const Color(0xFF1A2234)
+                                                : const Color(0xFFF1F5F9),
                                             child: Icon(
                                               Icons.person,
                                               color: const Color(0xFF94A3B8),
@@ -358,7 +379,9 @@ class _ShareProfileScreenState extends State<ShareProfileScreen> {
                                 style: TextStyle(
                                   fontSize: isSmall ? 17 : 20,
                                   fontWeight: FontWeight.w900,
-                                  color: const Color(0xFF0F172A),
+                                  color: isDark
+                                      ? const Color(0xFFF8FAFC)
+                                      : const Color(0xFF0F172A),
                                   letterSpacing: -0.3,
                                 ),
                                 textAlign: TextAlign.center,
@@ -405,9 +428,11 @@ class _ShareProfileScreenState extends State<ShareProfileScreen> {
                                     textAlign: TextAlign.center,
                                     maxLines: 2,
                                     overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 11.5,
-                                      color: Color(0xFF64748B),
+                                      color: isDark
+                                          ? const Color(0xFF94A3B8)
+                                          : const Color(0xFF64748B),
                                       height: 1.3,
                                     ),
                                   ),
@@ -419,9 +444,13 @@ class _ShareProfileScreenState extends State<ShareProfileScreen> {
                               _buildClayCard(
                                 borderRadius: 22,
                                 depth: 2.8,
-                                color: const Color(0xFFF8FAFC),
+                                color: isDark
+                                    ? const Color(0xFF1A2234)
+                                    : const Color(0xFFF8FAFC),
                                 border: Border.all(
-                                  color: const Color(0xFFE2E8F0),
+                                  color: isDark
+                                      ? const Color(0xFF1E293B)
+                                      : const Color(0xFFE2E8F0),
                                   width: 1.4,
                                 ),
                                 padding: EdgeInsets.all(isSmall ? 10 : 14),
@@ -435,11 +464,15 @@ class _ShareProfileScreenState extends State<ShareProfileScreen> {
                                       errorCorrectionLevel: QrErrorCorrectLevel.M,
                                       eyeStyle: QrEyeStyle(
                                         eyeShape: QrEyeShape.square,
-                                        color: const Color(0xFF0F172A),
+                                        color: isDark
+                                            ? Colors.white
+                                            : const Color(0xFF0F172A),
                                       ),
-                                      dataModuleStyle: const QrDataModuleStyle(
+                                      dataModuleStyle: QrDataModuleStyle(
                                         dataModuleShape: QrDataModuleShape.circle,
-                                        color: Color(0xFF0F172A),
+                                        color: isDark
+                                            ? const Color(0xFFF8FAFC)
+                                            : const Color(0xFF0F172A),
                                       ),
                                       gapless: true,
                                     ),
@@ -448,7 +481,9 @@ class _ShareProfileScreenState extends State<ShareProfileScreen> {
                                       width: isSmall ? 32 : 38,
                                       height: isSmall ? 32 : 38,
                                       decoration: BoxDecoration(
-                                        color: Colors.white,
+                                        color: isDark
+                                            ? const Color(0xFF131927)
+                                            : Colors.white,
                                         shape: BoxShape.circle,
                                         border: Border.all(
                                           color: primaryColor,
@@ -456,7 +491,7 @@ class _ShareProfileScreenState extends State<ShareProfileScreen> {
                                         ),
                                         boxShadow: [
                                           BoxShadow(
-                                            color: Colors.black.withValues(alpha: 0.15),
+                                            color: Colors.black.withValues(alpha: isDark ? 0.35 : 0.15),
                                             blurRadius: 8,
                                             offset: const Offset(0, 2),
                                           ),
@@ -484,17 +519,25 @@ class _ShareProfileScreenState extends State<ShareProfileScreen> {
                                 child: Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFFF1F5F9),
+                                    color: isDark
+                                        ? const Color(0xFF1A2234)
+                                        : const Color(0xFFF1F5F9),
                                     borderRadius: BorderRadius.circular(12),
-                                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                                    border: Border.all(
+                                      color: isDark
+                                          ? const Color(0xFF1E293B)
+                                          : const Color(0xFFE2E8F0),
+                                    ),
                                   ),
                                   child: Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      const Icon(
+                                      Icon(
                                         Icons.link_rounded,
                                         size: 16,
-                                        color: Color(0xFF64748B),
+                                        color: isDark
+                                            ? const Color(0xFF94A3B8)
+                                            : const Color(0xFF64748B),
                                       ),
                                       const SizedBox(width: 6),
                                       Flexible(
@@ -503,7 +546,9 @@ class _ShareProfileScreenState extends State<ShareProfileScreen> {
                                           style: TextStyle(
                                             fontSize: isSmall ? 11.5 : 12.5,
                                             fontWeight: FontWeight.w700,
-                                            color: const Color(0xFF0F172A),
+                                            color: isDark
+                                                ? const Color(0xFFF8FAFC)
+                                                : const Color(0xFF0F172A),
                                           ),
                                           overflow: TextOverflow.ellipsis,
                                         ),
@@ -544,19 +589,25 @@ class _ShareProfileScreenState extends State<ShareProfileScreen> {
                         child: _buildClayCard(
                           borderRadius: 16,
                           depth: 3.2,
-                          color: Colors.white.withValues(alpha: 0.2),
+                          color: isDark
+                              ? const Color(0xFF131927).withValues(alpha: 0.85)
+                              : Colors.white.withValues(alpha: 0.2),
                           border: Border.all(
-                            color: Colors.white.withValues(alpha: 0.45),
+                            color: isDark
+                                ? const Color(0xFF1E293B)
+                                : Colors.white.withValues(alpha: 0.45),
                             width: 1.4,
                           ),
                           padding: const EdgeInsets.symmetric(vertical: 13),
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              const Icon(
+                              Icon(
                                 Icons.link_rounded,
                                 size: 18,
-                                color: Colors.white,
+                                color: isDark
+                                    ? const Color(0xFFF8FAFC)
+                                    : Colors.white,
                               ),
                               const SizedBox(width: 6),
                               Text(
@@ -564,7 +615,9 @@ class _ShareProfileScreenState extends State<ShareProfileScreen> {
                                 style: TextStyle(
                                   fontWeight: FontWeight.w900,
                                   fontSize: isSmall ? 12.5 : 13.5,
-                                  color: Colors.white,
+                                  color: isDark
+                                      ? const Color(0xFFF8FAFC)
+                                      : Colors.white,
                                 ),
                               ),
                             ],
@@ -581,9 +634,13 @@ class _ShareProfileScreenState extends State<ShareProfileScreen> {
                         child: _buildClayCard(
                           borderRadius: 16,
                           depth: 3.2,
-                          color: Colors.white,
+                          color: isDark
+                              ? const Color(0xFF131927)
+                              : Colors.white,
                           border: Border.all(
-                            color: Colors.white,
+                            color: isDark
+                                ? const Color(0xFF1E293B)
+                                : Colors.white,
                             width: 1.5,
                           ),
                           padding: const EdgeInsets.symmetric(vertical: 13),
@@ -601,7 +658,9 @@ class _ShareProfileScreenState extends State<ShareProfileScreen> {
                                 style: TextStyle(
                                   fontWeight: FontWeight.w900,
                                   fontSize: isSmall ? 12.5 : 13.5,
-                                  color: const Color(0xFF0F172A),
+                                  color: isDark
+                                      ? const Color(0xFFF8FAFC)
+                                      : const Color(0xFF0F172A),
                                 ),
                               ),
                             ],

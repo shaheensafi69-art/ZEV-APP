@@ -20,6 +20,7 @@ class CommunitiesListScreen extends StatefulWidget {
 }
 
 class _CommunitiesListScreenState extends State<CommunitiesListScreen> {
+  bool get _isDark => mounted && Theme.of(context).brightness == Brightness.dark;
   final _client = Supabase.instance.client;
   final TextEditingController _searchCtrl = TextEditingController();
 
@@ -111,31 +112,46 @@ class _CommunitiesListScreenState extends State<CommunitiesListScreen> {
     final displayList = _filteredCommunities;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: _isDark ? const Color(0xFF0B0F19) : const Color(0xFFF8FAFC),
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: _isDark ? const Color(0xFF0B0F19) : Colors.white,
         elevation: 0,
         surfaceTintColor: Colors.transparent,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Color(0xFF0F172A), size: 20),
+          icon: Icon(
+            Icons.arrow_back_ios_new_rounded,
+            color: _isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A),
+            size: 20,
+          ),
           onPressed: () => Navigator.pop(context),
         ),
-        title: const Column(
+        title: Column(
           children: [
             Text(
               "Communities & Groups",
-              style: TextStyle(color: Color(0xFF0F172A), fontWeight: FontWeight.w900, fontSize: 17),
+              style: TextStyle(
+                color: _isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A),
+                fontWeight: FontWeight.w900,
+                fontSize: 17,
+              ),
             ),
             Text(
               "Verified Groups, Discussion & Q&A Forums",
-              style: TextStyle(color: Color(0xFF0284C7), fontSize: 11, fontWeight: FontWeight.w700),
+              style: TextStyle(
+                color: _isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7),
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ],
         ),
         centerTitle: true,
         actions: [
           IconButton(
-            icon: const Icon(Icons.add_circle_outline_rounded, color: Color(0xFF0284C7)),
+            icon: Icon(
+              Icons.add_circle_outline_rounded,
+              color: _isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7),
+            ),
             tooltip: "Create Group",
             onPressed: () async {
               final created = await CreateCommunityScreen.open(context);
@@ -146,8 +162,8 @@ class _CommunitiesListScreenState extends State<CommunitiesListScreen> {
       ),
       body: RefreshIndicator(
         onRefresh: _loadCommunities,
-        color: const Color(0xFF0284C7),
-        backgroundColor: Colors.white,
+        color: _isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7),
+        backgroundColor: _isDark ? const Color(0xFF131927) : Colors.white,
         child: ListView(
           padding: const EdgeInsets.symmetric(vertical: 10),
           children: [
@@ -156,26 +172,42 @@ class _CommunitiesListScreenState extends State<CommunitiesListScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
               child: Container(
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: _isDark ? const Color(0xFF131927) : Colors.white,
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
-                  boxShadow: [
-                    BoxShadow(
-                      color: const Color(0xFF0F172A).withValues(alpha: 0.03),
-                      blurRadius: 8,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
+                  border: Border.all(
+                    color: _isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0),
+                  ),
+                  boxShadow: _isDark
+                      ? []
+                      : [
+                          BoxShadow(
+                            color: const Color(0xFF0F172A).withValues(alpha: 0.03),
+                            blurRadius: 8,
+                            offset: const Offset(0, 2),
+                          ),
+                        ],
                 ),
                 child: TextField(
                   controller: _searchCtrl,
                   onChanged: _onSearchChanged,
-                  style: const TextStyle(color: Color(0xFF0F172A), fontSize: 14, fontWeight: FontWeight.w600),
+                  style: TextStyle(
+                    color: _isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A),
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                  ),
                   decoration: InputDecoration(
-                    prefixIcon: const Icon(Icons.search_rounded, color: Color(0xFF0284C7), size: 22),
+                    prefixIcon: Icon(
+                      Icons.search_rounded,
+                      color: _isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7),
+                      size: 22,
+                    ),
                     suffixIcon: _searchCtrl.text.isNotEmpty
                         ? IconButton(
-                            icon: const Icon(Icons.cancel_rounded, color: Color(0xFF94A3B8), size: 18),
+                            icon: Icon(
+                              Icons.cancel_rounded,
+                              color: _isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8),
+                              size: 18,
+                            ),
                             onPressed: () {
                               _searchCtrl.clear();
                               _onSearchChanged('');
@@ -183,7 +215,10 @@ class _CommunitiesListScreenState extends State<CommunitiesListScreen> {
                           )
                         : null,
                     hintText: "Search communities, topics, or clubs...",
-                    hintStyle: const TextStyle(color: Color(0xFF94A3B8), fontSize: 13),
+                    hintStyle: TextStyle(
+                      color: _isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8),
+                      fontSize: 13,
+                    ),
                     border: InputBorder.none,
                     contentPadding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
                   ),
@@ -204,14 +239,29 @@ class _CommunitiesListScreenState extends State<CommunitiesListScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: Row(
                   children: [
-                    const Icon(Icons.group_rounded, color: Color(0xFF0284C7), size: 18),
+                    Icon(
+                      Icons.group_rounded,
+                      color: _isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7),
+                      size: 18,
+                    ),
                     const SizedBox(width: 8),
-                    const Text(
+                    Text(
                       "MY COMMUNITIES",
-                      style: TextStyle(color: Color(0xFF64748B), fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 1.1),
+                      style: TextStyle(
+                        color: _isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 1.1,
+                      ),
                     ),
                     const Spacer(),
-                    Text("${_myJoined.length} Joined", style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 11.5)),
+                    Text(
+                      "${_myJoined.length} Joined",
+                      style: TextStyle(
+                        color: _isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8),
+                        fontSize: 11.5,
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -226,7 +276,12 @@ class _CommunitiesListScreenState extends State<CommunitiesListScreen> {
                 ),
               ),
               const SizedBox(height: 14),
-              const Divider(color: Color(0xFFE2E8F0), thickness: 1, indent: 16, endIndent: 16),
+              Divider(
+                color: _isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0),
+                thickness: 1,
+                indent: 16,
+                endIndent: 16,
+              ),
               const SizedBox(height: 10),
             ],
 
@@ -235,7 +290,11 @@ class _CommunitiesListScreenState extends State<CommunitiesListScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Row(
                 children: [
-                  const Icon(Icons.travel_explore_rounded, color: Color(0xFF0284C7), size: 18),
+                  Icon(
+                    Icons.travel_explore_rounded,
+                    color: _isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7),
+                    size: 18,
+                  ),
                   const SizedBox(width: 8),
                   Text(
                     _searchQuery.isNotEmpty
@@ -243,7 +302,12 @@ class _CommunitiesListScreenState extends State<CommunitiesListScreen> {
                         : _selectedCategory == 'all'
                             ? "POPULAR COMMUNITIES"
                             : "${_selectedCategory.toUpperCase()} GROUPS",
-                    style: const TextStyle(color: Color(0xFF64748B), fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 1.1),
+                    style: TextStyle(
+                      color: _isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                      fontSize: 12,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 1.1,
+                    ),
                   ),
                 ],
               ),
@@ -253,9 +317,13 @@ class _CommunitiesListScreenState extends State<CommunitiesListScreen> {
 
             // Communities List
             if (_isLoading)
-              const Padding(
-                padding: EdgeInsets.all(40),
-                child: Center(child: CircularProgressIndicator(color: Color(0xFF0284C7))),
+              Padding(
+                padding: const EdgeInsets.all(40),
+                child: Center(
+                  child: CircularProgressIndicator(
+                    color: _isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7),
+                  ),
+                ),
               )
             else if (displayList.isEmpty)
               _buildEmptyState()
@@ -283,21 +351,33 @@ class _CommunitiesListScreenState extends State<CommunitiesListScreen> {
               label: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(cat['icon'] as IconData, size: 14, color: isSelected ? Colors.white : const Color(0xFF64748B)),
+                  Icon(
+                    cat['icon'] as IconData,
+                    size: 14,
+                    color: isSelected
+                        ? (_isDark ? const Color(0xFF0B0F19) : Colors.white)
+                        : (_isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B)),
+                  ),
                   const SizedBox(width: 6),
                   Text(cat['label'] as String),
                 ],
               ),
               selected: isSelected,
-              selectedColor: const Color(0xFF0284C7),
-              backgroundColor: Colors.white,
+              selectedColor: _isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7),
+              backgroundColor: _isDark ? const Color(0xFF131927) : Colors.white,
               labelStyle: TextStyle(
-                color: isSelected ? Colors.white : const Color(0xFF64748B),
+                color: isSelected
+                    ? (_isDark ? const Color(0xFF0B0F19) : Colors.white)
+                    : (_isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B)),
                 fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
                 fontSize: 12,
               ),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-              side: BorderSide(color: isSelected ? const Color(0xFF0284C7) : const Color(0xFFE2E8F0)),
+              side: BorderSide(
+                color: isSelected
+                    ? (_isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7))
+                    : (_isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0)),
+              ),
               onSelected: (_) {
                 setState(() => _selectedCategory = cat['id'] as String);
                 _loadCommunities();
@@ -322,12 +402,12 @@ class _CommunitiesListScreenState extends State<CommunitiesListScreen> {
         width: 130,
         margin: const EdgeInsets.only(right: 12),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: _isDark ? const Color(0xFF131927) : Colors.white,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: const Color(0xFFE2E8F0)),
+          border: Border.all(color: _isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0)),
           boxShadow: [
             BoxShadow(
-              color: const Color(0xFF0F172A).withValues(alpha: 0.04),
+              color: _isDark ? Colors.black.withValues(alpha: 0.2) : const Color(0xFF0F172A).withValues(alpha: 0.04),
               blurRadius: 8,
               offset: const Offset(0, 2),
             ),
@@ -342,9 +422,9 @@ class _CommunitiesListScreenState extends State<CommunitiesListScreen> {
                   ? CachedNetworkImage(imageUrl: coverUrl, height: 60, width: double.infinity, fit: BoxFit.cover)
                   : Container(
                       height: 60,
-                      color: const Color(0xFFF1F5F9),
-                      child: const Center(
-                        child: Icon(Icons.groups_rounded, color: Color(0xFF0284C7), size: 28),
+                      color: _isDark ? const Color(0xFF1A2234) : const Color(0xFFF1F5F9),
+                      child: Center(
+                        child: Icon(Icons.groups_rounded, color: _isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7), size: 28),
                       ),
                     ),
             ),
@@ -360,7 +440,11 @@ class _CommunitiesListScreenState extends State<CommunitiesListScreen> {
                           name,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(color: Color(0xFF0F172A), fontWeight: FontWeight.w800, fontSize: 12),
+                          style: TextStyle(
+                            color: _isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A),
+                            fontWeight: FontWeight.w800,
+                            fontSize: 12,
+                          ),
                         ),
                       ),
                       if (isVerified) ...[
@@ -372,7 +456,10 @@ class _CommunitiesListScreenState extends State<CommunitiesListScreen> {
                   const SizedBox(height: 2),
                   Text(
                     "$members members",
-                    style: const TextStyle(color: Color(0xFF64748B), fontSize: 10.5),
+                    style: TextStyle(
+                      color: _isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                      fontSize: 10.5,
+                    ),
                   ),
                 ],
               ),
@@ -396,12 +483,12 @@ class _CommunitiesListScreenState extends State<CommunitiesListScreen> {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: _isDark ? const Color(0xFF131927) : Colors.white,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: _isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0)),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF0F172A).withValues(alpha: 0.04),
+            color: _isDark ? Colors.black.withValues(alpha: 0.25) : const Color(0xFF0F172A).withValues(alpha: 0.04),
             blurRadius: 10,
             offset: const Offset(0, 3),
           ),
@@ -422,15 +509,17 @@ class _CommunitiesListScreenState extends State<CommunitiesListScreen> {
                       ? CachedNetworkImage(imageUrl: coverUrl, height: 110, width: double.infinity, fit: BoxFit.cover)
                       : Container(
                           height: 110,
-                          decoration: const BoxDecoration(
+                          decoration: BoxDecoration(
                             gradient: LinearGradient(
-                              colors: [Color(0xFFE2E8F0), Color(0xFFCBD5E1)],
+                              colors: _isDark
+                                  ? [const Color(0xFF1A2234), const Color(0xFF0F172A)]
+                                  : [const Color(0xFFE2E8F0), const Color(0xFFCBD5E1)],
                               begin: Alignment.topLeft,
                               end: Alignment.bottomRight,
                             ),
                           ),
-                          child: const Center(
-                            child: Icon(Icons.groups_rounded, color: Color(0xFF0284C7), size: 40),
+                          child: Center(
+                            child: Icon(Icons.groups_rounded, color: _isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7), size: 40),
                           ),
                         ),
                 ),
@@ -488,7 +577,11 @@ class _CommunitiesListScreenState extends State<CommunitiesListScreen> {
                                 name,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(color: Color(0xFF0F172A), fontSize: 15.5, fontWeight: FontWeight.w900),
+                                style: TextStyle(
+                                  color: _isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A),
+                                  fontSize: 15.5,
+                                  fontWeight: FontWeight.w900,
+                                ),
                               ),
                             ),
                             if (isVerified) ...[
@@ -503,19 +596,23 @@ class _CommunitiesListScreenState extends State<CommunitiesListScreen> {
                             desc,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(color: Color(0xFF64748B), fontSize: 12, height: 1.3),
+                            style: TextStyle(
+                              color: _isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                              fontSize: 12,
+                              height: 1.3,
+                            ),
                           ),
                         ],
                         const SizedBox(height: 8),
                         Row(
                           children: [
-                            const Icon(Icons.people_alt_rounded, color: Color(0xFF0284C7), size: 14),
+                            Icon(Icons.people_alt_rounded, color: _isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7), size: 14),
                             const SizedBox(width: 4),
-                            Text("$members members", style: const TextStyle(color: Color(0xFF64748B), fontSize: 11.5)),
+                            Text("$members members", style: TextStyle(color: _isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B), fontSize: 11.5)),
                             const SizedBox(width: 12),
                             const Icon(Icons.forum_rounded, color: Color(0xFF10B981), size: 14),
                             const SizedBox(width: 4),
-                            Text("$posts posts", style: const TextStyle(color: Color(0xFF64748B), fontSize: 11.5)),
+                            Text("$posts posts", style: TextStyle(color: _isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B), fontSize: 11.5)),
                           ],
                         ),
                       ],
@@ -536,16 +633,23 @@ class _CommunitiesListScreenState extends State<CommunitiesListScreen> {
         padding: const EdgeInsets.all(40),
         child: Column(
           children: [
-            const Icon(Icons.group_work_outlined, color: Color(0xFF94A3B8), size: 56),
+            Icon(Icons.group_work_outlined, color: _isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8), size: 56),
             const SizedBox(height: 14),
             Text(
               _searchQuery.isNotEmpty ? "No matching communities found" : "No Communities in this category yet",
-              style: const TextStyle(color: Color(0xFF0F172A), fontWeight: FontWeight.w800, fontSize: 15),
+              style: TextStyle(
+                color: _isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A),
+                fontWeight: FontWeight.w800,
+                fontSize: 15,
+              ),
             ),
             const SizedBox(height: 6),
             Text(
               _searchQuery.isNotEmpty ? "Try a different keyword or create this group!" : "Be the first to create a discussion community!",
-              style: const TextStyle(color: Color(0xFF64748B), fontSize: 12),
+              style: TextStyle(
+                color: _isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                fontSize: 12,
+              ),
             ),
             const SizedBox(height: 16),
             ElevatedButton.icon(
@@ -553,8 +657,8 @@ class _CommunitiesListScreenState extends State<CommunitiesListScreen> {
               icon: const Icon(Icons.add, size: 18),
               label: const Text("Create Group"),
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF0284C7),
-                foregroundColor: Colors.white,
+                backgroundColor: _isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7),
+                foregroundColor: _isDark ? const Color(0xFF0B0F19) : Colors.white,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                 elevation: 0,
               ),

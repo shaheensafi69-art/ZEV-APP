@@ -54,6 +54,15 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
     with SingleTickerProviderStateMixin {
   final supabase = Supabase.instance.client;
 
+  bool get _isDark => Theme.of(context).brightness == Brightness.dark;
+  Color get _canvasColor => _isDark ? const Color(0xFF0B0F19) : ZevColors.white;
+  Color get _cardColor => _isDark ? const Color(0xFF131927) : ZevColors.white;
+  Color get _innerColor => _isDark ? const Color(0xFF1A2234) : ZevColors.softSurface;
+  Color get _borderColor => _isDark ? const Color(0xFF1E293B) : ZevColors.border;
+  Color get _textColor => _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy;
+  Color get _textSecColor => _isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary;
+  Color get _textMutedColor => _isDark ? const Color(0xFF64748B) : ZevColors.textMuted;
+
   _ResetStep _currentStep = _ResetStep.email;
   bool _isLoading = false;
   String? _errorMessage;
@@ -366,15 +375,15 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
     final isKeyboardOpen = MediaQuery.of(context).viewInsets.bottom > 0;
 
     return Scaffold(
-      backgroundColor: ZevColors.white,
+      backgroundColor: _canvasColor,
       appBar: AppBar(
-        backgroundColor: ZevColors.white,
+        backgroundColor: _canvasColor,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(
+          icon: Icon(
             Icons.arrow_back_ios_new_rounded,
-            color: ZevColors.deepNavy,
+            color: _textColor,
             size: 20,
           ),
           onPressed: () {
@@ -389,8 +398,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
         ),
         title: Text(
           _currentStep == _ResetStep.success ? "Success" : "Reset Password",
-          style: const TextStyle(
-            color: ZevColors.deepNavy,
+          style: TextStyle(
+            color: _textColor,
             fontSize: 18,
             fontWeight: FontWeight.w800,
             letterSpacing: -0.3,
@@ -490,11 +499,11 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             gradient: (isDone || isCurrent) ? ZevColors.brandGradient : null,
-            color: (isDone || isCurrent) ? null : const Color(0xFFF1F5F9),
+            color: (isDone || isCurrent) ? null : _innerColor,
             border: Border.all(
               color: isCurrent
                   ? ZevColors.primaryBlue
-                  : (isDone ? Colors.transparent : const Color(0xFFE2E8F0)),
+                  : (isDone ? Colors.transparent : _borderColor),
               width: 2,
             ),
             boxShadow: isCurrent
@@ -515,7 +524,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
                     style: TextStyle(
                       fontSize: 12.5,
                       fontWeight: FontWeight.w800,
-                      color: isCurrent ? Colors.white : const Color(0xFF94A3B8),
+                      color: isCurrent ? Colors.white : _textMutedColor,
                     ),
                   ),
           ),
@@ -526,7 +535,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
           style: TextStyle(
             fontSize: 11,
             fontWeight: isCurrent ? FontWeight.w800 : FontWeight.w600,
-            color: isCurrent ? ZevColors.deepNavy : const Color(0xFF94A3B8),
+            color: isCurrent ? _textColor : _textMutedColor,
           ),
         ),
       ],
@@ -542,7 +551,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(2),
           gradient: isPassed ? ZevColors.brandGradient : null,
-          color: isPassed ? null : const Color(0xFFE2E8F0),
+          color: isPassed ? null : _borderColor,
         ),
       ),
     );
@@ -556,9 +565,11 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
       decoration: BoxDecoration(
-        color: const Color(0xFFFEF2F2),
+        color: _isDark ? const Color(0xFF3B1219) : const Color(0xFFFEF2F2),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFFCA5A5)),
+        border: Border.all(
+          color: _isDark ? const Color(0xFF7F1D1D) : const Color(0xFFFCA5A5),
+        ),
       ),
       child: Row(
         children: [
@@ -571,8 +582,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
           Expanded(
             child: Text(
               message,
-              style: const TextStyle(
-                color: Color(0xFFB91C1C),
+              style: TextStyle(
+                color: _isDark ? const Color(0xFFFCA5A5) : const Color(0xFFB91C1C),
                 fontSize: 12.5,
                 fontWeight: FontWeight.w600,
                 height: 1.35,
@@ -602,23 +613,23 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
 
         const SizedBox(height: 22),
 
-        const Text(
+        Text(
           "Forgot Your Password?",
           style: TextStyle(
             fontSize: 22,
             fontWeight: FontWeight.w900,
-            color: ZevColors.deepNavy,
+            color: _textColor,
             letterSpacing: -0.5,
           ),
         ),
         const SizedBox(height: 8),
-        const Text(
+        Text(
           "Enter your registered ZEV email address. We'll send you an instant verification code to reset your password.",
           textAlign: TextAlign.center,
           style: TextStyle(
             fontSize: 13.5,
             fontWeight: FontWeight.w500,
-            color: ZevColors.textSecondary,
+            color: _textSecColor,
             height: 1.45,
           ),
         ),
@@ -647,13 +658,13 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
 
         TextButton.icon(
           onPressed: () => Navigator.maybePop(context),
-          icon: const Icon(Icons.arrow_back_rounded, size: 16, color: ZevColors.textSecondary),
-          label: const Text(
+          icon: Icon(Icons.arrow_back_rounded, size: 16, color: _textSecColor),
+          label: Text(
             "Return to Sign In",
             style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w700,
-              color: ZevColors.textSecondary,
+              color: _textSecColor,
             ),
           ),
         ),
@@ -680,12 +691,12 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
 
         const SizedBox(height: 22),
 
-        const Text(
+        Text(
           "Enter Verification Code",
           style: TextStyle(
             fontSize: 22,
             fontWeight: FontWeight.w900,
-            color: ZevColors.deepNavy,
+            color: _textColor,
             letterSpacing: -0.5,
           ),
         ),
@@ -693,10 +704,10 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
         Text(
           "We sent a recovery code to your inbox:",
           textAlign: TextAlign.center,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 13.5,
             fontWeight: FontWeight.w500,
-            color: ZevColors.textSecondary,
+            color: _textSecColor,
           ),
         ),
         const SizedBox(height: 6),
@@ -707,19 +718,19 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
             decoration: BoxDecoration(
-              color: ZevColors.softSurface,
+              color: _innerColor,
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: ZevColors.border),
+              border: Border.all(color: _borderColor),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
                   enteredEmail,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
-                    color: ZevColors.deepNavy,
+                    color: _textColor,
                   ),
                 ),
                 const SizedBox(width: 6),
@@ -893,14 +904,14 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
                     height: 52,
                     margin: EdgeInsets.symmetric(horizontal: spacing / 2),
                     decoration: BoxDecoration(
-                      color: hasValue ? Colors.white : ZevColors.softSurface,
+                      color: hasValue ? _cardColor : _innerColor,
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
                         color: isFocused
                             ? ZevColors.primaryBlue
                             : (hasValue
-                                ? ZevColors.deepNavy.withValues(alpha: 0.3)
-                                : ZevColors.border),
+                                ? (_isDark ? ZevColors.primaryBlue.withValues(alpha: 0.6) : ZevColors.deepNavy.withValues(alpha: 0.3))
+                                : _borderColor),
                         width: isFocused ? 2.0 : 1.4,
                       ),
                       boxShadow: isFocused
@@ -916,10 +927,10 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
                     child: Center(
                       child: Text(
                         digit,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 20,
                           fontWeight: FontWeight.w900,
-                          color: ZevColors.deepNavy,
+                          color: _textColor,
                           fontFamily: 'Inter',
                         ),
                       ),
@@ -962,23 +973,23 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
 
         const SizedBox(height: 22),
 
-        const Text(
+        Text(
           "Create New Password",
           style: TextStyle(
             fontSize: 22,
             fontWeight: FontWeight.w900,
-            color: ZevColors.deepNavy,
+            color: _textColor,
             letterSpacing: -0.5,
           ),
         ),
         const SizedBox(height: 8),
-        const Text(
+        Text(
           "Your identity has been verified. Choose a strong, memorable password to secure your ZEV account.",
           textAlign: TextAlign.center,
           style: TextStyle(
             fontSize: 13.5,
             fontWeight: FontWeight.w500,
-            color: ZevColors.textSecondary,
+            color: _textSecColor,
             height: 1.4,
           ),
         ),
@@ -997,7 +1008,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
           suffixIcon: IconButton(
             icon: Icon(
               _showPassword ? Icons.visibility_off_rounded : Icons.visibility_rounded,
-              color: ZevColors.textSecondary,
+              color: _textSecColor,
               size: 20,
             ),
             onPressed: () => setState(() => _showPassword = !_showPassword),
@@ -1015,7 +1026,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
                   child: LinearProgressIndicator(
                     value: strength,
                     minHeight: 5,
-                    backgroundColor: const Color(0xFFE2E8F0),
+                    backgroundColor: _isDark ? _innerColor : const Color(0xFFE2E8F0),
                     valueColor: AlwaysStoppedAnimation<Color>(strengthColor),
                   ),
                 ),
@@ -1051,7 +1062,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
           suffixIcon: IconButton(
             icon: Icon(
               _showConfirmPassword ? Icons.visibility_off_rounded : Icons.visibility_rounded,
-              color: ZevColors.textSecondary,
+              color: _textSecColor,
               size: 20,
             ),
             onPressed: () => setState(() => _showConfirmPassword = !_showConfirmPassword),
@@ -1065,9 +1076,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
           width: double.infinity,
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: ZevColors.softSurface,
+            color: _innerColor,
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: ZevColors.border),
+            border: Border.all(color: _borderColor),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1099,7 +1110,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
         Icon(
           isMet ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
           size: 15,
-          color: isMet ? const Color(0xFF10B981) : const Color(0xFF94A3B8),
+          color: isMet ? const Color(0xFF10B981) : _textMutedColor,
         ),
         const SizedBox(width: 8),
         Text(
@@ -1107,7 +1118,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
           style: TextStyle(
             fontSize: 12,
             fontWeight: isMet ? FontWeight.w700 : FontWeight.w500,
-            color: isMet ? const Color(0xFF0F172A) : const Color(0xFF64748B),
+            color: isMet ? _textColor : _textMutedColor,
           ),
         ),
       ],
@@ -1153,25 +1164,25 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
 
         const SizedBox(height: 28),
 
-        const Text(
+        Text(
           "Password Updated!",
           style: TextStyle(
             fontSize: 24,
             fontWeight: FontWeight.w900,
-            color: ZevColors.deepNavy,
+            color: _textColor,
             letterSpacing: -0.6,
           ),
         ),
         const SizedBox(height: 10),
-        const Padding(
-          padding: EdgeInsets.symmetric(horizontal: 16),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Text(
             "Your password has been successfully reset. You can now use your new credentials to sign in to your ZEV account.",
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w500,
-              color: ZevColors.textSecondary,
+              color: _textSecColor,
               height: 1.45,
             ),
           ),
@@ -1202,9 +1213,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
       width: 76,
       height: 76,
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: _cardColor,
         borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: ZevColors.border, width: 2.0),
+        border: Border.all(color: _borderColor, width: 2.0),
         boxShadow: [
           BoxShadow(
             color: gradientColors.first.withValues(alpha: 0.22),
@@ -1256,7 +1267,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(16),
           gradient: isEnabled ? ZevColors.brandGradientHorizontal : null,
-          color: isEnabled ? null : const Color(0xFFCBD5E1),
+          color: isEnabled ? null : (_isDark ? _innerColor : const Color(0xFFCBD5E1)),
           boxShadow: isEnabled
               ? [
                   BoxShadow(
@@ -1290,7 +1301,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
                   style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w800,
-                    color: isEnabled ? Colors.white : const Color(0xFF64748B),
+                    color: isEnabled ? Colors.white : (_isDark ? _textMutedColor : const Color(0xFF64748B)),
                     letterSpacing: -0.2,
                   ),
                 ),

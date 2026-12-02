@@ -60,6 +60,13 @@ class _CreateHighlightSheetState extends State<CreateHighlightSheet>
   bool _isCreating = false;
   String? _errorMessage;
 
+  bool get _isDark => Theme.of(context).brightness == Brightness.dark;
+  Color get _cardColor => _isDark ? const Color(0xFF131927) : ZevColors.white;
+  Color get _innerColor => _isDark ? const Color(0xFF1A2234) : ZevColors.softSurface;
+  Color get _borderColor => _isDark ? const Color(0xFF1E293B) : ZevColors.border;
+  Color get _textColor => _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy;
+  Color get _textMutedColor => _isDark ? const Color(0xFF64748B) : ZevColors.textMuted;
+
   @override
   void initState() {
     super.initState();
@@ -303,14 +310,14 @@ class _CreateHighlightSheetState extends State<CreateHighlightSheet>
       builder: (ctx) => StatefulBuilder(
         builder: (context, setDlgState) {
           return AlertDialog(
-            backgroundColor: ZevColors.white,
+            backgroundColor: _cardColor,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-            title: const Text(
+            title: Text(
               "New Text Story",
               style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w800,
-                color: ZevColors.deepNavy,
+                color: _textColor,
               ),
             ),
             content: SingleChildScrollView(
@@ -365,7 +372,7 @@ class _CreateHighlightSheetState extends State<CreateHighlightSheet>
                               colors: gradients[idx].map((c) => Color(c)).toList(),
                             ),
                             border: isSel
-                                ? Border.all(color: ZevColors.deepNavy, width: 2.5)
+                                ? Border.all(color: _textColor, width: 2.5)
                                 : null,
                           ),
                         ),
@@ -378,7 +385,7 @@ class _CreateHighlightSheetState extends State<CreateHighlightSheet>
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(ctx),
-                child: const Text("Cancel", style: TextStyle(color: ZevColors.textMuted)),
+                child: Text("Cancel", style: TextStyle(color: _textMutedColor)),
               ),
               ElevatedButton(
                 onPressed: () {
@@ -400,7 +407,7 @@ class _CreateHighlightSheetState extends State<CreateHighlightSheet>
                 },
                 style: ElevatedButton.styleFrom(
                   backgroundColor: ZevColors.primaryBlue,
-                  foregroundColor: ZevColors.deepNavy,
+                  foregroundColor: const Color(0xFF0F172A),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                 ),
                 child: const Text("Add", style: TextStyle(fontWeight: FontWeight.w800)),
@@ -515,9 +522,10 @@ class _CreateHighlightSheetState extends State<CreateHighlightSheet>
 
     return Container(
       height: mediaQuery.size.height * 0.88,
-      decoration: const BoxDecoration(
-        color: ZevColors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      decoration: BoxDecoration(
+        color: _cardColor,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        border: _isDark ? Border.all(color: _borderColor) : null,
       ),
       child: Column(
         children: [
@@ -527,7 +535,7 @@ class _CreateHighlightSheetState extends State<CreateHighlightSheet>
             width: 38,
             height: 4.5,
             decoration: BoxDecoration(
-              color: const Color(0xFFCBD5E1),
+              color: _isDark ? const Color(0xFF334155) : const Color(0xFFCBD5E1),
               borderRadius: BorderRadius.circular(3),
             ),
           ),
@@ -541,21 +549,21 @@ class _CreateHighlightSheetState extends State<CreateHighlightSheet>
               children: [
                 GestureDetector(
                   onTap: () => Navigator.pop(context),
-                  child: const Text(
+                  child: Text(
                     "Cancel",
                     style: TextStyle(
                       fontSize: 14,
-                      color: ZevColors.textMuted,
+                      color: _textMutedColor,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),
-                const Text(
+                Text(
                   "New Highlight",
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w800,
-                    color: ZevColors.deepNavy,
+                    color: _textColor,
                   ),
                 ),
                 GestureDetector(
@@ -567,20 +575,20 @@ class _CreateHighlightSheetState extends State<CreateHighlightSheet>
                       borderRadius: BorderRadius.circular(16),
                     ),
                     child: _isCreating
-                        ? const SizedBox(
+                        ? SizedBox(
                             width: 14,
                             height: 14,
                             child: CircularProgressIndicator(
                               strokeWidth: 2,
-                              color: ZevColors.deepNavy,
+                              color: totalSelected > 0 ? Colors.white : _textMutedColor,
                             ),
                           )
                         : Text(
                             totalSelected > 0 ? "Create ($totalSelected)" : "Create",
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.w800,
-                              color: ZevColors.deepNavy,
+                              color: totalSelected > 0 ? Colors.white : _textMutedColor,
                             ),
                           ),
                   ),
@@ -589,7 +597,7 @@ class _CreateHighlightSheetState extends State<CreateHighlightSheet>
             ),
           ),
           const SizedBox(height: 12),
-          const Divider(height: 1, color: ZevColors.border),
+          Divider(height: 1, color: _borderColor),
 
           // Title Input & Cover Preview Row
           Padding(
@@ -602,7 +610,7 @@ class _CreateHighlightSheetState extends State<CreateHighlightSheet>
                   height: 58,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: ZevColors.softSurface,
+                    color: _innerColor,
                     border: Border.all(color: ZevColors.primaryBlue, width: 2),
                   ),
                   child: ClipOval(
@@ -634,23 +642,23 @@ class _CreateHighlightSheetState extends State<CreateHighlightSheet>
                     children: [
                       TextField(
                         controller: _titleCtrl,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w700,
-                          color: ZevColors.deepNavy,
+                          color: _textColor,
                         ),
-                        decoration: const InputDecoration(
+                        decoration: InputDecoration(
                           hintText: "Highlight name (e.g. Memories)",
                           hintStyle: TextStyle(
                             fontSize: 14,
-                            color: ZevColors.textMuted,
+                            color: _textMutedColor,
                             fontWeight: FontWeight.w500,
                           ),
                           border: InputBorder.none,
                           isDense: true,
                         ),
                       ),
-                      const Divider(height: 1, color: ZevColors.border),
+                      Divider(height: 1, color: _borderColor),
                     ],
                   ),
                 ),
@@ -672,8 +680,8 @@ class _CreateHighlightSheetState extends State<CreateHighlightSheet>
             controller: _tabCtrl,
             indicatorColor: ZevColors.primaryBlue,
             indicatorWeight: 2.5,
-            labelColor: ZevColors.deepNavy,
-            unselectedLabelColor: ZevColors.textMuted,
+            labelColor: _textColor,
+            unselectedLabelColor: _textMutedColor,
             labelStyle: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800),
             tabs: [
               Tab(
@@ -684,7 +692,7 @@ class _CreateHighlightSheetState extends State<CreateHighlightSheet>
               ),
             ],
           ),
-          const Divider(height: 1, color: ZevColors.border),
+          Divider(height: 1, color: _borderColor),
 
           // TabBarView Content
           Expanded(
@@ -706,7 +714,7 @@ class _CreateHighlightSheetState extends State<CreateHighlightSheet>
 
   Color get totalCountButtonColor {
     final total = _selectedArchiveStories.length + _newlyAddedItems.length;
-    return total > 0 ? ZevColors.primaryBlue : ZevColors.softSurface;
+    return total > 0 ? ZevColors.primaryBlue : (_isDark ? _innerColor : ZevColors.softSurface);
   }
 
   Widget _buildArchiveTab() {
@@ -726,25 +734,25 @@ class _CreateHighlightSheetState extends State<CreateHighlightSheet>
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(
+              Icon(
                 Icons.history_rounded,
                 size: 44,
-                color: ZevColors.textMuted,
+                color: _textMutedColor,
               ),
               const SizedBox(height: 12),
-              const Text(
+              Text(
                 "No past stories found",
                 style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w700,
-                  color: ZevColors.deepNavy,
+                  color: _textColor,
                 ),
               ),
               const SizedBox(height: 6),
-              const Text(
+              Text(
                 "You can add fresh photos, videos, or text in the 'Add New Media' tab!",
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 12.5, color: ZevColors.textMuted),
+                style: TextStyle(fontSize: 12.5, color: _textMutedColor),
               ),
               const SizedBox(height: 16),
               OutlinedButton(
@@ -753,7 +761,7 @@ class _CreateHighlightSheetState extends State<CreateHighlightSheet>
                   side: const BorderSide(color: ZevColors.primaryBlue),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                 ),
-                child: const Text("Go to Add New", style: TextStyle(color: ZevColors.deepNavy)),
+                child: Text("Go to Add New", style: TextStyle(color: _textColor)),
               ),
             ],
           ),
@@ -784,7 +792,7 @@ class _CreateHighlightSheetState extends State<CreateHighlightSheet>
             fit: StackFit.expand,
             children: [
               Container(
-                color: ZevColors.softSurface,
+                color: _innerColor,
                 child: mediaUrl.isNotEmpty
                     ? ZevCachedImage.grid(
                         imageUrl: mediaUrl,
@@ -867,18 +875,18 @@ class _CreateHighlightSheetState extends State<CreateHighlightSheet>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             "Add Content Directly",
             style: TextStyle(
               fontSize: 14.5,
               fontWeight: FontWeight.w800,
-              color: ZevColors.deepNavy,
+              color: _textColor,
             ),
           ),
           const SizedBox(height: 6),
-          const Text(
+          Text(
             "Upload brand new photos, short clips, or styled text to this highlight.",
-            style: TextStyle(fontSize: 12, color: ZevColors.textMuted),
+            style: TextStyle(fontSize: 12, color: _textMutedColor),
           ),
           const SizedBox(height: 16),
 
@@ -924,10 +932,10 @@ class _CreateHighlightSheetState extends State<CreateHighlightSheet>
               children: [
                 Text(
                   "Added Items (${_newlyAddedItems.length})",
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w800,
-                    color: ZevColors.deepNavy,
+                    color: _textColor,
                   ),
                 ),
                 GestureDetector(
@@ -955,7 +963,7 @@ class _CreateHighlightSheetState extends State<CreateHighlightSheet>
                         height: 100,
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(10),
-                          color: ZevColors.softSurface,
+                          color: _innerColor,
                         ),
                         child: ClipRRect(
                           borderRadius: BorderRadius.circular(10),
@@ -1027,12 +1035,12 @@ class _CreateHighlightSheetState extends State<CreateHighlightSheet>
       child: Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: ZevColors.white,
+          color: _cardColor,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: ZevColors.border, width: 1.0),
+          border: Border.all(color: _borderColor, width: 1.0),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.02),
+              color: Colors.black.withValues(alpha: _isDark ? 0.2 : 0.02),
               blurRadius: 8,
               offset: const Offset(0, 2),
             ),
@@ -1056,26 +1064,26 @@ class _CreateHighlightSheetState extends State<CreateHighlightSheet>
                 children: [
                   Text(
                     title,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
-                      color: ZevColors.deepNavy,
+                      color: _textColor,
                     ),
                   ),
                   const SizedBox(height: 2),
                   Text(
                     subtitle,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 11.5,
-                      color: ZevColors.textMuted,
+                      color: _textMutedColor,
                     ),
                   ),
                 ],
               ),
             ),
-            const Icon(
+            Icon(
               Icons.chevron_right_rounded,
-              color: ZevColors.textMuted,
+              color: _textMutedColor,
               size: 20,
             ),
           ],

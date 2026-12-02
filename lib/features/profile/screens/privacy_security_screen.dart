@@ -156,9 +156,10 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
   }
 
   void _showAutoLockPicker() {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     showModalBottomSheet(
       context: context,
-      backgroundColor: Colors.white,
+      backgroundColor: isDark ? const Color(0xFF131927) : Colors.white,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -172,17 +173,17 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
                 width: 36,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFE2E8F0),
+                  color: isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0),
                   borderRadius: BorderRadius.circular(4),
                 ),
               ),
               const SizedBox(height: 16),
-              const Text(
+              Text(
                 'Auto-Lock Delay',
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w800,
-                  color: Color(0xFF0F172A),
+                  color: isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A),
                 ),
               ),
               const SizedBox(height: 8),
@@ -200,13 +201,13 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
                     style: TextStyle(
                       fontWeight: isSelected ? FontWeight.w800 : FontWeight.w500,
                       color: isSelected
-                          ? const Color(0xFF0284C7)
-                          : const Color(0xFF0F172A),
+                          ? const Color(0xFF38BDF8)
+                          : (isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A)),
                     ),
                   ),
                   trailing: isSelected
                       ? const Icon(Icons.check_circle_rounded,
-                          color: Color(0xFF0284C7))
+                          color: Color(0xFF38BDF8))
                       : null,
                   onTap: () async {
                     Navigator.pop(ctx);
@@ -341,54 +342,57 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
       HapticFeedback.heavyImpact();
       final shouldSwitchToPersonal = await showDialog<bool>(
         context: context,
-        builder: (ctx) => AlertDialog(
-          backgroundColor: Colors.white,
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-          title: const Text(
-            "Business & Creator Accounts Can't Be Private",
-            style: TextStyle(
-              fontSize: 17,
-              fontWeight: FontWeight.w900,
-              color: ZevColors.deepNavy,
+        builder: (ctx) {
+          final isDark = Theme.of(ctx).brightness == Brightness.dark;
+          return AlertDialog(
+            backgroundColor: isDark ? const Color(0xFF131927) : Colors.white,
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+            title: Text(
+              "Business & Creator Accounts Can't Be Private",
+              style: TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.w900,
+                color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
+              ),
             ),
-          ),
-          content: const Text(
-            "To make your account private, you must first switch back to a Personal Account. Insights, analytics, and active ads promotions will be paused.",
-            style: TextStyle(
-              fontSize: 13,
-              color: ZevColors.textSecondary,
-              height: 1.45,
+            content: Text(
+              "To make your account private, you must first switch back to a Personal Account. Insights, analytics, and active ads promotions will be paused.",
+              style: TextStyle(
+                fontSize: 13,
+                color: isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary,
+                height: 1.45,
+              ),
             ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text(
-                "Keep Public",
-                style: TextStyle(
-                  fontWeight: FontWeight.w700,
-                  color: ZevColors.textSecondary,
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: Text(
+                  "Keep Public",
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary,
+                  ),
                 ),
               ),
-            ),
-            ElevatedButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: ZevColors.primaryBlue,
-                foregroundColor: Colors.white,
-                elevation: 0,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
+              ElevatedButton(
+                onPressed: () => Navigator.pop(ctx, true),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: ZevColors.secondaryBlue,
+                  foregroundColor: Colors.white,
+                  elevation: 0,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                child: const Text(
+                  "Switch to Personal",
+                  style: TextStyle(fontWeight: FontWeight.w800),
                 ),
               ),
-              child: const Text(
-                "Switch to Personal",
-                style: TextStyle(fontWeight: FontWeight.w800),
-              ),
-            ),
-          ],
-        ),
+            ],
+          );
+        },
       );
 
       if (shouldSwitchToPersonal != true) {
@@ -406,57 +410,60 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
       // Instagram Confirmation Dialog for Personal Account
       final confirmed = await showDialog<bool>(
         context: context,
-        builder: (ctx) => AlertDialog(
-          backgroundColor: Colors.white,
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-          title: Text(
-            value ? "Switch to Private Account?" : "Switch to Public Account?",
-            style: const TextStyle(
-              fontSize: 17,
-              fontWeight: FontWeight.w900,
-              color: ZevColors.deepNavy,
+        builder: (ctx) {
+          final isDark = Theme.of(ctx).brightness == Brightness.dark;
+          return AlertDialog(
+            backgroundColor: isDark ? const Color(0xFF131927) : Colors.white,
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+            title: Text(
+              value ? "Switch to Private Account?" : "Switch to Public Account?",
+              style: TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.w900,
+                color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
+              ),
             ),
-          ),
-          content: Text(
-            value
-                ? "Only people you approve can see your photos, reels, and stories. Your existing followers won't be affected."
-                : "Anyone will be able to see your photos, reels, and stories. Anyone can remix your reels, and any pending follow requests will be automatically approved.",
-            style: const TextStyle(
-              fontSize: 13,
-              color: ZevColors.textSecondary,
-              height: 1.45,
+            content: Text(
+              value
+                  ? "Only people you approve can see your photos, reels, and stories. Your existing followers won't be affected."
+                  : "Anyone will be able to see your photos, reels, and stories. Anyone can remix your reels, and any pending follow requests will be automatically approved.",
+              style: TextStyle(
+                fontSize: 13,
+                color: isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary,
+                height: 1.45,
+              ),
             ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text(
-                "Cancel",
-                style: TextStyle(
-                  fontWeight: FontWeight.w700,
-                  color: ZevColors.textSecondary,
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: Text(
+                  "Cancel",
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary,
+                  ),
                 ),
               ),
-            ),
-            ElevatedButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              style: ElevatedButton.styleFrom(
-                backgroundColor:
-                    value ? ZevColors.deepNavy : ZevColors.primaryBlue,
-                foregroundColor: Colors.white,
-                elevation: 0,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
+              ElevatedButton(
+                onPressed: () => Navigator.pop(ctx, true),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor:
+                      value ? (isDark ? const Color(0xFF38BDF8) : ZevColors.deepNavy) : ZevColors.secondaryBlue,
+                  foregroundColor: Colors.white,
+                  elevation: 0,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                child: Text(
+                  value ? "Switch to Private" : "Switch to Public",
+                  style: const TextStyle(fontWeight: FontWeight.w800),
                 ),
               ),
-              child: Text(
-                value ? "Switch to Private" : "Switch to Public",
-                style: const TextStyle(fontWeight: FontWeight.w800),
-              ),
-            ),
-          ],
-        ),
+            ],
+          );
+        },
       );
 
       if (confirmed != true) {
@@ -582,45 +589,47 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
     final chosen = await showModalBottomSheet<String>(
       context: context,
       backgroundColor: Colors.transparent,
-      builder: (ctx) => Container(
-        decoration: const BoxDecoration(
-          color: ZevColors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-        ),
-        padding: const EdgeInsets.fromLTRB(20, 14, 20, 28),
-        child: SafeArea(
-          top: false,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: ZevColors.border,
-                    borderRadius: BorderRadius.circular(2),
+      builder: (ctx) {
+        final isDark = Theme.of(ctx).brightness == Brightness.dark;
+        return Container(
+          decoration: BoxDecoration(
+            color: isDark ? const Color(0xFF131927) : ZevColors.white,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+          ),
+          padding: const EdgeInsets.fromLTRB(20, 14, 20, 28),
+          child: SafeArea(
+            top: false,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: isDark ? const Color(0xFF334155) : ZevColors.border,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 16),
-              Text(
-                title,
-                style: const TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w900,
-                  color: ZevColors.deepNavy,
+                const SizedBox(height: 16),
+                Text(
+                  title,
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w900,
+                    color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                subtitle,
-                style: const TextStyle(
-                  fontSize: 12.5,
-                  color: ZevColors.textSecondary,
+                const SizedBox(height: 4),
+                Text(
+                  subtitle,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    color: isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary,
+                  ),
                 ),
-              ),
               const SizedBox(height: 16),
               for (final opt in [
                 (
@@ -646,13 +655,13 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
                   margin: const EdgeInsets.only(bottom: 10),
                   decoration: BoxDecoration(
                     color: currentValue == opt.key
-                        ? ZevColors.primaryBlue.withValues(alpha: 0.1)
-                        : ZevColors.softSurface,
+                        ? ZevColors.primaryBlue.withValues(alpha: isDark ? 0.2 : 0.1)
+                        : (isDark ? const Color(0xFF1A2234) : ZevColors.softSurface),
                     borderRadius: BorderRadius.circular(16),
                     border: Border.all(
                       color: currentValue == opt.key
                           ? ZevColors.secondaryBlue
-                          : ZevColors.border,
+                          : (isDark ? const Color(0xFF1E293B) : ZevColors.border),
                     ),
                   ),
                   child: ListTile(
@@ -660,21 +669,21 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
                       opt.icon,
                       color: currentValue == opt.key
                           ? ZevColors.secondaryBlue
-                          : ZevColors.textSecondary,
+                          : (isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary),
                     ),
                     title: Text(
                       opt.label,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontWeight: FontWeight.w800,
-                        color: ZevColors.deepNavy,
+                        color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                         fontSize: 14,
                       ),
                     ),
                     subtitle: Text(
                       opt.desc,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 11.5,
-                        color: ZevColors.textSecondary,
+                        color: isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary,
                       ),
                     ),
                     trailing: currentValue == opt.key
@@ -689,8 +698,9 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
             ],
           ),
         ),
-      ),
-    );
+      );
+    },
+  );
 
     if (chosen != null && chosen != currentValue) {
       final prev = currentValue;
@@ -737,9 +747,9 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
           final userEmail = currentUser?.email ?? '';
 
           return Container(
-            decoration: const BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
+            decoration: BoxDecoration(
+              color: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF131927) : Colors.white,
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
             ),
             padding: EdgeInsets.fromLTRB(20, 16, 20, 24 + bottomPadding),
             child: SingleChildScrollView(
@@ -752,7 +762,7 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
                       width: 44,
                       height: 4,
                       decoration: BoxDecoration(
-                        color: const Color(0xFFCBD5E1),
+                        color: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF1E293B) : const Color(0xFFCBD5E1),
                         borderRadius: BorderRadius.circular(2),
                       ),
                     ),
@@ -1108,36 +1118,40 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
     required bool obscureText,
     required VoidCallback onToggleVisibility,
   }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
+        color: isDark ? const Color(0xFF1A2234) : const Color(0xFFF8FAFC),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0), width: 1.2),
+        border: Border.all(
+          color: isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0),
+          width: 1.2,
+        ),
       ),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
       child: TextField(
         controller: controller,
         obscureText: obscureText,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 14,
           fontWeight: FontWeight.w700,
-          color: Color(0xFF0F172A),
+          color: isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A),
         ),
         decoration: InputDecoration(
           border: InputBorder.none,
           labelText: labelText,
-          labelStyle: const TextStyle(
+          labelStyle: TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.w600,
-            color: Color(0xFF64748B),
+            color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
           ),
           hintText: hintText,
-          hintStyle: const TextStyle(
+          hintStyle: TextStyle(
             fontSize: 13,
-            color: Color(0xFF94A3B8),
+            color: isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8),
             fontWeight: FontWeight.normal,
           ),
-          prefixIcon: Icon(icon, color: const Color(0xFF0284C7), size: 20),
+          prefixIcon: Icon(icon, color: const Color(0xFF38BDF8), size: 20),
           prefixIconConstraints:
               const BoxConstraints(minWidth: 32, minHeight: 24),
           suffixIcon: IconButton(
@@ -1145,7 +1159,7 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
               obscureText
                   ? Icons.visibility_off_rounded
                   : Icons.visibility_rounded,
-              color: const Color(0xFF94A3B8),
+              color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF94A3B8),
               size: 19,
             ),
             onPressed: onToggleVisibility,
@@ -1166,14 +1180,15 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
       backgroundColor: Colors.transparent,
       builder: (ctx) => StatefulBuilder(
         builder: (context, setSheetState) {
+          final isDark = Theme.of(context).brightness == Brightness.dark;
           return ConstrainedBox(
             constraints: BoxConstraints(
               maxHeight: MediaQuery.of(ctx).size.height * 0.72,
             ),
             child: Container(
-              decoration: const BoxDecoration(
-                color: ZevColors.white,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+              decoration: BoxDecoration(
+                color: isDark ? const Color(0xFF131927) : ZevColors.white,
+                borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
               ),
               padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
               child: SafeArea(
@@ -1187,26 +1202,26 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
                         width: 40,
                         height: 4,
                         decoration: BoxDecoration(
-                          color: ZevColors.border,
+                          color: isDark ? const Color(0xFF1E293B) : ZevColors.border,
                           borderRadius: BorderRadius.circular(2),
                         ),
                       ),
                     ),
                     const SizedBox(height: 18),
-                    const Text(
+                    Text(
                       "Blocked Accounts",
                       style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w900,
-                        color: ZevColors.deepNavy,
+                        color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                       ),
                     ),
                     const SizedBox(height: 4),
-                    const Text(
+                    Text(
                       "Blocked accounts cannot message you, view your posts or reels, or find your profile on ZEV.",
                       style: TextStyle(
                         fontSize: 12.5,
-                        color: ZevColors.textSecondary,
+                        color: isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary,
                         height: 1.4,
                       ),
                     ),
@@ -1220,31 +1235,31 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
                               Container(
                                 width: 64,
                                 height: 64,
-                                decoration: const BoxDecoration(
-                                  color: ZevColors.softSurface,
+                                decoration: BoxDecoration(
+                                  color: isDark ? const Color(0xFF1A2234) : ZevColors.softSurface,
                                   shape: BoxShape.circle,
                                 ),
-                                child: const Icon(
+                                child: Icon(
                                   Icons.block_rounded,
-                                  color: ZevColors.textMuted,
+                                  color: isDark ? const Color(0xFF64748B) : ZevColors.textMuted,
                                   size: 30,
                                 ),
                               ),
                               const SizedBox(height: 12),
-                              const Text(
+                              Text(
                                 "No Blocked Accounts",
                                 style: TextStyle(
                                   fontSize: 15,
                                   fontWeight: FontWeight.w800,
-                                  color: ZevColors.deepNavy,
+                                  color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                                 ),
                               ),
                               const SizedBox(height: 4),
-                              const Text(
+                              Text(
                                 "You haven't blocked anyone on ZEV.",
                                 style: TextStyle(
                                   fontSize: 12,
-                                  color: ZevColors.textSecondary,
+                                  color: isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary,
                                 ),
                               ),
                             ],
@@ -1268,9 +1283,9 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
                               margin: const EdgeInsets.only(bottom: 10),
                               padding: const EdgeInsets.all(12),
                               decoration: BoxDecoration(
-                                color: ZevColors.softSurface,
+                                color: isDark ? const Color(0xFF1A2234) : ZevColors.softSurface,
                                 borderRadius: BorderRadius.circular(16),
-                                border: Border.all(color: ZevColors.border),
+                                border: Border.all(color: isDark ? const Color(0xFF1E293B) : ZevColors.border),
                               ),
                               child: Row(
                                 children: [
@@ -1346,11 +1361,11 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
                                       }
                                     },
                                     style: ElevatedButton.styleFrom(
-                                      backgroundColor: ZevColors.white,
-                                      foregroundColor: ZevColors.deepNavy,
+                                      backgroundColor: isDark ? const Color(0xFF131927) : ZevColors.white,
+                                      foregroundColor: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                                       elevation: 0,
-                                      side: const BorderSide(
-                                        color: ZevColors.border,
+                                      side: BorderSide(
+                                        color: isDark ? const Color(0xFF1E293B) : ZevColors.border,
                                       ),
                                       shape: RoundedRectangleBorder(
                                         borderRadius: BorderRadius.circular(12),
@@ -1394,14 +1409,15 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
       backgroundColor: Colors.transparent,
       builder: (ctx) => StatefulBuilder(
         builder: (context, setSheetState) {
+          final isDark = Theme.of(context).brightness == Brightness.dark;
           return ConstrainedBox(
             constraints: BoxConstraints(
               maxHeight: MediaQuery.of(ctx).size.height * 0.72,
             ),
             child: Container(
-              decoration: const BoxDecoration(
-                color: ZevColors.white,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+              decoration: BoxDecoration(
+                color: isDark ? const Color(0xFF131927) : ZevColors.white,
+                borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
               ),
               padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
               child: SafeArea(
@@ -1415,26 +1431,26 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
                         width: 40,
                         height: 4,
                         decoration: BoxDecoration(
-                          color: ZevColors.border,
+                          color: isDark ? const Color(0xFF1E293B) : ZevColors.border,
                           borderRadius: BorderRadius.circular(2),
                         ),
                       ),
                     ),
                     const SizedBox(height: 18),
-                    const Text(
+                    Text(
                       "Muted Accounts",
                       style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w900,
-                        color: ZevColors.deepNavy,
+                        color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                       ),
                     ),
                     const SizedBox(height: 4),
-                    const Text(
+                    Text(
                       "Hidden from your feed or stories without unfollowing.",
                       style: TextStyle(
                         fontSize: 12.5,
-                        color: ZevColors.textSecondary,
+                        color: isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary,
                       ),
                     ),
                     const SizedBox(height: 16),
@@ -1447,23 +1463,23 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
                               Container(
                                 width: 64,
                                 height: 64,
-                                decoration: const BoxDecoration(
-                                  color: ZevColors.softSurface,
+                                decoration: BoxDecoration(
+                                  color: isDark ? const Color(0xFF1A2234) : ZevColors.softSurface,
                                   shape: BoxShape.circle,
                                 ),
-                                child: const Icon(
+                                child: Icon(
                                   Icons.notifications_off_outlined,
-                                  color: ZevColors.textMuted,
+                                  color: isDark ? const Color(0xFF64748B) : ZevColors.textMuted,
                                   size: 30,
                                 ),
                               ),
                               const SizedBox(height: 12),
-                              const Text(
+                              Text(
                                 "No Muted Accounts",
                                 style: TextStyle(
                                   fontSize: 15,
                                   fontWeight: FontWeight.w800,
-                                  color: ZevColors.deepNavy,
+                                  color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                                 ),
                               ),
                             ],
@@ -1490,9 +1506,9 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
                               margin: const EdgeInsets.only(bottom: 10),
                               padding: const EdgeInsets.all(12),
                               decoration: BoxDecoration(
-                                color: ZevColors.softSurface,
+                                color: isDark ? const Color(0xFF1A2234) : ZevColors.softSurface,
                                 borderRadius: BorderRadius.circular(16),
-                                border: Border.all(color: ZevColors.border),
+                                border: Border.all(color: isDark ? const Color(0xFF1E293B) : ZevColors.border),
                               ),
                               child: Row(
                                 children: [
@@ -1555,11 +1571,11 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
                                       }
                                     },
                                     style: ElevatedButton.styleFrom(
-                                      backgroundColor: ZevColors.white,
-                                      foregroundColor: ZevColors.deepNavy,
+                                      backgroundColor: isDark ? const Color(0xFF131927) : ZevColors.white,
+                                      foregroundColor: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                                       elevation: 0,
-                                      side: const BorderSide(
-                                        color: ZevColors.border,
+                                      side: BorderSide(
+                                        color: isDark ? const Color(0xFF1E293B) : ZevColors.border,
                                       ),
                                       shape: RoundedRectangleBorder(
                                         borderRadius: BorderRadius.circular(12),
@@ -1619,6 +1635,7 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
       backgroundColor: Colors.transparent,
       builder: (ctx) => StatefulBuilder(
         builder: (context, setModalState) {
+          final isDark = Theme.of(context).brightness == Brightness.dark;
           if (!loadedOnce) {
             loadedOnce = true;
             Future(() async {
@@ -1654,9 +1671,9 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
               maxHeight: MediaQuery.of(ctx).size.height * 0.78,
             ),
             child: Container(
-              decoration: const BoxDecoration(
-                color: ZevColors.white,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+              decoration: BoxDecoration(
+                color: isDark ? const Color(0xFF131927) : ZevColors.white,
+                borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
               ),
               padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
               child: SafeArea(
@@ -1670,26 +1687,26 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
                         width: 40,
                         height: 4,
                         decoration: BoxDecoration(
-                          color: ZevColors.border,
+                          color: isDark ? const Color(0xFF1E293B) : ZevColors.border,
                           borderRadius: BorderRadius.circular(2),
                         ),
                       ),
                     ),
                     const SizedBox(height: 18),
-                    const Text(
+                    Text(
                       "Login Activity",
                       style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w900,
-                        color: ZevColors.deepNavy,
+                        color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                       ),
                     ),
                     const SizedBox(height: 4),
-                    const Text(
+                    Text(
                       "Devices registered with your ZEV account.",
                       style: TextStyle(
                         fontSize: 12.5,
-                        color: ZevColors.textSecondary,
+                        color: isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary,
                       ),
                     ),
                     const SizedBox(height: 16),
@@ -1706,9 +1723,9 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
                       Container(
                         padding: const EdgeInsets.all(14),
                         decoration: BoxDecoration(
-                          color: ZevColors.softSurface,
+                          color: isDark ? const Color(0xFF1A2234) : ZevColors.softSurface,
                           borderRadius: BorderRadius.circular(18),
-                          border: Border.all(color: ZevColors.border),
+                          border: Border.all(color: isDark ? const Color(0xFF1E293B) : ZevColors.border),
                         ),
                         child: const Row(
                           children: [
@@ -1757,12 +1774,12 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
                             return Container(
                               padding: const EdgeInsets.all(13),
                               decoration: BoxDecoration(
-                                color: ZevColors.softSurface,
+                                color: isDark ? const Color(0xFF1A2234) : ZevColors.softSurface,
                                 borderRadius: BorderRadius.circular(18),
                                 border: Border.all(
                                   color: isCurrent
-                                      ? ZevColors.primaryBlue
-                                      : ZevColors.border,
+                                      ? (isDark ? const Color(0xFF00D4FF) : ZevColors.primaryBlue)
+                                      : (isDark ? const Color(0xFF1E293B) : ZevColors.border),
                                 ),
                               ),
                               child: Row(
@@ -1797,10 +1814,10 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
                                                 deviceName,
                                                 maxLines: 1,
                                                 overflow: TextOverflow.ellipsis,
-                                                style: const TextStyle(
+                                                style: TextStyle(
                                                   fontSize: 13.5,
                                                   fontWeight: FontWeight.w800,
-                                                  color: ZevColors.deepNavy,
+                                                  color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                                                 ),
                                               ),
                                             ),
@@ -1965,10 +1982,12 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
       context: context,
       backgroundColor: Colors.transparent,
       builder: (ctx) => StatefulBuilder(
-        builder: (context, setModalState) => Container(
-          decoration: const BoxDecoration(
-            color: ZevColors.white,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        builder: (context, setModalState) {
+          final isDark = Theme.of(context).brightness == Brightness.dark;
+          return Container(
+          decoration: BoxDecoration(
+            color: isDark ? const Color(0xFF131927) : ZevColors.white,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
           ),
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
           child: SafeArea(
@@ -1988,20 +2007,20 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
                   ),
                 ),
                 const SizedBox(height: 18),
-                const Text(
+                Text(
                   "Download Your Information",
                   style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.w900,
-                    color: ZevColors.deepNavy,
+                    color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                   ),
                 ),
                 const SizedBox(height: 4),
-                const Text(
+                Text(
                   "Export your ZEV profile, posts, reels, stories, comments, messages, and privacy logs as a portable JSON file.",
                   style: TextStyle(
                     fontSize: 12.5,
-                    color: ZevColors.textSecondary,
+                    color: isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary,
                     height: 1.4,
                   ),
                 ),
@@ -2009,23 +2028,23 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
                 Container(
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
-                    color: ZevColors.softSurface,
+                    color: isDark ? const Color(0xFF1A2234) : ZevColors.softSurface,
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: ZevColors.border),
+                    border: Border.all(color: isDark ? const Color(0xFF1E293B) : ZevColors.border),
                   ),
-                  child: const Column(
+                  child: Column(
                     children: [
-                      _DataRow(
+                      const _DataRow(
                         label: "Profile & Privacy Settings",
                         format: "JSON",
                       ),
-                      Divider(color: ZevColors.border, height: 16),
-                      _DataRow(
+                      Divider(color: isDark ? const Color(0xFF1E293B) : ZevColors.border, height: 16),
+                      const _DataRow(
                         label: "Posts, Reels, Stories & Media Links",
                         format: "Full Metadata",
                       ),
-                      Divider(color: ZevColors.border, height: 16),
-                      _DataRow(
+                      Divider(color: isDark ? const Color(0xFF1E293B) : ZevColors.border, height: 16),
+                      const _DataRow(
                         label: "Comments, Social Graph & DMs",
                         format: "Portable Archive",
                       ),
@@ -2104,10 +2123,11 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
               ],
             ),
           ),
-        ),
-      ),
-    );
-  }
+        );
+      },
+    ),
+  );
+}
 
   // ===========================================================================
   // 8. ACCOUNT DEACTIVATION & PERMANENT DELETION
@@ -2120,22 +2140,24 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
       context: context,
       barrierDismissible: !isWorking,
       builder: (ctx) => StatefulBuilder(
-        builder: (context, setDlgState) => AlertDialog(
-          backgroundColor: ZevColors.white,
+        builder: (context, setDlgState) {
+          final isDark = Theme.of(context).brightness == Brightness.dark;
+          return AlertDialog(
+          backgroundColor: isDark ? const Color(0xFF131927) : ZevColors.white,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(22),
           ),
-          title: const Text(
+          title: Text(
             'Deactivate Account?',
             style: TextStyle(
               fontWeight: FontWeight.w900,
-              color: ZevColors.deepNavy,
+              color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
             ),
           ),
-          content: const Text(
+          content: Text(
             'Your profile, posts, reels, and comments will be hidden immediately. You can reactivate your account anytime by signing back in.',
             style: TextStyle(
-              color: ZevColors.textSecondary,
+              color: isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary,
               fontSize: 13.5,
               height: 1.45,
             ),
@@ -2143,7 +2165,12 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
           actions: [
             TextButton(
               onPressed: isWorking ? null : () => Navigator.pop(ctx),
-              child: const Text('Cancel'),
+              child: Text(
+                'Cancel',
+                style: TextStyle(
+                  color: isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary,
+                ),
+              ),
             ),
             ElevatedButton(
               onPressed: isWorking
@@ -2188,7 +2215,8 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
                   : const Text('Deactivate'),
             ),
           ],
-        ),
+        );
+        },
       ),
     );
   }
@@ -2204,9 +2232,10 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
       barrierDismissible: false,
       builder: (ctx) => StatefulBuilder(
         builder: (context, setDlgState) {
+          final isDark = Theme.of(context).brightness == Brightness.dark;
           final canDelete = confirmCtrl.text.trim().toUpperCase() == 'DELETE';
           return AlertDialog(
-            backgroundColor: ZevColors.white,
+            backgroundColor: isDark ? const Color(0xFF131927) : ZevColors.white,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(22),
             ),
@@ -2231,10 +2260,10 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
+                  Text(
                     'This permanently removes your ZEV profile, photos, reels, stories, messages, and media from Cloudflare R2. This action cannot be undone.',
                     style: TextStyle(
-                      color: ZevColors.textSecondary,
+                      color: isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary,
                       fontSize: 13,
                       height: 1.45,
                     ),
@@ -2242,13 +2271,19 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
                   const SizedBox(height: 14),
                   TextField(
                     controller: reasonCtrl,
+                    style: TextStyle(color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy),
                     decoration: InputDecoration(
                       labelText: 'Reason (optional)',
+                      labelStyle: TextStyle(color: isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary),
                       filled: true,
-                      fillColor: ZevColors.softSurface,
+                      fillColor: isDark ? const Color(0xFF1A2234) : ZevColors.softSurface,
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
-                        borderSide: const BorderSide(color: ZevColors.border),
+                        borderSide: BorderSide(color: isDark ? const Color(0xFF1E293B) : ZevColors.border),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: BorderSide(color: isDark ? const Color(0xFF1E293B) : ZevColors.border),
                       ),
                     ),
                   ),
@@ -2256,14 +2291,21 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
                   TextField(
                     controller: confirmCtrl,
                     onChanged: (_) => setDlgState(() {}),
+                    style: TextStyle(color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy),
                     decoration: InputDecoration(
                       labelText: 'Type DELETE to confirm',
+                      labelStyle: TextStyle(color: isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary),
                       hintText: 'DELETE',
+                      hintStyle: TextStyle(color: isDark ? const Color(0xFF64748B) : ZevColors.textMuted),
                       filled: true,
-                      fillColor: ZevColors.softSurface,
+                      fillColor: isDark ? const Color(0xFF1A2234) : ZevColors.softSurface,
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
-                        borderSide: const BorderSide(color: ZevColors.border),
+                        borderSide: BorderSide(color: isDark ? const Color(0xFF1E293B) : ZevColors.border),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: BorderSide(color: isDark ? const Color(0xFF1E293B) : ZevColors.border),
                       ),
                     ),
                   ),
@@ -2332,26 +2374,27 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
-      backgroundColor: ZevColors.softSurface,
+      backgroundColor: isDark ? const Color(0xFF0B0F19) : ZevColors.softSurface,
       appBar: AppBar(
-        backgroundColor: ZevColors.white,
+        backgroundColor: isDark ? const Color(0xFF131927) : ZevColors.white,
         elevation: 0,
         surfaceTintColor: Colors.transparent,
         leading: IconButton(
-          icon: const Icon(
+          icon: Icon(
             Icons.arrow_back_ios_new_rounded,
-            color: ZevColors.deepNavy,
+            color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
             size: 20,
           ),
           onPressed: () => Navigator.pop(context),
         ),
-        title: const Text(
+        title: Text(
           "Account Privacy & Security",
           style: TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.w900,
-            color: ZevColors.deepNavy,
+            color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
             letterSpacing: -0.3,
           ),
         ),
@@ -2370,24 +2413,32 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: ZevColors.white,
+                color: isDark ? const Color(0xFF131927) : ZevColors.white,
                 borderRadius: BorderRadius.circular(22),
                 border: Border.all(
-                  color: ZevColors.white.withValues(alpha: 0.95),
+                  color: isDark ? const Color(0xFF1E293B) : ZevColors.white.withValues(alpha: 0.95),
                   width: 1.2,
                 ),
-                boxShadow: [
-                  BoxShadow(
-                    color: ZevColors.deepNavy.withValues(alpha: 0.04),
-                    blurRadius: 12,
-                    offset: const Offset(0, 4),
-                  ),
-                  const BoxShadow(
-                    color: ZevColors.white,
-                    blurRadius: 4,
-                    offset: Offset(0, -1),
-                  ),
-                ],
+                boxShadow: isDark
+                    ? [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.3),
+                          blurRadius: 12,
+                          offset: const Offset(0, 4),
+                        ),
+                      ]
+                    : [
+                        BoxShadow(
+                          color: ZevColors.deepNavy.withValues(alpha: 0.04),
+                          blurRadius: 12,
+                          offset: const Offset(0, 4),
+                        ),
+                        const BoxShadow(
+                          color: ZevColors.white,
+                          blurRadius: 4,
+                          offset: Offset(0, -1),
+                        ),
+                      ],
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -2397,49 +2448,49 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
                       Container(
                         padding: const EdgeInsets.all(10),
                         decoration: BoxDecoration(
-                          color: ZevColors.secondaryBlue.withValues(alpha: 0.12),
+                          color: (isDark ? const Color(0xFF38BDF8) : ZevColors.secondaryBlue).withValues(alpha: 0.12),
                           borderRadius: BorderRadius.circular(14),
                         ),
-                        child: const Icon(
+                        child: Icon(
                           Icons.lock_outline_rounded,
-                          color: ZevColors.secondaryBlue,
+                          color: isDark ? const Color(0xFF38BDF8) : ZevColors.secondaryBlue,
                           size: 24,
                         ),
                       ),
                       const SizedBox(width: 14),
-                      const Expanded(
+                      Expanded(
                         child: Text(
                           "Private Account",
                           style: TextStyle(
                             fontSize: 15.5,
                             fontWeight: FontWeight.w900,
-                            color: ZevColors.deepNavy,
+                            color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                           ),
                         ),
                       ),
                       if (_isSavingPrivacy)
-                        const SizedBox(
+                        SizedBox(
                           width: 22,
                           height: 22,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            color: ZevColors.secondaryBlue,
+                            color: isDark ? const Color(0xFF38BDF8) : ZevColors.secondaryBlue,
                           ),
                         )
                       else
                         Switch.adaptive(
                           value: _isPrivate,
-                          activeTrackColor: ZevColors.secondaryBlue,
+                          activeTrackColor: isDark ? const Color(0xFF38BDF8) : ZevColors.secondaryBlue,
                           onChanged: _togglePrivateAccount,
                         ),
                     ],
                   ),
                   const SizedBox(height: 10),
-                  const Text(
+                  Text(
                     "When your account is private, only people you approve can follow you and view your photos, reels, and stories. Existing followers won't be affected.",
                     style: TextStyle(
                       fontSize: 12,
-                      color: ZevColors.textSecondary,
+                      color: isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary,
                       height: 1.45,
                     ),
                   ),
@@ -2741,26 +2792,35 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
     Color? badgeColor,
     VoidCallback? onTap,
   }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: isDark ? const Color(0xFF131927) : Colors.white,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(
-          color: Colors.white.withValues(alpha: 0.95),
+          color: isDark ? const Color(0xFF1E293B) : Colors.white.withValues(alpha: 0.95),
           width: 1.2,
         ),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF0F172A).withValues(alpha: 0.04),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-          const BoxShadow(
-            color: Colors.white,
-            blurRadius: 3,
-            offset: Offset(0, -1),
-          ),
-        ],
+        boxShadow: isDark
+            ? [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.25),
+                  blurRadius: 8,
+                  offset: const Offset(0, 2),
+                ),
+              ]
+            : [
+                BoxShadow(
+                  color: const Color(0xFF0F172A).withValues(alpha: 0.04),
+                  blurRadius: 8,
+                  offset: const Offset(0, 2),
+                ),
+                const BoxShadow(
+                  color: Colors.white,
+                  blurRadius: 3,
+                  offset: Offset(0, -1),
+                ),
+              ],
       ),
       child: Material(
         color: Colors.transparent,
@@ -2791,18 +2851,18 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
                     children: [
                       Text(
                         title,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w800,
-                          color: Color(0xFF0F172A),
+                          color: isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A),
                         ),
                       ),
                       const SizedBox(height: 2),
                       Text(
                         subtitle,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 11.5,
-                          color: Color(0xFF64748B),
+                          color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
                         ),
                       ),
                     ],
@@ -2814,7 +2874,7 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
                     padding:
                         const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                     decoration: BoxDecoration(
-                      color: (badgeColor ?? const Color(0xFF0284C7))
+                      color: (badgeColor ?? (isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7)))
                           .withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(10),
                     ),
@@ -2823,7 +2883,7 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w800,
-                        color: badgeColor ?? const Color(0xFF0284C7),
+                        color: badgeColor ?? (isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7)),
                       ),
                     ),
                   ),
@@ -2831,10 +2891,10 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
                 if (trailing != null)
                   trailing
                 else
-                  const Icon(
+                  Icon(
                     Icons.arrow_forward_ios_rounded,
                     size: 13,
-                    color: Color(0xFFCBD5E1),
+                    color: isDark ? const Color(0xFF475569) : const Color(0xFFCBD5E1),
                   ),
               ],
             ),
@@ -2853,23 +2913,24 @@ class _DataRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Text(
           label,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 13,
             fontWeight: FontWeight.w700,
-            color: Color(0xFF0F172A),
+            color: isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A),
           ),
         ),
         Text(
           format,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.w600,
-            color: Color(0xFF0284C7),
+            color: isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7),
           ),
         ),
       ],

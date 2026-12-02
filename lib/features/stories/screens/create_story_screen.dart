@@ -104,6 +104,16 @@ class _CreateStoryScreenState extends State<CreateStoryScreen>
   // Timer animation for simulated Live Preview progress bar
   late final AnimationController _previewTimerAnim;
 
+  // Adaptive Dark Mode getters
+  bool get _isDark => Theme.of(context).brightness == Brightness.dark;
+  Color get _canvasColor => _isDark ? const Color(0xFF0B0F19) : ZevColors.white;
+  Color get _cardColor => _isDark ? const Color(0xFF131927) : ZevColors.white;
+  Color get _innerColor => _isDark ? const Color(0xFF1A2234) : const Color(0xFFF1F5F9);
+  Color get _borderColor => _isDark ? const Color(0xFF1E293B) : ZevColors.border;
+  Color get _textColor => _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy;
+  Color get _textSecColor => _isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary;
+  Color get _textMutedColor => _isDark ? const Color(0xFF64748B) : ZevColors.textMuted;
+
   @override
   void initState() {
     super.initState();
@@ -385,25 +395,25 @@ class _CreateStoryScreenState extends State<CreateStoryScreen>
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: ZevColors.white,
+        backgroundColor: _cardColor,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text(
+        title: Text(
           "Discard story?",
           style: TextStyle(
-            color: ZevColors.deepNavy,
+            color: _textColor,
             fontWeight: FontWeight.w800,
           ),
         ),
-        content: const Text(
+        content: Text(
           "If you exit now, any edits and photos will be discarded.",
-          style: TextStyle(color: ZevColors.textSecondary),
+          style: TextStyle(color: _textSecColor),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text(
+            child: Text(
               "Keep Editing",
-              style: TextStyle(color: ZevColors.textMuted),
+              style: TextStyle(color: _textMutedColor),
             ),
           ),
           TextButton(
@@ -427,7 +437,7 @@ class _CreateStoryScreenState extends State<CreateStoryScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: ZevColors.white, // Pristine ZEV Light Mode
+      backgroundColor: _canvasColor,
       body: SafeArea(
         child: Stack(
           children: [
@@ -441,7 +451,7 @@ class _CreateStoryScreenState extends State<CreateStoryScreen>
               ),
             ),
 
-            // 2. Top Navigation Bar (Light Mode)
+            // 2. Top Navigation Bar
             Positioned(
               top: 8,
               left: 14,
@@ -456,12 +466,16 @@ class _CreateStoryScreenState extends State<CreateStoryScreen>
                       child: Container(
                         padding: const EdgeInsets.all(3),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFF1F5F9),
+                          color: _innerColor,
                           borderRadius: BorderRadius.circular(20),
-                          border: Border.all(color: Colors.white, width: 1.5),
+                          border: Border.all(
+                            color: _isDark ? _borderColor : Colors.white,
+                            width: 1.5,
+                          ),
                           boxShadow: [
                             BoxShadow(
-                              color: const Color(0xFF0F172A).withValues(alpha: 0.04),
+                              color: (_isDark ? Colors.black : const Color(0xFF0F172A))
+                                  .withValues(alpha: _isDark ? 0.25 : 0.04),
                               blurRadius: 8,
                               offset: const Offset(0, 2),
                             ),
@@ -494,20 +508,24 @@ class _CreateStoryScreenState extends State<CreateStoryScreen>
                           width: 38,
                           height: 38,
                           decoration: BoxDecoration(
-                            color: const Color(0xFFF1F5F9),
+                            color: _innerColor,
                             shape: BoxShape.circle,
-                            border: Border.all(color: Colors.white, width: 1.5),
+                            border: Border.all(
+                              color: _isDark ? _borderColor : Colors.white,
+                              width: 1.5,
+                            ),
                             boxShadow: [
                               BoxShadow(
-                                color: const Color(0xFF0F172A).withValues(alpha: 0.05),
+                                color: (_isDark ? Colors.black : const Color(0xFF0F172A))
+                                    .withValues(alpha: _isDark ? 0.25 : 0.05),
                                 blurRadius: 6,
                                 offset: const Offset(0, 2),
                               ),
                             ],
                           ),
-                          child: const Icon(
+                          child: Icon(
                             Icons.close_rounded,
-                            color: ZevColors.deepNavy,
+                            color: _textColor,
                             size: 20,
                           ),
                         ),
@@ -533,17 +551,18 @@ class _CreateStoryScreenState extends State<CreateStoryScreen>
                                 decoration: BoxDecoration(
                                   color: _isEditingText
                                       ? ZevColors.primaryBlue
-                                      : const Color(0xFFF1F5F9),
+                                      : _innerColor,
                                   shape: BoxShape.circle,
                                   border: Border.all(
                                     color: _isEditingText
                                         ? ZevColors.primaryBlue
-                                        : Colors.white,
+                                        : (_isDark ? _borderColor : Colors.white),
                                     width: 1.5,
                                   ),
                                   boxShadow: [
                                     BoxShadow(
-                                      color: const Color(0xFF0F172A).withValues(alpha: 0.05),
+                                      color: (_isDark ? Colors.black : const Color(0xFF0F172A))
+                                          .withValues(alpha: _isDark ? 0.25 : 0.05),
                                       blurRadius: 6,
                                       offset: const Offset(0, 2),
                                     ),
@@ -553,8 +572,8 @@ class _CreateStoryScreenState extends State<CreateStoryScreen>
                                   child: Icon(
                                     Icons.title_rounded,
                                     color: _isEditingText
-                                        ? Colors.white
-                                        : ZevColors.deepNavy,
+                                        ? (_isDark ? const Color(0xFF080D1A) : Colors.white)
+                                        : _textColor,
                                     size: 20,
                                   ),
                                 ),
@@ -575,26 +594,27 @@ class _CreateStoryScreenState extends State<CreateStoryScreen>
                                 width: 38,
                                 height: 38,
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFFF1F5F9),
+                                  color: _innerColor,
                                   shape: BoxShape.circle,
                                   border: Border.all(
                                     color: _filterColors[_activeFilterIndex] != null
                                         ? ZevColors.primaryBlue
-                                        : Colors.white,
+                                        : (_isDark ? _borderColor : Colors.white),
                                     width: 1.5,
                                   ),
                                   boxShadow: [
                                     BoxShadow(
-                                      color: const Color(0xFF0F172A).withValues(alpha: 0.05),
+                                      color: (_isDark ? Colors.black : const Color(0xFF0F172A))
+                                          .withValues(alpha: _isDark ? 0.25 : 0.05),
                                       blurRadius: 6,
                                       offset: const Offset(0, 2),
                                     ),
                                   ],
                                 ),
-                                child: const Center(
+                                child: Center(
                                   child: Icon(
                                     Icons.auto_awesome_rounded,
-                                    color: ZevColors.deepNavy,
+                                    color: _textColor,
                                     size: 19,
                                   ),
                                 ),
@@ -620,18 +640,18 @@ class _CreateStoryScreenState extends State<CreateStoryScreen>
                                 decoration: BoxDecoration(
                                   color: _activeSticker != null
                                       ? const Color(0xFF0284C7)
-                                      : const Color(0xFFF1F5F9),
+                                      : _innerColor,
                                   shape: BoxShape.circle,
                                   border: Border.all(
                                     color: _activeSticker != null
                                         ? const Color(0xFF0284C7)
-                                        : Colors.white,
+                                        : (_isDark ? _borderColor : Colors.white),
                                     width: 1.5,
                                   ),
                                   boxShadow: [
                                     BoxShadow(
-                                      color: const Color(0xFF0F172A)
-                                          .withValues(alpha: 0.05),
+                                      color: (_isDark ? Colors.black : const Color(0xFF0F172A))
+                                          .withValues(alpha: _isDark ? 0.25 : 0.05),
                                       blurRadius: 6,
                                       offset: const Offset(0, 2),
                                     ),
@@ -642,7 +662,7 @@ class _CreateStoryScreenState extends State<CreateStoryScreen>
                                     Icons.sticky_note_2_rounded,
                                     color: _activeSticker != null
                                         ? Colors.white
-                                        : ZevColors.deepNavy,
+                                        : _textColor,
                                     size: 19,
                                   ),
                                 ),
@@ -693,20 +713,24 @@ class _CreateStoryScreenState extends State<CreateStoryScreen>
         duration: const Duration(milliseconds: 200),
         padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
         decoration: BoxDecoration(
-          color: isSelected ? Colors.white : Colors.transparent,
+          color: isSelected
+              ? (_isDark ? const Color(0xFF222F43) : Colors.white)
+              : Colors.transparent,
           borderRadius: BorderRadius.circular(16),
           boxShadow: isSelected
               ? [
                   BoxShadow(
-                    color: const Color(0xFF0F172A).withValues(alpha: 0.08),
+                    color: (_isDark ? Colors.black : const Color(0xFF0F172A))
+                        .withValues(alpha: _isDark ? 0.35 : 0.08),
                     blurRadius: 6,
                     offset: const Offset(0, 2),
                   ),
-                  const BoxShadow(
-                    color: Colors.white,
-                    blurRadius: 2,
-                    offset: Offset(0, -1),
-                  ),
+                  if (!_isDark)
+                    const BoxShadow(
+                      color: Colors.white,
+                      blurRadius: 2,
+                      offset: Offset(0, -1),
+                    ),
                 ]
               : null,
         ),
@@ -716,7 +740,7 @@ class _CreateStoryScreenState extends State<CreateStoryScreen>
             Icon(
               icon,
               size: 15,
-              color: isSelected ? ZevColors.deepNavy : const Color(0xFF64748B),
+              color: isSelected ? _textColor : _textMutedColor,
             ),
             const SizedBox(width: 4),
             Text(
@@ -724,7 +748,7 @@ class _CreateStoryScreenState extends State<CreateStoryScreen>
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-                color: isSelected ? ZevColors.deepNavy : const Color(0xFF64748B),
+                color: isSelected ? _textColor : _textMutedColor,
               ),
             ),
           ],
@@ -733,7 +757,7 @@ class _CreateStoryScreenState extends State<CreateStoryScreen>
     );
   }
 
-  // 1. Studio Editor View (Light Mode)
+  // 1. Studio Editor View
   Widget _buildStudioEditorView() {
     if (_selectedImage == null) {
       return _buildEmptyStudioCanvas();
@@ -749,10 +773,10 @@ class _CreateStoryScreenState extends State<CreateStoryScreen>
             child: Container(
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(24),
-                border: Border.all(color: ZevColors.border, width: 1.2),
+                border: Border.all(color: _borderColor, width: 1.2),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.04),
+                    color: Colors.black.withValues(alpha: _isDark ? 0.35 : 0.04),
                     blurRadius: 16,
                     offset: const Offset(0, 4),
                   ),
@@ -898,7 +922,7 @@ class _CreateStoryScreenState extends State<CreateStoryScreen>
           child: _buildAudienceSelectorRow(),
         ),
 
-        // Bottom Story Action Bar (Light Mode)
+        // Bottom Story Action Bar
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
           child: Row(
@@ -907,23 +931,23 @@ class _CreateStoryScreenState extends State<CreateStoryScreen>
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                 decoration: BoxDecoration(
-                  color: ZevColors.softSurface,
+                  color: _innerColor,
                   borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: ZevColors.border, width: 1.0),
+                  border: Border.all(color: _borderColor, width: 1.0),
                 ),
-                child: const Row(
+                child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(
+                    const Icon(
                       Icons.schedule_rounded,
                       color: ZevColors.primaryBlue,
                       size: 16,
                     ),
-                    SizedBox(width: 6),
+                    const SizedBox(width: 6),
                     Text(
                       "24 Hours",
                       style: TextStyle(
-                        color: ZevColors.deepNavy,
+                        color: _textColor,
                         fontSize: 12.5,
                         fontWeight: FontWeight.w700,
                       ),
@@ -1037,9 +1061,9 @@ class _CreateStoryScreenState extends State<CreateStoryScreen>
     return Container(
       padding: const EdgeInsets.all(6),
       decoration: BoxDecoration(
-        color: ZevColors.softSurface,
+        color: _innerColor,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: ZevColors.border),
+        border: Border.all(color: _borderColor),
       ),
       child: Row(
         children: [
@@ -1053,10 +1077,10 @@ class _CreateStoryScreenState extends State<CreateStoryScreen>
                 duration: const Duration(milliseconds: 180),
                 padding: const EdgeInsets.symmetric(vertical: 8),
                 decoration: BoxDecoration(
-                  color: !_isCloseFriends ? ZevColors.white : Colors.transparent,
+                  color: !_isCloseFriends ? _cardColor : Colors.transparent,
                   borderRadius: BorderRadius.circular(13),
                   border: Border.all(
-                    color: !_isCloseFriends ? ZevColors.border : Colors.transparent,
+                    color: !_isCloseFriends ? _borderColor : Colors.transparent,
                   ),
                 ),
                 child: Row(
@@ -1067,7 +1091,7 @@ class _CreateStoryScreenState extends State<CreateStoryScreen>
                       size: 15,
                       color: !_isCloseFriends
                           ? ZevColors.secondaryBlue
-                          : ZevColors.textMuted,
+                          : _textMutedColor,
                     ),
                     const SizedBox(width: 6),
                     Text(
@@ -1076,8 +1100,8 @@ class _CreateStoryScreenState extends State<CreateStoryScreen>
                         fontSize: 12.5,
                         fontWeight: FontWeight.w800,
                         color: !_isCloseFriends
-                            ? ZevColors.deepNavy
-                            : ZevColors.textMuted,
+                            ? _textColor
+                            : _textMutedColor,
                       ),
                     ),
                   ],
@@ -1114,7 +1138,7 @@ class _CreateStoryScreenState extends State<CreateStoryScreen>
                       size: 16,
                       color: _isCloseFriends
                           ? ZevColors.successGreen
-                          : ZevColors.textMuted,
+                          : _textMutedColor,
                     ),
                     const SizedBox(width: 6),
                     Text(
@@ -1124,7 +1148,7 @@ class _CreateStoryScreenState extends State<CreateStoryScreen>
                         fontWeight: FontWeight.w800,
                         color: _isCloseFriends
                             ? ZevColors.successGreen
-                            : ZevColors.textMuted,
+                            : _textMutedColor,
                       ),
                     ),
                   ],
@@ -1141,14 +1165,14 @@ class _CreateStoryScreenState extends State<CreateStoryScreen>
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
               decoration: BoxDecoration(
-                color: ZevColors.white,
+                color: _cardColor,
                 borderRadius: BorderRadius.circular(13),
-                border: Border.all(color: ZevColors.border),
+                border: Border.all(color: _borderColor),
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.tune_rounded,
                 size: 16,
-                color: ZevColors.deepNavy,
+                color: _textColor,
               ),
             ),
           ),
@@ -1162,12 +1186,13 @@ class _CreateStoryScreenState extends State<CreateStoryScreen>
       margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
-        color: ZevColors.white,
+        color: _cardColor,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: ZevColors.border, width: 1.2),
+        border: Border.all(color: _borderColor, width: 1.2),
         boxShadow: [
           BoxShadow(
-            color: ZevColors.deepNavy.withValues(alpha: 0.04),
+            color: (_isDark ? Colors.black : ZevColors.deepNavy)
+                .withValues(alpha: _isDark ? 0.35 : 0.04),
             blurRadius: 10,
             offset: const Offset(0, 3),
           ),
@@ -1185,10 +1210,10 @@ class _CreateStoryScreenState extends State<CreateStoryScreen>
                   _uploadStage.isNotEmpty ? _uploadStage : 'Uploading story...',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
-                    color: ZevColors.deepNavy,
+                    color: _textColor,
                   ),
                 ),
               ),
@@ -1209,7 +1234,7 @@ class _CreateStoryScreenState extends State<CreateStoryScreen>
             child: LinearProgressIndicator(
               value: _uploadProgress > 0 ? _uploadProgress : null,
               minHeight: 6,
-              backgroundColor: ZevColors.softSurface,
+              backgroundColor: _innerColor,
               valueColor: const AlwaysStoppedAnimation<Color>(
                 ZevColors.primaryBlue,
               ),
@@ -1251,14 +1276,14 @@ class _CreateStoryScreenState extends State<CreateStoryScreen>
           TextButton(
             onPressed: _isPublishing ? null : _publishStory,
             style: TextButton.styleFrom(
-              backgroundColor: ZevColors.white,
-              foregroundColor: ZevColors.deepNavy,
+              backgroundColor: _cardColor,
+              foregroundColor: _textColor,
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               minimumSize: Size.zero,
               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(10),
-                side: const BorderSide(color: ZevColors.border),
+                side: BorderSide(color: _borderColor),
               ),
             ),
             child: const Text(
@@ -1271,7 +1296,7 @@ class _CreateStoryScreenState extends State<CreateStoryScreen>
     );
   }
 
-  // Empty canvas with Gallery & Camera Pickers (Light Mode)
+  // Empty canvas with Gallery & Camera Pickers
   Widget _buildEmptyStudioCanvas() {
     return Center(
       child: Padding(
@@ -1304,24 +1329,24 @@ class _CreateStoryScreenState extends State<CreateStoryScreen>
               ),
             ),
             const SizedBox(height: 22),
-            const Text(
+            Text(
               "Create a Story",
               style: TextStyle(
                 fontSize: 24,
                 fontWeight: FontWeight.w900,
-                color: ZevColors.deepNavy,
+                color: _textColor,
                 letterSpacing: -0.5,
               ),
             ),
             const SizedBox(height: 8),
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 16),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Text(
                 "Share photos and daily updates that automatically vanish after 24 hours.",
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 13.5,
-                  color: Color(0xFF64748B),
+                  color: _textMutedColor,
                   height: 1.4,
                   fontWeight: FontWeight.w500,
                 ),
@@ -1377,20 +1402,22 @@ class _CreateStoryScreenState extends State<CreateStoryScreen>
   }) {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: _cardColor,
         borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: Colors.white, width: 1.5),
+        border: Border.all(color: _isDark ? _borderColor : Colors.white, width: 1.5),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF0F172A).withValues(alpha: 0.05),
+            color: (_isDark ? Colors.black : const Color(0xFF0F172A))
+                .withValues(alpha: _isDark ? 0.35 : 0.05),
             blurRadius: 14,
             offset: const Offset(0, 4),
           ),
-          const BoxShadow(
-            color: Colors.white,
-            blurRadius: 4,
-            offset: Offset(0, -1),
-          ),
+          if (!_isDark)
+            const BoxShadow(
+              color: Colors.white,
+              blurRadius: 4,
+              offset: Offset(0, -1),
+            ),
         ],
       ),
       child: Material(
@@ -1430,19 +1457,19 @@ class _CreateStoryScreenState extends State<CreateStoryScreen>
                 const SizedBox(height: 12),
                 Text(
                   title,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 14.5,
                     fontWeight: FontWeight.w800,
-                    color: ZevColors.deepNavy,
+                    color: _textColor,
                   ),
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 2),
                 Text(
                   subtitle,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11,
-                    color: ZevColors.textMuted,
+                    color: _textMutedColor,
                     fontWeight: FontWeight.w500,
                   ),
                   textAlign: TextAlign.center,
@@ -1455,34 +1482,34 @@ class _CreateStoryScreenState extends State<CreateStoryScreen>
     );
   }
 
-  // 2. THE SHOWSTOPPER: Live 1:1 Instagram Story Player Replica (Surrounded by Light Theme)
+  // 2. Live Story Player Replica
   Widget _buildLiveStoryPreviewView() {
     if (_selectedImage == null) {
       return Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(
+            Icon(
               Icons.image_not_supported_outlined,
-              color: ZevColors.textMuted,
+              color: _textMutedColor,
               size: 44,
             ),
             const SizedBox(height: 12),
-            const Text(
+            Text(
               "Select a photo first to preview your story.",
-              style: TextStyle(color: ZevColors.textSecondary, fontSize: 14),
+              style: TextStyle(color: _textSecColor, fontSize: 14),
             ),
             const SizedBox(height: 16),
             ElevatedButton(
               onPressed: () => _pickImage(ImageSource.gallery),
               style: ElevatedButton.styleFrom(
                 backgroundColor: ZevColors.primaryBlue,
-                foregroundColor: ZevColors.deepNavy,
+                foregroundColor: const Color(0xFF080D1A),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(16),
                 ),
               ),
-              child: const Text("Pick Photo"),
+              child: const Text("Pick Photo", style: TextStyle(fontWeight: FontWeight.w800)),
             ),
           ],
         ),
@@ -1499,22 +1526,22 @@ class _CreateStoryScreenState extends State<CreateStoryScreen>
           margin: const EdgeInsets.fromLTRB(16, 56, 16, 10),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
           decoration: BoxDecoration(
-            color: ZevColors.softSurface,
+            color: _innerColor,
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: ZevColors.border),
+            border: Border.all(color: _borderColor),
           ),
-          child: const Row(
+          child: Row(
             children: [
-              Icon(Icons.auto_awesome_rounded,
+              const Icon(Icons.auto_awesome_rounded,
                   color: ZevColors.primaryBlue, size: 16),
-              SizedBox(width: 8),
+              const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   "Live Story Preview: Exactly how followers will watch your 24h Story.",
                   style: TextStyle(
                     fontSize: 11.5,
                     fontWeight: FontWeight.w700,
-                    color: ZevColors.deepNavy,
+                    color: _textColor,
                   ),
                 ),
               ),
@@ -1529,10 +1556,10 @@ class _CreateStoryScreenState extends State<CreateStoryScreen>
             child: Container(
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(24),
-                border: Border.all(color: ZevColors.border, width: 1.5),
+                border: Border.all(color: _borderColor, width: 1.5),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.08),
+                    color: Colors.black.withValues(alpha: _isDark ? 0.45 : 0.08),
                     blurRadius: 20,
                     offset: const Offset(0, 4),
                   ),
@@ -1705,7 +1732,7 @@ class _CreateStoryScreenState extends State<CreateStoryScreen>
 
         if (_errorMessage != null) _buildErrorRetryBanner(),
 
-        // Bottom Action Button to Publish directly from Preview (Light Mode)
+        // Bottom Action Button to Publish directly from Preview
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
           child: SizedBox(
@@ -1714,12 +1741,12 @@ class _CreateStoryScreenState extends State<CreateStoryScreen>
             child: ElevatedButton.icon(
               onPressed: _isPublishing ? null : _publishStory,
               icon: _isPublishing
-                  ? const SizedBox(
+                  ? SizedBox(
                       width: 18,
                       height: 18,
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
-                        color: ZevColors.deepNavy,
+                        color: _isDark ? const Color(0xFF080D1A) : ZevColors.deepNavy,
                       ),
                     )
                   : const Icon(Icons.send_rounded, size: 18),
@@ -1732,7 +1759,7 @@ class _CreateStoryScreenState extends State<CreateStoryScreen>
               ),
               style: ElevatedButton.styleFrom(
                 backgroundColor: ZevColors.primaryBlue,
-                foregroundColor: ZevColors.deepNavy,
+                foregroundColor: _isDark ? const Color(0xFF080D1A) : ZevColors.deepNavy,
                 elevation: 0,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(24),

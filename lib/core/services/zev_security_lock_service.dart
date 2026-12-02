@@ -427,6 +427,7 @@ class _PinVerificationDialogState extends State<_PinVerificationDialog>
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Dialog(
       backgroundColor: Colors.transparent,
       elevation: 0,
@@ -434,15 +435,26 @@ class _PinVerificationDialogState extends State<_PinVerificationDialog>
       child: Container(
         padding: const EdgeInsets.fromLTRB(22, 26, 22, 22),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: isDark ? const Color(0xFF131927) : Colors.white,
           borderRadius: BorderRadius.circular(28),
-          boxShadow: [
-            BoxShadow(
-              color: ZevColors.deepNavy.withValues(alpha: 0.18),
-              blurRadius: 32,
-              offset: const Offset(0, 8),
-            ),
-          ],
+          border: isDark
+              ? Border.all(color: const Color(0xFF1E293B), width: 1.5)
+              : null,
+          boxShadow: isDark
+              ? [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.5),
+                    blurRadius: 32,
+                    offset: const Offset(0, 8),
+                  ),
+                ]
+              : [
+                  BoxShadow(
+                    color: ZevColors.deepNavy.withValues(alpha: 0.18),
+                    blurRadius: 32,
+                    offset: const Offset(0, 8),
+                  ),
+                ],
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -461,21 +473,21 @@ class _PinVerificationDialogState extends State<_PinVerificationDialog>
               ),
             ),
             const SizedBox(height: 14),
-            const Text(
+            Text(
               'Security Verification',
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w900,
-                color: Color(0xFF0F172A),
+                color: isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A),
               ),
             ),
             const SizedBox(height: 6),
             Text(
               widget.reason,
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13,
-                color: Color(0xFF64748B),
+                color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
                 fontWeight: FontWeight.w500,
               ),
             ),
@@ -506,13 +518,17 @@ class _PinVerificationDialogState extends State<_PinVerificationDialog>
                               ? const Color(0xFFEF4444)
                               : (filled
                                   ? const Color(0xFF0284C7)
-                                  : const Color(0xFFE2E8F0)),
+                                  : (isDark
+                                      ? const Color(0xFF1E293B)
+                                      : const Color(0xFFE2E8F0))),
                           border: Border.all(
                             color: _hasError
                                 ? const Color(0xFFEF4444)
                                 : (filled
                                     ? const Color(0xFF0284C7)
-                                    : const Color(0xFFCBD5E1)),
+                                    : (isDark
+                                        ? const Color(0xFF334155)
+                                        : const Color(0xFFCBD5E1))),
                             width: 1.5,
                           ),
                         ),
@@ -538,15 +554,15 @@ class _PinVerificationDialogState extends State<_PinVerificationDialog>
             const SizedBox(height: 24),
 
             // Compact Numeric Keypad
-            _buildKeypad(),
+            _buildKeypad(isDark),
 
             const SizedBox(height: 14),
             TextButton(
               onPressed: () => Navigator.pop(context, false),
-              child: const Text(
+              child: Text(
                 'Cancel',
                 style: TextStyle(
-                  color: Color(0xFF94A3B8),
+                  color: isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8),
                   fontSize: 14,
                   fontWeight: FontWeight.w700,
                 ),
@@ -558,14 +574,14 @@ class _PinVerificationDialogState extends State<_PinVerificationDialog>
     );
   }
 
-  Widget _buildKeypad() {
+  Widget _buildKeypad(bool isDark) {
     return Column(
       children: [
-        _buildKeyRow(['1', '2', '3']),
+        _buildKeyRow(['1', '2', '3'], isDark),
         const SizedBox(height: 10),
-        _buildKeyRow(['4', '5', '6']),
+        _buildKeyRow(['4', '5', '6'], isDark),
         const SizedBox(height: 10),
-        _buildKeyRow(['7', '8', '9']),
+        _buildKeyRow(['7', '8', '9'], isDark),
         const SizedBox(height: 10),
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceEvenly,
@@ -576,7 +592,7 @@ class _PinVerificationDialogState extends State<_PinVerificationDialog>
                     onTap: _tryBiometric,
                   )
                 : const SizedBox(width: 64, height: 50),
-            _buildKey('0'),
+            _buildKey('0', isDark),
             _buildIconKey(
               icon: Icons.backspace_outlined,
               onTap: _onBackspace,
@@ -587,14 +603,14 @@ class _PinVerificationDialogState extends State<_PinVerificationDialog>
     );
   }
 
-  Widget _buildKeyRow(List<String> keys) {
+  Widget _buildKeyRow(List<String> keys, bool isDark) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-      children: keys.map((k) => _buildKey(k)).toList(),
+      children: keys.map((k) => _buildKey(k, isDark)).toList(),
     );
   }
 
-  Widget _buildKey(String digit) {
+  Widget _buildKey(String digit, bool isDark) {
     return InkWell(
       onTap: () => _onKeyTap(digit),
       borderRadius: BorderRadius.circular(16),
@@ -603,16 +619,18 @@ class _PinVerificationDialogState extends State<_PinVerificationDialog>
         height: 50,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: const Color(0xFFF8FAFC),
+          color: isDark ? const Color(0xFF1A2234) : const Color(0xFFF8FAFC),
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: const Color(0xFFE2E8F0)),
+          border: Border.all(
+            color: isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0),
+          ),
         ),
         child: Text(
           digit,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 21,
             fontWeight: FontWeight.w800,
-            color: Color(0xFF0F172A),
+            color: isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A),
           ),
         ),
       ),
@@ -714,6 +732,7 @@ class _PinSetupDialogState extends State<_PinSetupDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final currentPin = _step == 1 ? _firstPin : _secondPin;
 
     return Dialog(
@@ -723,15 +742,26 @@ class _PinSetupDialogState extends State<_PinSetupDialog> {
       child: Container(
         padding: const EdgeInsets.fromLTRB(22, 26, 22, 22),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: isDark ? const Color(0xFF131927) : Colors.white,
           borderRadius: BorderRadius.circular(28),
-          boxShadow: [
-            BoxShadow(
-              color: ZevColors.deepNavy.withValues(alpha: 0.18),
-              blurRadius: 32,
-              offset: const Offset(0, 8),
-            ),
-          ],
+          border: isDark
+              ? Border.all(color: const Color(0xFF1E293B), width: 1.5)
+              : null,
+          boxShadow: isDark
+              ? [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.5),
+                    blurRadius: 32,
+                    offset: const Offset(0, 8),
+                  ),
+                ]
+              : [
+                  BoxShadow(
+                    color: ZevColors.deepNavy.withValues(alpha: 0.18),
+                    blurRadius: 32,
+                    offset: const Offset(0, 8),
+                  ),
+                ],
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -752,10 +782,10 @@ class _PinSetupDialogState extends State<_PinSetupDialog> {
             const SizedBox(height: 14),
             Text(
               _step == 1 ? widget.title : 'Confirm Your PIN',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w900,
-                color: Color(0xFF0F172A),
+                color: isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A),
               ),
             ),
             const SizedBox(height: 6),
@@ -764,9 +794,9 @@ class _PinSetupDialogState extends State<_PinSetupDialog> {
                   ? widget.subtitle
                   : 'Re-enter your 4-digit PIN to confirm.',
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13,
-                color: Color(0xFF64748B),
+                color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
                 fontWeight: FontWeight.w500,
               ),
             ),
@@ -785,11 +815,15 @@ class _PinSetupDialogState extends State<_PinSetupDialog> {
                     shape: BoxShape.circle,
                     color: filled
                         ? const Color(0xFF0284C7)
-                        : const Color(0xFFE2E8F0),
+                        : (isDark
+                            ? const Color(0xFF1E293B)
+                            : const Color(0xFFE2E8F0)),
                     border: Border.all(
                       color: filled
                           ? const Color(0xFF0284C7)
-                          : const Color(0xFFCBD5E1),
+                          : (isDark
+                              ? const Color(0xFF334155)
+                              : const Color(0xFFCBD5E1)),
                       width: 1.5,
                     ),
                   ),
@@ -810,14 +844,14 @@ class _PinSetupDialogState extends State<_PinSetupDialog> {
             ],
 
             const SizedBox(height: 24),
-            _buildKeypad(),
+            _buildKeypad(isDark),
             const SizedBox(height: 14),
             TextButton(
               onPressed: () => Navigator.pop(context, false),
-              child: const Text(
+              child: Text(
                 'Cancel',
                 style: TextStyle(
-                  color: Color(0xFF94A3B8),
+                  color: isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8),
                   fontSize: 14,
                   fontWeight: FontWeight.w700,
                 ),
@@ -829,20 +863,20 @@ class _PinSetupDialogState extends State<_PinSetupDialog> {
     );
   }
 
-  Widget _buildKeypad() {
+  Widget _buildKeypad(bool isDark) {
     return Column(
       children: [
-        _buildKeyRow(['1', '2', '3']),
+        _buildKeyRow(['1', '2', '3'], isDark),
         const SizedBox(height: 10),
-        _buildKeyRow(['4', '5', '6']),
+        _buildKeyRow(['4', '5', '6'], isDark),
         const SizedBox(height: 10),
-        _buildKeyRow(['7', '8', '9']),
+        _buildKeyRow(['7', '8', '9'], isDark),
         const SizedBox(height: 10),
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceEvenly,
           children: [
             const SizedBox(width: 64, height: 50),
-            _buildKey('0'),
+            _buildKey('0', isDark),
             InkWell(
               onTap: _onBackspace,
               borderRadius: BorderRadius.circular(16),
@@ -860,14 +894,14 @@ class _PinSetupDialogState extends State<_PinSetupDialog> {
     );
   }
 
-  Widget _buildKeyRow(List<String> keys) {
+  Widget _buildKeyRow(List<String> keys, bool isDark) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-      children: keys.map((k) => _buildKey(k)).toList(),
+      children: keys.map((k) => _buildKey(k, isDark)).toList(),
     );
   }
 
-  Widget _buildKey(String digit) {
+  Widget _buildKey(String digit, bool isDark) {
     return InkWell(
       onTap: () => _onKeyTap(digit),
       borderRadius: BorderRadius.circular(16),
@@ -876,16 +910,18 @@ class _PinSetupDialogState extends State<_PinSetupDialog> {
         height: 50,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: const Color(0xFFF8FAFC),
+          color: isDark ? const Color(0xFF1A2234) : const Color(0xFFF8FAFC),
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: const Color(0xFFE2E8F0)),
+          border: Border.all(
+            color: isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0),
+          ),
         ),
         child: Text(
           digit,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 21,
             fontWeight: FontWeight.w800,
-            color: Color(0xFF0F172A),
+            color: isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A),
           ),
         ),
       ),

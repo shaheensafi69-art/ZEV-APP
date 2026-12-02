@@ -47,6 +47,7 @@ class _HashtagFeedScreenState extends State<HashtagFeedScreen> {
   List<ReelItem> _reels = [];
 
   String get _cleanTag => widget.tag.trim().replaceFirst(RegExp(r'^#+'), '');
+  bool get _isDark => mounted && Theme.of(context).brightness == Brightness.dark;
 
   @override
   void initState() {
@@ -149,23 +150,23 @@ class _HashtagFeedScreenState extends State<HashtagFeedScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: ZevColors.softSurface,
+      backgroundColor: _isDark ? const Color(0xFF0B0F19) : ZevColors.softSurface,
       appBar: AppBar(
-        backgroundColor: ZevColors.white,
+        backgroundColor: _isDark ? const Color(0xFF0B0F19) : ZevColors.white,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(
+          icon: Icon(
             Icons.arrow_back_ios_new_rounded,
-            color: ZevColors.deepNavy,
+            color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
             size: 20,
           ),
           onPressed: () => Navigator.of(context).pop(),
         ),
         title: Text(
           '#$_resolvedTag',
-          style: const TextStyle(
-            color: ZevColors.deepNavy,
+          style: TextStyle(
+            color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
             fontSize: 18,
             fontWeight: FontWeight.w900,
             letterSpacing: -0.3,
@@ -175,9 +176,9 @@ class _HashtagFeedScreenState extends State<HashtagFeedScreen> {
         actions: [
           IconButton(
             tooltip: 'Refresh',
-            icon: const Icon(
+            icon: Icon(
               Icons.refresh_rounded,
-              color: ZevColors.deepNavy,
+              color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
               size: 21,
             ),
             onPressed: _fetchHashtagContent,
@@ -185,7 +186,7 @@ class _HashtagFeedScreenState extends State<HashtagFeedScreen> {
         ],
       ),
       body: RefreshIndicator(
-        color: ZevColors.primaryBlue,
+        color: _isDark ? const Color(0xFF38BDF8) : ZevColors.primaryBlue,
         onRefresh: _fetchHashtagContent,
         child: CustomScrollView(
           physics: const AlwaysScrollableScrollPhysics(
@@ -232,16 +233,21 @@ class _HashtagFeedScreenState extends State<HashtagFeedScreen> {
       margin: const EdgeInsets.fromLTRB(14, 12, 14, 8),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: ZevColors.white,
+        color: _isDark ? const Color(0xFF131927) : ZevColors.white,
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: ZevColors.border, width: 1.2),
-        boxShadow: [
-          BoxShadow(
-            color: ZevColors.deepNavy.withValues(alpha: 0.045),
-            blurRadius: 16,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        border: Border.all(
+          color: _isDark ? const Color(0xFF1E293B) : ZevColors.border,
+          width: 1.2,
+        ),
+        boxShadow: _isDark
+            ? []
+            : [
+                BoxShadow(
+                  color: ZevColors.deepNavy.withValues(alpha: 0.045),
+                  blurRadius: 16,
+                  offset: const Offset(0, 4),
+                ),
+              ],
       ),
       child: Row(
         children: [
@@ -253,7 +259,8 @@ class _HashtagFeedScreenState extends State<HashtagFeedScreen> {
               borderRadius: BorderRadius.circular(18),
               boxShadow: [
                 BoxShadow(
-                  color: ZevColors.primaryBlue.withValues(alpha: 0.28),
+                  color: (_isDark ? const Color(0xFF38BDF8) : ZevColors.primaryBlue)
+                      .withValues(alpha: 0.28),
                   blurRadius: 12,
                   offset: const Offset(0, 4),
                 ),
@@ -279,20 +286,20 @@ class _HashtagFeedScreenState extends State<HashtagFeedScreen> {
                   '#$_resolvedTag',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.w900,
-                    color: ZevColors.deepNavy,
+                    color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                     letterSpacing: -0.3,
                   ),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   '${_formatCount(total)} total  •  ${_formatCount(_postsCount)} posts  •  ${_formatCount(_reelsCount)} reels',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w600,
-                    color: ZevColors.textSecondary,
+                    color: _isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary,
                   ),
                 ),
               ],
@@ -327,17 +334,20 @@ class _HashtagFeedScreenState extends State<HashtagFeedScreen> {
                   duration: const Duration(milliseconds: 180),
                   padding: const EdgeInsets.symmetric(vertical: 10),
                   decoration: BoxDecoration(
-                    color: active ? ZevColors.primaryBlue : ZevColors.white,
+                    color: active
+                        ? (_isDark ? const Color(0xFF38BDF8) : ZevColors.primaryBlue)
+                        : (_isDark ? const Color(0xFF131927) : ZevColors.white),
                     borderRadius: BorderRadius.circular(14),
                     border: Border.all(
-                      color: active ? ZevColors.primaryBlue : ZevColors.border,
+                      color: active
+                          ? (_isDark ? const Color(0xFF38BDF8) : ZevColors.primaryBlue)
+                          : (_isDark ? const Color(0xFF1E293B) : ZevColors.border),
                     ),
                     boxShadow: active
                         ? [
                             BoxShadow(
-                              color: ZevColors.primaryBlue.withValues(
-                                alpha: 0.28,
-                              ),
+                              color: (_isDark ? const Color(0xFF38BDF8) : ZevColors.primaryBlue)
+                                  .withValues(alpha: 0.28),
                               blurRadius: 10,
                               offset: const Offset(0, 3),
                             ),
@@ -353,8 +363,8 @@ class _HashtagFeedScreenState extends State<HashtagFeedScreen> {
                         fontSize: 12.5,
                         fontWeight: active ? FontWeight.w800 : FontWeight.w600,
                         color: active
-                            ? ZevColors.deepNavy
-                            : ZevColors.textSecondary,
+                            ? (_isDark ? const Color(0xFF0B0F19) : ZevColors.deepNavy)
+                            : (_isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary),
                       ),
                     ),
                   ),
@@ -375,14 +385,14 @@ class _HashtagFeedScreenState extends State<HashtagFeedScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Padding(
-                padding: EdgeInsets.fromLTRB(16, 4, 16, 8),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
                 child: Text(
                   'Featured Reels',
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w800,
-                    color: ZevColors.deepNavy,
+                    color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                   ),
                 ),
               ),
@@ -474,16 +484,21 @@ class _HashtagFeedScreenState extends State<HashtagFeedScreen> {
       onTap: () => _openReelPlayer(reel),
       child: Container(
         decoration: BoxDecoration(
-          color: ZevColors.white,
+          color: _isDark ? const Color(0xFF131927) : ZevColors.white,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: ZevColors.border, width: 1.2),
-          boxShadow: [
-            BoxShadow(
-              color: ZevColors.deepNavy.withValues(alpha: 0.05),
-              blurRadius: 10,
-              offset: const Offset(0, 3),
-            ),
-          ],
+          border: Border.all(
+            color: _isDark ? const Color(0xFF1E293B) : ZevColors.border,
+            width: 1.2,
+          ),
+          boxShadow: _isDark
+              ? []
+              : [
+                  BoxShadow(
+                    color: ZevColors.deepNavy.withValues(alpha: 0.05),
+                    blurRadius: 10,
+                    offset: const Offset(0, 3),
+                  ),
+                ],
         ),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(15),
@@ -560,34 +575,36 @@ class _HashtagFeedScreenState extends State<HashtagFeedScreen> {
         child: Container(
           padding: const EdgeInsets.all(24),
           decoration: BoxDecoration(
-            color: ZevColors.white,
+            color: _isDark ? const Color(0xFF131927) : ZevColors.white,
             borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: ZevColors.border),
+            border: Border.all(
+              color: _isDark ? const Color(0xFF1E293B) : ZevColors.border,
+            ),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(
+              Icon(
                 Icons.tag_rounded,
                 size: 40,
-                color: ZevColors.primaryBlue,
+                color: _isDark ? const Color(0xFF38BDF8) : ZevColors.primaryBlue,
               ),
               const SizedBox(height: 12),
               Text(
                 '#$_resolvedTag',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 17,
                   fontWeight: FontWeight.w800,
-                  color: ZevColors.deepNavy,
+                  color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                 ),
               ),
               const SizedBox(height: 6),
               Text(
                 subtitle,
                 textAlign: TextAlign.center,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13,
-                  color: ZevColors.textSecondary,
+                  color: _isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary,
                 ),
               ),
             ],
@@ -604,30 +621,39 @@ class _HashtagFeedScreenState extends State<HashtagFeedScreen> {
         child: Container(
           padding: const EdgeInsets.all(24),
           decoration: BoxDecoration(
-            color: ZevColors.white,
+            color: _isDark ? const Color(0xFF131927) : ZevColors.white,
             borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: ZevColors.border),
+            border: Border.all(
+              color: _isDark ? const Color(0xFF1E293B) : ZevColors.border,
+            ),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(
+              Icon(
                 Icons.cloud_off_rounded,
                 size: 40,
-                color: ZevColors.textMuted,
+                color: _isDark ? const Color(0xFF64748B) : ZevColors.textMuted,
               ),
               const SizedBox(height: 10),
               Text(
                 _errorMsg ?? 'Could not load hashtag feed.',
                 textAlign: TextAlign.center,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13.5,
-                  color: ZevColors.textSecondary,
+                  color: _isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary,
                 ),
               ),
               const SizedBox(height: 14),
               ElevatedButton(
                 onPressed: _fetchHashtagContent,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: _isDark ? const Color(0xFF38BDF8) : ZevColors.primaryBlue,
+                  foregroundColor: _isDark ? const Color(0xFF0B0F19) : Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
                 child: const Text('Retry'),
               ),
             ],

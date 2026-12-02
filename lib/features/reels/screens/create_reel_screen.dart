@@ -594,6 +594,15 @@ class _CreateReelScreenState extends State<CreateReelScreen> {
     }
   }
 
+  bool get _isDark => Theme.of(context).brightness == Brightness.dark;
+  Color get _canvasColor => _isDark ? const Color(0xFF0B0F19) : ZevColors.white;
+  Color get _cardColor => _isDark ? const Color(0xFF131927) : ZevColors.white;
+  Color get _innerColor => _isDark ? const Color(0xFF1A2234) : ZevColors.softSurface;
+  Color get _borderColor => _isDark ? const Color(0xFF1E293B) : ZevColors.border;
+  Color get _textColor => _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy;
+  Color get _textSecColor => _isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary;
+  Color get _textMutedColor => _isDark ? const Color(0xFF64748B) : ZevColors.textMuted;
+
   void _showDiscardDialog() {
     if (_selectedVideo == null && _captionCtrl.text.isEmpty) {
       Navigator.pop(context);
@@ -603,25 +612,25 @@ class _CreateReelScreenState extends State<CreateReelScreen> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: ZevColors.white,
+        backgroundColor: _cardColor,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text(
+        title: Text(
           "Discard Reel?",
           style: TextStyle(
-            color: ZevColors.deepNavy,
+            color: _textColor,
             fontWeight: FontWeight.w800,
           ),
         ),
-        content: const Text(
+        content: Text(
           "If you leave now, your selected video and edits will be lost.",
-          style: TextStyle(color: ZevColors.textSecondary),
+          style: TextStyle(color: _textSecColor),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text(
+            child: Text(
               "Keep Editing",
-              style: TextStyle(color: ZevColors.textMuted),
+              style: TextStyle(color: _textMutedColor),
             ),
           ),
           TextButton(
@@ -647,15 +656,15 @@ class _CreateReelScreenState extends State<CreateReelScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: ZevColors.white, // Pristine ZEV Light Mode
+      backgroundColor: _canvasColor,
       appBar: AppBar(
-        backgroundColor: ZevColors.white,
+        backgroundColor: _canvasColor,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(
+          icon: Icon(
             Icons.close_rounded,
-            color: ZevColors.deepNavy,
+            color: _textColor,
             size: 26,
           ),
           onPressed: _showDiscardDialog,
@@ -667,9 +676,9 @@ class _CreateReelScreenState extends State<CreateReelScreen> {
           child: Container(
             padding: const EdgeInsets.all(3),
             decoration: BoxDecoration(
-              color: ZevColors.softSurface,
+              color: _innerColor,
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: ZevColors.border, width: 1.0),
+              border: Border.all(color: _borderColor, width: 1.0),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -707,10 +716,10 @@ class _CreateReelScreenState extends State<CreateReelScreen> {
                     style: ElevatedButton.styleFrom(
                       backgroundColor: _canPublish
                           ? ZevColors.primaryBlue
-                          : ZevColors.softSurface,
+                          : _innerColor,
                       foregroundColor: _canPublish
                           ? ZevColors.deepNavy
-                          : ZevColors.textMuted,
+                          : _textMutedColor,
                       elevation: 0,
                       padding: const EdgeInsets.symmetric(
                         horizontal: 16,
@@ -757,12 +766,14 @@ class _CreateReelScreenState extends State<CreateReelScreen> {
         duration: const Duration(milliseconds: 200),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         decoration: BoxDecoration(
-          color: isSelected ? ZevColors.white : Colors.transparent,
+          color: isSelected ? _cardColor : Colors.transparent,
           borderRadius: BorderRadius.circular(16),
           boxShadow: isSelected
               ? [
                   BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.06),
+                    color: Colors.black.withValues(
+                      alpha: _isDark ? 0.3 : 0.06,
+                    ),
                     blurRadius: 6,
                     offset: const Offset(0, 2),
                   ),
@@ -775,7 +786,7 @@ class _CreateReelScreenState extends State<CreateReelScreen> {
             Icon(
               icon,
               size: 15,
-              color: isSelected ? ZevColors.deepNavy : ZevColors.textMuted,
+              color: isSelected ? _textColor : _textMutedColor,
             ),
             const SizedBox(width: 5),
             Text(
@@ -783,7 +794,7 @@ class _CreateReelScreenState extends State<CreateReelScreen> {
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-                color: isSelected ? ZevColors.deepNavy : ZevColors.textMuted,
+                color: isSelected ? _textColor : _textMutedColor,
               ),
             ),
           ],
@@ -792,7 +803,7 @@ class _CreateReelScreenState extends State<CreateReelScreen> {
     );
   }
 
-  // 1. Editor View (Light Mode)
+  // 1. Editor View
   Widget _buildEditorView() {
     final isRtl = TextDirectionHelper.isRtl(_captionCtrl.text);
 
@@ -807,12 +818,12 @@ class _CreateReelScreenState extends State<CreateReelScreen> {
             children: [
               CircleAvatar(
                 radius: 20,
-                backgroundColor: ZevColors.softSurface,
+                backgroundColor: _innerColor,
                 backgroundImage: _authorAvatar.isNotEmpty
                     ? NetworkImage(_authorAvatar)
                     : null,
                 child: _authorAvatar.isEmpty
-                    ? const Icon(Icons.person, color: ZevColors.textMuted)
+                    ? Icon(Icons.person, color: _textMutedColor)
                     : null,
               ),
               const SizedBox(width: 12),
@@ -823,10 +834,10 @@ class _CreateReelScreenState extends State<CreateReelScreen> {
                     children: [
                       Text(
                         _authorUsername,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 14.5,
                           fontWeight: FontWeight.w800,
-                          color: ZevColors.deepNavy,
+                          color: _textColor,
                         ),
                       ),
                       if (_isVerified) ...[
@@ -846,24 +857,24 @@ class _CreateReelScreenState extends State<CreateReelScreen> {
                       vertical: 2,
                     ),
                     decoration: BoxDecoration(
-                      color: ZevColors.softSurface,
+                      color: _innerColor,
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: ZevColors.border, width: 0.8),
+                      border: Border.all(color: _borderColor, width: 0.8),
                     ),
-                    child: const Row(
+                    child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(
+                        const Icon(
                           Icons.public_rounded,
                           size: 12,
                           color: ZevColors.primaryBlue,
                         ),
-                        SizedBox(width: 4),
+                        const SizedBox(width: 4),
                         Text(
                           "Public Reel",
                           style: TextStyle(
                             fontSize: 11,
-                            color: ZevColors.textMuted,
+                            color: _textMutedColor,
                           ),
                         ),
                       ],
@@ -876,12 +887,12 @@ class _CreateReelScreenState extends State<CreateReelScreen> {
           const SizedBox(height: 20),
 
           // Video Selection Box
-          const Text(
+          Text(
             "REEL VIDEO ATTACHMENT",
             style: TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w800,
-              color: ZevColors.textMuted,
+              color: _textMutedColor,
               letterSpacing: 0.6,
             ),
           ),
@@ -894,10 +905,10 @@ class _CreateReelScreenState extends State<CreateReelScreen> {
               decoration: BoxDecoration(
                 color: Colors.black,
                 borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: ZevColors.border),
+                border: Border.all(color: _borderColor),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.08),
+                    color: Colors.black.withValues(alpha: 0.15),
                     blurRadius: 12,
                     offset: const Offset(0, 4),
                   ),
@@ -1066,13 +1077,13 @@ class _CreateReelScreenState extends State<CreateReelScreen> {
 
           const SizedBox(height: 20),
 
-          // Audio Track Input (Light Mode)
-          const Text(
+          // Audio Track Input
+          Text(
             "AUDIO TRACK",
             style: TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w800,
-              color: ZevColors.textMuted,
+              color: _textMutedColor,
               letterSpacing: 0.6,
             ),
           ),
@@ -1080,9 +1091,9 @@ class _CreateReelScreenState extends State<CreateReelScreen> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
             decoration: BoxDecoration(
-              color: ZevColors.softSurface,
+              color: _innerColor,
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: ZevColors.border),
+              border: Border.all(color: _borderColor),
             ),
             child: Row(
               children: [
@@ -1095,15 +1106,15 @@ class _CreateReelScreenState extends State<CreateReelScreen> {
                 Expanded(
                   child: TextField(
                     controller: _audioCtrl,
-                    style: const TextStyle(
-                      color: ZevColors.deepNavy,
+                    style: TextStyle(
+                      color: _textColor,
                       fontSize: 13.5,
                       fontWeight: FontWeight.w600,
                     ),
-                    decoration: const InputDecoration(
+                    decoration: InputDecoration(
                       hintText: "Audio track name...",
                       hintStyle: TextStyle(
-                        color: ZevColors.textMuted,
+                        color: _textMutedColor,
                         fontSize: 13.5,
                       ),
                       border: InputBorder.none,
@@ -1156,13 +1167,13 @@ class _CreateReelScreenState extends State<CreateReelScreen> {
           ),
           const SizedBox(height: 20),
 
-          // Category Pills (Light Mode)
-          const Text(
+          // Category Pills
+          Text(
             "SELECT REEL CATEGORY",
             style: TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w800,
-              color: ZevColors.textMuted,
+              color: _textMutedColor,
               letterSpacing: 0.6,
             ),
           ),
@@ -1190,12 +1201,12 @@ class _CreateReelScreenState extends State<CreateReelScreen> {
                     decoration: BoxDecoration(
                       color: isSelected
                           ? ZevColors.primaryBlue
-                          : ZevColors.softSurface,
+                          : _innerColor,
                       borderRadius: BorderRadius.circular(18),
                       border: Border.all(
                         color: isSelected
                             ? ZevColors.primaryBlue
-                            : ZevColors.border,
+                            : _borderColor,
                       ),
                     ),
                     child: Center(
@@ -1208,7 +1219,7 @@ class _CreateReelScreenState extends State<CreateReelScreen> {
                               : FontWeight.w600,
                           color: isSelected
                               ? ZevColors.deepNavy
-                              : ZevColors.textSecondary,
+                              : _textSecColor,
                         ),
                       ),
                     ),
@@ -1219,13 +1230,13 @@ class _CreateReelScreenState extends State<CreateReelScreen> {
           ),
           const SizedBox(height: 20),
 
-          // Caption (Light Mode)
-          const Text(
+          // Caption
+          Text(
             "CAPTION & HASHTAGS",
             style: TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w800,
-              color: ZevColors.textMuted,
+              color: _textMutedColor,
               letterSpacing: 0.6,
             ),
           ),
@@ -1233,23 +1244,23 @@ class _CreateReelScreenState extends State<CreateReelScreen> {
           Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: ZevColors.softSurface,
+              color: _innerColor,
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: ZevColors.border),
+              border: Border.all(color: _borderColor),
             ),
             child: TextField(
               controller: _captionCtrl,
               maxLines: 4,
               textDirection: isRtl ? TextDirection.rtl : TextDirection.ltr,
               textAlign: isRtl ? TextAlign.right : TextAlign.left,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 14.5,
-                color: ZevColors.deepNavy,
+                color: _textColor,
                 height: 1.4,
               ),
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 hintText: "Write a captivating caption for your Reel...",
-                hintStyle: TextStyle(fontSize: 14, color: ZevColors.textMuted),
+                hintStyle: TextStyle(fontSize: 14, color: _textMutedColor),
                 border: InputBorder.none,
                 isDense: true,
               ),
@@ -1257,7 +1268,7 @@ class _CreateReelScreenState extends State<CreateReelScreen> {
           ),
           const SizedBox(height: 10),
 
-          // Quick Hashtags Strip (Light Mode)
+          // Quick Hashtags Strip
           SizedBox(
             height: 32,
             child: ListView.separated(
@@ -1274,16 +1285,18 @@ class _CreateReelScreenState extends State<CreateReelScreen> {
                       vertical: 6,
                     ),
                     decoration: BoxDecoration(
-                      color: ZevColors.white,
+                      color: _cardColor,
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: ZevColors.border),
+                      border: Border.all(color: _borderColor),
                     ),
                     child: Text(
                       tag,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
-                        color: ZevColors.secondaryBlue,
+                        color: _isDark
+                            ? const Color(0xFF38BDF8)
+                            : ZevColors.secondaryBlue,
                       ),
                     ),
                   ),
@@ -1297,9 +1310,9 @@ class _CreateReelScreenState extends State<CreateReelScreen> {
             Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: ZevColors.softSurface,
+                color: _innerColor,
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: ZevColors.border),
+                border: Border.all(color: _borderColor),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -1309,18 +1322,20 @@ class _CreateReelScreenState extends State<CreateReelScreen> {
                     children: [
                       Text(
                         _uploadStage.isNotEmpty ? _uploadStage : 'Uploading Reel...',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w700,
-                          color: ZevColors.deepNavy,
+                          color: _textColor,
                         ),
                       ),
                       Text(
                         '${(_uploadProgress * 100).round()}%',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w800,
-                          color: ZevColors.secondaryBlue,
+                          color: _isDark
+                              ? const Color(0xFF38BDF8)
+                              : ZevColors.secondaryBlue,
                         ),
                       ),
                     ],
@@ -1331,7 +1346,7 @@ class _CreateReelScreenState extends State<CreateReelScreen> {
                     child: LinearProgressIndicator(
                       value: _uploadProgress > 0 ? _uploadProgress : null,
                       minHeight: 6,
-                      backgroundColor: Colors.white,
+                      backgroundColor: _cardColor,
                       valueColor: const AlwaysStoppedAnimation<Color>(
                         ZevColors.primaryBlue,
                       ),
@@ -1374,8 +1389,8 @@ class _CreateReelScreenState extends State<CreateReelScreen> {
                   TextButton(
                     onPressed: _isPublishing ? null : _publishReel,
                     style: TextButton.styleFrom(
-                      backgroundColor: Colors.white,
-                      foregroundColor: ZevColors.deepNavy,
+                      backgroundColor: _cardColor,
+                      foregroundColor: _textColor,
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(10),
@@ -1407,9 +1422,9 @@ class _CreateReelScreenState extends State<CreateReelScreen> {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: ZevColors.softSurface,
+        color: _innerColor,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: ZevColors.border, width: 1.0),
+        border: Border.all(color: _borderColor, width: 1.0),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1418,17 +1433,17 @@ class _CreateReelScreenState extends State<CreateReelScreen> {
             children: [
               const Icon(
                 Icons.photo_library_outlined,
-                color: ZevColors.secondaryBlue,
+                color: ZevColors.primaryBlue,
                 size: 16,
               ),
               const SizedBox(width: 6),
-              const Expanded(
+              Expanded(
                 child: Text(
                   "REEL COVER & THUMBNAIL",
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w800,
-                    color: ZevColors.textMuted,
+                    color: _textMutedColor,
                     letterSpacing: 0.6,
                   ),
                 ),
@@ -1441,9 +1456,9 @@ class _CreateReelScreenState extends State<CreateReelScreen> {
                     vertical: 5,
                   ),
                   decoration: BoxDecoration(
-                    color: ZevColors.white,
+                    color: _cardColor,
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: ZevColors.border),
+                    border: Border.all(color: _borderColor),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -1451,15 +1466,15 @@ class _CreateReelScreenState extends State<CreateReelScreen> {
                       const Icon(
                         Icons.add_photo_alternate_outlined,
                         size: 14,
-                        color: ZevColors.secondaryBlue,
+                        color: ZevColors.primaryBlue,
                       ),
                       const SizedBox(width: 4),
                       Text(
                         hasCustom ? "Change Photo" : "Add from Gallery",
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 11.5,
                           fontWeight: FontWeight.w700,
-                          color: ZevColors.deepNavy,
+                          color: _textColor,
                         ),
                       ),
                     ],
@@ -1477,7 +1492,7 @@ class _CreateReelScreenState extends State<CreateReelScreen> {
                 width: 64,
                 height: 104,
                 decoration: BoxDecoration(
-                  color: ZevColors.white,
+                  color: _cardColor,
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(
                     color: ZevColors.primaryBlue.withValues(alpha: 0.65),
@@ -1485,7 +1500,7 @@ class _CreateReelScreenState extends State<CreateReelScreen> {
                   ),
                   boxShadow: [
                     BoxShadow(
-                      color: ZevColors.deepNavy.withValues(alpha: 0.08),
+                      color: Colors.black.withValues(alpha: _isDark ? 0.3 : 0.08),
                       blurRadius: 8,
                       offset: const Offset(0, 2),
                     ),
@@ -1550,10 +1565,10 @@ class _CreateReelScreenState extends State<CreateReelScreen> {
                       hasCustom
                           ? "Custom gallery cover selected"
                           : "Slide to pick a cover frame (${(_coverPositionMs / 1000).toStringAsFixed(1)}s)",
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
-                        color: ZevColors.deepNavy,
+                        color: _textColor,
                       ),
                     ),
                     const SizedBox(height: 8),
@@ -1568,8 +1583,8 @@ class _CreateReelScreenState extends State<CreateReelScreen> {
                               borderRadius: BorderRadius.circular(10),
                               child: Container(
                                 decoration: BoxDecoration(
-                                  color: ZevColors.white,
-                                  border: Border.all(color: ZevColors.border),
+                                  color: _cardColor,
+                                  border: Border.all(color: _borderColor),
                                 ),
                                 child: _coverStripFrames.isEmpty
                                     ? Center(
@@ -1577,9 +1592,9 @@ class _CreateReelScreenState extends State<CreateReelScreen> {
                                           _isLoadingCoverStrip
                                               ? "Extracting frames..."
                                               : "Frame strip",
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                             fontSize: 11,
-                                            color: ZevColors.textMuted,
+                                            color: _textMutedColor,
                                           ),
                                         ),
                                       )
@@ -1594,7 +1609,7 @@ class _CreateReelScreenState extends State<CreateReelScreen> {
                                                     gaplessPlayback: true,
                                                   )
                                                 : Container(
-                                                    color: ZevColors.softSurface,
+                                                    color: _innerColor,
                                                   ),
                                           );
                                         }).toList(),
@@ -1608,7 +1623,7 @@ class _CreateReelScreenState extends State<CreateReelScreen> {
                               activeTrackColor:
                                   ZevColors.primaryBlue.withValues(alpha: 0.85),
                               inactiveTrackColor: Colors.transparent,
-                              thumbColor: ZevColors.white,
+                              thumbColor: _isDark ? ZevColors.primaryBlue : ZevColors.white,
                               overlayColor:
                                   ZevColors.primaryBlue.withValues(alpha: 0.2),
                               thumbShape: const RoundSliderThumbShape(
@@ -1637,12 +1652,14 @@ class _CreateReelScreenState extends State<CreateReelScreen> {
                             );
                           }
                         },
-                        child: const Text(
+                        child: Text(
                           "Use video frame instead",
                           style: TextStyle(
                             fontSize: 11.5,
                             fontWeight: FontWeight.w700,
-                            color: ZevColors.secondaryBlue,
+                            color: _isDark
+                                ? const Color(0xFF38BDF8)
+                                : ZevColors.secondaryBlue,
                           ),
                         ),
                       ),
@@ -1668,9 +1685,9 @@ class _CreateReelScreenState extends State<CreateReelScreen> {
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 22, horizontal: 16),
         decoration: BoxDecoration(
-          color: ZevColors.softSurface,
+          color: _innerColor,
           borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: ZevColors.border, width: 1.2),
+          border: Border.all(color: _borderColor, width: 1.2),
         ),
         child: Column(
           children: [
@@ -1686,18 +1703,18 @@ class _CreateReelScreenState extends State<CreateReelScreen> {
             const SizedBox(height: 10),
             Text(
               title,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w800,
-                color: ZevColors.deepNavy,
+                color: _textColor,
               ),
             ),
             const SizedBox(height: 2),
             Text(
               subtitle,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 11.5,
-                color: ZevColors.textMuted,
+                color: _textMutedColor,
               ),
             ),
           ],
@@ -1713,15 +1730,15 @@ class _CreateReelScreenState extends State<CreateReelScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(
+            Icon(
               Icons.video_camera_back_outlined,
-              color: ZevColors.textMuted,
+              color: _textMutedColor,
               size: 48,
             ),
             const SizedBox(height: 12),
-            const Text(
+            Text(
               "Select a video first to preview your Reel.",
-              style: TextStyle(color: ZevColors.textSecondary, fontSize: 14),
+              style: TextStyle(color: _textSecColor, fontSize: 14),
             ),
             const SizedBox(height: 16),
             ElevatedButton(
@@ -1788,30 +1805,30 @@ class _CreateReelScreenState extends State<CreateReelScreen> {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
             decoration: BoxDecoration(
-              color: ZevColors.white.withValues(alpha: 0.95),
+              color: _cardColor.withValues(alpha: 0.95),
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: ZevColors.border, width: 1.0),
+              border: Border.all(color: _borderColor, width: 1.0),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.08),
+                  color: Colors.black.withValues(alpha: 0.15),
                   blurRadius: 12,
                   offset: const Offset(0, 3),
                 ),
               ],
             ),
-            child: const Row(
+            child: Row(
               children: [
-                Icon(
+                const Icon(
                   Icons.auto_awesome_rounded,
                   color: ZevColors.primaryBlue,
                   size: 16,
                 ),
-                SizedBox(width: 8),
+                const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     "Live Reel Preview: Exactly how viewers will watch and interact.",
                     style: TextStyle(
-                      color: ZevColors.deepNavy,
+                      color: _textColor,
                       fontSize: 11.5,
                       fontWeight: FontWeight.w700,
                     ),

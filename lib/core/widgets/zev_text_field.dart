@@ -93,6 +93,8 @@ class _ZevTextFieldState extends State<ZevTextField> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -105,7 +107,7 @@ class _ZevTextFieldState extends State<ZevTextField> {
               fontWeight: FontWeight.w700,
               color: _isFocused
                   ? ZevColors.primaryBlue
-                  : ZevColors.textSecondary,
+                  : (isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary),
               letterSpacing: 0.3,
             ),
           ),
@@ -114,16 +116,20 @@ class _ZevTextFieldState extends State<ZevTextField> {
         AnimatedContainer(
           duration: const Duration(milliseconds: 200),
           decoration: BoxDecoration(
-            color: _isFocused ? Colors.white : ZevColors.softSurface,
+            color: _isFocused
+                ? (isDark ? const Color(0xFF1E293B) : Colors.white)
+                : (isDark ? const Color(0xFF1A2234) : ZevColors.softSurface),
             borderRadius: BorderRadius.circular(14),
             border: Border.all(
-              color: _isFocused ? ZevColors.primaryBlue : ZevColors.border,
+              color: _isFocused
+                  ? ZevColors.primaryBlue
+                  : (isDark ? const Color(0xFF1E293B) : ZevColors.border),
               width: _isFocused ? 1.8 : 1.2,
             ),
             boxShadow: _isFocused
                 ? [
                     BoxShadow(
-                      color: ZevColors.primaryBlue.withValues(alpha: 0.20),
+                      color: ZevColors.primaryBlue.withValues(alpha: isDark ? 0.30 : 0.20),
                       blurRadius: 12,
                       offset: const Offset(0, 3),
                     ),
@@ -144,8 +150,8 @@ class _ZevTextFieldState extends State<ZevTextField> {
             cursorColor: ZevColors.primaryBlue,
             onChanged: widget.onChanged,
             onSubmitted: widget.onSubmitted,
-            style: const TextStyle(
-              color: ZevColors.deepNavy,
+            style: TextStyle(
+              color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
               fontSize: 14.5,
               fontWeight: FontWeight.w600,
             ),
@@ -156,8 +162,8 @@ class _ZevTextFieldState extends State<ZevTextField> {
                 vertical: widget.maxLines > 1 ? 14 : 14,
               ),
               hintText: widget.hint,
-              hintStyle: const TextStyle(
-                color: ZevColors.textMuted,
+              hintStyle: TextStyle(
+                color: isDark ? const Color(0xFF64748B) : ZevColors.textMuted,
                 fontSize: 13.5,
                 fontWeight: FontWeight.w400,
               ),
@@ -166,7 +172,7 @@ class _ZevTextFieldState extends State<ZevTextField> {
                 size: 20,
                 color: _isFocused
                     ? ZevColors.primaryBlue
-                    : ZevColors.textMuted,
+                    : (isDark ? const Color(0xFF94A3B8) : ZevColors.textMuted),
               ),
               suffixIcon: widget.suffixIcon,
               border: InputBorder.none,

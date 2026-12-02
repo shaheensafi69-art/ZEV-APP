@@ -116,6 +116,15 @@ class _CloseFriendsSheetState extends State<CloseFriendsSheet> {
     }
   }
 
+  bool get _isDark => Theme.of(context).brightness == Brightness.dark;
+  Color get _canvasColor => _isDark ? const Color(0xFF0B0F19) : ZevColors.softSurface;
+  Color get _cardColor => _isDark ? const Color(0xFF131927) : ZevColors.white;
+  Color get _innerColor => _isDark ? const Color(0xFF1A2234) : ZevColors.softSurface;
+  Color get _borderColor => _isDark ? const Color(0xFF1E293B) : ZevColors.border;
+  Color get _textColor => _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy;
+  Color get _textSecColor => _isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary;
+  Color get _textMutedColor => _isDark ? const Color(0xFF64748B) : ZevColors.textMuted;
+
   @override
   Widget build(BuildContext context) {
     final closeCount = _profiles
@@ -124,9 +133,9 @@ class _CloseFriendsSheetState extends State<CloseFriendsSheet> {
 
     return Container(
       height: MediaQuery.of(context).size.height * 0.78,
-      decoration: const BoxDecoration(
-        color: ZevColors.softSurface,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      decoration: BoxDecoration(
+        color: _canvasColor,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
       ),
       child: SafeArea(
         top: false,
@@ -137,7 +146,7 @@ class _CloseFriendsSheetState extends State<CloseFriendsSheet> {
               width: 40,
               height: 4,
               decoration: BoxDecoration(
-                color: ZevColors.border,
+                color: _borderColor,
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
@@ -162,19 +171,19 @@ class _CloseFriendsSheetState extends State<CloseFriendsSheet> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
+                        Text(
                           'Close Friends',
                           style: TextStyle(
                             fontSize: 17,
                             fontWeight: FontWeight.w900,
-                            color: ZevColors.deepNavy,
+                            color: _textColor,
                           ),
                         ),
                         Text(
                           '$closeCount selected • People won\'t be notified when you edit',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 11.5,
-                            color: ZevColors.textMuted,
+                            color: _textMutedColor,
                             fontWeight: FontWeight.w500,
                           ),
                         ),
@@ -202,15 +211,15 @@ class _CloseFriendsSheetState extends State<CloseFriendsSheet> {
                 height: 44,
                 padding: const EdgeInsets.symmetric(horizontal: 14),
                 decoration: BoxDecoration(
-                  color: ZevColors.white,
+                  color: _cardColor,
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: ZevColors.border),
+                  border: Border.all(color: _borderColor),
                 ),
                 child: Row(
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.search_rounded,
-                      color: ZevColors.textMuted,
+                      color: _textMutedColor,
                       size: 20,
                     ),
                     const SizedBox(width: 8),
@@ -218,16 +227,16 @@ class _CloseFriendsSheetState extends State<CloseFriendsSheet> {
                       child: TextField(
                         controller: _searchCtrl,
                         onChanged: _onSearchChanged,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
-                          color: ZevColors.deepNavy,
+                          color: _textColor,
                         ),
-                        decoration: const InputDecoration(
+                        decoration: InputDecoration(
                           hintText: 'Search friends to add...',
                           hintStyle: TextStyle(
                             fontSize: 13.5,
-                            color: ZevColors.textMuted,
+                            color: _textMutedColor,
                           ),
                           border: InputBorder.none,
                           isDense: true,
@@ -236,10 +245,10 @@ class _CloseFriendsSheetState extends State<CloseFriendsSheet> {
                     ),
                     if (_searchCtrl.text.isNotEmpty)
                       IconButton(
-                        icon: const Icon(
+                        icon: Icon(
                           Icons.close_rounded,
                           size: 18,
-                          color: ZevColors.textMuted,
+                          color: _textMutedColor,
                         ),
                         onPressed: () {
                           _searchCtrl.clear();
@@ -263,15 +272,15 @@ class _CloseFriendsSheetState extends State<CloseFriendsSheet> {
                       ),
                     )
                   : _profiles.isEmpty
-                      ? const Center(
+                      ? Center(
                           child: Padding(
-                            padding: EdgeInsets.all(24),
+                            padding: const EdgeInsets.all(24),
                             child: Text(
                               'No matching profiles found. Search by username or follow more friends.',
                               textAlign: TextAlign.center,
                               style: TextStyle(
                                 fontSize: 13,
-                                color: ZevColors.textSecondary,
+                                color: _textSecColor,
                               ),
                             ),
                           ),
@@ -302,14 +311,14 @@ class _CloseFriendsSheetState extends State<CloseFriendsSheet> {
                                   vertical: 10,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: ZevColors.white,
+                                  color: _cardColor,
                                   borderRadius: BorderRadius.circular(18),
                                   border: Border.all(
                                     color: isClose
                                         ? ZevColors.successGreen.withValues(
                                             alpha: 0.45,
                                           )
-                                        : ZevColors.border,
+                                        : _borderColor,
                                   ),
                                 ),
                                 child: Row(
@@ -322,13 +331,13 @@ class _CloseFriendsSheetState extends State<CloseFriendsSheet> {
                                         : Container(
                                             width: 42,
                                             height: 42,
-                                            decoration: const BoxDecoration(
+                                            decoration: BoxDecoration(
                                               shape: BoxShape.circle,
-                                              color: ZevColors.softSurface,
+                                              color: _innerColor,
                                             ),
-                                            child: const Icon(
+                                            child: Icon(
                                               Icons.person_rounded,
-                                              color: ZevColors.textMuted,
+                                              color: _textMutedColor,
                                               size: 22,
                                             ),
                                           ),
@@ -345,10 +354,10 @@ class _CloseFriendsSheetState extends State<CloseFriendsSheet> {
                                                   '@$username',
                                                   maxLines: 1,
                                                   overflow: TextOverflow.ellipsis,
-                                                  style: const TextStyle(
+                                                  style: TextStyle(
                                                     fontSize: 14,
                                                     fontWeight: FontWeight.w800,
-                                                    color: ZevColors.deepNavy,
+                                                    color: _textColor,
                                                   ),
                                                 ),
                                               ),
@@ -367,9 +376,9 @@ class _CloseFriendsSheetState extends State<CloseFriendsSheet> {
                                               full,
                                               maxLines: 1,
                                               overflow: TextOverflow.ellipsis,
-                                              style: const TextStyle(
+                                              style: TextStyle(
                                                 fontSize: 12,
-                                                color: ZevColors.textSecondary,
+                                                color: _textSecColor,
                                               ),
                                             ),
                                         ],
@@ -386,11 +395,11 @@ class _CloseFriendsSheetState extends State<CloseFriendsSheet> {
                                         shape: BoxShape.circle,
                                         color: isClose
                                             ? ZevColors.successGreen
-                                            : ZevColors.softSurface,
+                                            : _innerColor,
                                         border: Border.all(
                                           color: isClose
                                               ? ZevColors.successGreen
-                                              : ZevColors.border,
+                                              : _borderColor,
                                           width: 1.5,
                                         ),
                                       ),
@@ -409,7 +418,7 @@ class _CloseFriendsSheetState extends State<CloseFriendsSheet> {
                                               size: 16,
                                               color: isClose
                                                   ? Colors.white
-                                                  : ZevColors.textMuted,
+                                                  : _textMutedColor,
                                             ),
                                     ),
                                   ],

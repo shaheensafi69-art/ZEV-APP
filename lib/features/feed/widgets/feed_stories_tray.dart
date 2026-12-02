@@ -218,6 +218,7 @@ class _FeedStoriesTrayState extends State<FeedStoriesTray>
   Widget build(BuildContext context) {
     // Total count:
     // 1 (My Story) + Live Rooms + Sponsored Campaign (0 or 1) + AdMob Slot (0 or 1) + Friend Stories
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final liveCount = _liveRooms.length;
     final hasSponsored = _sponsoredAd != null;
     final hasAdMob = _hasAdMobSlot;
@@ -228,24 +229,32 @@ class _FeedStoriesTrayState extends State<FeedStoriesTray>
       margin: const EdgeInsets.fromLTRB(14, 6, 14, 6),
       height: 114,
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: isDark ? const Color(0xFF131927) : Colors.white,
         borderRadius: BorderRadius.circular(24),
         border: Border.all(
-          color: Colors.white.withValues(alpha: 0.95),
+          color: isDark ? const Color(0xFF1E293B) : Colors.white.withValues(alpha: 0.95),
           width: 1.8,
         ),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF0F172A).withValues(alpha: 0.05),
-            blurRadius: 18,
-            offset: const Offset(0, 5),
-          ),
-          const BoxShadow(
-            color: Colors.white,
-            blurRadius: 8,
-            offset: Offset(0, -2),
-          ),
-        ],
+        boxShadow: isDark
+            ? [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.35),
+                  blurRadius: 18,
+                  offset: const Offset(0, 5),
+                ),
+              ]
+            : [
+                BoxShadow(
+                  color: const Color(0xFF0F172A).withValues(alpha: 0.05),
+                  blurRadius: 18,
+                  offset: const Offset(0, 5),
+                ),
+                const BoxShadow(
+                  color: Colors.white,
+                  blurRadius: 8,
+                  offset: Offset(0, -2),
+                ),
+              ],
       ),
       child: ListView.separated(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -293,6 +302,7 @@ class _FeedStoriesTrayState extends State<FeedStoriesTray>
 
   // 1. My Story bubble
   Widget _buildMyStoryItem(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final activeStory = widget.myActiveStory;
     final hasActive = activeStory != null && activeStory.storiesCount > 0;
 
@@ -321,24 +331,27 @@ class _FeedStoriesTrayState extends State<FeedStoriesTray>
       height: 58,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: const Color(0xFFF1F5F9),
+        color: isDark ? const Color(0xFF1A2234) : const Color(0xFFF1F5F9),
         border: Border.all(
-          color: Colors.white,
+          color: isDark ? const Color(0xFF1E293B) : Colors.white,
           width: 2.0,
         ),
         boxShadow: hasActive
             ? null
             : [
                 BoxShadow(
-                  color: const Color(0xFF0F172A).withValues(alpha: 0.08),
+                  color: isDark
+                      ? Colors.black.withValues(alpha: 0.25)
+                      : const Color(0xFF0F172A).withValues(alpha: 0.08),
                   blurRadius: 8,
                   offset: const Offset(0, 3),
                 ),
-                const BoxShadow(
-                  color: Colors.white,
-                  blurRadius: 6,
-                  offset: Offset(0, -2),
-                ),
+                if (!isDark)
+                  const BoxShadow(
+                    color: Colors.white,
+                    blurRadius: 6,
+                    offset: Offset(0, -2),
+                  ),
               ],
       ),
       child: widget.myAvatarUrl.isNotEmpty
@@ -346,11 +359,11 @@ class _FeedStoriesTrayState extends State<FeedStoriesTray>
               imageUrl: widget.myAvatarUrl,
               size: 60,
             )
-          : const Center(
+          : Center(
               child: Icon(
                 Icons.person_rounded,
                 size: 32,
-                color: ZevColors.textMuted,
+                color: isDark ? const Color(0xFF64748B) : ZevColors.textMuted,
               ),
             ),
     );
@@ -377,12 +390,14 @@ class _FeedStoriesTrayState extends State<FeedStoriesTray>
                   end: Alignment.topRight,
                 )
               : null,
-          color: isUnseen ? null : const Color(0xFFCBD5E1),
+          color: isUnseen
+              ? null
+              : (isDark ? const Color(0xFF334155) : const Color(0xFFCBD5E1)),
         ),
         child: Container(
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: Colors.white,
+            color: isDark ? const Color(0xFF131927) : Colors.white,
           ),
           padding: const EdgeInsets.all(1.5),
           child: avatarInner,
@@ -423,7 +438,10 @@ class _FeedStoriesTrayState extends State<FeedStoriesTray>
                           end: Alignment.bottomRight,
                         ),
                         shape: BoxShape.circle,
-                        border: Border.all(color: Colors.white, width: 2),
+                        border: Border.all(
+                          color: isDark ? const Color(0xFF131927) : Colors.white,
+                          width: 2,
+                        ),
                         boxShadow: [
                           BoxShadow(
                             color: const Color(0xFF00D4FF).withValues(alpha: 0.45),
@@ -450,7 +468,9 @@ class _FeedStoriesTrayState extends State<FeedStoriesTray>
               style: TextStyle(
                 fontSize: 11.5,
                 fontWeight: hasActive ? FontWeight.w800 : FontWeight.w700,
-                color: hasActive ? ZevColors.deepNavy : ZevColors.textSecondary,
+                color: hasActive
+                    ? (isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy)
+                    : (isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary),
               ),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
@@ -463,6 +483,7 @@ class _FeedStoriesTrayState extends State<FeedStoriesTray>
 
   // 2. Active Live Room bubble with pulsing red gradient and "LIVE" pill
   Widget _buildLiveRoomItem(BuildContext context, _TrayLiveRoom room) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return GestureDetector(
       onTap: () {
         HapticFeedback.lightImpact();
@@ -510,9 +531,9 @@ class _FeedStoriesTrayState extends State<FeedStoriesTray>
                         ],
                       ),
                       child: Container(
-                        decoration: const BoxDecoration(
+                        decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color: Colors.white,
+                          color: isDark ? const Color(0xFF131927) : Colors.white,
                         ),
                         padding: const EdgeInsets.all(1.5),
                         child: room.hostAvatarUrl.isNotEmpty
@@ -541,7 +562,10 @@ class _FeedStoriesTrayState extends State<FeedStoriesTray>
                         colors: [Color(0xFFE11D48), Color(0xFFDC2626)],
                       ),
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: Colors.white, width: 1.6),
+                      border: Border.all(
+                        color: isDark ? const Color(0xFF131927) : Colors.white,
+                        width: 1.6,
+                      ),
                       boxShadow: [
                         BoxShadow(
                           color: const Color(0xFFE11D48).withValues(alpha: 0.5),
@@ -593,6 +617,7 @@ class _FeedStoriesTrayState extends State<FeedStoriesTray>
 
   // 3. ZEV Internal Sponsored Campaign Story bubble
   Widget _buildSponsoredStoryItem(BuildContext context, ZevSponsoredAd ad) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return GestureDetector(
       onTap: () {
         HapticFeedback.lightImpact();
@@ -637,9 +662,9 @@ class _FeedStoriesTrayState extends State<FeedStoriesTray>
                     ],
                   ),
                   child: Container(
-                    decoration: const BoxDecoration(
+                    decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: Colors.white,
+                      color: isDark ? const Color(0xFF131927) : Colors.white,
                     ),
                     padding: const EdgeInsets.all(1.5),
                     child: ad.mediaUrl.isNotEmpty
@@ -666,7 +691,10 @@ class _FeedStoriesTrayState extends State<FeedStoriesTray>
                         colors: [Color(0xFF2563EB), Color(0xFF00D4FF)],
                       ),
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: Colors.white, width: 1.6),
+                      border: Border.all(
+                        color: isDark ? const Color(0xFF131927) : Colors.white,
+                        width: 1.6,
+                      ),
                       boxShadow: [
                         BoxShadow(
                           color: const Color(0xFF2563EB).withValues(alpha: 0.4),
@@ -707,6 +735,7 @@ class _FeedStoriesTrayState extends State<FeedStoriesTray>
 
   // 4. Google AdMob Native Partner Sponsor bubble
   Widget _buildAdMobStoryItem(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return GestureDetector(
       onTap: () => _openAdMobStoryModal(context),
       child: SizedBox(
@@ -743,9 +772,9 @@ class _FeedStoriesTrayState extends State<FeedStoriesTray>
                     ],
                   ),
                   child: Container(
-                    decoration: const BoxDecoration(
+                    decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: Colors.white,
+                      color: isDark ? const Color(0xFF131927) : Colors.white,
                     ),
                     padding: const EdgeInsets.all(1.5),
                     child: const Center(
@@ -765,7 +794,10 @@ class _FeedStoriesTrayState extends State<FeedStoriesTray>
                     decoration: BoxDecoration(
                       color: const Color(0xFF1E293B),
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: Colors.white, width: 1.6),
+                      border: Border.all(
+                        color: isDark ? const Color(0xFF131927) : Colors.white,
+                        width: 1.6,
+                      ),
                     ),
                     child: const Text(
                       "AdMob",
@@ -811,6 +843,7 @@ class _FeedStoriesTrayState extends State<FeedStoriesTray>
 
   // 5. Standard Friend Story bubble
   Widget _buildFriendStoryItem(BuildContext context, ActiveFriendStory story) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final bool isUnseen = story.hasUnseen;
     final bool isCloseFriend = story.hasCloseFriendStory;
 
@@ -848,7 +881,9 @@ class _FeedStoriesTrayState extends State<FeedStoriesTray>
                             end: Alignment.topRight,
                           )
                         : null,
-                    color: isUnseen ? null : const Color(0xFFCBD5E1),
+                    color: isUnseen
+                        ? null
+                        : (isDark ? const Color(0xFF334155) : const Color(0xFFCBD5E1)),
                     boxShadow: isUnseen
                         ? [
                             BoxShadow(
@@ -863,9 +898,9 @@ class _FeedStoriesTrayState extends State<FeedStoriesTray>
                         : null,
                   ),
                   child: Container(
-                    decoration: const BoxDecoration(
+                    decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: Colors.white,
+                      color: isDark ? const Color(0xFF131927) : Colors.white,
                     ),
                     padding: const EdgeInsets.all(1.5),
                     child: story.avatarUrl.isNotEmpty
@@ -873,11 +908,11 @@ class _FeedStoriesTrayState extends State<FeedStoriesTray>
                             imageUrl: story.avatarUrl,
                             size: 58,
                           )
-                        : const Center(
+                        : Center(
                             child: Icon(
                               Icons.person_rounded,
                               size: 30,
-                              color: ZevColors.textMuted,
+                              color: isDark ? const Color(0xFF64748B) : ZevColors.textMuted,
                             ),
                           ),
                   ),
@@ -892,7 +927,10 @@ class _FeedStoriesTrayState extends State<FeedStoriesTray>
                       decoration: BoxDecoration(
                         color: const Color(0xFF10B981),
                         shape: BoxShape.circle,
-                        border: Border.all(color: Colors.white, width: 1.8),
+                        border: Border.all(
+                          color: isDark ? const Color(0xFF131927) : Colors.white,
+                          width: 1.8,
+                        ),
                       ),
                       child: const Center(
                         child: Icon(
@@ -911,7 +949,9 @@ class _FeedStoriesTrayState extends State<FeedStoriesTray>
               style: TextStyle(
                 fontSize: 11.5,
                 fontWeight: isUnseen ? FontWeight.w700 : FontWeight.w600,
-                color: isUnseen ? ZevColors.deepNavy : ZevColors.textMuted,
+                color: isUnseen
+                    ? (isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy)
+                    : (isDark ? const Color(0xFF94A3B8) : ZevColors.textMuted),
               ),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,

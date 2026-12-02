@@ -110,6 +110,21 @@ class _RegisterScreenState extends State<RegisterScreen> {
   bool _isPasskeyEnrolling = false;
   bool _passkeyEnrolledSuccess = false;
 
+  // Responsive Dark Mode Getters
+  bool get _isDark => Theme.of(context).brightness == Brightness.dark;
+  Color get _canvasColor =>
+      _isDark ? const Color(0xFF0B0F19) : const Color(0xFFF8FAFC);
+  Color get _cardColor => _isDark ? const Color(0xFF131927) : Colors.white;
+  Color get _innerColor =>
+      _isDark ? const Color(0xFF1A2234) : ZevColors.softSurface;
+  Color get _borderColor =>
+      _isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0);
+  Color get _textColor => _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy;
+  Color get _textSecColor =>
+      _isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
+  Color get _textMutedColor =>
+      _isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8);
+
   @override
   void initState() {
     super.initState();
@@ -290,14 +305,26 @@ class _RegisterScreenState extends State<RegisterScreen> {
       lastDate: DateTime(now.year - 12),
       builder: (context, child) {
         return Theme(
-          data: ThemeData.light().copyWith(
-            colorScheme: const ColorScheme.light(
-              primary: ZevColors.primaryBlue,
-              onPrimary: ZevColors.deepNavy,
-              surface: Colors.white,
-              onSurface: ZevColors.deepNavy,
-            ),
-          ),
+          data: _isDark
+              ? ThemeData.dark().copyWith(
+                  colorScheme: const ColorScheme.dark(
+                    primary: ZevColors.primaryBlue,
+                    onPrimary: Color(0xFF0F172A),
+                    surface: Color(0xFF131927),
+                    onSurface: Color(0xFFF8FAFC),
+                  ),
+                  dialogTheme: const DialogThemeData(
+                    backgroundColor: Color(0xFF131927),
+                  ),
+                )
+              : ThemeData.light().copyWith(
+                  colorScheme: const ColorScheme.light(
+                    primary: ZevColors.primaryBlue,
+                    onPrimary: ZevColors.deepNavy,
+                    surface: Colors.white,
+                    onSurface: ZevColors.deepNavy,
+                  ),
+                ),
           child: child!,
         );
       },
@@ -810,10 +837,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
               vertical: 12,
             ),
             decoration: BoxDecoration(
-              color: const Color(0xFFFEF2F2),
+              color: _isDark ? const Color(0xFF450A0A) : const Color(0xFFFEF2F2),
               borderRadius: BorderRadius.circular(14),
               border: Border.all(
-                color: const Color(0xFFFCA5A5),
+                color: _isDark ? const Color(0xFF7F1D1D) : const Color(0xFFFCA5A5),
               ),
             ),
             child: Column(
@@ -830,8 +857,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     Expanded(
                       child: Text(
                         _errorMsg!,
-                        style: const TextStyle(
-                          color: Color(0xFF991B1B),
+                        style: TextStyle(
+                          color: _isDark ? const Color(0xFFFCA5A5) : const Color(0xFF991B1B),
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
                         ),
@@ -933,9 +960,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             IconButton(
-              icon: const Icon(
+              icon: Icon(
                 Icons.arrow_back_ios_new_rounded,
-                color: ZevColors.deepNavy,
+                color: _textColor,
                 size: 18,
               ),
               onPressed: () {
@@ -956,10 +983,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 ),
                 child: Text(
                   "Step $_step of 4",
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w800,
-                    color: ZevColors.secondaryBlue,
+                    color: _isDark ? const Color(0xFF38BDF8) : ZevColors.secondaryBlue,
                   ),
                 ),
               )
@@ -973,7 +1000,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
             height: 3,
             width: double.infinity,
             decoration: BoxDecoration(
-              color: ZevColors.border,
+              color: _borderColor,
               borderRadius: BorderRadius.circular(2),
             ),
             child: FractionallySizedBox(
@@ -994,11 +1021,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Text(
+              Text(
                 "Already have an account? ",
                 style: TextStyle(
                   fontSize: 13.5,
-                  color: ZevColors.textSecondary,
+                  color: _textSecColor,
                   fontWeight: FontWeight.w500,
                 ),
               ),
@@ -1012,12 +1039,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     ),
                   );
                 },
-                child: const Text(
+                child: Text(
                   "Log in",
                   style: TextStyle(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w800,
-                    color: ZevColors.secondaryBlue,
+                    color: _isDark ? const Color(0xFF38BDF8) : ZevColors.secondaryBlue,
                   ),
                 ),
               ),
@@ -1040,15 +1067,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
     }
 
     return Scaffold(
-      backgroundColor: ZevColors.white,
+      backgroundColor: _canvasColor,
       appBar: AppBar(
-        backgroundColor: ZevColors.white,
+        backgroundColor: _canvasColor,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(
+          icon: Icon(
             Icons.arrow_back_ios_new_rounded,
-            color: ZevColors.deepNavy,
+            color: _textColor,
             size: 20,
           ),
           onPressed: () {
@@ -1064,10 +1091,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
             ? null
             : Text(
                 "Step $_step of 4",
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w800,
-                  color: ZevColors.secondaryBlue,
+                  color: _isDark ? const Color(0xFF38BDF8) : ZevColors.secondaryBlue,
                 ),
               ),
       ),
@@ -1079,7 +1106,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
               Container(
                 height: 3,
                 width: double.infinity,
-                color: ZevColors.border,
+                color: _borderColor,
                 child: FractionallySizedBox(
                   alignment: Alignment.centerLeft,
                   widthFactor: _step / 4.0,
@@ -1109,19 +1136,19 @@ class _RegisterScreenState extends State<RegisterScreen> {
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.symmetric(vertical: 16),
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   border: Border(
-                    top: BorderSide(color: ZevColors.border, width: 1.2),
+                    top: BorderSide(color: _borderColor, width: 1.2),
                   ),
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const Text(
+                    Text(
                       "Already have an account? ",
                       style: TextStyle(
                         fontSize: 13.5,
-                        color: ZevColors.textSecondary,
+                        color: _textSecColor,
                         fontWeight: FontWeight.w500,
                       ),
                     ),
@@ -1135,12 +1162,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           ),
                         );
                       },
-                      child: const Text(
+                      child: Text(
                         "Log in",
                         style: TextStyle(
                           fontSize: 13.5,
                           fontWeight: FontWeight.w800,
-                          color: ZevColors.secondaryBlue,
+                          color: _isDark ? const Color(0xFF38BDF8) : ZevColors.secondaryBlue,
                         ),
                       ),
                     ),
@@ -1175,9 +1202,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
         // OR Divider
         Row(
           children: [
-            const Expanded(
+            Expanded(
               child: Divider(
-                color: Color(0xFFE2E8F0),
+                color: _borderColor,
                 thickness: 1.2,
               ),
             ),
@@ -1185,17 +1212,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 14),
               child: Text(
                 "OR REGISTER MANUALLY",
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w700,
-                  color: Color(0xFF94A3B8),
+                  color: _textMutedColor,
                   letterSpacing: 0.8,
                 ),
               ),
             ),
-            const Expanded(
+            Expanded(
               child: Divider(
-                color: Color(0xFFE2E8F0),
+                color: _borderColor,
                 thickness: 1.2,
               ),
             ),
@@ -1214,7 +1241,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 height: 104,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: ZevColors.softSurface,
+                  color: _innerColor,
                   border: Border.all(
                     color: ZevColors.primaryBlue,
                     width: 3.0,
@@ -1232,11 +1259,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       ? Image.memory(_avatarBytes!, fit: BoxFit.cover)
                       : (_avatarFile != null && !kIsWeb
                           ? Image.file(_avatarFile!, fit: BoxFit.cover)
-                          : const Center(
+                          : Center(
                               child: Icon(
                                 Icons.person_rounded,
                                 size: 54,
-                                color: ZevColors.textMuted,
+                                color: _textMutedColor,
                               ),
                             )),
                 ),
@@ -1250,7 +1277,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   decoration: BoxDecoration(
                     color: ZevColors.primaryBlue,
                     shape: BoxShape.circle,
-                    border: Border.all(color: Colors.white, width: 2.5),
+                    border: Border.all(color: _cardColor, width: 2.5),
                   ),
                   child: const Center(
                     child: Icon(
@@ -1265,37 +1292,37 @@ class _RegisterScreenState extends State<RegisterScreen> {
           ),
         ),
         const SizedBox(height: 12),
-        const Text(
+        Text(
           "Add Profile Photo",
           style: TextStyle(
             fontSize: 13,
             fontWeight: FontWeight.w700,
-            color: ZevColors.secondaryBlue,
+            color: _isDark ? const Color(0xFF38BDF8) : ZevColors.secondaryBlue,
           ),
         ),
 
         const SizedBox(height: 28),
 
-        const Align(
+        Align(
           alignment: Alignment.centerLeft,
           child: Text(
             "What's your name?",
             style: TextStyle(
               fontSize: 22,
               fontWeight: FontWeight.w900,
-              color: ZevColors.deepNavy,
+              color: _textColor,
               letterSpacing: -0.4,
             ),
           ),
         ),
         const SizedBox(height: 6),
-        const Align(
+        Align(
           alignment: Alignment.centerLeft,
           child: Text(
             "Enter the name you use in real life.",
             style: TextStyle(
               fontSize: 13.5,
-              color: ZevColors.textSecondary,
+              color: _textSecColor,
             ),
           ),
         ),
@@ -1361,26 +1388,26 @@ class _RegisterScreenState extends State<RegisterScreen> {
   Widget _buildStep2Handle() {
     return Column(
       children: [
-        const Align(
+        Align(
           alignment: Alignment.centerLeft,
           child: Text(
             "Choose a Username",
             style: TextStyle(
               fontSize: 22,
               fontWeight: FontWeight.w900,
-              color: ZevColors.deepNavy,
+              color: _textColor,
               letterSpacing: -0.4,
             ),
           ),
         ),
         const SizedBox(height: 6),
-        const Align(
+        Align(
           alignment: Alignment.centerLeft,
           child: Text(
             "You can always change this later.",
             style: TextStyle(
               fontSize: 13.5,
-              color: ZevColors.textSecondary,
+              color: _textSecColor,
             ),
           ),
         ),
@@ -1461,24 +1488,24 @@ class _RegisterScreenState extends State<RegisterScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              Text(
                 "Country",
                 style: TextStyle(
                   fontSize: 13.5,
                   fontWeight: FontWeight.w700,
-                  color: Color(0xFF0F172A),
+                  color: _textColor,
                 ),
               ),
               const SizedBox(height: 6),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: _cardColor,
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: const Color(0xFFE2E8F0), width: 1.2),
+                  border: Border.all(color: _borderColor, width: 1.2),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.02),
+                      color: Colors.black.withValues(alpha: _isDark ? 0.2 : 0.02),
                       blurRadius: 6,
                       offset: const Offset(0, 2),
                     ),
@@ -1494,14 +1521,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     Expanded(
                       child: Text(
                         _countryCtrl.text.isNotEmpty ? _countryCtrl.text : "Select Country",
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 14.5,
                           fontWeight: FontWeight.w700,
-                          color: Color(0xFF0F172A),
+                          color: _textColor,
                         ),
                       ),
                     ),
-                    const Icon(Icons.keyboard_arrow_down_rounded, color: Color(0xFF64748B), size: 22),
+                    Icon(Icons.keyboard_arrow_down_rounded, color: _textMutedColor, size: 22),
                   ],
                 ),
               ),
@@ -1536,26 +1563,26 @@ class _RegisterScreenState extends State<RegisterScreen> {
   Widget _buildStep3Security() {
     return Column(
       children: [
-        const Align(
+        Align(
           alignment: Alignment.centerLeft,
           child: Text(
             "Account Credentials",
             style: TextStyle(
               fontSize: 22,
               fontWeight: FontWeight.w900,
-              color: ZevColors.deepNavy,
+              color: _textColor,
               letterSpacing: -0.4,
             ),
           ),
         ),
         const SizedBox(height: 6),
-        const Align(
+        Align(
           alignment: Alignment.centerLeft,
           child: Text(
             "Secure your account with email and password.",
             style: TextStyle(
               fontSize: 13.5,
-              color: ZevColors.textSecondary,
+              color: _textSecColor,
             ),
           ),
         ),
@@ -1587,7 +1614,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   ? Icons.visibility_off_rounded
                   : Icons.visibility_rounded,
               size: 20,
-              color: ZevColors.textMuted,
+              color: _textMutedColor,
             ),
             onPressed: () => setState(() => _showPassword = !_showPassword),
           ),
@@ -1609,7 +1636,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   ? Icons.visibility_off_rounded
                   : Icons.visibility_rounded,
               size: 20,
-              color: ZevColors.textMuted,
+              color: _textMutedColor,
             ),
             onPressed: () => setState(
               () => _showConfirmPassword = !_showConfirmPassword,
@@ -1623,12 +1650,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
         Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: const Color(0xFFF8FAFC),
+            color: _cardColor,
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
               color: _referrerProfile != null
                   ? const Color(0xFF10B981).withValues(alpha: 0.5)
-                  : const Color(0xFFE2E8F0),
+                  : _borderColor,
               width: _referrerProfile != null ? 1.5 : 1,
             ),
           ),
@@ -1640,19 +1667,19 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   Container(
                     padding: const EdgeInsets.all(6),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF0284C7).withValues(alpha: 0.12),
+                      color: const Color(0xFF0284C7).withValues(alpha: _isDark ? 0.25 : 0.12),
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: const Icon(Icons.card_giftcard_rounded,
                         size: 16, color: Color(0xFF0284C7)),
                   ),
                   const SizedBox(width: 8),
-                  const Text(
+                  Text(
                     "Referral Code (Optional)",
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w800,
-                      color: Color(0xFF0F172A),
+                      color: _textColor,
                     ),
                   ),
                   const Spacer(),
@@ -1710,7 +1737,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       size: 14,
                       color: _referrerProfile != null
                           ? const Color(0xFF10B981)
-                          : const Color(0xFF64748B),
+                          : _textSecColor,
                     ),
                     const SizedBox(width: 6),
                     Expanded(
@@ -1721,7 +1748,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           fontWeight: FontWeight.w600,
                           color: _referrerProfile != null
                               ? const Color(0xFF10B981)
-                              : const Color(0xFF64748B),
+                              : _textSecColor,
                         ),
                       ),
                     ),
@@ -1747,8 +1774,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(6),
                 ),
-                side: const BorderSide(
-                  color: ZevColors.border,
+                side: BorderSide(
+                  color: _borderColor,
                   width: 1.5,
                 ),
                 onChanged: (v) {
@@ -1757,12 +1784,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
               ),
             ),
             const SizedBox(width: 8),
-            const Expanded(
+            Expanded(
               child: Text(
                 "I agree to ZEV's Terms of Service and Privacy Policy.",
                 style: TextStyle(
                   fontSize: 12.5,
-                  color: ZevColors.textSecondary,
+                  color: _textSecColor,
                   fontWeight: FontWeight.w500,
                 ),
               ),
@@ -1822,12 +1849,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
         const SizedBox(height: 20),
 
-        const Text(
+        Text(
           "Verify Your Email",
           style: TextStyle(
             fontSize: 24,
             fontWeight: FontWeight.w900,
-            color: ZevColors.deepNavy,
+            color: _textColor,
             letterSpacing: -0.5,
           ),
         ),
@@ -1838,9 +1865,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
           child: Text(
             "We've sent a 6-digit confirmation code and an activation link to:",
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 14,
-              color: ZevColors.textSecondary,
+              color: _textSecColor,
               height: 1.4,
             ),
           ),
@@ -1851,32 +1878,32 @@ class _RegisterScreenState extends State<RegisterScreen> {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
           decoration: BoxDecoration(
-            color: const Color(0xFFF1F5F9),
+            color: _innerColor,
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: const Color(0xFFE2E8F0)),
+            border: Border.all(color: _borderColor),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.email_outlined, size: 16, color: ZevColors.secondaryBlue),
+              Icon(Icons.email_outlined, size: 16, color: _isDark ? const Color(0xFF38BDF8) : ZevColors.secondaryBlue),
               const SizedBox(width: 6),
               Text(
                 email,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13.5,
                   fontWeight: FontWeight.w800,
-                  color: ZevColors.deepNavy,
+                  color: _textColor,
                 ),
               ),
               const SizedBox(width: 8),
               GestureDetector(
                 onTap: () => setState(() => _step = 3),
-                child: const Text(
+                child: Text(
                   "Edit",
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w800,
-                    color: ZevColors.secondaryBlue,
+                    color: _isDark ? const Color(0xFF38BDF8) : ZevColors.secondaryBlue,
                   ),
                 ),
               ),
@@ -1890,20 +1917,20 @@ class _RegisterScreenState extends State<RegisterScreen> {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           decoration: BoxDecoration(
-            color: const Color(0xFFE0F2FE),
+            color: _isDark ? const Color(0xFF0C2A45) : const Color(0xFFE0F2FE),
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: const Color(0xFFBAE6FD)),
+            border: Border.all(color: _isDark ? const Color(0xFF0369A1) : const Color(0xFFBAE6FD)),
           ),
-          child: const Row(
+          child: Row(
             children: [
-              Icon(Icons.info_outline_rounded, color: Color(0xFF0284C7), size: 18),
-              SizedBox(width: 10),
+              Icon(Icons.info_outline_rounded, color: _isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7), size: 18),
+              const SizedBox(width: 10),
               Expanded(
                 child: Text(
                   "Enter the 8-digit confirmation code below, or simply tap the confirmation link in your email.",
                   style: TextStyle(
                     fontSize: 12,
-                    color: Color(0xFF0369A1),
+                    color: _isDark ? const Color(0xFFBAE6FD) : const Color(0xFF0369A1),
                     fontWeight: FontWeight.w600,
                     height: 1.35,
                   ),
@@ -1921,18 +1948,18 @@ class _RegisterScreenState extends State<RegisterScreen> {
           children: [
             TextButton.icon(
               onPressed: _pasteFromClipboard,
-              icon: const Icon(Icons.paste_rounded, size: 16, color: ZevColors.secondaryBlue),
-              label: const Text(
+              icon: Icon(Icons.paste_rounded, size: 16, color: _isDark ? const Color(0xFF38BDF8) : ZevColors.secondaryBlue),
+              label: Text(
                 "Paste Code",
                 style: TextStyle(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w800,
-                  color: ZevColors.secondaryBlue,
+                  color: _isDark ? const Color(0xFF38BDF8) : ZevColors.secondaryBlue,
                 ),
               ),
               style: TextButton.styleFrom(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                backgroundColor: ZevColors.secondaryBlue.withValues(alpha: 0.08),
+                backgroundColor: _isDark ? const Color(0xFF1E293B) : ZevColors.secondaryBlue.withValues(alpha: 0.08),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
               ),
             ),
@@ -2004,7 +2031,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         height: 54,
                         margin: EdgeInsets.symmetric(horizontal: spacing / 2),
                         decoration: BoxDecoration(
-                          color: hasValue ? const Color(0xFFF8FAFC) : Colors.white,
+                          color: hasValue ? _innerColor : _cardColor,
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(
                             color: _errorMsg != null
@@ -2013,7 +2040,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                     ? ZevColors.primaryBlue
                                     : (hasValue
                                         ? ZevColors.primaryBlue.withValues(alpha: 0.6)
-                                        : const Color(0xFFCBD5E1)),
+                                        : _borderColor),
                             width: (isFocused || hasValue) ? 2.0 : 1.4,
                           ),
                           boxShadow: isFocused
@@ -2029,10 +2056,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         child: Center(
                           child: Text(
                             digit,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 20,
                               fontWeight: FontWeight.w900,
-                              color: ZevColors.deepNavy,
+                              color: _textColor,
                               fontFamily: 'Inter',
                             ),
                           ),
@@ -2063,8 +2090,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
           icon: const Icon(Icons.mail_outline_rounded, size: 18),
           label: const Text("Open Email App"),
           style: OutlinedButton.styleFrom(
-            foregroundColor: ZevColors.deepNavy,
-            side: const BorderSide(color: Color(0xFFCBD5E1), width: 1.5),
+            foregroundColor: _textColor,
+            backgroundColor: _cardColor,
+            side: BorderSide(color: _borderColor, width: 1.5),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
           ),
@@ -2076,9 +2104,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Text(
+            Text(
               "Didn't receive code? ",
-              style: TextStyle(fontSize: 13, color: ZevColors.textSecondary),
+              style: TextStyle(fontSize: 13, color: _textSecColor),
             ),
             GestureDetector(
               onTap: _resendCountdown == 0 ? _resendOtp : null,
@@ -2090,8 +2118,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   fontSize: 13,
                   fontWeight: FontWeight.w800,
                   color: _resendCountdown > 0
-                      ? const Color(0xFF94A3B8)
-                      : ZevColors.secondaryBlue,
+                      ? _textMutedColor
+                      : (_isDark ? const Color(0xFF38BDF8) : ZevColors.secondaryBlue),
                 ),
               ),
             ),
@@ -2181,21 +2209,21 @@ class _RegisterScreenState extends State<RegisterScreen> {
           ),
         ),
         const SizedBox(height: 22),
-        const Text(
+        Text(
           "Welcome to ZEV!",
           style: TextStyle(
             fontSize: 28,
             fontWeight: FontWeight.w900,
-            color: ZevColors.deepNavy,
+            color: _textColor,
           ),
         ),
         const SizedBox(height: 8),
         Text(
           "Your account @${_usernameCtrl.text.trim()} is verified and ready to go.",
           textAlign: TextAlign.center,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 14.5,
-            color: ZevColors.textSecondary,
+            color: _textSecColor,
           ),
         ),
 
@@ -2206,9 +2234,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: const Color(0xFFF0FDF4),
+              color: _isDark ? const Color(0xFF064E3B).withValues(alpha: 0.3) : const Color(0xFFF0FDF4),
               borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: const Color(0xFFBBF7D0)),
+              border: Border.all(color: _isDark ? const Color(0xFF047857) : const Color(0xFFBBF7D0)),
             ),
             child: Column(
               children: [
@@ -2228,7 +2256,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       ),
                     ),
                     const SizedBox(width: 12),
-                    const Expanded(
+                    Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -2237,15 +2265,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             style: TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.w800,
-                              color: ZevColors.deepNavy,
+                              color: _textColor,
                             ),
                           ),
-                          SizedBox(height: 2),
+                          const SizedBox(height: 2),
                           Text(
                             "Sign in with Face ID / Touch ID next time.",
                             style: TextStyle(
                               fontSize: 12,
-                              color: ZevColors.textSecondary,
+                              color: _textSecColor,
                             ),
                           ),
                         ],
@@ -2289,18 +2317,18 @@ class _RegisterScreenState extends State<RegisterScreen> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             decoration: BoxDecoration(
-              color: const Color(0xFFECFDF5),
+              color: _isDark ? const Color(0xFF064E3B).withValues(alpha: 0.4) : const Color(0xFFECFDF5),
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: const Color(0xFF6EE7B7)),
+              border: Border.all(color: _isDark ? const Color(0xFF059669) : const Color(0xFF6EE7B7)),
             ),
-            child: const Row(
+            child: Row(
               children: [
-                Icon(Icons.check_circle_rounded, color: Color(0xFF10B981), size: 20),
-                SizedBox(width: 10),
+                const Icon(Icons.check_circle_rounded, color: Color(0xFF10B981), size: 20),
+                const SizedBox(width: 10),
                 Text(
                   "Passkey configured for 1-Tap Login!",
                   style: TextStyle(
-                    color: Color(0xFF065F46),
+                    color: _isDark ? const Color(0xFFA7F3D0) : const Color(0xFF065F46),
                     fontWeight: FontWeight.w700,
                     fontSize: 13,
                   ),

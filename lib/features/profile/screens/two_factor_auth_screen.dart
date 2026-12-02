@@ -60,40 +60,41 @@ class _TwoFactorAuthScreenState extends State<TwoFactorAuthScreen> {
     final pinController = TextEditingController();
     final confirmController = TextEditingController();
     String? errorMsg;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     showDialog(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (context, setDialogState) {
           return AlertDialog(
-            backgroundColor: Colors.white,
+            backgroundColor: isDark ? const Color(0xFF131927) : Colors.white,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-            title: const Text(
+            title: Text(
               "Set Security PIN",
-              style: TextStyle(color: Color(0xFF0F172A), fontWeight: FontWeight.w900),
+              style: TextStyle(color: isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A), fontWeight: FontWeight.w900),
             ),
             content: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
+                Text(
                   "Enter a 4 to 8 digit secondary PIN. This PIN will be required whenever you sign in on an unrecognized device.",
-                  style: TextStyle(color: Color(0xFF64748B), fontSize: 13, height: 1.4),
+                  style: TextStyle(color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B), fontSize: 13, height: 1.4),
                 ),
                 const SizedBox(height: 16),
                 TextField(
                   controller: pinController,
                   keyboardType: TextInputType.number,
                   obscureText: true,
-                  style: const TextStyle(color: Color(0xFF0F172A)),
+                  style: TextStyle(color: isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A)),
                   decoration: InputDecoration(
                     labelText: "Security PIN",
-                    labelStyle: const TextStyle(color: Color(0xFF64748B)),
+                    labelStyle: TextStyle(color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B)),
                     filled: true,
-                    fillColor: const Color(0xFFF8FAFC),
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFFE2E8F0))),
-                    enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFFE2E8F0))),
-                    focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFF0284C7), width: 1.5)),
+                    fillColor: isDark ? const Color(0xFF1A2234) : const Color(0xFFF8FAFC),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0))),
+                    enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0))),
+                    focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7), width: 1.5)),
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -101,15 +102,15 @@ class _TwoFactorAuthScreenState extends State<TwoFactorAuthScreen> {
                   controller: confirmController,
                   keyboardType: TextInputType.number,
                   obscureText: true,
-                  style: const TextStyle(color: Color(0xFF0F172A)),
+                  style: TextStyle(color: isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A)),
                   decoration: InputDecoration(
                     labelText: "Confirm PIN",
-                    labelStyle: const TextStyle(color: Color(0xFF64748B)),
+                    labelStyle: TextStyle(color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B)),
                     filled: true,
-                    fillColor: const Color(0xFFF8FAFC),
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFFE2E8F0))),
-                    enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFFE2E8F0))),
-                    focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFF0284C7), width: 1.5)),
+                    fillColor: isDark ? const Color(0xFF1A2234) : const Color(0xFFF8FAFC),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0))),
+                    enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0))),
+                    focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7), width: 1.5)),
                   ),
                 ),
                 if (errorMsg != null) ...[
@@ -121,7 +122,7 @@ class _TwoFactorAuthScreenState extends State<TwoFactorAuthScreen> {
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(ctx),
-                child: const Text("Cancel", style: TextStyle(color: Color(0xFF64748B))),
+                child: Text("Cancel", style: TextStyle(color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B))),
               ),
               ElevatedButton(
                 onPressed: () async {
@@ -148,7 +149,7 @@ class _TwoFactorAuthScreenState extends State<TwoFactorAuthScreen> {
                         _backupCodes = (res['backup_codes'] as List?)?.cast<String>() ?? [];
                       });
                       messenger.showSnackBar(
-                        const SnackBar(content: Text("Two-Step Verification Enabled!"), backgroundColor: Color(0xFF0F172A)),
+                        SnackBar(content: const Text("Two-Step Verification Enabled!"), backgroundColor: isDark ? const Color(0xFF1E293B) : const Color(0xFF0F172A)),
                       );
                     }
                   } catch (e) {
@@ -160,10 +161,10 @@ class _TwoFactorAuthScreenState extends State<TwoFactorAuthScreen> {
                   }
                 },
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF0284C7),
+                  backgroundColor: isDark ? const Color(0xFF00D4FF) : const Color(0xFF0284C7),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 ),
-                child: const Text("Enable", style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                child: Text("Enable", style: TextStyle(color: isDark ? const Color(0xFF0B0F19) : Colors.white, fontWeight: FontWeight.bold)),
               ),
             ],
           );
@@ -175,36 +176,37 @@ class _TwoFactorAuthScreenState extends State<TwoFactorAuthScreen> {
   void _showDisableDialog() {
     final pinController = TextEditingController();
     String? errorMsg;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     showDialog(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (context, setDialogState) {
           return AlertDialog(
-            backgroundColor: Colors.white,
+            backgroundColor: isDark ? const Color(0xFF131927) : Colors.white,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-            title: const Text("Disable Two-Step Verification?", style: TextStyle(color: Color(0xFF0F172A), fontWeight: FontWeight.w900)),
+            title: Text("Disable Two-Step Verification?", style: TextStyle(color: isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A), fontWeight: FontWeight.w900)),
             content: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
+                Text(
                   "Enter your current Security PIN to disable 2FA. This will remove the secondary verification code on new sign-ins.",
-                  style: TextStyle(color: Color(0xFF64748B), fontSize: 13, height: 1.4),
+                  style: TextStyle(color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B), fontSize: 13, height: 1.4),
                 ),
                 const SizedBox(height: 16),
                 TextField(
                   controller: pinController,
                   keyboardType: TextInputType.number,
                   obscureText: true,
-                  style: const TextStyle(color: Color(0xFF0F172A)),
+                  style: TextStyle(color: isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A)),
                   decoration: InputDecoration(
                     labelText: "Security PIN or Recovery Code",
-                    labelStyle: const TextStyle(color: Color(0xFF64748B)),
+                    labelStyle: TextStyle(color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B)),
                     filled: true,
-                    fillColor: const Color(0xFFF8FAFC),
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFFE2E8F0))),
-                    enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFFE2E8F0))),
+                    fillColor: isDark ? const Color(0xFF1A2234) : const Color(0xFFF8FAFC),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0))),
+                    enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0))),
                     focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFFEF4444), width: 1.5)),
                   ),
                 ),
@@ -217,7 +219,7 @@ class _TwoFactorAuthScreenState extends State<TwoFactorAuthScreen> {
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(ctx),
-                child: const Text("Cancel", style: TextStyle(color: Color(0xFF64748B))),
+                child: Text("Cancel", style: TextStyle(color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B))),
               ),
               ElevatedButton(
                 onPressed: () async {
@@ -235,7 +237,7 @@ class _TwoFactorAuthScreenState extends State<TwoFactorAuthScreen> {
                       _backupCodes.clear();
                     });
                     messenger.showSnackBar(
-                      const SnackBar(content: Text("Two-Step Verification Disabled"), backgroundColor: Color(0xFF0F172A)),
+                      SnackBar(content: const Text("Two-Step Verification Disabled"), backgroundColor: isDark ? const Color(0xFF1E293B) : const Color(0xFF0F172A)),
                     );
                   } catch (e) {
                     setDialogState(() => errorMsg = "Invalid PIN or recovery code");
@@ -256,19 +258,21 @@ class _TwoFactorAuthScreenState extends State<TwoFactorAuthScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: isDark ? const Color(0xFF0B0F19) : const Color(0xFFF8FAFC),
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: isDark ? const Color(0xFF131927) : Colors.white,
         elevation: 0,
         surfaceTintColor: Colors.transparent,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Color(0xFF0F172A), size: 20),
+          icon: Icon(Icons.arrow_back_ios_new_rounded, color: isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A), size: 20),
           onPressed: () => Navigator.pop(context),
         ),
-        title: const Text(
+        title: Text(
           "Two-Step Verification",
-          style: TextStyle(color: Color(0xFF0F172A), fontWeight: FontWeight.w900, fontSize: 18),
+          style: TextStyle(color: isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A), fontWeight: FontWeight.w900, fontSize: 18),
         ),
         centerTitle: true,
       ),
@@ -284,7 +288,9 @@ class _TwoFactorAuthScreenState extends State<TwoFactorAuthScreen> {
                     gradient: LinearGradient(
                       colors: _isEnabled
                           ? [const Color(0xFF0284C7), const Color(0xFF0369A1)]
-                          : [const Color(0xFFF1F5F9), const Color(0xFFE2E8F0)],
+                          : (isDark
+                              ? [const Color(0xFF1E293B), const Color(0xFF131927)]
+                              : [const Color(0xFFF1F5F9), const Color(0xFFE2E8F0)]),
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                     ),
@@ -292,8 +298,8 @@ class _TwoFactorAuthScreenState extends State<TwoFactorAuthScreen> {
                     boxShadow: [
                       BoxShadow(
                         color: _isEnabled
-                            ? const Color(0xFF0284C7).withValues(alpha: 0.25)
-                            : Colors.black.withValues(alpha: 0.04),
+                            ? const Color(0xFF0284C7).withValues(alpha: isDark ? 0.35 : 0.25)
+                            : Colors.black.withValues(alpha: isDark ? 0.2 : 0.04),
                         blurRadius: 14,
                         offset: const Offset(0, 4),
                       ),
@@ -304,12 +310,14 @@ class _TwoFactorAuthScreenState extends State<TwoFactorAuthScreen> {
                       Container(
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          color: _isEnabled ? Colors.white.withValues(alpha: 0.2) : Colors.white,
+                          color: _isEnabled
+                              ? Colors.white.withValues(alpha: 0.2)
+                              : (isDark ? const Color(0xFF131927) : Colors.white),
                           shape: BoxShape.circle,
                         ),
                         child: Icon(
                           _isEnabled ? Icons.verified_user_rounded : Icons.shield_outlined,
-                          color: _isEnabled ? Colors.white : const Color(0xFF64748B),
+                          color: _isEnabled ? Colors.white : (isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B)),
                           size: 28,
                         ),
                       ),
@@ -321,7 +329,7 @@ class _TwoFactorAuthScreenState extends State<TwoFactorAuthScreen> {
                             Text(
                               _isEnabled ? "Two-Step Verification is ON" : "Protect Your ZEV Account",
                               style: TextStyle(
-                                color: _isEnabled ? Colors.white : const Color(0xFF0F172A),
+                                color: _isEnabled ? Colors.white : (isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A)),
                                 fontSize: 16,
                                 fontWeight: FontWeight.w900,
                               ),
@@ -332,7 +340,7 @@ class _TwoFactorAuthScreenState extends State<TwoFactorAuthScreen> {
                                   ? "Account is secured with a secondary PIN code."
                                   : "Add an extra layer of defense against unauthorized logins.",
                               style: TextStyle(
-                                color: _isEnabled ? const Color(0xFFE0F2FE) : const Color(0xFF64748B),
+                                color: _isEnabled ? const Color(0xFFE0F2FE) : (isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B)),
                                 fontSize: 12,
                               ),
                             ),
@@ -348,16 +356,24 @@ class _TwoFactorAuthScreenState extends State<TwoFactorAuthScreen> {
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: isDark ? const Color(0xFF131927) : Colors.white,
                     borderRadius: BorderRadius.circular(18),
-                    border: Border.all(color: const Color(0xFFE2E8F0)),
-                    boxShadow: [
-                      BoxShadow(
-                        color: const Color(0xFF0F172A).withValues(alpha: 0.04),
-                        blurRadius: 8,
-                        offset: const Offset(0, 2),
-                      ),
-                    ],
+                    border: Border.all(color: isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0)),
+                    boxShadow: isDark
+                        ? [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.25),
+                              blurRadius: 8,
+                              offset: const Offset(0, 2),
+                            ),
+                          ]
+                        : [
+                            BoxShadow(
+                              color: const Color(0xFF0F172A).withValues(alpha: 0.04),
+                              blurRadius: 8,
+                              offset: const Offset(0, 2),
+                            ),
+                          ],
                   ),
                   child: Column(
                     children: [
@@ -371,18 +387,20 @@ class _TwoFactorAuthScreenState extends State<TwoFactorAuthScreen> {
                           ),
                           child: const Icon(Icons.pin_rounded, color: Color(0xFF0284C7), size: 22),
                         ),
-                        title: const Text(
+                        title: Text(
                           "Security PIN Password",
-                          style: TextStyle(color: Color(0xFF0F172A), fontWeight: FontWeight.w800, fontSize: 14.5),
+                          style: TextStyle(color: isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A), fontWeight: FontWeight.w800, fontSize: 14.5),
                         ),
                         subtitle: Text(
                           _isEnabled ? "PIN is configured and active" : "Require a secondary PIN on new devices",
-                          style: const TextStyle(color: Color(0xFF64748B), fontSize: 12),
+                          style: TextStyle(color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B), fontSize: 12),
                         ),
                         trailing: ElevatedButton(
                           onPressed: _isEnabled ? _showDisableDialog : _showSetPinDialog,
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: _isEnabled ? const Color(0xFFFEF2F2) : const Color(0xFF0284C7),
+                            backgroundColor: _isEnabled
+                                ? (isDark ? const Color(0xFF3B1219) : const Color(0xFFFEF2F2))
+                                : (isDark ? const Color(0xFF00D4FF) : const Color(0xFF0284C7)),
                             elevation: 0,
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
@@ -390,7 +408,7 @@ class _TwoFactorAuthScreenState extends State<TwoFactorAuthScreen> {
                           child: Text(
                             _isEnabled ? "Disable" : "Turn On",
                             style: TextStyle(
-                              color: _isEnabled ? const Color(0xFFEF4444) : Colors.white,
+                              color: _isEnabled ? const Color(0xFFEF4444) : (isDark ? const Color(0xFF0B0F19) : Colors.white),
                               fontWeight: FontWeight.bold,
                               fontSize: 12.5,
                             ),
@@ -408,13 +426,13 @@ class _TwoFactorAuthScreenState extends State<TwoFactorAuthScreen> {
                     children: [
                       const Icon(Icons.key_rounded, color: Color(0xFFF59E0B), size: 16),
                       const SizedBox(width: 8),
-                      const Text(
+                      Text(
                         "ONE-TIME RECOVERY CODES",
-                        style: TextStyle(color: Color(0xFF64748B), fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 1.1),
+                        style: TextStyle(color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B), fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 1.1),
                       ),
                       const Spacer(),
                       IconButton(
-                        icon: const Icon(Icons.copy_rounded, color: Color(0xFF0284C7), size: 16),
+                        icon: Icon(Icons.copy_rounded, color: isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7), size: 16),
                         tooltip: "Copy All Codes",
                         onPressed: () {
                           Clipboard.setData(ClipboardData(text: _backupCodes.join('\n')));
@@ -429,16 +447,16 @@ class _TwoFactorAuthScreenState extends State<TwoFactorAuthScreen> {
                   Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFFFBEB),
+                      color: isDark ? const Color(0xFF261805) : const Color(0xFFFFFBEB),
                       borderRadius: BorderRadius.circular(18),
-                      border: Border.all(color: const Color(0xFFFDE68A)),
+                      border: Border.all(color: isDark ? const Color(0xFF78350F) : const Color(0xFFFDE68A)),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
+                        Text(
                           "Save these emergency recovery codes in a safe place. You can use each code once if you ever forget your PIN:",
-                          style: TextStyle(color: Color(0xFF92400E), fontSize: 12, height: 1.4),
+                          style: TextStyle(color: isDark ? const Color(0xFFFDE68A) : const Color(0xFF92400E), fontSize: 12, height: 1.4),
                         ),
                         const SizedBox(height: 12),
                         Wrap(
@@ -448,14 +466,14 @@ class _TwoFactorAuthScreenState extends State<TwoFactorAuthScreen> {
                             return Container(
                               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                               decoration: BoxDecoration(
-                                color: Colors.white,
+                                color: isDark ? const Color(0xFF131927) : Colors.white,
                                 borderRadius: BorderRadius.circular(10),
-                                border: Border.all(color: const Color(0xFFFCD34D)),
+                                border: Border.all(color: isDark ? const Color(0xFFB45309) : const Color(0xFFFCD34D)),
                               ),
                               child: Text(
                                 code,
-                                style: const TextStyle(
-                                  color: Color(0xFFB45309),
+                                style: TextStyle(
+                                  color: isDark ? const Color(0xFFFBBF24) : const Color(0xFFB45309),
                                   fontFamily: 'monospace',
                                   fontWeight: FontWeight.bold,
                                   fontSize: 13,

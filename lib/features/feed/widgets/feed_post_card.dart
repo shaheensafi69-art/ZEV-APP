@@ -543,6 +543,7 @@ class _FeedPostCardState extends State<FeedPostCard>
   void _showPeopleOnPostSheet() {
     if (_post.collaborators.isEmpty && _post.taggedUsers.isEmpty) return;
     HapticFeedback.lightImpact();
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     showModalBottomSheet<void>(
       context: context,
       backgroundColor: Colors.transparent,
@@ -553,12 +554,17 @@ class _FeedPostCardState extends State<FeedPostCard>
         ),
         padding: const EdgeInsets.fromLTRB(18, 12, 18, 20),
         decoration: BoxDecoration(
-          color: const Color(0xFFF1F5F9),
+          color: isDark ? const Color(0xFF131927) : const Color(0xFFF1F5F9),
           borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-          border: Border.all(color: Colors.white, width: 1.5),
+          border: Border.all(
+            color: isDark ? const Color(0xFF1E293B) : Colors.white,
+            width: 1.5,
+          ),
           boxShadow: [
             BoxShadow(
-              color: const Color(0xFF0F172A).withValues(alpha: 0.12),
+              color: isDark
+                  ? Colors.black.withValues(alpha: 0.35)
+                  : const Color(0xFF0F172A).withValues(alpha: 0.12),
               blurRadius: 28,
               offset: const Offset(0, -6),
             ),
@@ -575,18 +581,22 @@ class _FeedPostCardState extends State<FeedPostCard>
                   width: 38,
                   height: 4.5,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFCBD5E1),
+                    color: isDark
+                        ? const Color(0xFF334155)
+                        : const Color(0xFFCBD5E1),
                     borderRadius: BorderRadius.circular(3),
                   ),
                 ),
               ),
               const SizedBox(height: 14),
-              const Text(
+              Text(
                 'People in this post',
                 style: TextStyle(
                   fontSize: 16.5,
                   fontWeight: FontWeight.w900,
-                  color: ZevColors.deepNavy,
+                  color: isDark
+                      ? const Color(0xFFF8FAFC)
+                      : ZevColors.deepNavy,
                 ),
               ),
               const SizedBox(height: 10),
@@ -595,14 +605,16 @@ class _FeedPostCardState extends State<FeedPostCard>
                   shrinkWrap: true,
                   children: [
                     if (_post.collaborators.isNotEmpty) ...[
-                      const Padding(
-                        padding: EdgeInsets.only(bottom: 6),
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 6),
                         child: Text(
                           'COLLABORATORS',
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w800,
-                            color: ZevColors.textMuted,
+                            color: isDark
+                                ? const Color(0xFF94A3B8)
+                                : ZevColors.textMuted,
                             letterSpacing: 0.7,
                           ),
                         ),
@@ -622,12 +634,14 @@ class _FeedPostCardState extends State<FeedPostCard>
                           top: _post.collaborators.isNotEmpty ? 10 : 0,
                           bottom: 6,
                         ),
-                        child: const Text(
+                        child: Text(
                           'TAGGED PEOPLE',
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w800,
-                            color: ZevColors.textMuted,
+                            color: isDark
+                                ? const Color(0xFF94A3B8)
+                                : ZevColors.textMuted,
                             letterSpacing: 0.7,
                           ),
                         ),
@@ -657,6 +671,7 @@ class _FeedPostCardState extends State<FeedPostCard>
     required String badgeText,
     required Color badgeColor,
   }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return GestureDetector(
       onTap: () {
         Navigator.pop(sheetCtx);
@@ -668,12 +683,17 @@ class _FeedPostCardState extends State<FeedPostCard>
         margin: const EdgeInsets.only(bottom: 8),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: isDark ? const Color(0xFF1A2234) : Colors.white,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: Colors.white, width: 1.2),
+          border: Border.all(
+            color: isDark ? const Color(0xFF1E293B) : Colors.white,
+            width: 1.2,
+          ),
           boxShadow: [
             BoxShadow(
-              color: const Color(0xFF0F172A).withValues(alpha: 0.04),
+              color: isDark
+                  ? Colors.black.withValues(alpha: 0.2)
+                  : const Color(0xFF0F172A).withValues(alpha: 0.04),
               blurRadius: 8,
               offset: const Offset(0, 2),
             ),
@@ -683,13 +703,17 @@ class _FeedPostCardState extends State<FeedPostCard>
           children: [
             user.avatarUrl.isNotEmpty
                 ? ZevCachedImage.avatar(imageUrl: user.avatarUrl, size: 38)
-                : const CircleAvatar(
+                : CircleAvatar(
                     radius: 19,
-                    backgroundColor: ZevColors.softSurface,
+                    backgroundColor: isDark
+                        ? const Color(0xFF1E293B)
+                        : ZevColors.softSurface,
                     child: Icon(
                       Icons.person_rounded,
                       size: 20,
-                      color: ZevColors.textMuted,
+                      color: isDark
+                          ? const Color(0xFF94A3B8)
+                          : ZevColors.textMuted,
                     ),
                   ),
             const SizedBox(width: 10),
@@ -704,10 +728,12 @@ class _FeedPostCardState extends State<FeedPostCard>
                           user.fullName,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 13.5,
                             fontWeight: FontWeight.w800,
-                            color: ZevColors.deepNavy,
+                            color: isDark
+                                ? const Color(0xFFF8FAFC)
+                                : ZevColors.deepNavy,
                           ),
                         ),
                       ),
@@ -725,9 +751,11 @@ class _FeedPostCardState extends State<FeedPostCard>
                     '@${user.username}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 11.5,
-                      color: ZevColors.textSecondary,
+                      color: isDark
+                          ? const Color(0xFF94A3B8)
+                          : ZevColors.textSecondary,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -903,6 +931,7 @@ class _FeedPostCardState extends State<FeedPostCard>
     final subtitle = _getCategorySubtitle();
     final mediaItems = post.effectiveMediaItems;
     final mediaUrls = post.effectiveMediaUrls;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     final currentUserId = supabase.auth.currentUser?.id;
     final isMe = currentUserId != null && currentUserId == post.authorId;
@@ -911,24 +940,29 @@ class _FeedPostCardState extends State<FeedPostCard>
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: isDark ? const Color(0xFF131927) : Colors.white,
         borderRadius: BorderRadius.circular(26),
         border: Border.all(
-          color: Colors.white.withValues(alpha: 0.95),
+          color: isDark
+              ? const Color(0xFF1E293B)
+              : Colors.white.withValues(alpha: 0.95),
           width: 1.8,
         ),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF0F172A).withValues(alpha: 0.06),
+            color: isDark
+                ? Colors.black.withValues(alpha: 0.35)
+                : const Color(0xFF0F172A).withValues(alpha: 0.06),
             blurRadius: 22,
             offset: const Offset(0, 6),
             spreadRadius: -1,
           ),
-          const BoxShadow(
-            color: Colors.white,
-            blurRadius: 10,
-            offset: Offset(0, -2),
-          ),
+          if (!isDark)
+            const BoxShadow(
+              color: Colors.white,
+              blurRadius: 10,
+              offset: Offset(0, -2),
+            ),
         ],
       ),
       child: Column(
@@ -948,13 +982,22 @@ class _FeedPostCardState extends State<FeedPostCard>
                     padding: const EdgeInsets.all(2),
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: const Color(0xFFF1F5F9),
-                      border: Border.all(color: Colors.white, width: 1.5),
+                      color: isDark
+                          ? const Color(0xFF1A2234)
+                          : const Color(0xFFF1F5F9),
+                      border: Border.all(
+                        color: isDark
+                            ? const Color(0xFF1E293B)
+                            : Colors.white,
+                        width: 1.5,
+                      ),
                       boxShadow: [
                         BoxShadow(
-                          color: const Color(
-                            0xFF0F172A,
-                          ).withValues(alpha: 0.08),
+                          color: isDark
+                              ? Colors.black.withValues(alpha: 0.25)
+                              : const Color(
+                                  0xFF0F172A,
+                                ).withValues(alpha: 0.08),
                           blurRadius: 6,
                           offset: const Offset(0, 2),
                         ),
@@ -968,14 +1011,18 @@ class _FeedPostCardState extends State<FeedPostCard>
                         : Container(
                             width: 34,
                             height: 34,
-                            decoration: const BoxDecoration(
+                            decoration: BoxDecoration(
                               shape: BoxShape.circle,
-                              color: ZevColors.softSurface,
+                              color: isDark
+                                  ? const Color(0xFF1E293B)
+                                  : ZevColors.softSurface,
                             ),
-                            child: const Icon(
+                            child: Icon(
                               Icons.person_rounded,
                               size: 20,
-                              color: ZevColors.textMuted,
+                              color: isDark
+                                  ? const Color(0xFF94A3B8)
+                                  : ZevColors.textMuted,
                             ),
                           ),
                   ),
@@ -998,10 +1045,12 @@ class _FeedPostCardState extends State<FeedPostCard>
                                 post.authorUsername.isNotEmpty
                                     ? post.authorUsername
                                     : 'user',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 13.5,
                                   fontWeight: FontWeight.w800,
-                                  color: ZevColors.deepNavy,
+                                  color: isDark
+                                      ? const Color(0xFFF8FAFC)
+                                      : ZevColors.deepNavy,
                                 ),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
@@ -1050,18 +1099,24 @@ class _FeedPostCardState extends State<FeedPostCard>
                                 vertical: 1.5,
                               ),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFF1F5F9),
+                                color: isDark
+                                    ? const Color(0xFF1A2234)
+                                    : const Color(0xFFF1F5F9),
                                 borderRadius: BorderRadius.circular(6),
                                 border: Border.all(
-                                  color: Colors.white,
+                                  color: isDark
+                                      ? const Color(0xFF1E293B)
+                                      : Colors.white,
                                   width: 1.0,
                                 ),
                               ),
                               child: Text(
                                 subtitle,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 11,
-                                  color: ZevColors.textSecondary,
+                                  color: isDark
+                                      ? const Color(0xFF94A3B8)
+                                      : ZevColors.textSecondary,
                                   fontWeight: FontWeight.w600,
                                 ),
                                 maxLines: 1,
@@ -1072,10 +1127,12 @@ class _FeedPostCardState extends State<FeedPostCard>
                               Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  const Icon(
+                                  Icon(
                                     Icons.location_on_outlined,
                                     size: 12,
-                                    color: ZevColors.textMuted,
+                                    color: isDark
+                                        ? const Color(0xFF94A3B8)
+                                        : ZevColors.textMuted,
                                   ),
                                   const SizedBox(width: 2),
                                   ConstrainedBox(
@@ -1084,9 +1141,11 @@ class _FeedPostCardState extends State<FeedPostCard>
                                     ),
                                     child: Text(
                                       post.location,
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontSize: 11,
-                                        color: ZevColors.textMuted,
+                                        color: isDark
+                                            ? const Color(0xFF94A3B8)
+                                            : ZevColors.textMuted,
                                         fontWeight: FontWeight.w500,
                                       ),
                                       maxLines: 1,
@@ -1113,11 +1172,15 @@ class _FeedPostCardState extends State<FeedPostCard>
                       ),
                       decoration: BoxDecoration(
                         color: _followRequested
-                            ? const Color(0xFFE2E8F0)
+                            ? (isDark
+                                ? const Color(0xFF1E293B)
+                                : const Color(0xFFE2E8F0))
                             : const Color(0xFF0095F6),
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
-                          color: Colors.white.withValues(alpha: 0.8),
+                          color: isDark
+                              ? const Color(0xFF334155)
+                              : Colors.white.withValues(alpha: 0.8),
                           width: 1.2,
                         ),
                         boxShadow: _followRequested
@@ -1139,7 +1202,9 @@ class _FeedPostCardState extends State<FeedPostCard>
                               child: CircularProgressIndicator(
                                 strokeWidth: 1.5,
                                 color: _followRequested
-                                    ? ZevColors.deepNavy
+                                    ? (isDark
+                                        ? const Color(0xFFF8FAFC)
+                                        : ZevColors.deepNavy)
                                     : Colors.white,
                               ),
                             )
@@ -1149,7 +1214,9 @@ class _FeedPostCardState extends State<FeedPostCard>
                                 fontSize: 12.5,
                                 fontWeight: FontWeight.w700,
                                 color: _followRequested
-                                    ? ZevColors.deepNavy
+                                    ? (isDark
+                                        ? const Color(0xFFF8FAFC)
+                                        : ZevColors.deepNavy)
                                     : Colors.white,
                               ),
                             ),
@@ -1168,22 +1235,33 @@ class _FeedPostCardState extends State<FeedPostCard>
                     width: 32,
                     height: 32,
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF8FAFC),
+                      color: isDark
+                          ? const Color(0xFF1A2234)
+                          : const Color(0xFFF8FAFC),
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: Colors.white, width: 1.0),
+                      border: Border.all(
+                        color: isDark
+                            ? const Color(0xFF1E293B)
+                            : Colors.white,
+                        width: 1.0,
+                      ),
                       boxShadow: [
                         BoxShadow(
-                          color: const Color(
-                            0xFF0F172A,
-                          ).withValues(alpha: 0.04),
+                          color: isDark
+                              ? Colors.black.withValues(alpha: 0.2)
+                              : const Color(
+                                  0xFF0F172A,
+                                ).withValues(alpha: 0.04),
                           blurRadius: 4,
                           offset: const Offset(0, 1),
                         ),
                       ],
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.more_horiz_rounded,
-                      color: ZevColors.deepNavy,
+                      color: isDark
+                          ? const Color(0xFFF8FAFC)
+                          : ZevColors.deepNavy,
                       size: 18,
                     ),
                   ),
@@ -1350,17 +1428,23 @@ class _FeedPostCardState extends State<FeedPostCard>
                                   vertical: 4,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: Colors.white.withValues(alpha: 0.9),
+                                  color: isDark
+                                      ? const Color(0xFF131927).withValues(alpha: 0.9)
+                                      : Colors.white.withValues(alpha: 0.9),
                                   borderRadius: BorderRadius.circular(999),
                                   border: Border.all(
-                                    color: Colors.white,
+                                    color: isDark
+                                        ? const Color(0xFF1E293B)
+                                        : Colors.white,
                                     width: 1.2,
                                   ),
                                   boxShadow: [
                                     BoxShadow(
-                                      color: const Color(
-                                        0xFF0F172A,
-                                      ).withValues(alpha: 0.10),
+                                      color: isDark
+                                          ? Colors.black.withValues(alpha: 0.25)
+                                          : const Color(
+                                              0xFF0F172A,
+                                            ).withValues(alpha: 0.10),
                                       blurRadius: 8,
                                       offset: const Offset(0, 2),
                                     ),
@@ -1368,10 +1452,12 @@ class _FeedPostCardState extends State<FeedPostCard>
                                 ),
                                 child: Text(
                                   '${_currentSlide + 1}/${mediaUrls.length}',
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 11,
                                     fontWeight: FontWeight.w800,
-                                    color: ZevColors.deepNavy,
+                                    color: isDark
+                                        ? const Color(0xFFF8FAFC)
+                                        : ZevColors.deepNavy,
                                   ),
                                 ),
                               ),
@@ -1389,17 +1475,23 @@ class _FeedPostCardState extends State<FeedPostCard>
                                     vertical: 5,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: Colors.white.withValues(alpha: 0.92),
+                                    color: isDark
+                                        ? const Color(0xFF131927).withValues(alpha: 0.92)
+                                        : Colors.white.withValues(alpha: 0.92),
                                     borderRadius: BorderRadius.circular(999),
                                     border: Border.all(
-                                      color: Colors.white,
+                                      color: isDark
+                                          ? const Color(0xFF1E293B)
+                                          : Colors.white,
                                       width: 1.2,
                                     ),
                                     boxShadow: [
                                       BoxShadow(
-                                        color: const Color(
-                                          0xFF0F172A,
-                                        ).withValues(alpha: 0.12),
+                                        color: isDark
+                                            ? Colors.black.withValues(alpha: 0.25)
+                                            : const Color(
+                                                0xFF0F172A,
+                                              ).withValues(alpha: 0.12),
                                         blurRadius: 8,
                                         offset: const Offset(0, 2),
                                       ),
@@ -1416,10 +1508,12 @@ class _FeedPostCardState extends State<FeedPostCard>
                                       const SizedBox(width: 4),
                                       Text(
                                         '${post.taggedUsers.length} Tagged',
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           fontSize: 11,
                                           fontWeight: FontWeight.w800,
-                                          color: ZevColors.deepNavy,
+                                          color: isDark
+                                              ? const Color(0xFFF8FAFC)
+                                              : ZevColors.deepNavy,
                                         ),
                                       ),
                                     ],
@@ -1501,9 +1595,14 @@ class _FeedPostCardState extends State<FeedPostCard>
                     vertical: 5,
                   ),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF1F5F9),
+                    color: isDark
+                        ? const Color(0xFF1A2234)
+                        : const Color(0xFFF1F5F9),
                     borderRadius: BorderRadius.circular(999),
-                    border: Border.all(color: Colors.white, width: 1.2),
+                    border: Border.all(
+                      color: isDark ? const Color(0xFF1E293B) : Colors.white,
+                      width: 1.2,
+                    ),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -1516,10 +1615,12 @@ class _FeedPostCardState extends State<FeedPostCard>
                       const SizedBox(width: 5),
                       Text(
                         '${post.taggedUsers.length} Tagged',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 11.5,
                           fontWeight: FontWeight.w700,
-                          color: ZevColors.deepNavy,
+                          color: isDark
+                              ? const Color(0xFFF8FAFC)
+                              : ZevColors.deepNavy,
                         ),
                       ),
                     ],
@@ -1544,7 +1645,9 @@ class _FeedPostCardState extends State<FeedPostCard>
                           : Icons.favorite_border_rounded,
                       iconColor: _isLiked
                           ? Colors.redAccent
-                          : ZevColors.deepNavy,
+                          : (isDark
+                              ? const Color(0xFFF8FAFC)
+                              : ZevColors.deepNavy),
                       count: _likesCount,
                       onTap: _toggleLike,
                       isHighlight: _isLiked,
@@ -1555,7 +1658,9 @@ class _FeedPostCardState extends State<FeedPostCard>
                     // Comment + Count
                     _buildMetricAction(
                       icon: Icons.chat_bubble_outline_rounded,
-                      iconColor: ZevColors.deepNavy,
+                      iconColor: isDark
+                          ? const Color(0xFFF8FAFC)
+                          : ZevColors.deepNavy,
                       count: _commentsCount,
                       onTap: _openComments,
                     ),
@@ -1566,7 +1671,9 @@ class _FeedPostCardState extends State<FeedPostCard>
                       icon: Icons.repeat_rounded,
                       iconColor: _isReposted
                           ? ZevColors.primaryBlue
-                          : ZevColors.deepNavy,
+                          : (isDark
+                              ? const Color(0xFFF8FAFC)
+                              : ZevColors.deepNavy),
                       count: _repostsCount,
                       onTap: _toggleRepost,
                       isHighlight: _isReposted,
@@ -1579,7 +1686,9 @@ class _FeedPostCardState extends State<FeedPostCard>
                     // Share
                     _buildMetricAction(
                       icon: Icons.send_rounded,
-                      iconColor: ZevColors.deepNavy,
+                      iconColor: isDark
+                          ? const Color(0xFFF8FAFC)
+                          : ZevColors.deepNavy,
                       count: null,
                       onTap: _openShareSheet,
                     ),
@@ -1613,19 +1722,25 @@ class _FeedPostCardState extends State<FeedPostCard>
                     decoration: BoxDecoration(
                       color: _isSaved
                           ? const Color(0xFF00D4FF).withValues(alpha: 0.15)
-                          : const Color(0xFFF8FAFC),
+                          : (isDark
+                              ? const Color(0xFF1A2234)
+                              : const Color(0xFFF8FAFC)),
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
                         color: _isSaved
                             ? const Color(0xFF00D4FF).withValues(alpha: 0.5)
-                            : Colors.white,
+                            : (isDark
+                                ? const Color(0xFF1E293B)
+                                : Colors.white),
                         width: 1.2,
                       ),
                       boxShadow: [
                         BoxShadow(
-                          color: const Color(
-                            0xFF0F172A,
-                          ).withValues(alpha: 0.04),
+                          color: isDark
+                              ? Colors.black.withValues(alpha: 0.2)
+                              : const Color(
+                                  0xFF0F172A,
+                                ).withValues(alpha: 0.04),
                           blurRadius: 6,
                           offset: const Offset(0, 2),
                         ),
@@ -1637,7 +1752,9 @@ class _FeedPostCardState extends State<FeedPostCard>
                           : Icons.bookmark_border_rounded,
                       color: _isSaved
                           ? ZevColors.primaryBlue
-                          : ZevColors.deepNavy,
+                          : (isDark
+                              ? const Color(0xFFF8FAFC)
+                              : ZevColors.deepNavy),
                       size: 20,
                     ),
                   ),
@@ -1674,9 +1791,11 @@ class _FeedPostCardState extends State<FeedPostCard>
                         overflow: _isExpanded
                             ? TextOverflow.visible
                             : TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13.5,
-                          color: ZevColors.deepNavy,
+                          color: isDark
+                              ? const Color(0xFFF8FAFC)
+                              : ZevColors.deepNavy,
                           height: 1.35,
                         ),
                         prefixSpans: [
@@ -1691,13 +1810,15 @@ class _FeedPostCardState extends State<FeedPostCard>
                       if (!_isExpanded && (cleanCaption.length > 70))
                         GestureDetector(
                           onTap: () => setState(() => _isExpanded = true),
-                          child: const Padding(
-                            padding: EdgeInsets.only(top: 2),
+                          child: Padding(
+                            padding: const EdgeInsets.only(top: 2),
                             child: Text(
                               "more",
                               style: TextStyle(
                                 fontSize: 12.5,
-                                color: ZevColors.textMuted,
+                                color: isDark
+                                    ? const Color(0xFF94A3B8)
+                                    : ZevColors.textMuted,
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
@@ -1716,9 +1837,11 @@ class _FeedPostCardState extends State<FeedPostCard>
               children: [
                 Text(
                   post.editedAt != null ? "$timeStr • Edited" : timeStr,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11.5,
-                    color: ZevColors.textMuted,
+                    color: isDark
+                        ? const Color(0xFF94A3B8)
+                        : ZevColors.textMuted,
                     fontWeight: FontWeight.w500,
                   ),
                 ),
@@ -1740,6 +1863,7 @@ class _FeedPostCardState extends State<FeedPostCard>
     bool isHighlight = false,
     Color? highlightBg,
   }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return GestureDetector(
       onTap: () {
         HapticFeedback.lightImpact();
@@ -1750,26 +1874,35 @@ class _FeedPostCardState extends State<FeedPostCard>
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
           color: isHighlight
-              ? (highlightBg ?? const Color(0xFFF1F5F9))
-              : const Color(0xFFF8FAFC),
+              ? (highlightBg ??
+                  (isDark
+                      ? const Color(0xFF1E293B)
+                      : const Color(0xFFF1F5F9)))
+              : (isDark
+                  ? const Color(0xFF1A2234)
+                  : const Color(0xFFF8FAFC)),
           borderRadius: BorderRadius.circular(14),
           border: Border.all(
             color: isHighlight
-                ? (highlightBg?.withValues(alpha: 0.5) ?? Colors.white)
-                : Colors.white,
+                ? (highlightBg?.withValues(alpha: 0.5) ??
+                    (isDark ? const Color(0xFF1E293B) : Colors.white))
+                : (isDark ? const Color(0xFF1E293B) : Colors.white),
             width: 1.2,
           ),
           boxShadow: [
             BoxShadow(
-              color: const Color(0xFF0F172A).withValues(alpha: 0.04),
+              color: isDark
+                  ? Colors.black.withValues(alpha: 0.2)
+                  : const Color(0xFF0F172A).withValues(alpha: 0.04),
               blurRadius: 6,
               offset: const Offset(0, 2),
             ),
-            const BoxShadow(
-              color: Colors.white,
-              blurRadius: 4,
-              offset: Offset(0, -1),
-            ),
+            if (!isDark)
+              const BoxShadow(
+                color: Colors.white,
+                blurRadius: 4,
+                offset: Offset(0, -1),
+              ),
           ],
         ),
         child: Row(
@@ -1785,7 +1918,11 @@ class _FeedPostCardState extends State<FeedPostCard>
                 style: TextStyle(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w800,
-                  color: isHighlight ? iconColor : ZevColors.deepNavy,
+                  color: isHighlight
+                      ? iconColor
+                      : (isDark
+                          ? const Color(0xFFF8FAFC)
+                          : ZevColors.deepNavy),
                   letterSpacing: -0.2,
                 ),
               ),
@@ -1798,6 +1935,7 @@ class _FeedPostCardState extends State<FeedPostCard>
 
   void _showPostOptions() {
     final bool canDelete = ContentDeletionService.canDeletePost(_post);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     showModalBottomSheet(
       context: context,
@@ -1806,12 +1944,17 @@ class _FeedPostCardState extends State<FeedPostCard>
       builder: (bottomSheetContext) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
         decoration: BoxDecoration(
-          color: const Color(0xFFF1F5F9),
+          color: isDark ? const Color(0xFF131927) : const Color(0xFFF1F5F9),
           borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-          border: Border.all(color: Colors.white, width: 1.5),
+          border: Border.all(
+            color: isDark ? const Color(0xFF1E293B) : Colors.white,
+            width: 1.5,
+          ),
           boxShadow: [
             BoxShadow(
-              color: const Color(0xFF0F172A).withValues(alpha: 0.12),
+              color: isDark
+                  ? Colors.black.withValues(alpha: 0.35)
+                  : const Color(0xFF0F172A).withValues(alpha: 0.12),
               blurRadius: 30,
               offset: const Offset(0, -6),
             ),
@@ -1824,7 +1967,9 @@ class _FeedPostCardState extends State<FeedPostCard>
               width: 38,
               height: 4.5,
               decoration: BoxDecoration(
-                color: const Color(0xFFCBD5E1),
+                color: isDark
+                    ? const Color(0xFF334155)
+                    : const Color(0xFFCBD5E1),
                 borderRadius: BorderRadius.circular(3),
               ),
             ),
@@ -1832,7 +1977,9 @@ class _FeedPostCardState extends State<FeedPostCard>
             _buildPostOptionTile(
               icon: Icons.share_outlined,
               title: "Share Post",
-              color: ZevColors.deepNavy,
+              color: isDark
+                  ? const Color(0xFFF8FAFC)
+                  : ZevColors.deepNavy,
               onTap: () {
                 Navigator.pop(bottomSheetContext);
                 _openShareSheet();
@@ -1842,7 +1989,9 @@ class _FeedPostCardState extends State<FeedPostCard>
             _buildPostOptionTile(
               icon: Icons.link_rounded,
               title: "Copy Link",
-              color: ZevColors.deepNavy,
+              color: isDark
+                  ? const Color(0xFFF8FAFC)
+                  : ZevColors.deepNavy,
               onTap: () {
                 Navigator.pop(bottomSheetContext);
                 Clipboard.setData(
@@ -1868,7 +2017,9 @@ class _FeedPostCardState extends State<FeedPostCard>
               _buildPostOptionTile(
                 icon: Icons.edit_outlined,
                 title: "Edit Post",
-                color: ZevColors.deepNavy,
+                color: isDark
+                    ? const Color(0xFFF8FAFC)
+                    : ZevColors.deepNavy,
                 onTap: () async {
                   Navigator.pop(bottomSheetContext);
                   final updated =
@@ -1886,7 +2037,9 @@ class _FeedPostCardState extends State<FeedPostCard>
               _buildPostOptionTile(
                 icon: Icons.archive_outlined,
                 title: "Move to Archive",
-                color: ZevColors.deepNavy,
+                color: isDark
+                    ? const Color(0xFFF8FAFC)
+                    : ZevColors.deepNavy,
                 onTap: () async {
                   Navigator.pop(bottomSheetContext);
                   await ContentDeletionService.setPostArchived(
@@ -1930,7 +2083,9 @@ class _FeedPostCardState extends State<FeedPostCard>
               _buildPostOptionTile(
                 icon: Icons.visibility_off_outlined,
                 title: "Not Interested",
-                color: ZevColors.deepNavy,
+                color: isDark
+                    ? const Color(0xFFF8FAFC)
+                    : ZevColors.deepNavy,
                 onTap: () async {
                   Navigator.pop(bottomSheetContext);
                   final ok = await SocialGraphService.instance.hideContent(
@@ -1951,7 +2106,9 @@ class _FeedPostCardState extends State<FeedPostCard>
               _buildPostOptionTile(
                 icon: Icons.volume_off_outlined,
                 title: "Mute @${_post.authorUsername}",
-                color: ZevColors.deepNavy,
+                color: isDark
+                    ? const Color(0xFFF8FAFC)
+                    : ZevColors.deepNavy,
                 onTap: () async {
                   Navigator.pop(bottomSheetContext);
                   final ok = await SocialGraphService.instance.muteUser(
@@ -2017,17 +2174,23 @@ class _FeedPostCardState extends State<FeedPostCard>
     required Color color,
     required VoidCallback onTap,
   }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return GestureDetector(
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: isDark ? const Color(0xFF1A2234) : Colors.white,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: Colors.white, width: 1.2),
+          border: Border.all(
+            color: isDark ? const Color(0xFF1E293B) : Colors.white,
+            width: 1.2,
+          ),
           boxShadow: [
             BoxShadow(
-              color: const Color(0xFF0F172A).withValues(alpha: 0.04),
+              color: isDark
+                  ? Colors.black.withValues(alpha: 0.2)
+                  : const Color(0xFF0F172A).withValues(alpha: 0.04),
               blurRadius: 10,
               offset: const Offset(0, 3),
             ),
@@ -2046,9 +2209,9 @@ class _FeedPostCardState extends State<FeedPostCard>
               ),
             ),
             const Spacer(),
-            const Icon(
+            Icon(
               Icons.chevron_right_rounded,
-              color: ZevColors.textMuted,
+              color: isDark ? const Color(0xFF64748B) : ZevColors.textMuted,
               size: 20,
             ),
           ],

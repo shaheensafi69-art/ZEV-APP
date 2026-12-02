@@ -321,14 +321,19 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
-      backgroundColor: ZevColors.white,
+      backgroundColor: isDark ? const Color(0xFF0B0F19) : const Color(0xFFF1F5F9),
       appBar: AppBar(
-        backgroundColor: ZevColors.white,
+        backgroundColor: isDark ? const Color(0xFF0B0F19) : Colors.white,
         elevation: 0,
         surfaceTintColor: Colors.transparent,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: ZevColors.deepNavy, size: 20),
+          icon: Icon(
+            Icons.arrow_back_ios_new_rounded,
+            color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
+            size: 20,
+          ),
           onPressed: () {
             HapticFeedback.lightImpact();
             if (Navigator.canPop(context)) {
@@ -340,10 +345,10 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
             }
           },
         ),
-        title: const Text(
+        title: Text(
           "Post",
           style: TextStyle(
-            color: ZevColors.deepNavy,
+            color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
             fontSize: 18,
             fontWeight: FontWeight.w800,
             letterSpacing: 0.2,
@@ -353,7 +358,11 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
         actions: [
           if (_post != null)
             IconButton(
-              icon: const Icon(Icons.share_outlined, color: ZevColors.deepNavy, size: 22),
+              icon: Icon(
+                Icons.share_outlined,
+                color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
+                size: 22,
+              ),
               onPressed: () {
                 FeedShareSheet.show(context, post: _post!);
               },
@@ -365,10 +374,11 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
   }
 
   Widget _buildBody() {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     if (_isLoading) {
-      return const Center(
+      return Center(
         child: CircularProgressIndicator(
-          color: ZevColors.primaryBlue,
+          color: isDark ? const Color(0xFF00D4FF) : ZevColors.primaryBlue,
           strokeWidth: 2.5,
         ),
       );
@@ -385,21 +395,23 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                 width: 72,
                 height: 72,
                 decoration: BoxDecoration(
-                  color: ZevColors.softSurface,
+                  color: isDark ? const Color(0xFF131927) : ZevColors.softSurface,
                   shape: BoxShape.circle,
-                  border: Border.all(color: ZevColors.border),
+                  border: Border.all(
+                    color: isDark ? const Color(0xFF1E293B) : ZevColors.border,
+                  ),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.link_off_rounded,
-                  color: ZevColors.textMuted,
+                  color: isDark ? const Color(0xFF94A3B8) : ZevColors.textMuted,
                   size: 34,
                 ),
               ),
               const SizedBox(height: 20),
-              const Text(
+              Text(
                 "Post Unavailable",
                 style: TextStyle(
-                  color: ZevColors.deepNavy,
+                  color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                   fontSize: 20,
                   fontWeight: FontWeight.w800,
                 ),
@@ -408,8 +420,8 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
               Text(
                 _errorMessage ?? "This post may have been deleted or the link is invalid.",
                 textAlign: TextAlign.center,
-                style: const TextStyle(
-                  color: ZevColors.textSecondary,
+                style: TextStyle(
+                  color: isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary,
                   fontSize: 14,
                   height: 1.4,
                 ),
@@ -420,8 +432,8 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                 icon: const Icon(Icons.arrow_back_rounded, size: 18),
                 label: const Text("Go Back"),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: ZevColors.deepNavy,
-                  foregroundColor: Colors.white,
+                  backgroundColor: isDark ? const Color(0xFF00D4FF) : ZevColors.deepNavy,
+                  foregroundColor: isDark ? const Color(0xFF080D1A) : Colors.white,
                   padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14),

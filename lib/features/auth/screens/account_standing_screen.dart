@@ -28,6 +28,15 @@ class _AccountStandingScreenState extends State<AccountStandingScreen> {
   bool _isChecking = false;
   bool _isSigningOut = false;
 
+  bool get _isDark => Theme.of(context).brightness == Brightness.dark;
+  Color get _canvasColor => _isDark ? const Color(0xFF0B0F19) : ZevColors.softSurface;
+  Color get _cardColor => _isDark ? const Color(0xFF131927) : ZevColors.white;
+  Color get _innerColor => _isDark ? const Color(0xFF1A2234) : ZevColors.softSurface;
+  Color get _borderColor => _isDark ? const Color(0xFF1E293B) : ZevColors.border;
+  Color get _textColor => _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy;
+  Color get _textSecColor => _isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary;
+  Color get _textMutedColor => _isDark ? const Color(0xFF64748B) : ZevColors.textMuted;
+
   @override
   void initState() {
     super.initState();
@@ -93,7 +102,7 @@ class _AccountStandingScreenState extends State<AccountStandingScreen> {
     return PopScope(
       canPop: false,
       child: Scaffold(
-        backgroundColor: ZevColors.softSurface,
+        backgroundColor: _canvasColor,
         body: SafeArea(
           child: Center(
             child: SingleChildScrollView(
@@ -102,12 +111,17 @@ class _AccountStandingScreenState extends State<AccountStandingScreen> {
                 constraints: const BoxConstraints(maxWidth: 440),
                 padding: const EdgeInsets.all(24),
                 decoration: BoxDecoration(
-                  color: ZevColors.white,
+                  color: _cardColor,
                   borderRadius: BorderRadius.circular(28),
-                  border: Border.all(color: Colors.white, width: 1.6),
+                  border: Border.all(
+                    color: _isDark ? _borderColor : Colors.white,
+                    width: 1.6,
+                  ),
                   boxShadow: [
                     BoxShadow(
-                      color: ZevColors.deepNavy.withValues(alpha: 0.08),
+                      color: _isDark
+                          ? Colors.black.withValues(alpha: 0.3)
+                          : ZevColors.deepNavy.withValues(alpha: 0.08),
                       blurRadius: 28,
                       offset: const Offset(0, 10),
                     ),
@@ -134,22 +148,22 @@ class _AccountStandingScreenState extends State<AccountStandingScreen> {
                       ),
                     ),
                     const SizedBox(height: 18),
-                    const Text(
+                    Text(
                       'Account Suspended',
                       style: TextStyle(
                         fontSize: 22,
                         fontWeight: FontWeight.w900,
-                        color: ZevColors.deepNavy,
+                        color: _textColor,
                         letterSpacing: -0.4,
                       ),
                     ),
                     const SizedBox(height: 8),
-                    const Text(
+                    Text(
                       'Your ZEV account has been suspended for violating Community Guidelines. You may appeal this decision directly with our moderation team.',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 13.5,
-                        color: ZevColors.textSecondary,
+                        color: _textSecColor,
                         height: 1.45,
                       ),
                     ),
@@ -158,19 +172,19 @@ class _AccountStandingScreenState extends State<AccountStandingScreen> {
                       width: double.infinity,
                       padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(
-                        color: ZevColors.softSurface,
+                        color: _innerColor,
                         borderRadius: BorderRadius.circular(18),
-                        border: Border.all(color: ZevColors.border),
+                        border: Border.all(color: _borderColor),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
+                          Text(
                             'REASON',
                             style: TextStyle(
                               fontSize: 10.5,
                               fontWeight: FontWeight.w800,
-                              color: ZevColors.textMuted,
+                              color: _textMutedColor,
                               letterSpacing: 0.7,
                             ),
                           ),
@@ -179,29 +193,29 @@ class _AccountStandingScreenState extends State<AccountStandingScreen> {
                             reason.isNotEmpty
                                 ? reason
                                 : 'Community safety & policy enforcement',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 13.5,
                               fontWeight: FontWeight.w700,
-                              color: ZevColors.deepNavy,
+                              color: _textColor,
                             ),
                           ),
                           const SizedBox(height: 12),
-                          const Text(
+                          Text(
                             'DURATION / EXPIRES',
                             style: TextStyle(
                               fontSize: 10.5,
                               fontWeight: FontWeight.w800,
-                              color: ZevColors.textMuted,
+                              color: _textMutedColor,
                               letterSpacing: 0.7,
                             ),
                           ),
                           const SizedBox(height: 4),
                           Text(
                             _formatDateTime(_standing.bannedUntil),
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.w700,
-                              color: ZevColors.deepNavy,
+                              color: _textColor,
                             ),
                           ),
                         ],
@@ -228,8 +242,10 @@ class _AccountStandingScreenState extends State<AccountStandingScreen> {
                           ),
                         ),
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: ZevColors.secondaryBlue,
-                          foregroundColor: Colors.white,
+                          backgroundColor: _isDark
+                              ? const Color(0xFF38BDF8)
+                              : ZevColors.secondaryBlue,
+                          foregroundColor: _isDark ? ZevColors.deepNavy : Colors.white,
                           elevation: 0,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(16),
@@ -244,12 +260,14 @@ class _AccountStandingScreenState extends State<AccountStandingScreen> {
                       child: OutlinedButton.icon(
                         onPressed: _isChecking ? null : _recheckStanding,
                         icon: _isChecking
-                            ? const SizedBox(
+                            ? SizedBox(
                                 width: 16,
                                 height: 16,
                                 child: CircularProgressIndicator(
                                   strokeWidth: 2,
-                                  color: ZevColors.secondaryBlue,
+                                  color: _isDark
+                                      ? const Color(0xFF38BDF8)
+                                      : ZevColors.secondaryBlue,
                                 ),
                               )
                             : const Icon(Icons.refresh_rounded, size: 18),
@@ -258,8 +276,8 @@ class _AccountStandingScreenState extends State<AccountStandingScreen> {
                           style: TextStyle(fontWeight: FontWeight.w700),
                         ),
                         style: OutlinedButton.styleFrom(
-                          foregroundColor: ZevColors.deepNavy,
-                          side: const BorderSide(color: ZevColors.border),
+                          foregroundColor: _textColor,
+                          side: BorderSide(color: _borderColor),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(16),
                           ),

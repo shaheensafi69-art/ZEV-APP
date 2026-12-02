@@ -183,25 +183,34 @@ class _SoundDetailScreenState extends State<SoundDetailScreen>
     );
   }
 
+  bool get _isDark => Theme.of(context).brightness == Brightness.dark;
+  Color get _canvasColor => _isDark ? const Color(0xFF0B0F19) : ZevColors.white;
+  Color get _cardColor => _isDark ? const Color(0xFF131927) : ZevColors.white;
+  Color get _innerColor => _isDark ? const Color(0xFF1A2234) : ZevColors.softSurface;
+  Color get _borderColor => _isDark ? const Color(0xFF1E293B) : ZevColors.border;
+  Color get _textColor => _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy;
+  Color get _textSecColor => _isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary;
+  Color get _textMutedColor => _isDark ? const Color(0xFF64748B) : ZevColors.textMuted;
+
   @override
   Widget build(BuildContext context) {
     final isPlaying = _playerState == PlayerState.playing;
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: _canvasColor,
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: _canvasColor,
         elevation: 0,
         surfaceTintColor: Colors.transparent,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded,
-              color: ZevColors.deepNavy, size: 20),
+          icon: Icon(Icons.arrow_back_ios_new_rounded,
+              color: _textColor, size: 20),
           onPressed: () => Navigator.pop(context),
         ),
-        title: const Text(
+        title: Text(
           'Sound',
           style: TextStyle(
-            color: ZevColors.deepNavy,
+            color: _textColor,
             fontWeight: FontWeight.w800,
             fontSize: 18,
           ),
@@ -212,7 +221,7 @@ class _SoundDetailScreenState extends State<SoundDetailScreen>
               _isBookmarked
                   ? Icons.bookmark_rounded
                   : Icons.bookmark_border_rounded,
-              color: _isBookmarked ? ZevColors.primaryBlue : ZevColors.deepNavy,
+              color: _isBookmarked ? ZevColors.primaryBlue : _textColor,
             ),
             onPressed: () {
               HapticFeedback.lightImpact();
@@ -228,7 +237,7 @@ class _SoundDetailScreenState extends State<SoundDetailScreen>
             },
           ),
           IconButton(
-            icon: const Icon(Icons.share_outlined, color: ZevColors.deepNavy),
+            icon: Icon(Icons.share_outlined, color: _textColor),
             onPressed: () {
               HapticFeedback.lightImpact();
               ScaffoldMessenger.of(context).showSnackBar(
@@ -333,28 +342,30 @@ class _SoundDetailScreenState extends State<SoundDetailScreen>
                               widget.sound.title,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 18,
                                 fontWeight: FontWeight.w800,
-                                color: ZevColors.deepNavy,
+                                color: _textColor,
                                 height: 1.25,
                               ),
                             ),
                             const SizedBox(height: 6),
                             Row(
                               children: [
-                                const Icon(Icons.person_rounded,
-                                    size: 15, color: ZevColors.textMuted),
+                                Icon(Icons.person_rounded,
+                                    size: 15, color: _textMutedColor),
                                 const SizedBox(width: 4),
                                 Expanded(
                                   child: Text(
                                     widget.sound.artist,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 13,
                                       fontWeight: FontWeight.w600,
-                                      color: ZevColors.secondaryBlue,
+                                      color: _isDark
+                                          ? const Color(0xFF38BDF8)
+                                          : ZevColors.secondaryBlue,
                                     ),
                                   ),
                                 ),
@@ -365,22 +376,22 @@ class _SoundDetailScreenState extends State<SoundDetailScreen>
                               padding: const EdgeInsets.symmetric(
                                   horizontal: 8, vertical: 3),
                               decoration: BoxDecoration(
-                                color: ZevColors.softSurface,
+                                color: _innerColor,
                                 borderRadius: BorderRadius.circular(8),
-                                border: Border.all(color: ZevColors.border),
+                                border: Border.all(color: _borderColor),
                               ),
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  const Icon(Icons.video_library_rounded,
-                                      size: 13, color: ZevColors.textMuted),
+                                  Icon(Icons.video_library_rounded,
+                                      size: 13, color: _textMutedColor),
                                   const SizedBox(width: 5),
                                   Text(
                                     '$_usageCount videos',
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 12,
                                       fontWeight: FontWeight.w700,
-                                      color: ZevColors.deepNavy,
+                                      color: _textColor,
                                     ),
                                   ),
                                 ],
@@ -398,20 +409,20 @@ class _SoundDetailScreenState extends State<SoundDetailScreen>
               SliverToBoxAdapter(
                 child: Container(
                   height: 1,
-                  color: ZevColors.border,
+                  color: _borderColor,
                   margin: const EdgeInsets.symmetric(horizontal: 20),
                 ),
               ),
 
-              const SliverToBoxAdapter(
+              SliverToBoxAdapter(
                 child: Padding(
-                  padding: EdgeInsets.fromLTRB(20, 16, 20, 12),
+                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
                   child: Text(
                     'REELS USING THIS SOUND',
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w800,
-                      color: ZevColors.textMuted,
+                      color: _textMutedColor,
                       letterSpacing: 0.8,
                     ),
                   ),
@@ -430,15 +441,15 @@ class _SoundDetailScreenState extends State<SoundDetailScreen>
                   ),
                 )
               else if (_reels.isEmpty)
-                const SliverToBoxAdapter(
+                SliverToBoxAdapter(
                   child: Center(
                     child: Padding(
-                      padding: EdgeInsets.all(40),
+                      padding: const EdgeInsets.all(40),
                       child: Text(
                         'No videos created with this sound yet.\nBe the first!',
                         textAlign: TextAlign.center,
                         style: TextStyle(
-                          color: ZevColors.textMuted,
+                          color: _textSecColor,
                           fontSize: 14,
                         ),
                       ),
@@ -483,11 +494,12 @@ class _SoundDetailScreenState extends State<SoundDetailScreen>
                 child: Container(
                   padding: const EdgeInsets.all(4),
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.9),
+                    color: _cardColor.withValues(alpha: _isDark ? 0.95 : 0.9),
                     borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: _borderColor),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.12),
+                        color: Colors.black.withValues(alpha: _isDark ? 0.35 : 0.12),
                         blurRadius: 20,
                         offset: const Offset(0, 8),
                       ),
@@ -546,7 +558,7 @@ class _SoundDetailScreenState extends State<SoundDetailScreen>
       child: ClipRRect(
         borderRadius: BorderRadius.circular(10),
         child: Container(
-          color: ZevColors.softSurface,
+          color: _innerColor,
           child: Stack(
             fit: StackFit.expand,
             children: [
@@ -557,14 +569,14 @@ class _SoundDetailScreenState extends State<SoundDetailScreen>
                   memCacheWidth: 360,
                   memCacheHeight: 540,
                   errorWidget: (ctx, url, err) => Container(
-                    color: ZevColors.deepNavy,
+                    color: _innerColor,
                     child: const Icon(Icons.play_circle_outline_rounded,
                         color: Colors.white54),
                   ),
                 )
               else
                 Container(
-                  color: ZevColors.deepNavy,
+                  color: _innerColor,
                   child: const Icon(Icons.movie_rounded, color: Colors.white24),
                 ),
 

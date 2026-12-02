@@ -90,6 +90,7 @@ class _ZevPayoutScreenState extends State<ZevPayoutScreen>
   RealtimeChannel? _profileChannel;
   Timer? _liveSyncTimer;
   bool _isLiveSyncing = false;
+  bool get _isDark => mounted && Theme.of(context).brightness == Brightness.dark;
 
   @override
   void initState() {
@@ -400,18 +401,21 @@ class _ZevPayoutScreenState extends State<ZevPayoutScreen>
       builder: (ctx) => BackdropFilter(
         filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
         child: AlertDialog(
-          backgroundColor: Colors.white.withValues(alpha: 0.94),
+          backgroundColor: _isDark ? const Color(0xFF131927) : Colors.white.withValues(alpha: 0.94),
           surfaceTintColor: Colors.transparent,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(26),
-            side: BorderSide(color: Colors.white.withValues(alpha: 0.9), width: 1.5),
+            side: BorderSide(
+              color: _isDark ? const Color(0xFF1E293B) : Colors.white.withValues(alpha: 0.9),
+              width: 1.5,
+            ),
           ),
-          title: const Text(
+          title: Text(
             "Confirm Payout Request",
             style: TextStyle(
               fontWeight: FontWeight.w900,
               fontSize: 18,
-              color: ZevColors.deepNavy,
+              color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
               letterSpacing: -0.2,
             ),
           ),
@@ -421,30 +425,53 @@ class _ZevPayoutScreenState extends State<ZevPayoutScreen>
             children: [
               Text(
                 "You are requesting cash out for $coinsToRedeem Coins.",
-                style: const TextStyle(fontSize: 13.5, color: ZevColors.textSecondary),
+                style: TextStyle(
+                  fontSize: 13.5,
+                  color: _isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary,
+                ),
               ),
               const SizedBox(height: 14),
               Container(
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
-                    colors: [
-                      const Color(0xFF00D4FF).withValues(alpha: 0.12),
-                      const Color(0xFF536DFE).withValues(alpha: 0.06),
-                    ],
+                    colors: _isDark
+                        ? [
+                            const Color(0xFF1A2234),
+                            const Color(0xFF131927),
+                          ]
+                        : [
+                            const Color(0xFF00D4FF).withValues(alpha: 0.12),
+                            const Color(0xFF536DFE).withValues(alpha: 0.06),
+                          ],
                   ),
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: const Color(0xFF00D4FF).withValues(alpha: 0.35)),
+                  border: Border.all(
+                    color: _isDark
+                        ? const Color(0xFF1E293B)
+                        : const Color(0xFF00D4FF).withValues(alpha: 0.35),
+                  ),
                 ),
                 child: Column(
                   children: [
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text("Receive Amount:", style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: ZevColors.textMuted)),
+                        Text(
+                          "Receive Amount:",
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: _isDark ? const Color(0xFF94A3B8) : ZevColors.textMuted,
+                          ),
+                        ),
                         Text(
                           "$currSymbol${amountTarget.toStringAsFixed(2)} $targetCurrency",
-                          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: Color(0xFF0284C7)),
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w900,
+                            color: _isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7),
+                          ),
                         ),
                       ],
                     ),
@@ -452,16 +479,42 @@ class _ZevPayoutScreenState extends State<ZevPayoutScreen>
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text("USD Value:", style: TextStyle(fontSize: 11.5, color: ZevColors.textMuted)),
-                        Text("\$${amountUsd.toStringAsFixed(2)} USD", style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: ZevColors.deepNavy)),
+                        Text(
+                          "USD Value:",
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            color: _isDark ? const Color(0xFF94A3B8) : ZevColors.textMuted,
+                          ),
+                        ),
+                        Text(
+                          "\$${amountUsd.toStringAsFixed(2)} USD",
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800,
+                            color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
+                          ),
+                        ),
                       ],
                     ),
                     const SizedBox(height: 6),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text("Destination:", style: TextStyle(fontSize: 11.5, color: ZevColors.textMuted)),
-                        Text(accountTitle, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: ZevColors.deepNavy)),
+                        Text(
+                          "Destination:",
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            color: _isDark ? const Color(0xFF94A3B8) : ZevColors.textMuted,
+                          ),
+                        ),
+                        Text(
+                          accountTitle,
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800,
+                            color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
+                          ),
+                        ),
                       ],
                     ),
                   ],
@@ -470,14 +523,24 @@ class _ZevPayoutScreenState extends State<ZevPayoutScreen>
               const SizedBox(height: 12),
               Text(
                 "⚠️ $coinsToRedeem coins will be deducted immediately from your balance. The ZEV admin will review and process your transfer.",
-                style: const TextStyle(fontSize: 11.5, color: Color(0xFFB45309), height: 1.4),
+                style: TextStyle(
+                  fontSize: 11.5,
+                  color: _isDark ? const Color(0xFFF59E0B) : const Color(0xFFB45309),
+                  height: 1.4,
+                ),
               ),
             ],
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text("Cancel", style: TextStyle(fontWeight: FontWeight.w800)),
+              child: Text(
+                "Cancel",
+                style: TextStyle(
+                  fontWeight: FontWeight.w800,
+                  color: _isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary,
+                ),
+              ),
             ),
             Container(
               decoration: BoxDecoration(
@@ -593,23 +656,38 @@ class _ZevPayoutScreenState extends State<ZevPayoutScreen>
       builder: (ctx) => BackdropFilter(
         filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
         child: AlertDialog(
-          backgroundColor: Colors.white.withValues(alpha: 0.95),
+          backgroundColor: _isDark ? const Color(0xFF131927) : Colors.white.withValues(alpha: 0.95),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(22),
-            side: BorderSide(color: Colors.white.withValues(alpha: 0.9), width: 1.5),
+            side: BorderSide(
+              color: _isDark ? const Color(0xFF1E293B) : Colors.white.withValues(alpha: 0.9),
+              width: 1.5,
+            ),
           ),
-          title: const Text(
+          title: Text(
             "Cancel Payout Request?",
-            style: TextStyle(fontWeight: FontWeight.w900, fontSize: 17, color: ZevColors.deepNavy),
+            style: TextStyle(
+              fontWeight: FontWeight.w900,
+              fontSize: 17,
+              color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
+            ),
           ),
           content: Text(
             "Cancelling this request will immediately refund ${coins > 0 ? '$coins Coins' : '\$$amountUsd USD'} back to your wallet.",
-            style: const TextStyle(color: ZevColors.textSecondary),
+            style: TextStyle(
+              color: _isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary,
+            ),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text("Keep Request"),
+              child: Text(
+                "Keep Request",
+                style: TextStyle(
+                  color: _isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
@@ -749,28 +827,30 @@ class _ZevPayoutScreenState extends State<ZevPayoutScreen>
     final isDesktop = MediaQuery.sizeOf(context).width >= 720;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF3F6FB),
+      backgroundColor: _isDark ? const Color(0xFF0B0F19) : const Color(0xFFF3F6FB),
       appBar: PreferredSize(
         preferredSize: const Size.fromHeight(114),
         child: ClipRect(
           child: BackdropFilter(
             filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
             child: AppBar(
-              backgroundColor: Colors.white.withValues(alpha: 0.75),
+              backgroundColor: _isDark
+                  ? const Color(0xFF0B0F19).withValues(alpha: 0.85)
+                  : Colors.white.withValues(alpha: 0.75),
               elevation: 0,
               surfaceTintColor: Colors.transparent,
               leading: IconButton(
-                icon: const Icon(
+                icon: Icon(
                   Icons.arrow_back_ios_new_rounded,
-                  color: ZevColors.deepNavy,
+                  color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                   size: 20,
                 ),
                 onPressed: () => Navigator.pop(context, true),
               ),
-              title: const Text(
+              title: Text(
                 "Creator Cashout & Payouts",
                 style: TextStyle(
-                  color: ZevColors.deepNavy,
+                  color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                   fontWeight: FontWeight.w900,
                   fontSize: 18,
                   letterSpacing: -0.3,
@@ -810,7 +890,11 @@ class _ZevPayoutScreenState extends State<ZevPayoutScreen>
                   ),
                 ),
                 IconButton(
-                  icon: const Icon(Icons.refresh_rounded, color: ZevColors.textMuted, size: 22),
+                  icon: Icon(
+                    Icons.refresh_rounded,
+                    color: _isDark ? const Color(0xFF94A3B8) : ZevColors.textMuted,
+                    size: 22,
+                  ),
                   onPressed: () {
                     HapticFeedback.lightImpact();
                     _loadData();
@@ -824,12 +908,19 @@ class _ZevPayoutScreenState extends State<ZevPayoutScreen>
                   margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
                   padding: const EdgeInsets.all(4),
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.60),
+                    color: _isDark
+                        ? const Color(0xFF131927)
+                        : Colors.white.withValues(alpha: 0.60),
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: Colors.white.withValues(alpha: 0.85), width: 1.2),
+                    border: Border.all(
+                      color: _isDark
+                          ? const Color(0xFF1E293B)
+                          : Colors.white.withValues(alpha: 0.85),
+                      width: 1.2,
+                    ),
                     boxShadow: [
                       BoxShadow(
-                        color: const Color(0xFF00D4FF).withValues(alpha: 0.08),
+                        color: const Color(0xFF00D4FF).withValues(alpha: _isDark ? 0.04 : 0.08),
                         blurRadius: 10,
                         offset: const Offset(0, 2),
                       ),
@@ -838,12 +929,14 @@ class _ZevPayoutScreenState extends State<ZevPayoutScreen>
                   child: TabBar(
                     controller: _tabController,
                     indicator: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [Colors.white, Color(0xFFF8FAFC)],
+                      gradient: LinearGradient(
+                        colors: _isDark
+                            ? [const Color(0xFF1A2234), const Color(0xFF1E293B)]
+                            : [Colors.white, const Color(0xFFF8FAFC)],
                       ),
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
-                        color: const Color(0xFF00D4FF).withValues(alpha: 0.40),
+                        color: const Color(0xFF00D4FF).withValues(alpha: 0.50),
                         width: 1.2,
                       ),
                       boxShadow: [
@@ -860,8 +953,8 @@ class _ZevPayoutScreenState extends State<ZevPayoutScreen>
                     ),
                     indicatorSize: TabBarIndicatorSize.tab,
                     dividerColor: Colors.transparent,
-                    labelColor: ZevColors.deepNavy,
-                    unselectedLabelColor: ZevColors.textMuted,
+                    labelColor: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
+                    unselectedLabelColor: _isDark ? const Color(0xFF64748B) : ZevColors.textMuted,
                     labelStyle: const TextStyle(fontWeight: FontWeight.w900, fontSize: 12.5),
                     unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5),
                     tabs: const [
@@ -881,15 +974,21 @@ class _ZevPayoutScreenState extends State<ZevPayoutScreen>
           // Ambient Layer with Mesh Glow Blobs for true Clearmorphism Refraction
           Positioned.fill(
             child: Container(
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 gradient: LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
-                  colors: [
-                    Color(0xFFF3F7FC),
-                    Color(0xFFE9F0F8),
-                    Color(0xFFF5F9FD),
-                  ],
+                  colors: _isDark
+                      ? [
+                          const Color(0xFF0B0F19),
+                          const Color(0xFF0E1322),
+                          const Color(0xFF0B0F19),
+                        ]
+                      : [
+                          const Color(0xFFF3F7FC),
+                          const Color(0xFFE9F0F8),
+                          const Color(0xFFF5F9FD),
+                        ],
                 ),
               ),
             ),
@@ -979,19 +1078,26 @@ class _ZevPayoutScreenState extends State<ZevPayoutScreen>
                   gradient: LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
-                    colors: [
-                      Colors.white.withValues(alpha: 0.88),
-                      Colors.white.withValues(alpha: 0.62),
-                    ],
+                    colors: _isDark
+                        ? [
+                            const Color(0xFF131927),
+                            const Color(0xFF1A2234),
+                          ]
+                        : [
+                            Colors.white.withValues(alpha: 0.88),
+                            Colors.white.withValues(alpha: 0.62),
+                          ],
                   ),
                   borderRadius: BorderRadius.circular(26),
                   border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.95),
+                    color: _isDark
+                        ? const Color(0xFF1E293B)
+                        : Colors.white.withValues(alpha: 0.95),
                     width: 1.5,
                   ),
                   boxShadow: [
                     BoxShadow(
-                      color: const Color(0xFF00D4FF).withValues(alpha: 0.08),
+                      color: const Color(0xFF00D4FF).withValues(alpha: _isDark ? 0.04 : 0.08),
                       blurRadius: 20,
                       offset: const Offset(0, 8),
                     ),
@@ -1003,9 +1109,13 @@ class _ZevPayoutScreenState extends State<ZevPayoutScreen>
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text(
+                        Text(
                           "Available Withdrawable Balance",
-                          style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: ZevColors.textMuted),
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w800,
+                            color: _isDark ? const Color(0xFF94A3B8) : ZevColors.textMuted,
+                          ),
                         ),
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
@@ -1033,17 +1143,30 @@ class _ZevPayoutScreenState extends State<ZevPayoutScreen>
                       children: [
                         Text(
                           _coinsBalance.toString(),
-                          style: const TextStyle(fontSize: 38, fontWeight: FontWeight.w900, color: ZevColors.deepNavy, letterSpacing: -1),
+                          style: TextStyle(
+                            fontSize: 38,
+                            fontWeight: FontWeight.w900,
+                            color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
+                            letterSpacing: -1,
+                          ),
                         ),
                         const SizedBox(width: 8),
-                        const Text(
+                        Text(
                           "Coins",
-                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Color(0xFF0284C7)),
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w800,
+                            color: _isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7),
+                          ),
                         ),
                         const Spacer(),
                         Text(
                           "≈ \$${_availableUsd.toStringAsFixed(2)} USD",
-                          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: ZevColors.deepNavy),
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w900,
+                            color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
+                          ),
                         ),
                       ],
                     ),
@@ -1059,9 +1182,14 @@ class _ZevPayoutScreenState extends State<ZevPayoutScreen>
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
+              Text(
                 "Payout Destination Account",
-                style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w900, color: ZevColors.deepNavy, letterSpacing: -0.2),
+                style: TextStyle(
+                  fontSize: 14.5,
+                  fontWeight: FontWeight.w900,
+                  color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
+                  letterSpacing: -0.2,
+                ),
               ),
               GestureDetector(
                 onTap: _showAddAccountSheet,
@@ -1072,12 +1200,23 @@ class _ZevPayoutScreenState extends State<ZevPayoutScreen>
                     borderRadius: BorderRadius.circular(10),
                     border: Border.all(color: const Color(0xFF00D4FF).withValues(alpha: 0.3)),
                   ),
-                  child: const Row(
+                  child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.add_rounded, size: 15, color: Color(0xFF0284C7)),
-                      SizedBox(width: 2),
-                      Text("+ Add", style: TextStyle(fontWeight: FontWeight.w900, fontSize: 11.5, color: Color(0xFF0284C7))),
+                      Icon(
+                        Icons.add_rounded,
+                        size: 15,
+                        color: _isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7),
+                      ),
+                      const SizedBox(width: 2),
+                      Text(
+                        "+ Add",
+                        style: TextStyle(
+                          fontWeight: FontWeight.w900,
+                          fontSize: 11.5,
+                          color: _isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7),
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -1097,41 +1236,66 @@ class _ZevPayoutScreenState extends State<ZevPayoutScreen>
                     padding: const EdgeInsets.all(20),
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
-                        colors: [
-                          Colors.white.withValues(alpha: 0.85),
-                          Colors.white.withValues(alpha: 0.60),
-                        ],
+                        colors: _isDark
+                            ? [
+                                const Color(0xFF131927),
+                                const Color(0xFF1A2234),
+                              ]
+                            : [
+                                Colors.white.withValues(alpha: 0.85),
+                                Colors.white.withValues(alpha: 0.60),
+                              ],
                       ),
                       borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: const Color(0xFF00D4FF).withValues(alpha: 0.35), width: 1.5),
+                      border: Border.all(
+                        color: _isDark
+                            ? const Color(0xFF1E293B)
+                            : const Color(0xFF00D4FF).withValues(alpha: 0.35),
+                        width: 1.5,
+                      ),
                       boxShadow: [
                         BoxShadow(
-                          color: const Color(0xFF00D4FF).withValues(alpha: 0.08),
+                          color: const Color(0xFF00D4FF).withValues(alpha: _isDark ? 0.04 : 0.08),
                           blurRadius: 14,
                           offset: const Offset(0, 4),
                         ),
                       ],
                     ),
-                    child: const Row(
+                    child: Row(
                       children: [
-                        Icon(Icons.account_balance_wallet_rounded, color: Color(0xFF0284C7), size: 28),
-                        SizedBox(width: 14),
+                        Icon(
+                          Icons.account_balance_wallet_rounded,
+                          color: _isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7),
+                          size: 28,
+                        ),
+                        const SizedBox(width: 14),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
                                 "No Saved Payout Account Found",
-                                style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13.5, color: ZevColors.deepNavy),
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w900,
+                                  fontSize: 13.5,
+                                  color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
+                                ),
                               ),
                               Text(
                                 "Tap to add UK/US/EU Bank, HesabPay, Crypto or PayPal",
-                                style: TextStyle(fontSize: 11.5, color: ZevColors.textMuted),
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  color: _isDark ? const Color(0xFF94A3B8) : ZevColors.textMuted,
+                                ),
                               ),
                             ],
                           ),
                         ),
-                        Icon(Icons.arrow_forward_ios_rounded, size: 14, color: ZevColors.textMuted),
+                        Icon(
+                          Icons.arrow_forward_ios_rounded,
+                          size: 14,
+                          color: _isDark ? const Color(0xFF64748B) : ZevColors.textMuted,
+                        ),
                       ],
                     ),
                   ),
@@ -1181,18 +1345,32 @@ class _ZevPayoutScreenState extends State<ZevPayoutScreen>
                       decoration: BoxDecoration(
                         gradient: LinearGradient(
                           colors: isSelected
-                              ? [
-                                  Colors.white.withValues(alpha: 0.95),
-                                  const Color(0xFFF0F9FF),
-                                ]
-                              : [
-                                  Colors.white.withValues(alpha: 0.82),
-                                  Colors.white.withValues(alpha: 0.55),
-                                ],
+                              ? (_isDark
+                                  ? [
+                                      const Color(0xFF1A2234),
+                                      const Color(0xFF131927),
+                                    ]
+                                  : [
+                                      Colors.white.withValues(alpha: 0.95),
+                                      const Color(0xFFF0F9FF),
+                                    ])
+                              : (_isDark
+                                  ? [
+                                      const Color(0xFF131927),
+                                      const Color(0xFF131927),
+                                    ]
+                                  : [
+                                      Colors.white.withValues(alpha: 0.82),
+                                      Colors.white.withValues(alpha: 0.55),
+                                    ]),
                         ),
                         borderRadius: BorderRadius.circular(20),
                         border: Border.all(
-                          color: isSelected ? const Color(0xFF00D4FF) : Colors.white.withValues(alpha: 0.9),
+                          color: isSelected
+                              ? const Color(0xFF00D4FF)
+                              : (_isDark
+                                  ? const Color(0xFF1E293B)
+                                  : Colors.white.withValues(alpha: 0.9)),
                           width: isSelected ? 1.8 : 1.2,
                         ),
                         boxShadow: isSelected
@@ -1217,15 +1395,18 @@ class _ZevPayoutScreenState extends State<ZevPayoutScreen>
                             width: 42,
                             height: 42,
                             decoration: BoxDecoration(
-                              color: Colors.white,
+                              color: _isDark ? const Color(0xFF1A2234) : Colors.white,
                               shape: BoxShape.circle,
                               border: Border.all(
-                                color: isSelected ? const Color(0xFF00D4FF) : const Color(0xFFE2E8F0),
+                                color: isSelected
+                                    ? const Color(0xFF00D4FF)
+                                    : (_isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0)),
                                 width: 1.2,
                               ),
                               boxShadow: [
                                 BoxShadow(
-                                  color: (isSelected ? const Color(0xFF00D4FF) : Colors.black).withValues(alpha: isSelected ? 0.2 : 0.04),
+                                  color: (isSelected ? const Color(0xFF00D4FF) : Colors.black)
+                                      .withValues(alpha: isSelected ? 0.2 : 0.04),
                                   blurRadius: 8,
                                   offset: const Offset(0, 2),
                                 ),
@@ -1242,11 +1423,18 @@ class _ZevPayoutScreenState extends State<ZevPayoutScreen>
                               children: [
                                 Text(
                                   acc['account_title'] ?? 'Saved Account',
-                                  style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13.5, color: ZevColors.deepNavy),
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.w900,
+                                    fontSize: 13.5,
+                                    color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
+                                  ),
                                 ),
                                 Text(
                                   subtitle,
-                                  style: const TextStyle(fontSize: 11, color: ZevColors.textMuted),
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    color: _isDark ? const Color(0xFF94A3B8) : ZevColors.textMuted,
+                                  ),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                 ),
@@ -1256,18 +1444,26 @@ class _ZevPayoutScreenState extends State<ZevPayoutScreen>
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFE2E8F0).withValues(alpha: 0.6),
+                              color: _isDark
+                                  ? const Color(0xFF1E293B)
+                                  : const Color(0xFFE2E8F0).withValues(alpha: 0.6),
                               borderRadius: BorderRadius.circular(6),
                             ),
                             child: Text(
                               currency,
-                              style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, color: ZevColors.deepNavy),
+                              style: TextStyle(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w900,
+                                color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
+                              ),
                             ),
                           ),
                           const SizedBox(width: 8),
                           Icon(
                             isSelected ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
-                            color: isSelected ? const Color(0xFF00D4FF) : const Color(0xFFCBD5E1),
+                            color: isSelected
+                                ? const Color(0xFF00D4FF)
+                                : (_isDark ? const Color(0xFF475569) : const Color(0xFFCBD5E1)),
                             size: 22,
                           ),
                         ],
@@ -1281,20 +1477,29 @@ class _ZevPayoutScreenState extends State<ZevPayoutScreen>
           const SizedBox(height: 18),
 
           // 3. Amount Input (Coins to Convert)
-          const Text(
+          Text(
             "Coins to Convert & Withdraw",
-            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: ZevColors.deepNavy),
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w900,
+              color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
+            ),
           ),
           const SizedBox(height: 8),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.88),
+              color: _isDark
+                  ? const Color(0xFF131927)
+                  : Colors.white.withValues(alpha: 0.88),
               borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: Colors.white, width: 1.5),
+              border: Border.all(
+                color: _isDark ? const Color(0xFF1E293B) : Colors.white,
+                width: 1.5,
+              ),
               boxShadow: [
                 BoxShadow(
-                  color: const Color(0xFF00D4FF).withValues(alpha: 0.06),
+                  color: const Color(0xFF00D4FF).withValues(alpha: _isDark ? 0.03 : 0.06),
                   blurRadius: 10,
                   offset: const Offset(0, 2),
                 ),
@@ -1308,17 +1513,27 @@ class _ZevPayoutScreenState extends State<ZevPayoutScreen>
                   child: TextField(
                     controller: _coinsController,
                     keyboardType: TextInputType.number,
-                    style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: ZevColors.deepNavy),
-                    decoration: const InputDecoration(
+                    style: TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w900,
+                      color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
+                    ),
+                    decoration: InputDecoration(
                       border: InputBorder.none,
                       hintText: "Min 1,000 coins",
-                      hintStyle: TextStyle(fontSize: 14, color: Color(0xFF94A3B8)),
+                      hintStyle: TextStyle(
+                        fontSize: 14,
+                        color: _isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8),
+                      ),
                     ),
                   ),
                 ),
-                const Text(
+                Text(
                   "Coins",
-                  style: TextStyle(fontWeight: FontWeight.w800, color: ZevColors.textMuted),
+                  style: TextStyle(
+                    fontWeight: FontWeight.w800,
+                    color: _isDark ? const Color(0xFF94A3B8) : ZevColors.textMuted,
+                  ),
                 ),
               ],
             ),
@@ -1354,16 +1569,26 @@ class _ZevPayoutScreenState extends State<ZevPayoutScreen>
                   gradient: LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
-                    colors: [
-                      Colors.white.withValues(alpha: 0.88),
-                      Colors.white.withValues(alpha: 0.62),
-                    ],
+                    colors: _isDark
+                        ? [
+                            const Color(0xFF131927),
+                            const Color(0xFF1A2234),
+                          ]
+                        : [
+                            Colors.white.withValues(alpha: 0.88),
+                            Colors.white.withValues(alpha: 0.62),
+                          ],
                   ),
                   borderRadius: BorderRadius.circular(22),
-                  border: Border.all(color: Colors.white.withValues(alpha: 0.95), width: 1.5),
+                  border: Border.all(
+                    color: _isDark
+                        ? const Color(0xFF1E293B)
+                        : Colors.white.withValues(alpha: 0.95),
+                    width: 1.5,
+                  ),
                   boxShadow: [
                     BoxShadow(
-                      color: const Color(0xFF00D4FF).withValues(alpha: 0.08),
+                      color: const Color(0xFF00D4FF).withValues(alpha: _isDark ? 0.04 : 0.08),
                       blurRadius: 16,
                       offset: const Offset(0, 6),
                     ),
@@ -1374,13 +1599,21 @@ class _ZevPayoutScreenState extends State<ZevPayoutScreen>
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text(
+                        Text(
                           "Estimated Payout Value:",
-                          style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: ZevColors.textSecondary),
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w800,
+                            color: _isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary,
+                          ),
                         ),
                         Text(
                           "$currSymbol${convertedAmount.toStringAsFixed(2)} $targetCurrency",
-                          style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: Color(0xFF0284C7)),
+                          style: TextStyle(
+                            fontSize: 19,
+                            fontWeight: FontWeight.w900,
+                            color: _isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7),
+                          ),
                         ),
                       ],
                     ),
@@ -1388,13 +1621,20 @@ class _ZevPayoutScreenState extends State<ZevPayoutScreen>
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text(
+                        Text(
                           "USD Equivalent:",
-                          style: TextStyle(fontSize: 11.5, color: ZevColors.textMuted),
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            color: _isDark ? const Color(0xFF94A3B8) : ZevColors.textMuted,
+                          ),
                         ),
                         Text(
                           "\$${usdEquivalent.toStringAsFixed(2)} USD",
-                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: ZevColors.deepNavy),
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800,
+                            color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
+                          ),
                         ),
                       ],
                     ),
@@ -1466,9 +1706,15 @@ class _ZevPayoutScreenState extends State<ZevPayoutScreen>
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
           decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.75),
+            color: _isDark
+                ? const Color(0xFF1A2234)
+                : Colors.white.withValues(alpha: 0.75),
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: Colors.white.withValues(alpha: 0.9)),
+            border: Border.all(
+              color: _isDark
+                  ? const Color(0xFF1E293B)
+                  : Colors.white.withValues(alpha: 0.9),
+            ),
             boxShadow: [
               BoxShadow(
                 color: Colors.black.withValues(alpha: 0.02),
@@ -1479,10 +1725,10 @@ class _ZevPayoutScreenState extends State<ZevPayoutScreen>
           ),
           child: Text(
             label,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 11.5,
               fontWeight: FontWeight.w800,
-              color: ZevColors.deepNavy,
+              color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
             ),
           ),
         ),
@@ -1503,9 +1749,14 @@ class _ZevPayoutScreenState extends State<ZevPayoutScreen>
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
+              Text(
                 "Your Saved Payout Accounts",
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: ZevColors.deepNavy, letterSpacing: -0.2),
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w900,
+                  color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
+                  letterSpacing: -0.2,
+                ),
               ),
               // Clearmorphic Add Button
               GestureDetector(
@@ -1555,16 +1806,26 @@ class _ZevPayoutScreenState extends State<ZevPayoutScreen>
                     gradient: LinearGradient(
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
-                      colors: [
-                        Colors.white.withValues(alpha: 0.85),
-                        Colors.white.withValues(alpha: 0.55),
-                      ],
+                      colors: _isDark
+                          ? [
+                              const Color(0xFF131927),
+                              const Color(0xFF1A2234),
+                            ]
+                          : [
+                              Colors.white.withValues(alpha: 0.85),
+                              Colors.white.withValues(alpha: 0.55),
+                            ],
                     ),
                     borderRadius: BorderRadius.circular(24),
-                    border: Border.all(color: Colors.white.withValues(alpha: 0.9), width: 1.5),
+                    border: Border.all(
+                      color: _isDark
+                          ? const Color(0xFF1E293B)
+                          : Colors.white.withValues(alpha: 0.9),
+                      width: 1.5,
+                    ),
                     boxShadow: [
                       BoxShadow(
-                        color: const Color(0xFF00D4FF).withValues(alpha: 0.08),
+                        color: const Color(0xFF00D4FF).withValues(alpha: _isDark ? 0.04 : 0.08),
                         blurRadius: 20,
                         offset: const Offset(0, 8),
                       ),
@@ -1588,15 +1849,23 @@ class _ZevPayoutScreenState extends State<ZevPayoutScreen>
                         child: const Icon(Icons.account_balance_wallet_outlined, size: 32, color: Color(0xFF0284C7)),
                       ),
                       const SizedBox(height: 14),
-                      const Text(
+                      Text(
                         "No Payout Accounts Saved Yet",
-                        style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: ZevColors.deepNavy),
+                        style: TextStyle(
+                          fontWeight: FontWeight.w900,
+                          fontSize: 16,
+                          color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
+                        ),
                       ),
                       const SizedBox(height: 8),
-                      const Text(
+                      Text(
                         "Save your HesabPay, Crypto wallet, Bank details or PayPal email to cash out your earnings seamlessly.",
                         textAlign: TextAlign.center,
-                        style: TextStyle(fontSize: 12.5, color: ZevColors.textMuted, height: 1.4),
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          color: _isDark ? const Color(0xFF94A3B8) : ZevColors.textMuted,
+                          height: 1.4,
+                        ),
                       ),
                       const SizedBox(height: 20),
                       GestureDetector(
@@ -1654,19 +1923,26 @@ class _ZevPayoutScreenState extends State<ZevPayoutScreen>
                       gradient: LinearGradient(
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
-                        colors: [
-                          Colors.white.withValues(alpha: 0.88),
-                          Colors.white.withValues(alpha: 0.62),
-                        ],
+                        colors: _isDark
+                            ? [
+                                const Color(0xFF131927),
+                                const Color(0xFF1A2234),
+                              ]
+                            : [
+                                Colors.white.withValues(alpha: 0.88),
+                                Colors.white.withValues(alpha: 0.62),
+                              ],
                       ),
                       borderRadius: BorderRadius.circular(24),
                       border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.95),
+                        color: _isDark
+                            ? const Color(0xFF1E293B)
+                            : Colors.white.withValues(alpha: 0.95),
                         width: 1.5,
                       ),
                       boxShadow: [
                         BoxShadow(
-                          color: const Color(0xFF00D4FF).withValues(alpha: 0.07),
+                          color: const Color(0xFF00D4FF).withValues(alpha: _isDark ? 0.04 : 0.07),
                           blurRadius: 18,
                           offset: const Offset(0, 6),
                         ),
@@ -1689,7 +1965,7 @@ class _ZevPayoutScreenState extends State<ZevPayoutScreen>
                                   width: 44,
                                   height: 44,
                                   decoration: BoxDecoration(
-                                    color: Colors.white,
+                                    color: _isDark ? const Color(0xFF1A2234) : Colors.white,
                                     shape: BoxShape.circle,
                                     border: Border.all(
                                       color: const Color(0xFF00D4FF).withValues(alpha: 0.35),
@@ -1713,20 +1989,20 @@ class _ZevPayoutScreenState extends State<ZevPayoutScreen>
                                   children: [
                                     Text(
                                       title,
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontWeight: FontWeight.w900,
                                         fontSize: 15,
-                                        color: ZevColors.deepNavy,
+                                        color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                                         letterSpacing: -0.2,
                                       ),
                                     ),
                                     const SizedBox(height: 2),
                                     Text(
                                       methodDisplay,
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontSize: 11,
                                         fontWeight: FontWeight.w700,
-                                        color: ZevColors.textMuted,
+                                        color: _isDark ? const Color(0xFF94A3B8) : ZevColors.textMuted,
                                       ),
                                     ),
                                   ],
@@ -1751,10 +2027,10 @@ class _ZevPayoutScreenState extends State<ZevPayoutScreen>
                               ),
                               child: Text(
                                 "$currency • ${methodType.toUpperCase()}",
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 10.5,
                                   fontWeight: FontWeight.w900,
-                                  color: Color(0xFF0284C7),
+                                  color: _isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7),
                                   letterSpacing: 0.2,
                                 ),
                               ),
@@ -1768,10 +2044,14 @@ class _ZevPayoutScreenState extends State<ZevPayoutScreen>
                           width: double.infinity,
                           padding: const EdgeInsets.all(14),
                           decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.65),
+                            color: _isDark
+                                ? const Color(0xFF1A2234)
+                                : Colors.white.withValues(alpha: 0.65),
                             borderRadius: BorderRadius.circular(16),
                             border: Border.all(
-                              color: const Color(0xFFE2E8F0).withValues(alpha: 0.8),
+                              color: _isDark
+                                  ? const Color(0xFF1E293B)
+                                  : const Color(0xFFE2E8F0).withValues(alpha: 0.8),
                               width: 1,
                             ),
                           ),
@@ -1874,20 +2154,20 @@ class _ZevPayoutScreenState extends State<ZevPayoutScreen>
           width: 105,
           child: Text(
             label,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 11.5,
               fontWeight: FontWeight.w700,
-              color: ZevColors.textMuted,
+              color: _isDark ? const Color(0xFF94A3B8) : ZevColors.textMuted,
             ),
           ),
         ),
         Expanded(
           child: Text(
             value,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w800,
-              color: ZevColors.deepNavy,
+              color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
             ),
           ),
         ),
@@ -1904,11 +2184,14 @@ class _ZevPayoutScreenState extends State<ZevPayoutScreen>
         onRefresh: _loadData,
         child: ListView(
           padding: const EdgeInsets.all(40),
-          children: const [
+          children: [
             Center(
               child: Text(
                 "No payout requests submitted yet.",
-                style: TextStyle(color: Color(0xFF94A3B8), fontSize: 14),
+                style: TextStyle(
+                  color: _isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8),
+                  fontSize: 14,
+                ),
               ),
             ),
           ],
@@ -1940,20 +2223,20 @@ class _ZevPayoutScreenState extends State<ZevPayoutScreen>
           String statusLabel;
 
           if (status == 'completed' || status == 'paid') {
-            badgeBg = const Color(0xFFE0F2FE);
-            badgeText = const Color(0xFF0284C7);
+            badgeBg = _isDark ? const Color(0xFF0369A1).withValues(alpha: 0.25) : const Color(0xFFE0F2FE);
+            badgeText = _isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7);
             statusLabel = "Completed / Paid";
           } else if (status == 'processing') {
-            badgeBg = const Color(0xFFFEF3C7);
-            badgeText = const Color(0xFFD97706);
+            badgeBg = _isDark ? const Color(0xFFB45309).withValues(alpha: 0.25) : const Color(0xFFFEF3C7);
+            badgeText = _isDark ? const Color(0xFFFBBF24) : const Color(0xFFD97706);
             statusLabel = "In Processing";
           } else if (status == 'rejected' || status == 'cancelled' || status == 'refunded') {
-            badgeBg = const Color(0xFFFEE2E2);
-            badgeText = ZevColors.errorRed;
+            badgeBg = _isDark ? const Color(0xFFEF4444).withValues(alpha: 0.2) : const Color(0xFFFEE2E2);
+            badgeText = _isDark ? const Color(0xFFF87171) : ZevColors.errorRed;
             statusLabel = "Cancelled / Refunded";
           } else {
-            badgeBg = const Color(0xFFFEF3C7);
-            badgeText = const Color(0xFFD97706);
+            badgeBg = _isDark ? const Color(0xFFB45309).withValues(alpha: 0.25) : const Color(0xFFFEF3C7);
+            badgeText = _isDark ? const Color(0xFFFBBF24) : const Color(0xFFD97706);
             statusLabel = "Pending Review";
           }
 
@@ -1965,16 +2248,26 @@ class _ZevPayoutScreenState extends State<ZevPayoutScreen>
                 padding: const EdgeInsets.all(18),
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
-                    colors: [
-                      Colors.white.withValues(alpha: 0.88),
-                      Colors.white.withValues(alpha: 0.62),
-                    ],
+                    colors: _isDark
+                        ? [
+                            const Color(0xFF131927),
+                            const Color(0xFF1A2234),
+                          ]
+                        : [
+                            Colors.white.withValues(alpha: 0.88),
+                            Colors.white.withValues(alpha: 0.62),
+                          ],
                   ),
                   borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: Colors.white.withValues(alpha: 0.95), width: 1.5),
+                  border: Border.all(
+                    color: _isDark
+                        ? const Color(0xFF1E293B)
+                        : Colors.white.withValues(alpha: 0.95),
+                    width: 1.5,
+                  ),
                   boxShadow: [
                     BoxShadow(
-                      color: const Color(0xFF00D4FF).withValues(alpha: 0.06),
+                      color: const Color(0xFF00D4FF).withValues(alpha: _isDark ? 0.03 : 0.06),
                       blurRadius: 14,
                       offset: const Offset(0, 4),
                     ),
@@ -1988,7 +2281,11 @@ class _ZevPayoutScreenState extends State<ZevPayoutScreen>
                       children: [
                         Text(
                           "$method Payout",
-                          style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14, color: ZevColors.deepNavy),
+                          style: TextStyle(
+                            fontWeight: FontWeight.w900,
+                            fontSize: 14,
+                            color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
+                          ),
                         ),
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
@@ -2009,19 +2306,30 @@ class _ZevPayoutScreenState extends State<ZevPayoutScreen>
                       children: [
                         Text(
                           "${amountTarget.toStringAsFixed(2)} $targetCurrency",
-                          style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: ZevColors.deepNavy),
+                          style: TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.w900,
+                            color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
+                          ),
                         ),
                         if (coins > 0)
                           Text(
                             "$coins Coins",
-                            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Color(0xFF0284C7)),
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w800,
+                              color: _isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7),
+                            ),
                           ),
                       ],
                     ),
                     const SizedBox(height: 4),
                     Text(
                       "Destination: $destination",
-                      style: const TextStyle(fontSize: 12, color: ZevColors.textMuted),
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: _isDark ? const Color(0xFF94A3B8) : ZevColors.textMuted,
+                      ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -2029,7 +2337,10 @@ class _ZevPayoutScreenState extends State<ZevPayoutScreen>
                       const SizedBox(height: 4),
                       Text(
                         "Requested: ${createdAt.toLocal().toString().substring(0, 16)}",
-                        style: TextStyle(fontSize: 11, color: Colors.grey[500]),
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: _isDark ? const Color(0xFF64748B) : Colors.grey[500],
+                        ),
                       ),
                     ],
                     if (status == 'pending' || status == 'processing') ...[
@@ -2119,6 +2430,8 @@ class _ClearmorphicAddAccountDrawerState extends State<_ClearmorphicAddAccountDr
   final _paypalEmailController = TextEditingController();
 
   bool _isSaving = false;
+
+  bool get _isDark => mounted && Theme.of(context).brightness == Brightness.dark;
 
   @override
   void dispose() {
@@ -2295,10 +2608,10 @@ class _ClearmorphicAddAccountDrawerState extends State<_ClearmorphicAddAccountDr
   Widget _buildFieldLabel(String label) {
     return Text(
       label,
-      style: const TextStyle(
+      style: TextStyle(
         fontSize: 12.5,
         fontWeight: FontWeight.w800,
-        color: ZevColors.deepNavy,
+        color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
         letterSpacing: -0.1,
       ),
     );
@@ -2312,15 +2625,15 @@ class _ClearmorphicAddAccountDrawerState extends State<_ClearmorphicAddAccountDr
   }) {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.88),
+        color: _isDark ? const Color(0xFF1A2234) : Colors.white.withValues(alpha: 0.88),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: Colors.white,
+          color: _isDark ? const Color(0xFF1E293B) : Colors.white,
           width: 1.5,
         ),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF00D4FF).withValues(alpha: 0.05),
+            color: _isDark ? Colors.black.withValues(alpha: 0.25) : const Color(0xFF00D4FF).withValues(alpha: 0.05),
             blurRadius: 10,
             offset: const Offset(0, 2),
           ),
@@ -2335,15 +2648,15 @@ class _ClearmorphicAddAccountDrawerState extends State<_ClearmorphicAddAccountDr
         controller: controller,
         keyboardType: keyboardType,
         maxLines: maxLines,
-        style: const TextStyle(
-          color: ZevColors.deepNavy,
+        style: TextStyle(
+          color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
           fontWeight: FontWeight.w800,
           fontSize: 13.5,
         ),
         decoration: InputDecoration(
           hintText: hintText,
-          hintStyle: const TextStyle(
-            color: Color(0xFF94A3B8),
+          hintStyle: TextStyle(
+            color: _isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8),
             fontSize: 12.5,
             fontWeight: FontWeight.w500,
           ),
@@ -2378,16 +2691,21 @@ class _ClearmorphicAddAccountDrawerState extends State<_ClearmorphicAddAccountDr
                   end: Alignment.bottomRight,
                 )
               : LinearGradient(
-                  colors: [
-                    Colors.white.withValues(alpha: 0.85),
-                    Colors.white.withValues(alpha: 0.55),
-                  ],
+                  colors: _isDark
+                      ? [
+                          const Color(0xFF131927),
+                          const Color(0xFF1A2234),
+                        ]
+                      : [
+                          Colors.white.withValues(alpha: 0.85),
+                          Colors.white.withValues(alpha: 0.55),
+                        ],
                 ),
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
             color: isSelected
                 ? const Color(0xFF00D4FF)
-                : Colors.white.withValues(alpha: 0.9),
+                : (_isDark ? const Color(0xFF1E293B) : Colors.white.withValues(alpha: 0.9)),
             width: isSelected ? 1.6 : 1.0,
           ),
           boxShadow: isSelected
@@ -2420,7 +2738,7 @@ class _ClearmorphicAddAccountDrawerState extends State<_ClearmorphicAddAccountDr
               style: TextStyle(
                 fontSize: 12.5,
                 fontWeight: isSelected ? FontWeight.w900 : FontWeight.w700,
-                color: isSelected ? Colors.white : ZevColors.deepNavy,
+                color: isSelected ? Colors.white : (_isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy),
               ),
             ),
           ],
@@ -2442,8 +2760,10 @@ class _ClearmorphicAddAccountDrawerState extends State<_ClearmorphicAddAccountDr
           padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
           decoration: BoxDecoration(
             gradient: isSelected
-                ? const LinearGradient(
-                    colors: [Colors.white, Color(0xFFF8FAFC)],
+                ? LinearGradient(
+                    colors: _isDark
+                        ? const [Color(0xFF1E293B), Color(0xFF1A2234)]
+                        : const [Colors.white, Color(0xFFF8FAFC)],
                   )
                 : null,
             borderRadius: BorderRadius.circular(12),
@@ -2499,7 +2819,7 @@ class _ClearmorphicAddAccountDrawerState extends State<_ClearmorphicAddAccountDr
                   style: TextStyle(
                     fontSize: 11.5,
                     fontWeight: isSelected ? FontWeight.w900 : FontWeight.w700,
-                    color: isSelected ? const Color(0xFF0284C7) : ZevColors.textMuted,
+                    color: isSelected ? (_isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7)) : (_isDark ? const Color(0xFF94A3B8) : ZevColors.textMuted),
                   ),
                 ),
               ),
@@ -2523,8 +2843,10 @@ class _ClearmorphicAddAccountDrawerState extends State<_ClearmorphicAddAccountDr
           padding: const EdgeInsets.symmetric(vertical: 8),
           decoration: BoxDecoration(
             gradient: isSelected
-                ? const LinearGradient(
-                    colors: [Colors.white, Color(0xFFF8FAFC)],
+                ? LinearGradient(
+                    colors: _isDark
+                        ? const [Color(0xFF1E293B), Color(0xFF1A2234)]
+                        : const [Colors.white, Color(0xFFF8FAFC)],
                   )
                 : null,
             borderRadius: BorderRadius.circular(12),
@@ -2547,7 +2869,7 @@ class _ClearmorphicAddAccountDrawerState extends State<_ClearmorphicAddAccountDr
               style: TextStyle(
                 fontSize: 11.5,
                 fontWeight: isSelected ? FontWeight.w900 : FontWeight.w700,
-                color: isSelected ? ZevColors.deepNavy : ZevColors.textMuted,
+                color: isSelected ? (_isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy) : (_isDark ? const Color(0xFF94A3B8) : ZevColors.textMuted),
               ),
             ),
           ),
@@ -2574,13 +2896,13 @@ class _ClearmorphicAddAccountDrawerState extends State<_ClearmorphicAddAccountDr
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
               colors: [
-                Colors.white.withValues(alpha: 0.96),
-                const Color(0xFFF8FAFC).withValues(alpha: 0.94),
+                _isDark ? const Color(0xFF131927) : Colors.white.withValues(alpha: 0.96),
+                _isDark ? const Color(0xFF0B0F19) : const Color(0xFFF8FAFC).withValues(alpha: 0.94),
               ],
             ),
             borderRadius: const BorderRadius.vertical(top: Radius.circular(36)),
             border: Border.all(
-              color: Colors.white.withValues(alpha: 0.98),
+              color: _isDark ? const Color(0xFF1E293B) : Colors.white.withValues(alpha: 0.98),
               width: 1.5,
             ),
             boxShadow: [
@@ -2608,7 +2930,7 @@ class _ClearmorphicAddAccountDrawerState extends State<_ClearmorphicAddAccountDr
                     width: 48,
                     height: 5,
                     decoration: BoxDecoration(
-                      color: const Color(0xFFCBD5E1).withValues(alpha: 0.8),
+                      color: _isDark ? const Color(0xFF334155) : const Color(0xFFCBD5E1).withValues(alpha: 0.8),
                       borderRadius: BorderRadius.circular(999),
                     ),
                   ),
@@ -2619,12 +2941,12 @@ class _ClearmorphicAddAccountDrawerState extends State<_ClearmorphicAddAccountDr
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text(
+                    Text(
                       "Add Payout Method",
                       style: TextStyle(
                         fontWeight: FontWeight.w900,
                         fontSize: 19,
-                        color: ZevColors.deepNavy,
+                        color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                         letterSpacing: -0.3,
                       ),
                     ),
@@ -2633,17 +2955,17 @@ class _ClearmorphicAddAccountDrawerState extends State<_ClearmorphicAddAccountDr
                       height: 34,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: Colors.white.withValues(alpha: 0.8),
-                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                        color: _isDark ? const Color(0xFF1A2234) : Colors.white.withValues(alpha: 0.8),
+                        border: Border.all(color: _isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0)),
                         boxShadow: [
                           BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.04),
+                            color: Colors.black.withValues(alpha: _isDark ? 0.2 : 0.04),
                             blurRadius: 6,
                           ),
                         ],
                       ),
                       child: IconButton(
-                        icon: const Icon(Icons.close_rounded, size: 18, color: ZevColors.deepNavy),
+                        icon: Icon(Icons.close_rounded, size: 18, color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy),
                         padding: EdgeInsets.zero,
                         onPressed: () => Navigator.pop(context),
                       ),
@@ -2732,9 +3054,9 @@ class _ClearmorphicAddAccountDrawerState extends State<_ClearmorphicAddAccountDr
                   Container(
                     padding: const EdgeInsets.all(4),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFE2E8F0).withValues(alpha: 0.65),
+                      color: _isDark ? const Color(0xFF1A2234) : const Color(0xFFE2E8F0).withValues(alpha: 0.65),
                       borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: Colors.white.withValues(alpha: 0.9)),
+                      border: Border.all(color: _isDark ? const Color(0xFF1E293B) : Colors.white.withValues(alpha: 0.9)),
                     ),
                     child: Row(
                       children: [
@@ -2804,14 +3126,14 @@ class _ClearmorphicAddAccountDrawerState extends State<_ClearmorphicAddAccountDr
                       ],
                     ),
                     const SizedBox(height: 8),
-                    const Row(
+                    Row(
                       children: [
-                        Icon(Icons.info_outline_rounded, size: 14, color: Color(0xFF0284C7)),
-                        SizedBox(width: 6),
+                        Icon(Icons.info_outline_rounded, size: 14, color: _isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7)),
+                        const SizedBox(width: 6),
                         Expanded(
                           child: Text(
                             "Transferred natively via UK Faster Payments (same-day settlement).",
-                            style: TextStyle(fontSize: 11, color: Color(0xFF0284C7), fontWeight: FontWeight.w700),
+                            style: TextStyle(fontSize: 11, color: _isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7), fontWeight: FontWeight.w700),
                           ),
                         ),
                       ],
@@ -2847,12 +3169,12 @@ class _ClearmorphicAddAccountDrawerState extends State<_ClearmorphicAddAccountDr
                               const SizedBox(height: 6),
                               Container(
                                 decoration: BoxDecoration(
-                                  color: Colors.white.withValues(alpha: 0.85),
+                                  color: _isDark ? const Color(0xFF1A2234) : Colors.white.withValues(alpha: 0.85),
                                   borderRadius: BorderRadius.circular(16),
-                                  border: Border.all(color: Colors.white, width: 1.5),
+                                  border: Border.all(color: _isDark ? const Color(0xFF1E293B) : Colors.white, width: 1.5),
                                   boxShadow: [
                                     BoxShadow(
-                                      color: const Color(0xFF00D4FF).withValues(alpha: 0.05),
+                                      color: _isDark ? Colors.black.withValues(alpha: 0.2) : const Color(0xFF00D4FF).withValues(alpha: 0.05),
                                       blurRadius: 10,
                                       offset: const Offset(0, 2),
                                     ),
@@ -2860,9 +3182,11 @@ class _ClearmorphicAddAccountDrawerState extends State<_ClearmorphicAddAccountDr
                                 ),
                                 child: DropdownButtonFormField<String>(
                                   initialValue: _usAccountType,
-                                  items: const [
-                                    DropdownMenuItem(value: 'Checking', child: Text('Checking', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13))),
-                                    DropdownMenuItem(value: 'Savings', child: Text('Savings', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13))),
+                                  dropdownColor: _isDark ? const Color(0xFF131927) : Colors.white,
+                                  iconEnabledColor: _isDark ? const Color(0xFF94A3B8) : null,
+                                  items: [
+                                    DropdownMenuItem(value: 'Checking', child: Text('Checking', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy))),
+                                    DropdownMenuItem(value: 'Savings', child: Text('Savings', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy))),
                                   ],
                                   onChanged: (v) => setState(() => _usAccountType = v!),
                                   decoration: const InputDecoration(
@@ -2885,14 +3209,14 @@ class _ClearmorphicAddAccountDrawerState extends State<_ClearmorphicAddAccountDr
                       keyboardType: TextInputType.number,
                     ),
                     const SizedBox(height: 8),
-                    const Row(
+                    Row(
                       children: [
-                        Icon(Icons.info_outline_rounded, size: 14, color: Color(0xFF0284C7)),
-                        SizedBox(width: 6),
+                        Icon(Icons.info_outline_rounded, size: 14, color: _isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7)),
+                        const SizedBox(width: 6),
                         Expanded(
                           child: Text(
                             "Transferred natively via US Fedwire or ACH Direct Deposit.",
-                            style: TextStyle(fontSize: 11, color: Color(0xFF0284C7), fontWeight: FontWeight.w700),
+                            style: TextStyle(fontSize: 11, color: _isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7), fontWeight: FontWeight.w700),
                           ),
                         ),
                       ],
@@ -2915,14 +3239,14 @@ class _ClearmorphicAddAccountDrawerState extends State<_ClearmorphicAddAccountDr
                       hintText: "DEUTDEDDXXX",
                     ),
                     const SizedBox(height: 8),
-                    const Row(
+                    Row(
                       children: [
-                        Icon(Icons.info_outline_rounded, size: 14, color: Color(0xFF0284C7)),
-                        SizedBox(width: 6),
+                        Icon(Icons.info_outline_rounded, size: 14, color: _isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7)),
+                        const SizedBox(width: 6),
                         Expanded(
                           child: Text(
                             "Transferred natively via SEPA (Single Euro Payments Area).",
-                            style: TextStyle(fontSize: 11, color: Color(0xFF0284C7), fontWeight: FontWeight.w700),
+                            style: TextStyle(fontSize: 11, color: _isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7), fontWeight: FontWeight.w700),
                           ),
                         ),
                       ],
@@ -2939,21 +3263,21 @@ class _ClearmorphicAddAccountDrawerState extends State<_ClearmorphicAddAccountDr
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
                         colors: [
-                          const Color(0xFFEF4444).withValues(alpha: 0.12),
+                          const Color(0xFFEF4444).withValues(alpha: _isDark ? 0.20 : 0.12),
                           const Color(0xFFEF4444).withValues(alpha: 0.04),
                         ],
                       ),
                       borderRadius: BorderRadius.circular(16),
                       border: Border.all(color: const Color(0xFFEF4444).withValues(alpha: 0.25)),
                     ),
-                    child: const Row(
+                    child: Row(
                       children: [
-                        Icon(Icons.shield_outlined, color: Color(0xFFEF4444), size: 20),
-                        SizedBox(width: 10),
+                        const Icon(Icons.shield_outlined, color: Color(0xFFEF4444), size: 20),
+                        const SizedBox(width: 10),
                         Expanded(
                           child: Text(
                             "Direct AFN payouts to your Afghan HesabPay mobile wallet.",
-                            style: TextStyle(fontSize: 11.5, color: Color(0xFF991B1B), fontWeight: FontWeight.w700),
+                            style: TextStyle(fontSize: 11.5, color: _isDark ? const Color(0xFFFCA5A5) : const Color(0xFF991B1B), fontWeight: FontWeight.w700),
                           ),
                         ),
                       ],
@@ -2984,12 +3308,12 @@ class _ClearmorphicAddAccountDrawerState extends State<_ClearmorphicAddAccountDr
                   const SizedBox(height: 6),
                   Container(
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.85),
+                      color: _isDark ? const Color(0xFF1A2234) : Colors.white.withValues(alpha: 0.85),
                       borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: Colors.white, width: 1.5),
+                      border: Border.all(color: _isDark ? const Color(0xFF1E293B) : Colors.white, width: 1.5),
                       boxShadow: [
                         BoxShadow(
-                          color: const Color(0xFF00D4FF).withValues(alpha: 0.05),
+                          color: _isDark ? Colors.black.withValues(alpha: 0.2) : const Color(0xFF00D4FF).withValues(alpha: 0.05),
                           blurRadius: 10,
                           offset: const Offset(0, 2),
                         ),
@@ -2998,10 +3322,12 @@ class _ClearmorphicAddAccountDrawerState extends State<_ClearmorphicAddAccountDr
                     child: DropdownButtonFormField<String>(
                       initialValue: _cryptoNetwork,
                       isExpanded: true,
+                      dropdownColor: _isDark ? const Color(0xFF131927) : Colors.white,
+                      iconEnabledColor: _isDark ? const Color(0xFF94A3B8) : null,
                       items: ZevPayoutScreen.kCryptoNetworks
                           .map((net) => DropdownMenuItem(
                                 value: net,
-                                child: Text(net, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
+                                child: Text(net, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy)),
                               ))
                           .toList(),
                       onChanged: (v) => setState(() => _cryptoNetwork = v!),
@@ -3036,9 +3362,9 @@ class _ClearmorphicAddAccountDrawerState extends State<_ClearmorphicAddAccountDr
                   Container(
                     padding: const EdgeInsets.all(4),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFE2E8F0).withValues(alpha: 0.65),
+                      color: _isDark ? const Color(0xFF1A2234) : const Color(0xFFE2E8F0).withValues(alpha: 0.65),
                       borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: Colors.white.withValues(alpha: 0.9)),
+                      border: Border.all(color: _isDark ? const Color(0xFF1E293B) : Colors.white.withValues(alpha: 0.9)),
                     ),
                     child: Row(
                       children: [

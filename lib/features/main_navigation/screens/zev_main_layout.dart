@@ -343,6 +343,7 @@ class _ZevMainLayoutState extends State<ZevMainLayout> {
     final isTablet = screenWidth >= 720;
     final isExpandedSidebar = screenWidth >= 960;
     final isReels = _currentIndex == 3;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     final tabChildren = isTablet
         ? [
@@ -418,7 +419,9 @@ class _ZevMainLayoutState extends State<ZevMainLayout> {
     if (isTablet) {
       return Scaffold(
         resizeToAvoidBottomInset: false,
-        backgroundColor: isReels ? Colors.black : const Color(0xFFF1F5F9),
+        backgroundColor: isReels
+            ? Colors.black
+            : (isDark ? const Color(0xFF0B0F19) : const Color(0xFFF1F5F9)),
         body: Row(
           children: [
             // Left Adaptive Sidebar
@@ -440,7 +443,9 @@ class _ZevMainLayoutState extends State<ZevMainLayout> {
     // ========================================================
     return Scaffold(
       resizeToAvoidBottomInset: false,
-      backgroundColor: isReels ? Colors.black : const Color(0xFFF1F5F9),
+      backgroundColor: isReels
+          ? Colors.black
+          : (isDark ? const Color(0xFF0B0F19) : const Color(0xFFF1F5F9)),
       body: Stack(
         children: [
           // Five Tab Screens
@@ -459,24 +464,26 @@ class _ZevMainLayoutState extends State<ZevMainLayout> {
               decoration: BoxDecoration(
                 color: isReels
                     ? const Color(0xFF0F172A).withValues(alpha: 0.88)
-                    : Colors.white.withValues(alpha: 0.94),
+                    : (isDark
+                        ? const Color(0xFF131927).withValues(alpha: 0.94)
+                        : Colors.white.withValues(alpha: 0.94)),
                 borderRadius: BorderRadius.circular(36),
                 border: Border.all(
                   color: isReels
                       ? const Color(0xFF334155).withValues(alpha: 0.5)
-                      : Colors.white,
+                      : (isDark ? const Color(0xFF1E293B) : Colors.white),
                   width: 1.8,
                 ),
                 boxShadow: [
                   BoxShadow(
-                    color: isReels
+                    color: isReels || isDark
                         ? Colors.black.withValues(alpha: 0.6)
                         : const Color(0xFF0F172A).withValues(alpha: 0.12),
                     blurRadius: 28,
                     offset: const Offset(0, 10),
                     spreadRadius: 1,
                   ),
-                  if (!isReels)
+                  if (!isReels && !isDark)
                     const BoxShadow(
                       color: Colors.white,
                       blurRadius: 10,
@@ -538,8 +545,11 @@ class _ZevMainLayoutState extends State<ZevMainLayout> {
     required bool isExpanded,
     required bool isReels,
   }) {
-    final sidebarBg = isReels ? const Color(0xFF0F172A) : Colors.white;
-    final borderColor = isReels
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final sidebarBg = isReels
+        ? const Color(0xFF0F172A)
+        : (isDark ? const Color(0xFF101726) : Colors.white);
+    final borderColor = isReels || isDark
         ? const Color(0xFF1E293B)
         : const Color(0xFFE2E8F0);
 
@@ -552,7 +562,7 @@ class _ZevMainLayoutState extends State<ZevMainLayout> {
         border: Border(right: BorderSide(color: borderColor, width: 1.2)),
         boxShadow: [
           BoxShadow(
-            color: isReels
+            color: isReels || isDark
                 ? Colors.black.withValues(alpha: 0.4)
                 : const Color(0xFF0F172A).withValues(alpha: 0.04),
             blurRadius: 18,
@@ -581,7 +591,7 @@ class _ZevMainLayoutState extends State<ZevMainLayout> {
                 child: ZevLogo(
                   height: 36,
                   showText: isExpanded,
-                  textColor: isReels ? Colors.white : ZevColors.deepNavy,
+                  textColor: isReels || isDark ? Colors.white : ZevColors.deepNavy,
                 ),
               ),
               const SizedBox(height: 28),
@@ -654,7 +664,7 @@ class _ZevMainLayoutState extends State<ZevMainLayout> {
                       padding: const EdgeInsets.symmetric(horizontal: 4),
                       child: Divider(
                         height: 1,
-                        color: isReels
+                        color: isReels || isDark
                             ? const Color(0xFF1E293B)
                             : const Color(0xFFE2E8F0),
                       ),
@@ -740,11 +750,16 @@ class _ZevMainLayoutState extends State<ZevMainLayout> {
     Color? accentColor,
     VoidCallback? onCustomTap,
   }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final isSelected = _currentIndex == index;
-    final inactiveColor =
-        accentColor ?? (isReels ? Colors.white60 : const Color(0xFF64748B));
-    final activeColor =
-        accentColor ?? (isReels ? Colors.white : ZevColors.deepNavy);
+    final inactiveColor = accentColor ??
+        (isReels
+            ? Colors.white60
+            : (isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B)));
+    final activeColor = accentColor ??
+        (isReels
+            ? Colors.white
+            : (isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy));
 
     return Tooltip(
       message: isExpanded ? '' : label,
@@ -754,7 +769,7 @@ class _ZevMainLayoutState extends State<ZevMainLayout> {
         child: InkWell(
           borderRadius: BorderRadius.circular(16),
           onTap: onCustomTap ?? () => _onTabTapped(index),
-          hoverColor: (isReels ? Colors.white : ZevColors.primaryBlue)
+          hoverColor: (isReels || isDark ? Colors.white : ZevColors.primaryBlue)
               .withValues(alpha: 0.06),
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 200),
@@ -929,10 +944,15 @@ class _ZevMainLayoutState extends State<ZevMainLayout> {
     required bool isExpanded,
     required bool isReels,
   }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final isSelected = _currentIndex == index;
-    final inactiveBorder = isReels ? Colors.white24 : const Color(0xFFCBD5E1);
-    final activeColor = isReels ? Colors.white : ZevColors.deepNavy;
-    final inactiveColor = isReels ? Colors.white60 : const Color(0xFF64748B);
+    final inactiveBorder = isReels || isDark ? Colors.white24 : const Color(0xFFCBD5E1);
+    final activeColor = isReels
+        ? Colors.white
+        : (isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy);
+    final inactiveColor = isReels
+        ? Colors.white60
+        : (isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B));
 
     return Tooltip(
       message: isExpanded
@@ -944,7 +964,7 @@ class _ZevMainLayoutState extends State<ZevMainLayout> {
         child: InkWell(
           borderRadius: BorderRadius.circular(16),
           onTap: () => _onTabTapped(index),
-          hoverColor: (isReels ? Colors.white : ZevColors.primaryBlue)
+          hoverColor: (isReels || isDark ? Colors.white : ZevColors.primaryBlue)
               .withValues(alpha: 0.06),
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 200),
@@ -1066,6 +1086,7 @@ class _ZevMainLayoutState extends State<ZevMainLayout> {
     required bool isExpanded,
     required bool isReels,
   }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Tooltip(
       message: isExpanded ? '' : 'More Settings',
       preferBelow: false,
@@ -1078,7 +1099,7 @@ class _ZevMainLayoutState extends State<ZevMainLayout> {
             isReels: isReels,
             isExpanded: isExpanded,
           ),
-          hoverColor: (isReels ? Colors.white : ZevColors.primaryBlue)
+          hoverColor: (isReels || isDark ? Colors.white : ZevColors.primaryBlue)
               .withValues(alpha: 0.08),
           child: Padding(
             padding: EdgeInsets.symmetric(
@@ -1093,7 +1114,7 @@ class _ZevMainLayoutState extends State<ZevMainLayout> {
                 Icon(
                   Icons.menu_rounded,
                   size: 26,
-                  color: isReels ? Colors.white : ZevColors.deepNavy,
+                  color: isReels || isDark ? Colors.white : ZevColors.deepNavy,
                 ),
                 if (isExpanded) ...[
                   const SizedBox(width: 14),
@@ -1103,7 +1124,7 @@ class _ZevMainLayoutState extends State<ZevMainLayout> {
                       style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w700,
-                        color: isReels ? Colors.white : ZevColors.deepNavy,
+                        color: isReels || isDark ? Colors.white : ZevColors.deepNavy,
                         letterSpacing: -0.2,
                       ),
                     ),
@@ -1122,6 +1143,7 @@ class _ZevMainLayoutState extends State<ZevMainLayout> {
     required bool isReels,
     required bool isExpanded,
   }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     HapticFeedback.lightImpact();
     showGeneralDialog(
       context: context,
@@ -1161,11 +1183,13 @@ class _ZevMainLayoutState extends State<ZevMainLayout> {
                                 ? const Color(
                                     0xFF0F172A,
                                   ).withValues(alpha: 0.85)
-                                : Colors.white.withValues(alpha: 0.88),
+                                : (isDark
+                                    ? const Color(0xFF131927).withValues(alpha: 0.92)
+                                    : Colors.white.withValues(alpha: 0.88)),
                             borderRadius: BorderRadius.circular(24),
                             border: Border.all(
-                              color: isReels
-                                  ? Colors.white.withValues(alpha: 0.15)
+                              color: isReels || isDark
+                                  ? const Color(0xFF1E293B)
                                   : Colors.white.withValues(alpha: 0.92),
                               width: 1.5,
                             ),
@@ -1253,8 +1277,8 @@ class _ZevMainLayoutState extends State<ZevMainLayout> {
                                     vertical: 4,
                                   ),
                                   child: Divider(
-                                    color: isReels
-                                        ? const Color(0xFF334155)
+                                    color: isReels || isDark
+                                        ? const Color(0xFF1E293B)
                                         : const Color(0xFFE2E8F0),
                                     height: 1,
                                   ),
@@ -1292,7 +1316,8 @@ class _ZevMainLayoutState extends State<ZevMainLayout> {
     bool isDestructive = false,
     bool isReels = false,
   }) {
-    final defaultColor = isReels ? Colors.white : const Color(0xFF334155);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final defaultColor = isReels || isDark ? Colors.white : const Color(0xFF334155);
     final color = isDestructive ? const Color(0xFFEF4444) : defaultColor;
 
     return Material(
@@ -1303,7 +1328,7 @@ class _ZevMainLayoutState extends State<ZevMainLayout> {
           HapticFeedback.lightImpact();
           onTap();
         },
-        hoverColor: (isReels ? Colors.white : ZevColors.primaryBlue).withValues(
+        hoverColor: (isReels || isDark ? Colors.white : ZevColors.primaryBlue).withValues(
           alpha: 0.08,
         ),
         child: Padding(
@@ -1333,22 +1358,31 @@ class _ZevMainLayoutState extends State<ZevMainLayout> {
   }
 
   void _showLogoutDialog(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-        title: const Text(
+        backgroundColor: isDark ? const Color(0xFF131927) : Colors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(22),
+          side: isDark
+              ? const BorderSide(color: Color(0xFF1E293B), width: 1)
+              : BorderSide.none,
+        ),
+        title: Text(
           "Log Out of ZEV?",
           style: TextStyle(
-            color: Color(0xFF0F172A),
+            color: isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A),
             fontWeight: FontWeight.w900,
             fontSize: 18,
           ),
         ),
-        content: const Text(
+        content: Text(
           "You will need to sign back in with your account credentials.",
-          style: TextStyle(color: Color(0xFF64748B), fontSize: 13.5),
+          style: TextStyle(
+            color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+            fontSize: 13.5,
+          ),
         ),
         actions: [
           TextButton(
@@ -1392,6 +1426,7 @@ class _ZevMainLayoutState extends State<ZevMainLayout> {
   void _openCreateActionSheet() {
     HapticFeedback.mediumImpact();
     final screenHeight = MediaQuery.sizeOf(context).height;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     showModalBottomSheet(
       context: context,
@@ -1401,15 +1436,19 @@ class _ZevMainLayoutState extends State<ZevMainLayout> {
         constraints: BoxConstraints(maxHeight: screenHeight * 0.85),
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
         decoration: BoxDecoration(
-          color: const Color(0xFFF1F5F9),
+          color: isDark ? const Color(0xFF131927) : const Color(0xFFF1F5F9),
           borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
           border: Border.all(
-            color: Colors.white.withValues(alpha: 0.95),
+            color: isDark
+                ? const Color(0xFF1E293B)
+                : Colors.white.withValues(alpha: 0.95),
             width: 1.8,
           ),
           boxShadow: [
             BoxShadow(
-              color: const Color(0xFF0F172A).withValues(alpha: 0.10),
+              color: isDark
+                  ? Colors.black.withValues(alpha: 0.5)
+                  : const Color(0xFF0F172A).withValues(alpha: 0.10),
               blurRadius: 30,
               offset: const Offset(0, -8),
             ),
@@ -1427,24 +1466,28 @@ class _ZevMainLayoutState extends State<ZevMainLayout> {
                   width: 44,
                   height: 5,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFCBD5E1),
+                    color: isDark
+                        ? const Color(0xFF334155)
+                        : const Color(0xFFCBD5E1),
                     borderRadius: BorderRadius.circular(3),
-                    boxShadow: const [
-                      BoxShadow(
-                        color: Colors.white,
-                        blurRadius: 4,
-                        offset: Offset(0, 1),
-                      ),
-                    ],
+                    boxShadow: isDark
+                        ? null
+                        : const [
+                            BoxShadow(
+                              color: Colors.white,
+                              blurRadius: 4,
+                              offset: Offset(0, 1),
+                            ),
+                          ],
                   ),
                 ),
                 const SizedBox(height: 16),
-                const Text(
+                Text(
                   "Create",
                   style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.w900,
-                    color: ZevColors.deepNavy,
+                    color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                     letterSpacing: -0.3,
                   ),
                 ),
@@ -1518,6 +1561,7 @@ class _ZevMainLayoutState extends State<ZevMainLayout> {
     required Gradient gradient,
     required VoidCallback onTap,
   }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return GestureDetector(
       onTap: () {
         HapticFeedback.lightImpact();
@@ -1526,21 +1570,32 @@ class _ZevMainLayoutState extends State<ZevMainLayout> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: isDark ? const Color(0xFF1A2234) : Colors.white,
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: Colors.white, width: 1.5),
-          boxShadow: [
-            BoxShadow(
-              color: const Color(0xFF0F172A).withValues(alpha: 0.05),
-              blurRadius: 14,
-              offset: const Offset(0, 4),
-            ),
-            const BoxShadow(
-              color: Colors.white,
-              blurRadius: 8,
-              offset: Offset(0, -2),
-            ),
-          ],
+          border: Border.all(
+            color: isDark ? const Color(0xFF1E293B) : Colors.white,
+            width: 1.5,
+          ),
+          boxShadow: isDark
+              ? [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.25),
+                    blurRadius: 14,
+                    offset: const Offset(0, 4),
+                  ),
+                ]
+              : [
+                  BoxShadow(
+                    color: const Color(0xFF0F172A).withValues(alpha: 0.05),
+                    blurRadius: 14,
+                    offset: const Offset(0, 4),
+                  ),
+                  const BoxShadow(
+                    color: Colors.white,
+                    blurRadius: 8,
+                    offset: Offset(0, -2),
+                  ),
+                ],
         ),
         child: Row(
           children: [
@@ -1571,26 +1626,26 @@ class _ZevMainLayoutState extends State<ZevMainLayout> {
                 children: [
                   Text(
                     title,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w800,
-                      color: ZevColors.deepNavy,
+                      color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                     ),
                   ),
                   const SizedBox(height: 2),
                   Text(
                     subtitle,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
-                      color: ZevColors.textMuted,
+                      color: isDark ? const Color(0xFF94A3B8) : ZevColors.textMuted,
                     ),
                   ),
                 ],
               ),
             ),
-            const Icon(
+            Icon(
               Icons.chevron_right_rounded,
-              color: ZevColors.textMuted,
+              color: isDark ? const Color(0xFF64748B) : ZevColors.textMuted,
               size: 22,
             ),
           ],
@@ -1647,9 +1702,14 @@ class _ZevMainLayoutState extends State<ZevMainLayout> {
   }) {
     final isSelected = _currentIndex == index;
     final isReels = _currentIndex == 3;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    final inactiveColor = isReels ? Colors.white60 : const Color(0xFF8E9BAE);
-    final activeColor = isReels ? Colors.white : ZevColors.deepNavy;
+    final inactiveColor = isReels
+        ? Colors.white60
+        : (isDark ? const Color(0xFF94A3B8) : const Color(0xFF8E9BAE));
+    final activeColor = isReels
+        ? Colors.white
+        : (isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy);
 
     return GestureDetector(
       onTap: () => _onTabTapped(index),
@@ -1714,7 +1774,8 @@ class _ZevMainLayoutState extends State<ZevMainLayout> {
   Widget _buildProfileNavItem({required int index}) {
     final isSelected = _currentIndex == index;
     final isReels = _currentIndex == 3;
-    final inactiveBorder = isReels ? Colors.white30 : const Color(0xFFCBD5E1);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final inactiveBorder = isReels || isDark ? Colors.white30 : const Color(0xFFCBD5E1);
 
     return GestureDetector(
       onTap: () => _onTabTapped(index),

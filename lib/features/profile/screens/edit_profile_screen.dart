@@ -275,14 +275,15 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             title: titleCtrl.text,
           );
 
-          return Padding(
+            final isDark = Theme.of(ctx).brightness == Brightness.dark;
+            return Padding(
             padding: EdgeInsets.only(
               bottom: MediaQuery.of(ctx).viewInsets.bottom,
             ),
             child: Container(
-              decoration: const BoxDecoration(
-                color: ZevColors.softSurface,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+              decoration: BoxDecoration(
+                color: isDark ? const Color(0xFF131927) : ZevColors.softSurface,
+                borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
               ),
               padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
               child: SafeArea(
@@ -296,7 +297,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                         width: 40,
                         height: 4,
                         decoration: BoxDecoration(
-                          color: ZevColors.border,
+                          color: isDark ? const Color(0xFF334155) : ZevColors.border,
                           borderRadius: BorderRadius.circular(2),
                         ),
                       ),
@@ -320,10 +321,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                                 editIndex == null
                                     ? 'Add Profile Link'
                                     : 'Edit Profile Link',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 16,
                                   fontWeight: FontWeight.w900,
-                                  color: ZevColors.deepNavy,
+                                  color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                                 ),
                               ),
                               Text(
@@ -369,13 +370,13 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                                 decoration: BoxDecoration(
                                   color: isSelected
                                       ? preset.brandColor
-                                          .withValues(alpha: 0.12)
-                                      : Colors.white,
+                                          .withValues(alpha: isDark ? 0.25 : 0.12)
+                                      : (isDark ? const Color(0xFF1A2234) : Colors.white),
                                   borderRadius: BorderRadius.circular(10),
                                   border: Border.all(
                                     color: isSelected
                                         ? preset.brandColor
-                                        : ZevColors.border,
+                                        : (isDark ? const Color(0xFF1E293B) : ZevColors.border),
                                     width: isSelected ? 1.5 : 1.0,
                                   ),
                                 ),
@@ -398,7 +399,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                                             : FontWeight.w600,
                                         color: isSelected
                                             ? preset.brandColor
-                                            : ZevColors.deepNavy,
+                                            : (isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy),
                                       ),
                                     ),
                                   ],
@@ -514,35 +515,61 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     EdgeInsetsGeometry? padding,
     EdgeInsetsGeometry? margin,
     double borderRadius = 20,
-    Color color = Colors.white,
+    Color? color,
     double depth = 4.0,
     Border? border,
   }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final cardBg = (color == null || color == Colors.white)
+        ? (isDark ? const Color(0xFF131927) : Colors.white)
+        : (isDark && color == const Color(0xFFFEF2F2)
+            ? const Color(0xFF2A1515)
+            : color);
+    final cardBorder = border ??
+        Border.all(
+          color: isDark
+              ? const Color(0xFF1E293B)
+              : Colors.white.withValues(alpha: 0.95),
+          width: 1.5,
+        );
     return Container(
       margin: margin,
       padding: padding,
       decoration: BoxDecoration(
-        color: color,
+        color: cardBg,
         borderRadius: BorderRadius.circular(borderRadius),
-        border: border ??
-            Border.all(
-              color: Colors.white.withValues(alpha: 0.95),
-              width: 1.5,
-            ),
-        boxShadow: [
-          // Dark tactile drop shadow (bottom-right)
-          BoxShadow(
-            color: const Color(0xFF0F172A).withValues(alpha: 0.07),
-            blurRadius: depth * 2.6,
-            offset: Offset(depth * 0.7, depth * 0.9),
-          ),
-          // Crisp glossy white ambient light (top-left)
-          BoxShadow(
-            color: Colors.white,
-            blurRadius: depth * 1.6,
-            offset: Offset(-depth * 0.6, -depth * 0.6),
-          ),
-        ],
+        border: (isDark &&
+                border != null &&
+                (border.top.color == const Color(0xFFE2E8F0) ||
+                    border.top.color == Colors.white ||
+                    border.top.color == ZevColors.border))
+            ? Border.all(
+                color: const Color(0xFF1E293B),
+                width: border.top.width,
+              )
+            : cardBorder,
+        boxShadow: isDark
+            ? [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.35),
+                  blurRadius: depth * 2.0,
+                  offset: Offset(depth * 0.4, depth * 0.6),
+                ),
+              ]
+            : [
+                // Dark tactile drop shadow (bottom-right)
+                BoxShadow(
+                  color: const Color(0xFF0F172A).withValues(alpha: 0.07),
+                  blurRadius: depth * 2.6,
+                  offset: Offset(depth * 0.7, depth * 0.9),
+                ),
+                // Crisp glossy white ambient light (top-left)
+                BoxShadow(
+                  color: Colors.white,
+                  blurRadius: depth * 1.6,
+                  offset: Offset(-depth * 0.6, -depth * 0.6),
+                ),
+              ],
       ),
       child: child,
     );
@@ -550,14 +577,15 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
   Future<void> _pickAvatar() async {
     HapticFeedback.lightImpact();
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final source = await showModalBottomSheet<ImageSource>(
       context: context,
       backgroundColor: Colors.transparent,
       builder: (ctx) => Container(
-        decoration: const BoxDecoration(
-          color: Color(0xFFF1F5F9),
-          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-          boxShadow: [
+        decoration: BoxDecoration(
+          color: isDark ? const Color(0xFF131927) : const Color(0xFFF1F5F9),
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+          boxShadow: const [
             BoxShadow(
               color: Color(0x33000000),
               blurRadius: 25,
@@ -574,7 +602,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFCBD5E1),
+                  color: isDark ? const Color(0xFF334155) : const Color(0xFFCBD5E1),
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -595,17 +623,17 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                         child: const Icon(Icons.photo_library_rounded,
                             color: Color(0xFF0284C7), size: 20),
                       ),
-                      title: const Text(
+                      title: Text(
                         "Choose from Gallery",
                         style: TextStyle(
                           fontWeight: FontWeight.w800,
                           fontSize: 14,
-                          color: Color(0xFF0F172A),
+                          color: isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A),
                         ),
                       ),
                       onTap: () => Navigator.pop(ctx, ImageSource.gallery),
                     ),
-                    const Divider(height: 1, color: Color(0xFFF1F5F9)),
+                    Divider(height: 1, color: isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9)),
                     ListTile(
                       leading: Container(
                         padding: const EdgeInsets.all(8),
@@ -616,18 +644,18 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                         child: const Icon(Icons.camera_alt_rounded,
                             color: Color(0xFF0284C7), size: 20),
                       ),
-                      title: const Text(
+                      title: Text(
                         "Take Photo",
                         style: TextStyle(
                           fontWeight: FontWeight.w800,
                           fontSize: 14,
-                          color: Color(0xFF0F172A),
+                          color: isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A),
                         ),
                       ),
                       onTap: () => Navigator.pop(ctx, ImageSource.camera),
                     ),
                     if (_currentAvatarUrl.isNotEmpty || _newAvatarFile != null) ...[
-                      const Divider(height: 1, color: Color(0xFFF1F5F9)),
+                      Divider(height: 1, color: isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9)),
                       ListTile(
                         leading: Container(
                           padding: const EdgeInsets.all(8),
@@ -844,6 +872,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final mediaQuery = MediaQuery.of(context);
     final screenWidth = mediaQuery.size.width;
     final isSmall = screenWidth < 360;
@@ -851,7 +880,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     final avatarSize = isSmall ? 84.0 : 98.0;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF1F5F9), // Serene Clay Canvas
+      backgroundColor: isDark ? const Color(0xFF0B0F19) : const Color(0xFFF1F5F9), // Clay Canvas
       body: SafeArea(
         child: Column(
           children: [
@@ -878,10 +907,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       borderRadius: 14,
                       depth: 2.8,
                       padding: const EdgeInsets.all(9),
-                      child: const Icon(
+                      child: Icon(
                         Icons.close_rounded,
                         size: 20,
-                        color: Color(0xFF0F172A),
+                        color: isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A),
                       ),
                     ),
                   ),
@@ -892,7 +921,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     style: TextStyle(
                       fontSize: isSmall ? 16 : 18,
                       fontWeight: FontWeight.w900,
-                      color: const Color(0xFF0F172A),
+                      color: isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A),
                       letterSpacing: -0.3,
                     ),
                   ),
@@ -999,25 +1028,33 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                                   width: avatarSize + 16,
                                   height: avatarSize + 16,
                                   decoration: BoxDecoration(
-                                    color: Colors.white,
+                                    color: isDark ? const Color(0xFF131927) : Colors.white,
                                     shape: BoxShape.circle,
                                     border: Border.all(
-                                      color: Colors.white,
+                                      color: isDark ? const Color(0xFF1E293B) : Colors.white,
                                       width: 2.5,
                                     ),
-                                    boxShadow: [
-                                      BoxShadow(
-                                        color: const Color(0xFF0F172A)
-                                            .withValues(alpha: 0.1),
-                                        blurRadius: 18,
-                                        offset: const Offset(3, 5),
-                                      ),
-                                      const BoxShadow(
-                                        color: Colors.white,
-                                        blurRadius: 14,
-                                        offset: Offset(-4, -4),
-                                      ),
-                                    ],
+                                    boxShadow: isDark
+                                        ? [
+                                            BoxShadow(
+                                              color: Colors.black.withValues(alpha: 0.35),
+                                              blurRadius: 18,
+                                              offset: const Offset(3, 5),
+                                            ),
+                                          ]
+                                        : [
+                                            BoxShadow(
+                                              color: const Color(0xFF0F172A)
+                                                  .withValues(alpha: 0.1),
+                                              blurRadius: 18,
+                                              offset: const Offset(3, 5),
+                                            ),
+                                            const BoxShadow(
+                                              color: Colors.white,
+                                              blurRadius: 14,
+                                              offset: Offset(-4, -4),
+                                            ),
+                                          ],
                                   ),
                                   child: Padding(
                                     padding: const EdgeInsets.all(4.0),
@@ -1214,12 +1251,14 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                                     borderRadius: 12,
                                     depth: isSelected ? 1.5 : 2.5,
                                     color: isSelected
-                                        ? const Color(0xFFE0F2FE)
-                                        : Colors.white,
+                                        ? (isDark
+                                            ? const Color(0xFF0369A1).withValues(alpha: 0.3)
+                                            : const Color(0xFFE0F2FE))
+                                        : (isDark ? const Color(0xFF1A2234) : Colors.white),
                                     border: Border.all(
                                       color: isSelected
                                           ? const Color(0xFF0284C7)
-                                          : Colors.white,
+                                          : (isDark ? const Color(0xFF1E293B) : Colors.white),
                                       width: 1.2,
                                     ),
                                     padding: const EdgeInsets.symmetric(
@@ -1234,8 +1273,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                                             ? FontWeight.w900
                                             : FontWeight.w700,
                                         color: isSelected
-                                            ? const Color(0xFF0284C7)
-                                            : const Color(0xFF475569),
+                                            ? (isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7))
+                                            : (isDark ? const Color(0xFF94A3B8) : const Color(0xFF475569)),
                                       ),
                                     ),
                                   ),
@@ -1371,9 +1410,11 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                                   vertical: 9,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: ZevColors.softSurface,
+                                  color: isDark ? const Color(0xFF1A2234) : ZevColors.softSurface,
                                   borderRadius: BorderRadius.circular(14),
-                                  border: Border.all(color: ZevColors.border),
+                                  border: Border.all(
+                                    color: isDark ? const Color(0xFF1E293B) : ZevColors.border,
+                                  ),
                                 ),
                                 child: Row(
                                   children: [
@@ -1400,10 +1441,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                                                     .toString(),
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis,
-                                            style: const TextStyle(
+                                            style: TextStyle(
                                               fontSize: 12.5,
                                               fontWeight: FontWeight.w800,
-                                              color: ZevColors.deepNavy,
+                                              color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                                             ),
                                           ),
                                           Text(
@@ -1411,9 +1452,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                                                 .toString(),
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis,
-                                            style: const TextStyle(
+                                            style: TextStyle(
                                               fontSize: 11,
-                                              color: ZevColors.textMuted,
+                                              color: isDark ? const Color(0xFF94A3B8) : ZevColors.textMuted,
                                             ),
                                           ),
                                         ],
@@ -1515,7 +1556,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                             onChanged: (val) =>
                                 setState(() => _showCategoryOnProfile = val),
                           ),
-                          const Divider(height: 16, color: Color(0xFFF1F5F9)),
+                          Divider(
+                            height: 16,
+                            color: isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9),
+                          ),
                           _buildClaySwitchTile(
                             title: "Display contact info",
                             subtitle:
@@ -1627,6 +1671,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   // Responsive Claymorphic Sub-Widgets
   // ---------------------------------------------------------------------------
   Widget _buildSectionHeader(String title, bool isSmall) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Padding(
       padding: const EdgeInsets.only(left: 6, bottom: 8, top: 2),
       child: Text(
@@ -1634,7 +1679,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         style: TextStyle(
           fontSize: isSmall ? 10.5 : 11.5,
           fontWeight: FontWeight.w900,
-          color: const Color(0xFF64748B),
+          color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
           letterSpacing: 0.7,
         ),
       ),
@@ -1653,22 +1698,25 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     TextInputType keyboardType = TextInputType.text,
     required bool isSmall,
   }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
+        color: isDark ? const Color(0xFF1A2234) : const Color(0xFFF8FAFC),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: const Color(0xFFE2E8F0),
+          color: isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0),
           width: 1.2,
         ),
-        boxShadow: const [
-          // Inset subtle recess shadow
-          BoxShadow(
-            color: Color(0x080F172A),
-            blurRadius: 4,
-            offset: Offset(0, 2),
-          ),
-        ],
+        boxShadow: isDark
+            ? const []
+            : const [
+                // Inset subtle recess shadow
+                BoxShadow(
+                  color: Color(0x080F172A),
+                  blurRadius: 4,
+                  offset: Offset(0, 2),
+                ),
+              ],
       ),
       padding: EdgeInsets.symmetric(
         horizontal: isSmall ? 12 : 14,
@@ -1682,7 +1730,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             style: TextStyle(
               fontSize: isSmall ? 10 : 11,
               fontWeight: FontWeight.w800,
-              color: const Color(0xFF64748B),
+              color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
             ),
           ),
           const SizedBox(height: 3),
@@ -1695,7 +1743,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 prefixWidget,
                 const SizedBox(width: 8),
               ] else if (prefixIcon != null) ...[
-                Icon(prefixIcon, size: 16, color: const Color(0xFF94A3B8)),
+                Icon(prefixIcon,
+                    size: 16,
+                    color: isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8)),
                 const SizedBox(width: 8),
               ],
               if (prefixText != null) ...[
@@ -1717,12 +1767,12 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   style: TextStyle(
                     fontSize: isSmall ? 13 : 14,
                     fontWeight: FontWeight.w700,
-                    color: const Color(0xFF0F172A),
+                    color: isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A),
                   ),
                   decoration: InputDecoration(
                     hintText: hint,
                     hintStyle: TextStyle(
-                      color: const Color(0xFFCBD5E1),
+                      color: isDark ? const Color(0xFF64748B) : const Color(0xFFCBD5E1),
                       fontSize: isSmall ? 12 : 13,
                       fontWeight: FontWeight.w500,
                     ),
@@ -1746,12 +1796,13 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     required ValueChanged<String?> onChanged,
     required bool isSmall,
   }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
+        color: isDark ? const Color(0xFF1A2234) : const Color(0xFFF8FAFC),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: const Color(0xFFE2E8F0),
+          color: isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0),
           width: 1.2,
         ),
       ),
@@ -1767,12 +1818,13 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             style: TextStyle(
               fontSize: isSmall ? 10 : 11,
               fontWeight: FontWeight.w800,
-              color: const Color(0xFF64748B),
+              color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
             ),
           ),
           DropdownButtonHideUnderline(
             child: DropdownButton<String>(
               value: value,
+              dropdownColor: isDark ? const Color(0xFF1A2234) : Colors.white,
               isExpanded: true,
               icon: const Icon(
                 Icons.keyboard_arrow_down_rounded,
@@ -1782,7 +1834,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               style: TextStyle(
                 fontSize: isSmall ? 13 : 14,
                 fontWeight: FontWeight.w800,
-                color: const Color(0xFF0F172A),
+                color: isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A),
               ),
               items: items.map((item) {
                 return DropdownMenuItem<String>(
@@ -1808,6 +1860,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     required ValueChanged<bool> onChanged,
     required bool isSmall,
   }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
@@ -1820,7 +1873,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 style: TextStyle(
                   fontSize: isSmall ? 12.5 : 13.5,
                   fontWeight: FontWeight.w800,
-                  color: const Color(0xFF0F172A),
+                  color: isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A),
                 ),
               ),
               const SizedBox(height: 2),
@@ -1828,7 +1881,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 subtitle,
                 style: TextStyle(
                   fontSize: isSmall ? 10.5 : 11.5,
-                  color: const Color(0xFF64748B),
+                  color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
                 ),
               ),
             ],

@@ -71,6 +71,21 @@ class _LoginScreenState extends State<LoginScreen>
   bool _isPasskeyEnrolled = false;
   String? _passkeyIdentifier;
 
+  // Responsive Dark Mode Getters
+  bool get _isDark => Theme.of(context).brightness == Brightness.dark;
+  Color get _canvasColor =>
+      _isDark ? const Color(0xFF0B0F19) : const Color(0xFFF8FAFC);
+  Color get _cardColor => _isDark ? const Color(0xFF131927) : Colors.white;
+  Color get _innerColor =>
+      _isDark ? const Color(0xFF1A2234) : ZevColors.softSurface;
+  Color get _borderColor =>
+      _isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0);
+  Color get _textColor => _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy;
+  Color get _textSecColor =>
+      _isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
+  Color get _textMutedColor =>
+      _isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8);
+
   @override
   void initState() {
     super.initState();
@@ -377,9 +392,9 @@ class _LoginScreenState extends State<LoginScreen>
               children: [
                 if (Navigator.canPop(context))
                   IconButton(
-                    icon: const Icon(
+                    icon: Icon(
                       Icons.arrow_back_ios_new_rounded,
-                      color: ZevColors.deepNavy,
+                      color: _textColor,
                       size: 18,
                     ),
                     onPressed: () => Navigator.maybePop(context),
@@ -411,7 +426,7 @@ class _LoginScreenState extends State<LoginScreen>
     final size = MediaQuery.of(context).size;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: _canvasColor,
       body: Stack(
         children: [
           // Ambient Zen Gradient 1: Cyan Glow (Top Right)
@@ -431,7 +446,9 @@ class _LoginScreenState extends State<LoginScreen>
                         const Color(0xFF00D4FF).withValues(
                           alpha: _glowAnim.value * 0.45,
                         ),
-                        const Color(0xFFE0F2FE).withValues(alpha: 0.25),
+                        _isDark
+                            ? const Color(0xFF00D4FF).withValues(alpha: 0.05)
+                            : const Color(0xFFE0F2FE).withValues(alpha: 0.25),
                         Colors.transparent,
                       ],
                       stops: const [0.0, 0.45, 1.0],
@@ -457,7 +474,7 @@ class _LoginScreenState extends State<LoginScreen>
                     gradient: RadialGradient(
                       colors: [
                         const Color(0xFF536DFE).withValues(
-                          alpha: _glowAnim.value * 0.22,
+                          alpha: _glowAnim.value * (_isDark ? 0.15 : 0.22),
                         ),
                         Colors.transparent,
                       ],
@@ -480,9 +497,9 @@ class _LoginScreenState extends State<LoginScreen>
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       IconButton(
-                        icon: const Icon(
+                        icon: Icon(
                           Icons.arrow_back_ios_new_rounded,
-                          color: ZevColors.deepNavy,
+                          color: _textColor,
                           size: 20,
                         ),
                         onPressed: () => Navigator.maybePop(context),
@@ -543,8 +560,8 @@ class _LoginScreenState extends State<LoginScreen>
                 height: 92,
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(28),
-                  color: Colors.white,
-                  border: Border.all(color: Colors.white, width: 3.5),
+                  color: _cardColor,
+                  border: Border.all(color: _borderColor, width: 3.5),
                   boxShadow: [
                     BoxShadow(
                       color: const Color(0xFF00D4FF).withValues(
@@ -554,7 +571,7 @@ class _LoginScreenState extends State<LoginScreen>
                       offset: const Offset(0, 10),
                     ),
                     BoxShadow(
-                      color: const Color(0xFF080D1A).withValues(alpha: 0.08),
+                      color: const Color(0xFF080D1A).withValues(alpha: _isDark ? 0.35 : 0.08),
                       blurRadius: 16,
                       offset: const Offset(0, 6),
                     ),
@@ -575,23 +592,23 @@ class _LoginScreenState extends State<LoginScreen>
 
         const SizedBox(height: 24),
 
-        const Text(
+        Text(
           "Continue with Saved Account",
           textAlign: TextAlign.center,
           style: TextStyle(
             fontSize: 24,
             fontWeight: FontWeight.w900,
-            color: ZevColors.deepNavy,
+            color: _textColor,
             letterSpacing: -0.6,
           ),
         ),
         const SizedBox(height: 6),
-        const Text(
+        Text(
           "Select an account to log in instantly",
           textAlign: TextAlign.center,
           style: TextStyle(
             fontSize: 14,
-            color: Color(0xFF64748B),
+            color: _textSecColor,
             fontWeight: FontWeight.w500,
           ),
         ),
@@ -612,15 +629,15 @@ class _LoginScreenState extends State<LoginScreen>
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: _cardColor,
                   borderRadius: BorderRadius.circular(20),
                   border: Border.all(
-                    color: const Color(0xFFE2E8F0),
+                    color: _borderColor,
                     width: 1.4,
                   ),
                   boxShadow: [
                     BoxShadow(
-                      color: const Color(0xFF0F172A).withValues(alpha: 0.04),
+                      color: const Color(0xFF0F172A).withValues(alpha: _isDark ? 0.2 : 0.04),
                       blurRadius: 12,
                       offset: const Offset(0, 3),
                     ),
@@ -634,10 +651,10 @@ class _LoginScreenState extends State<LoginScreen>
                     height: 52,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      border: Border.all(color: Colors.white, width: 2),
+                      border: Border.all(color: _borderColor, width: 2),
                       boxShadow: [
                         BoxShadow(
-                          color: const Color(0xFF0F172A).withValues(alpha: 0.08),
+                          color: const Color(0xFF0F172A).withValues(alpha: _isDark ? 0.25 : 0.08),
                           blurRadius: 8,
                           offset: const Offset(0, 2),
                         ),
@@ -651,16 +668,16 @@ class _LoginScreenState extends State<LoginScreen>
                               size: 52,
                             )
                           : Container(
-                              color: ZevColors.primaryBlue.withValues(alpha: 0.2),
+                              color: _innerColor,
                               child: Center(
                                 child: Text(
                                   acc.username.isNotEmpty
                                       ? acc.username[0].toUpperCase()
                                       : 'Z',
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 22,
                                     fontWeight: FontWeight.w900,
-                                    color: ZevColors.deepNavy,
+                                    color: _textColor,
                                   ),
                                 ),
                               ),
@@ -679,10 +696,10 @@ class _LoginScreenState extends State<LoginScreen>
                             Flexible(
                               child: Text(
                                 "@${acc.username}",
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 15.5,
                                   fontWeight: FontWeight.w800,
-                                  color: ZevColors.deepNavy,
+                                  color: _textColor,
                                 ),
                                 overflow: TextOverflow.ellipsis,
                               ),
@@ -700,9 +717,9 @@ class _LoginScreenState extends State<LoginScreen>
                         const SizedBox(height: 2),
                         Text(
                           acc.fullName.isNotEmpty ? acc.fullName : acc.email,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12.5,
-                            color: Color(0xFF64748B),
+                            color: _textSecColor,
                             fontWeight: FontWeight.w500,
                           ),
                           overflow: TextOverflow.ellipsis,
@@ -736,9 +753,9 @@ class _LoginScreenState extends State<LoginScreen>
 
                   // More / Remove Action
                   IconButton(
-                    icon: const Icon(
+                    icon: Icon(
                       Icons.more_vert_rounded,
-                      color: ZevColors.textMuted,
+                      color: _textMutedColor,
                       size: 20,
                     ),
                     onPressed: () => _showRemoveAccountDialog(acc),
@@ -761,16 +778,16 @@ class _LoginScreenState extends State<LoginScreen>
               setState(() => _showSavedAccountsView = false);
             },
             style: OutlinedButton.styleFrom(
-              backgroundColor: Colors.white,
-              side: const BorderSide(color: Color(0xFFE2E8F0), width: 1.5),
+              backgroundColor: _cardColor,
+              side: BorderSide(color: _borderColor, width: 1.5),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
               ),
             ),
-            child: const Text(
+            child: Text(
               "Log into Another Account",
               style: TextStyle(
-                color: ZevColors.deepNavy,
+                color: _textColor,
                 fontSize: 14.5,
                 fontWeight: FontWeight.w800,
               ),
@@ -789,14 +806,14 @@ class _LoginScreenState extends State<LoginScreen>
             );
           },
           child: RichText(
-            text: const TextSpan(
-              style: TextStyle(fontSize: 14, color: Color(0xFF64748B)),
+            text: TextSpan(
+              style: TextStyle(fontSize: 14, color: _textSecColor),
               children: [
-                TextSpan(text: "Don't have an account? "),
+                const TextSpan(text: "Don't have an account? "),
                 TextSpan(
                   text: "Sign Up",
                   style: TextStyle(
-                    color: ZevColors.secondaryBlue,
+                    color: _isDark ? const Color(0xFF38BDF8) : ZevColors.secondaryBlue,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
@@ -815,26 +832,26 @@ class _LoginScreenState extends State<LoginScreen>
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: Colors.white,
+        backgroundColor: _cardColor,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
         title: Text(
           "Remove @${account.username}?",
-          style: const TextStyle(
-            color: ZevColors.deepNavy,
+          style: TextStyle(
+            color: _textColor,
             fontWeight: FontWeight.w800,
             fontSize: 17,
           ),
         ),
-        content: const Text(
+        content: Text(
           "You will need to enter your username and password the next time you log in.",
-          style: TextStyle(color: Color(0xFF64748B), fontSize: 13.5),
+          style: TextStyle(color: _textSecColor, fontSize: 13.5),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text(
+            child: Text(
               "Cancel",
-              style: TextStyle(color: ZevColors.textMuted, fontWeight: FontWeight.w700),
+              style: TextStyle(color: _textMutedColor, fontWeight: FontWeight.w700),
             ),
           ),
           ElevatedButton(
@@ -874,9 +891,9 @@ class _LoginScreenState extends State<LoginScreen>
                   width: 76,
                   height: 76,
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: _cardColor,
                     borderRadius: BorderRadius.circular(24),
-                    border: Border.all(color: Colors.white, width: 2.5),
+                    border: Border.all(color: _borderColor, width: 2.5),
                     boxShadow: [
                       BoxShadow(
                         color: const Color(0xFF00D4FF).withValues(
@@ -902,23 +919,23 @@ class _LoginScreenState extends State<LoginScreen>
 
           const SizedBox(height: 20),
 
-          const Text(
+          Text(
             "Welcome Back",
             style: TextStyle(
               fontSize: 27,
               fontWeight: FontWeight.w900,
-              color: ZevColors.deepNavy,
+              color: _textColor,
               letterSpacing: -0.7,
             ),
           ),
           const SizedBox(height: 6),
-          const Text(
+          Text(
             "Sign in to continue connecting and sharing",
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w500,
-              color: Color(0xFF64748B),
+              color: _textSecColor,
             ),
           ),
 
@@ -930,23 +947,26 @@ class _LoginScreenState extends State<LoginScreen>
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               decoration: BoxDecoration(
-                color: const Color(0xFFFEF2F2),
+                color: _isDark ? const Color(0xFF450A0A) : const Color(0xFFFEF2F2),
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: const Color(0xFFFCA5A5), width: 1.2),
+                border: Border.all(
+                  color: _isDark ? const Color(0xFF7F1D1D) : const Color(0xFFFCA5A5),
+                  width: 1.2,
+                ),
               ),
               child: Row(
                 children: [
                   const Icon(
                     Icons.error_outline_rounded,
                     size: 20,
-                    color: Color(0xFFDC2626),
+                    color: Color(0xFFEF4444),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
                       _errorMsg!,
-                      style: const TextStyle(
-                        color: Color(0xFF991B1B),
+                      style: TextStyle(
+                        color: _isDark ? const Color(0xFFFCA5A5) : const Color(0xFF991B1B),
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
                       ),
@@ -991,7 +1011,7 @@ class _LoginScreenState extends State<LoginScreen>
                     ? Icons.visibility_off_rounded
                     : Icons.visibility_rounded,
                 size: 20,
-                color: ZevColors.textMuted,
+                color: _textMutedColor,
               ),
               onPressed: () {
                 setState(() => _showPassword = !_showPassword);
@@ -1017,8 +1037,8 @@ class _LoginScreenState extends State<LoginScreen>
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(6),
                       ),
-                      side: const BorderSide(
-                        color: Color(0xFFCBD5E1),
+                      side: BorderSide(
+                        color: _borderColor,
                         width: 1.5,
                       ),
                       onChanged: (v) {
@@ -1031,12 +1051,12 @@ class _LoginScreenState extends State<LoginScreen>
                     onTap: () {
                       setState(() => _rememberMe = !_rememberMe);
                     },
-                    child: const Text(
+                    child: Text(
                       "Remember Me",
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
-                        color: Color(0xFF475569),
+                        color: _textColor,
                       ),
                     ),
                   ),
@@ -1049,12 +1069,12 @@ class _LoginScreenState extends State<LoginScreen>
                   minimumSize: Size.zero,
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
-                child: const Text(
+                child: Text(
                   "Forgot password?",
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
-                    color: ZevColors.secondaryBlue,
+                    color: _isDark ? const Color(0xFF38BDF8) : ZevColors.secondaryBlue,
                   ),
                 ),
               ),
@@ -1119,9 +1139,9 @@ class _LoginScreenState extends State<LoginScreen>
           // Clean OR Divider
           Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Divider(
-                  color: Color(0xFFE2E8F0),
+                  color: _borderColor,
                   thickness: 1.2,
                 ),
               ),
@@ -1129,17 +1149,17 @@ class _LoginScreenState extends State<LoginScreen>
                 padding: const EdgeInsets.symmetric(horizontal: 14),
                 child: Text(
                   "OR",
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
-                    color: Color(0xFF94A3B8),
+                    color: _textMutedColor,
                     letterSpacing: 0.8,
                   ),
                 ),
               ),
-              const Expanded(
+              Expanded(
                 child: Divider(
-                  color: Color(0xFFE2E8F0),
+                  color: _borderColor,
                   thickness: 1.2,
                 ),
               ),
@@ -1184,11 +1204,11 @@ class _LoginScreenState extends State<LoginScreen>
               onPressed: () {
                 setState(() => _showSavedAccountsView = true);
               },
-              icon: const Icon(Icons.people_alt_outlined, size: 18, color: ZevColors.deepNavy),
+              icon: Icon(Icons.people_alt_outlined, size: 18, color: _textColor),
               label: Text(
                 "Switch to saved accounts (${_savedAccounts.length})",
-                style: const TextStyle(
-                  color: ZevColors.deepNavy,
+                style: TextStyle(
+                  color: _textColor,
                   fontWeight: FontWeight.w700,
                   fontSize: 13.5,
                 ),
@@ -1207,14 +1227,14 @@ class _LoginScreenState extends State<LoginScreen>
               );
             },
             child: RichText(
-              text: const TextSpan(
-                style: TextStyle(fontSize: 14, color: Color(0xFF64748B)),
+              text: TextSpan(
+                style: TextStyle(fontSize: 14, color: _textSecColor),
                 children: [
-                  TextSpan(text: "Don't have an account? "),
+                  const TextSpan(text: "Don't have an account? "),
                   TextSpan(
                     text: "Sign Up",
                     style: TextStyle(
-                      color: ZevColors.secondaryBlue,
+                      color: _isDark ? const Color(0xFF38BDF8) : ZevColors.secondaryBlue,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
@@ -1299,7 +1319,7 @@ class _LoginScreenState extends State<LoginScreen>
       width: double.infinity,
       height: 52,
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: _cardColor,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: const Color(0xFF00D4FF).withValues(alpha: 0.5),
@@ -1307,7 +1327,7 @@ class _LoginScreenState extends State<LoginScreen>
         ),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF00D4FF).withValues(alpha: 0.12),
+            color: const Color(0xFF00D4FF).withValues(alpha: _isDark ? 0.08 : 0.12),
             blurRadius: 14,
             offset: const Offset(0, 4),
           ),
@@ -1339,10 +1359,10 @@ class _LoginScreenState extends State<LoginScreen>
                 _passkeyIdentifier != null
                     ? "Sign in with Passkey ($_passkeyIdentifier)"
                     : "Sign in with Passkey / Face ID",
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 14.5,
                   fontWeight: FontWeight.w800,
-                  color: ZevColors.deepNavy,
+                  color: _textColor,
                   letterSpacing: -0.2,
                 ),
               ),

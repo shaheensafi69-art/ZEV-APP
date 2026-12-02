@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/services/auth_helper.dart';
 import '../../../core/services/multi_account_service.dart';
+import '../../../core/services/theme_service.dart';
 import '../../../core/theme/zev_theme.dart';
 import '../../ads/screens/ads_manager_screen.dart';
 import '../../feed/screens/drafts_scheduled_screen.dart';
@@ -17,6 +18,7 @@ import 'notification_settings_screen.dart';
 import 'privacy_security_screen.dart';
 import 'professional_account_setup_screen.dart';
 import 'share_profile_screen.dart';
+import 'theme_settings_screen.dart';
 import 'user_activity_screen.dart';
 import 'zev_blue_verification_screen.dart';
 import 'data_saver_settings_screen.dart';
@@ -61,15 +63,19 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
         .toString()
         .toLowerCase();
     final isCreator = accountType == 'creator';
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
       builder: (ctx) => Container(
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        decoration: BoxDecoration(
+          color: isDark ? const Color(0xFF131927) : Colors.white,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+          border: isDark
+              ? const Border(top: BorderSide(color: Color(0xFF1E293B), width: 1))
+              : null,
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -81,17 +87,17 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
                 height: 4,
                 margin: const EdgeInsets.only(bottom: 18),
                 decoration: BoxDecoration(
-                  color: ZevColors.border,
+                  color: isDark ? const Color(0xFF1E293B) : ZevColors.border,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
             ),
-            const Text(
+            Text(
               "Switch Account Type",
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w900,
-                color: ZevColors.deepNavy,
+                color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
               ),
             ),
             const SizedBox(height: 16),
@@ -176,35 +182,39 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
   }
 
   void _showConfirmSwitchToPersonalDialog() {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-        title: const Text(
+        backgroundColor: isDark ? const Color(0xFF131927) : Colors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(22),
+          side: BorderSide(color: isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0)),
+        ),
+        title: Text(
           "Switch to Personal Account?",
           style: TextStyle(
             fontWeight: FontWeight.w900,
             fontSize: 18,
-            color: ZevColors.deepNavy,
+            color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
           ),
         ),
-        content: const Text(
+        content: Text(
           "When you switch back to a personal account, your insights data will be cleared, active promotions will be paused, and you will regain the option to make your account private at any time.",
           style: TextStyle(
             fontSize: 13.5,
-            color: ZevColors.textSecondary,
+            color: isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary,
             height: 1.4,
           ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text(
+            child: Text(
               "Cancel",
               style: TextStyle(
                 fontWeight: FontWeight.w700,
-                color: ZevColors.textSecondary,
+                color: isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary,
               ),
             ),
           ),
@@ -275,30 +285,39 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
   }
 
   void _showLogoutDialog() {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-        title: const Text(
+        backgroundColor: isDark ? const Color(0xFF131927) : Colors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(22),
+          side: isDark
+              ? const BorderSide(color: Color(0xFF1E293B), width: 1)
+              : BorderSide.none,
+        ),
+        title: Text(
           "Log Out of ZEV?",
           style: TextStyle(
-            color: Color(0xFF0F172A),
+            color: isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A),
             fontWeight: FontWeight.w900,
             fontSize: 18,
           ),
         ),
-        content: const Text(
+        content: Text(
           "You will need to sign back in with your email or username.",
-          style: TextStyle(color: Color(0xFF64748B), fontSize: 13.5),
+          style: TextStyle(
+            color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+            fontSize: 13.5,
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text(
+            child: Text(
               "Cancel",
               style: TextStyle(
-                color: Color(0xFF64748B),
+                color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -344,28 +363,29 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
         .toLowerCase();
     final isProfessional =
         accountType == 'creator' || accountType == 'business';
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     final mainScaffold = Scaffold(
-      backgroundColor: ZevColors.softSurface,
+      backgroundColor: isDark ? const Color(0xFF0B0F19) : ZevColors.softSurface,
       appBar: AppBar(
-        backgroundColor: ZevColors.white,
+        backgroundColor: isDark ? const Color(0xFF131927) : ZevColors.white,
         elevation: 0,
         surfaceTintColor: Colors.transparent,
         automaticallyImplyLeading: false,
         leading: Navigator.canPop(context)
             ? IconButton(
-                icon: const Icon(
+                icon: Icon(
                   Icons.arrow_back_ios_new_rounded,
-                  color: ZevColors.deepNavy,
+                  color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                   size: 20,
                 ),
                 onPressed: () => Navigator.pop(context),
               )
             : null,
-        title: const Text(
+        title: Text(
           "Settings and activity",
           style: TextStyle(
-            color: ZevColors.deepNavy,
+            color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
             fontWeight: FontWeight.w900,
             fontSize: 18,
             letterSpacing: -0.3,
@@ -389,26 +409,36 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
                   Container(
                     height: 46,
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: isDark ? const Color(0xFF131927) : Colors.white,
                       borderRadius: BorderRadius.circular(20),
                       border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.95),
+                        color: isDark
+                            ? const Color(0xFF1E293B)
+                            : Colors.white.withValues(alpha: 0.95),
                         width: 1.5,
                       ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: const Color(
-                            0xFF0F172A,
-                          ).withValues(alpha: 0.05),
-                          blurRadius: 10,
-                          offset: const Offset(0, 3),
-                        ),
-                        const BoxShadow(
-                          color: Colors.white,
-                          blurRadius: 4,
-                          offset: Offset(0, -1),
-                        ),
-                      ],
+                      boxShadow: isDark
+                          ? [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.25),
+                                blurRadius: 10,
+                                offset: const Offset(0, 3),
+                              ),
+                            ]
+                          : [
+                              BoxShadow(
+                                color: const Color(
+                                  0xFF0F172A,
+                                ).withValues(alpha: 0.05),
+                                blurRadius: 10,
+                                offset: const Offset(0, 3),
+                              ),
+                              const BoxShadow(
+                                color: Colors.white,
+                                blurRadius: 4,
+                                offset: Offset(0, -1),
+                              ),
+                            ],
                     ),
                     padding: const EdgeInsets.symmetric(horizontal: 14),
                     child: Row(
@@ -434,15 +464,19 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
                             onChanged: (val) => setState(
                               () => _searchQuery = val.trim().toLowerCase(),
                             ),
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 13.5,
                               fontWeight: FontWeight.w600,
-                              color: Color(0xFF0F172A),
+                              color: isDark
+                                  ? const Color(0xFFF8FAFC)
+                                  : const Color(0xFF0F172A),
                             ),
-                            decoration: const InputDecoration(
+                            decoration: InputDecoration(
                               hintText: "Search settings and features...",
                               hintStyle: TextStyle(
-                                color: Color(0xFF94A3B8),
+                                color: isDark
+                                    ? const Color(0xFF64748B)
+                                    : const Color(0xFF94A3B8),
                                 fontSize: 13,
                                 fontWeight: FontWeight.w500,
                               ),
@@ -456,14 +490,18 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
                             onTap: () => setState(() => _searchQuery = ''),
                             child: Container(
                               padding: const EdgeInsets.all(3),
-                              decoration: const BoxDecoration(
-                                color: Color(0xFFE2E8F0),
+                              decoration: BoxDecoration(
+                                color: isDark
+                                    ? const Color(0xFF1E293B)
+                                    : const Color(0xFFE2E8F0),
                                 shape: BoxShape.circle,
                               ),
-                              child: const Icon(
+                              child: Icon(
                                 Icons.close_rounded,
                                 size: 13,
-                                color: Color(0xFF64748B),
+                                color: isDark
+                                    ? const Color(0xFF94A3B8)
+                                    : const Color(0xFF64748B),
                               ),
                             ),
                           ),
@@ -471,6 +509,20 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
                     ),
                   ),
                   const SizedBox(height: 16),
+
+                  // Appearance & Dark Mode (Top VIP Position)
+                  _buildSectionHeader("Display & Experience"),
+                  _buildSettingsTile(
+                    icon: Icons.dark_mode_rounded,
+                    title: "Theme & Dark Mode",
+                    subtitle: "Mode: ${ThemeService.instance.modeTitle} (Auto Sensor)",
+                    iconColor: const Color(0xFF8B5CF6),
+                    onTap: () async {
+                      await ThemeSettingsScreen.open(context);
+                      if (mounted) setState(() {});
+                    },
+                  ),
+                  const SizedBox(height: 12),
 
                   // VIP ZEV Blue Card (Tactile Clay)
                   GestureDetector(
@@ -827,7 +879,7 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
     }
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF1F5F9),
+      backgroundColor: isDark ? const Color(0xFF0B0F19) : const Color(0xFFF1F5F9),
       body: Row(
         children: [
           ZevDesktopSidebar(
@@ -845,14 +897,15 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
   }
 
   Widget _buildSectionHeader(String title) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Padding(
       padding: const EdgeInsets.only(left: 4, bottom: 8, top: 4),
       child: Text(
         title.toUpperCase(),
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 11,
           fontWeight: FontWeight.w800,
-          color: Color(0xFF94A3B8),
+          color: isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8),
           letterSpacing: 0.8,
         ),
       ),
@@ -873,27 +926,39 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
       return const SizedBox.shrink();
     }
 
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return Container(
       margin: const EdgeInsets.only(bottom: 9),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: isDark ? const Color(0xFF131927) : Colors.white,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(
-          color: Colors.white.withValues(alpha: 0.95),
+          color: isDark
+              ? const Color(0xFF1E293B)
+              : Colors.white.withValues(alpha: 0.95),
           width: 1.2,
         ),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF0F172A).withValues(alpha: 0.04),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-          const BoxShadow(
-            color: Colors.white,
-            blurRadius: 3,
-            offset: Offset(0, -1),
-          ),
-        ],
+        boxShadow: isDark
+            ? [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.2),
+                  blurRadius: 8,
+                  offset: const Offset(0, 2),
+                ),
+              ]
+            : [
+                BoxShadow(
+                  color: const Color(0xFF0F172A).withValues(alpha: 0.04),
+                  blurRadius: 8,
+                  offset: const Offset(0, 2),
+                ),
+                const BoxShadow(
+                  color: Colors.white,
+                  blurRadius: 3,
+                  offset: Offset(0, -1),
+                ),
+              ],
       ),
       child: Material(
         color: Colors.transparent,
@@ -912,7 +977,7 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
                   height: 38,
                   decoration: BoxDecoration(
                     color: (iconColor ?? const Color(0xFF0284C7)).withValues(
-                      alpha: 0.1,
+                      alpha: isDark ? 0.2 : 0.1,
                     ),
                     borderRadius: BorderRadius.circular(12),
                   ),
@@ -932,24 +997,29 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
                         style: TextStyle(
                           fontSize: 13.5,
                           fontWeight: FontWeight.w800,
-                          color: titleColor ?? const Color(0xFF0F172A),
+                          color: titleColor ??
+                              (isDark
+                                  ? const Color(0xFFF8FAFC)
+                                  : const Color(0xFF0F172A)),
                         ),
                       ),
                       const SizedBox(height: 2),
                       Text(
                         subtitle,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 11.5,
-                          color: Color(0xFF64748B),
+                          color: isDark
+                              ? const Color(0xFF94A3B8)
+                              : const Color(0xFF64748B),
                         ),
                       ),
                     ],
                   ),
                 ),
-                const Icon(
+                Icon(
                   Icons.arrow_forward_ios_rounded,
                   size: 13,
-                  color: Color(0xFFCBD5E1),
+                  color: isDark ? const Color(0xFF475569) : const Color(0xFFCBD5E1),
                 ),
               ],
             ),

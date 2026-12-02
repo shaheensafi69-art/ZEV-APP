@@ -43,6 +43,15 @@ class _DraftsScheduledScreenState extends State<DraftsScheduledScreen> {
   final Set<String> _busyIds = {};
   List<FeedPostItem> _items = [];
 
+  bool get _isDark => Theme.of(context).brightness == Brightness.dark;
+  Color get _canvasColor => _isDark ? const Color(0xFF0B0F19) : ZevColors.softSurface;
+  Color get _cardColor => _isDark ? const Color(0xFF131927) : ZevColors.white;
+  Color get _innerColor => _isDark ? const Color(0xFF1A2234) : ZevColors.softSurface;
+  Color get _borderColor => _isDark ? const Color(0xFF1E293B) : ZevColors.border;
+  Color get _textColor => _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy;
+  Color get _textSecColor => _isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary;
+  Color get _textMutedColor => _isDark ? const Color(0xFF64748B) : ZevColors.textMuted;
+
   @override
   void initState() {
     super.initState();
@@ -227,26 +236,26 @@ class _DraftsScheduledScreenState extends State<DraftsScheduledScreen> {
     final isDesktop = MediaQuery.of(context).size.width >= 720;
 
     return Scaffold(
-      backgroundColor: ZevColors.softSurface,
+      backgroundColor: _canvasColor,
       appBar: AppBar(
-        backgroundColor: ZevColors.white,
+        backgroundColor: _cardColor,
         elevation: 0,
         surfaceTintColor: Colors.transparent,
         automaticallyImplyLeading: false,
         leading: Navigator.canPop(context)
             ? IconButton(
-                icon: const Icon(
+                icon: Icon(
                   Icons.arrow_back_ios_new_rounded,
-                  color: ZevColors.deepNavy,
+                  color: _textColor,
                   size: 20,
                 ),
                 onPressed: () => Navigator.pop(context),
               )
             : null,
-        title: const Text(
+        title: Text(
           'Drafts & Scheduled',
           style: TextStyle(
-            color: ZevColors.deepNavy,
+            color: _textColor,
             fontSize: 18,
             fontWeight: FontWeight.w900,
             letterSpacing: -0.3,
@@ -256,9 +265,9 @@ class _DraftsScheduledScreenState extends State<DraftsScheduledScreen> {
         actions: [
           IconButton(
             tooltip: 'Refresh',
-            icon: const Icon(
+            icon: Icon(
               Icons.refresh_rounded,
-              color: ZevColors.deepNavy,
+              color: _textColor,
             ),
             onPressed: _loadItems,
           ),
@@ -280,17 +289,25 @@ class _DraftsScheduledScreenState extends State<DraftsScheduledScreen> {
                       : EdgeInsets.zero,
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
                   decoration: BoxDecoration(
-                    color: ZevColors.white,
+                    color: _cardColor,
                     borderRadius: isDesktop
                         ? BorderRadius.circular(16)
                         : BorderRadius.zero,
-                    border: isDesktop
-                        ? Border.all(color: ZevColors.border)
-                        : null,
+                    border: Border(
+                      bottom: BorderSide(
+                        color: _borderColor,
+                        width: isDesktop ? 0 : 1,
+                      ),
+                      top: isDesktop ? BorderSide(color: _borderColor) : BorderSide.none,
+                      left: isDesktop ? BorderSide(color: _borderColor) : BorderSide.none,
+                      right: isDesktop ? BorderSide(color: _borderColor) : BorderSide.none,
+                    ),
                     boxShadow: isDesktop
                         ? [
                             BoxShadow(
-                              color: ZevColors.deepNavy.withValues(alpha: 0.04),
+                              color: _isDark
+                                  ? Colors.black.withValues(alpha: 0.3)
+                                  : ZevColors.deepNavy.withValues(alpha: 0.04),
                               blurRadius: 10,
                               offset: const Offset(0, 3),
                             ),
@@ -367,10 +384,10 @@ class _DraftsScheduledScreenState extends State<DraftsScheduledScreen> {
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
         decoration: BoxDecoration(
           gradient: selected ? ZevColors.brandGradient : null,
-          color: selected ? null : ZevColors.softSurface,
+          color: selected ? null : _innerColor,
           borderRadius: BorderRadius.circular(18),
           border: Border.all(
-            color: selected ? Colors.transparent : ZevColors.border,
+            color: selected ? Colors.transparent : _borderColor,
           ),
         ),
         child: Text(
@@ -378,7 +395,7 @@ class _DraftsScheduledScreenState extends State<DraftsScheduledScreen> {
           style: TextStyle(
             fontSize: 12.5,
             fontWeight: FontWeight.w800,
-            color: selected ? Colors.white : ZevColors.textSecondary,
+            color: selected ? Colors.white : _textSecColor,
           ),
         ),
       ),
@@ -395,12 +412,14 @@ class _DraftsScheduledScreenState extends State<DraftsScheduledScreen> {
       margin: const EdgeInsets.only(bottom: 14),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: ZevColors.white,
+        color: _cardColor,
         borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: Colors.white, width: 1.5),
+        border: Border.all(color: _borderColor, width: 1.2),
         boxShadow: [
           BoxShadow(
-            color: ZevColors.deepNavy.withValues(alpha: 0.05),
+            color: _isDark
+                ? Colors.black.withValues(alpha: 0.3)
+                : ZevColors.deepNavy.withValues(alpha: 0.05),
             blurRadius: 16,
             offset: const Offset(0, 5),
           ),
@@ -417,7 +436,9 @@ class _DraftsScheduledScreenState extends State<DraftsScheduledScreen> {
                 decoration: BoxDecoration(
                   color: isScheduled
                       ? ZevColors.primaryBlue.withValues(alpha: 0.14)
-                      : ZevColors.warningAmber.withValues(alpha: 0.16),
+                      : (_isDark
+                          ? const Color(0xFFF59E0B).withValues(alpha: 0.2)
+                          : ZevColors.warningAmber.withValues(alpha: 0.16)),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Row(
@@ -429,8 +450,8 @@ class _DraftsScheduledScreenState extends State<DraftsScheduledScreen> {
                           : Icons.edit_note_rounded,
                       size: 14,
                       color: isScheduled
-                          ? ZevColors.secondaryBlue
-                          : ZevColors.warningAmber,
+                          ? (_isDark ? const Color(0xFF38BDF8) : ZevColors.secondaryBlue)
+                          : (_isDark ? const Color(0xFFFBBF24) : ZevColors.warningAmber),
                     ),
                     const SizedBox(width: 5),
                     Text(
@@ -440,8 +461,8 @@ class _DraftsScheduledScreenState extends State<DraftsScheduledScreen> {
                         fontWeight: FontWeight.w900,
                         letterSpacing: 0.5,
                         color: isScheduled
-                            ? ZevColors.secondaryBlue
-                            : const Color(0xFFB45309),
+                            ? (_isDark ? const Color(0xFF38BDF8) : ZevColors.secondaryBlue)
+                            : (_isDark ? const Color(0xFFFBBF24) : const Color(0xFFB45309)),
                       ),
                     ),
                   ],
@@ -453,25 +474,25 @@ class _DraftsScheduledScreenState extends State<DraftsScheduledScreen> {
                   padding:
                       const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                   decoration: BoxDecoration(
-                    color: ZevColors.softSurface,
+                    color: _innerColor,
                     borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: ZevColors.border),
+                    border: Border.all(color: _borderColor),
                   ),
                   child: Text(
                     '${urls.length} slides',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 10.5,
                       fontWeight: FontWeight.w700,
-                      color: ZevColors.textSecondary,
+                      color: _textSecColor,
                     ),
                   ),
                 ),
               const Spacer(),
               Text(
                 TimeAgo.format(post.createdAt),
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 11.5,
-                  color: ZevColors.textMuted,
+                  color: _textMutedColor,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -481,18 +502,18 @@ class _DraftsScheduledScreenState extends State<DraftsScheduledScreen> {
             const SizedBox(height: 8),
             Row(
               children: [
-                const Icon(
+                Icon(
                   Icons.event_available_rounded,
                   size: 14,
-                  color: ZevColors.secondaryBlue,
+                  color: _isDark ? const Color(0xFF38BDF8) : ZevColors.secondaryBlue,
                 ),
                 const SizedBox(width: 6),
                 Text(
                   'Scheduled for ${_formatScheduleDate(post.scheduledAt!)}',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
-                    color: ZevColors.secondaryBlue,
+                    color: _isDark ? const Color(0xFF38BDF8) : ZevColors.secondaryBlue,
                   ),
                 ),
               ],
@@ -532,10 +553,10 @@ class _DraftsScheduledScreenState extends State<DraftsScheduledScreen> {
                         post.title,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w800,
-                          color: ZevColors.deepNavy,
+                          color: _textColor,
                         ),
                       ),
                     if (post.content.isNotEmpty)
@@ -543,19 +564,19 @@ class _DraftsScheduledScreenState extends State<DraftsScheduledScreen> {
                         post.content,
                         maxLines: 3,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13,
                           height: 1.35,
-                          color: ZevColors.textSecondary,
+                          color: _textSecColor,
                         ),
                       )
                     else
-                      const Text(
+                      Text(
                         '(Media only post)',
                         style: TextStyle(
                           fontSize: 12.5,
                           fontStyle: FontStyle.italic,
-                          color: ZevColors.textMuted,
+                          color: _textMutedColor,
                         ),
                       ),
                     if (post.location.isNotEmpty ||
@@ -569,26 +590,26 @@ class _DraftsScheduledScreenState extends State<DraftsScheduledScreen> {
                           if (post.location.isNotEmpty)
                             Text(
                               '📍 ${post.location}',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 11,
-                                color: ZevColors.textMuted,
+                                color: _textMutedColor,
                               ),
                             ),
                           if (post.collaborators.isNotEmpty)
                             Text(
                               '🤝 ${post.collaborators.length} collab',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 11,
-                                color: ZevColors.secondaryBlue,
+                                color: _isDark ? const Color(0xFF38BDF8) : ZevColors.secondaryBlue,
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
                           if (post.taggedUsers.isNotEmpty)
                             Text(
                               '🏷️ ${post.taggedUsers.length} tagged',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 11,
-                                color: ZevColors.textSecondary,
+                                color: _textSecColor,
                               ),
                             ),
                         ],
@@ -680,39 +701,41 @@ class _DraftsScheduledScreenState extends State<DraftsScheduledScreen> {
               width: 76,
               height: 76,
               decoration: BoxDecoration(
-                color: ZevColors.white,
+                color: _cardColor,
                 shape: BoxShape.circle,
-                border: Border.all(color: ZevColors.border),
+                border: Border.all(color: _borderColor),
                 boxShadow: [
                   BoxShadow(
-                    color: ZevColors.deepNavy.withValues(alpha: 0.05),
+                    color: _isDark
+                        ? Colors.black.withValues(alpha: 0.3)
+                        : ZevColors.deepNavy.withValues(alpha: 0.05),
                     blurRadius: 16,
                     offset: const Offset(0, 5),
                   ),
                 ],
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.schedule_send_rounded,
                 size: 34,
-                color: ZevColors.secondaryBlue,
+                color: _isDark ? const Color(0xFF38BDF8) : ZevColors.secondaryBlue,
               ),
             ),
             const SizedBox(height: 18),
-            const Text(
+            Text(
               'No Drafts or Scheduled Posts',
               style: TextStyle(
                 fontSize: 17,
                 fontWeight: FontWeight.w900,
-                color: ZevColors.deepNavy,
+                color: _textColor,
               ),
             ),
             const SizedBox(height: 6),
-            const Text(
+            Text(
               'Save posts as drafts or schedule them for later from the Create Post studio.',
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 13,
-                color: ZevColors.textSecondary,
+                color: _textSecColor,
                 height: 1.4,
               ),
             ),
@@ -738,8 +761,8 @@ class _DraftsScheduledScreenState extends State<DraftsScheduledScreen> {
             Text(
               _errorMsg ?? 'Something went wrong.',
               textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: ZevColors.deepNavy,
+              style: TextStyle(
+                color: _textColor,
                 fontSize: 14,
                 fontWeight: FontWeight.w700,
               ),

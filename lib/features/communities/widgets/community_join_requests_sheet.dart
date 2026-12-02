@@ -128,13 +128,15 @@ class _CommunityJoinRequestsSheetState
     }
   }
 
+  bool get _isDark => Theme.of(context).brightness == Brightness.dark;
+
   @override
   Widget build(BuildContext context) {
     return Container(
       height: MediaQuery.of(context).size.height * 0.75,
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      decoration: BoxDecoration(
+        color: _isDark ? const Color(0xFF131927) : Colors.white,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
       ),
       child: Column(
         children: [
@@ -145,7 +147,7 @@ class _CommunityJoinRequestsSheetState
               width: 38,
               height: 4.5,
               decoration: BoxDecoration(
-                color: const Color(0xFFCBD5E1),
+                color: _isDark ? const Color(0xFF334155) : const Color(0xFFCBD5E1),
                 borderRadius: BorderRadius.circular(10),
               ),
             ),
@@ -156,30 +158,30 @@ class _CommunityJoinRequestsSheetState
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
             child: Row(
               children: [
-                const Icon(
+                Icon(
                   Icons.person_add_rounded,
-                  color: Color(0xFF0284C7),
+                  color: _isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7),
                   size: 22,
                 ),
                 const SizedBox(width: 8),
                 Text(
                   'Join Requests (${_requests.length})',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.w900,
-                    color: Color(0xFF0F172A),
+                    color: _isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A),
                   ),
                 ),
                 const Spacer(),
                 IconButton(
-                  icon: const Icon(Icons.close_rounded, color: Color(0xFF64748B)),
+                  icon: Icon(Icons.close_rounded, color: _isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B)),
                   onPressed: () => Navigator.of(context).pop(),
                 ),
               ],
             ),
           ),
 
-          const Divider(height: 1, color: Color(0xFFF1F5F9)),
+          Divider(height: 1, color: _isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9)),
 
           Expanded(
             child: _isLoading
@@ -190,27 +192,27 @@ class _CommunityJoinRequestsSheetState
                     ? Center(
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
-                          children: const [
+                          children: [
                             Icon(
                               Icons.verified_user_outlined,
                               size: 48,
-                              color: Color(0xFF94A3B8),
+                              color: _isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8),
                             ),
-                            SizedBox(height: 12),
+                            const SizedBox(height: 12),
                             Text(
                               'No pending requests',
                               style: TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.w800,
-                                color: Color(0xFF0F172A),
+                                color: _isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A),
                               ),
                             ),
-                            SizedBox(height: 4),
+                            const SizedBox(height: 4),
                             Text(
                               'All prospective members have been reviewed.',
                               style: TextStyle(
                                 fontSize: 13,
-                                color: Color(0xFF64748B),
+                                color: _isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
                               ),
                             ),
                           ],
@@ -223,7 +225,7 @@ class _CommunityJoinRequestsSheetState
                         ),
                         itemCount: _requests.length,
                         separatorBuilder: (ctx, i) =>
-                            const Divider(height: 16, color: Color(0xFFF1F5F9)),
+                            Divider(height: 16, color: _isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9)),
                         itemBuilder: (ctx, idx) {
                           final req = _requests[idx];
                           final prof =
@@ -257,17 +259,17 @@ class _CommunityJoinRequestsSheetState
                                   children: [
                                     Text(
                                       name,
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontSize: 14,
                                         fontWeight: FontWeight.w800,
-                                        color: Color(0xFF0F172A),
+                                        color: _isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A),
                                       ),
                                     ),
                                     Text(
                                       '@$username',
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontSize: 12,
-                                        color: Color(0xFF64748B),
+                                        color: _isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
                                         fontWeight: FontWeight.w500,
                                       ),
                                     ),
@@ -289,15 +291,15 @@ class _CommunityJoinRequestsSheetState
                                         vertical: 6,
                                       ),
                                       decoration: BoxDecoration(
-                                        color: const Color(0xFFF1F5F9),
+                                        color: _isDark ? const Color(0xFF1A2234) : const Color(0xFFF1F5F9),
                                         borderRadius: BorderRadius.circular(12),
                                       ),
-                                      child: const Text(
+                                      child: Text(
                                         'Decline',
                                         style: TextStyle(
                                           fontSize: 12,
                                           fontWeight: FontWeight.w700,
-                                          color: Color(0xFF64748B),
+                                          color: _isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
                                         ),
                                       ),
                                     ),

@@ -1,14 +1,13 @@
-import 'dart:io';
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 
-import '../../../core/theme/zev_theme.dart';
 import '../../chat/models/zev_sticker_model.dart';
 import '../../chat/services/zev_dynamic_sticker_service.dart';
 import '../../chat/widgets/zev_telegram_animated_sticker.dart';
 
-/// Claymorphic Personal Sticker Studio & Library for ZEV users.
+/// Ultra-Luxury Clearmorphic Personal Sticker Studio & Library for ZEV users.
 ///
 /// STRICTURE RULE:
 /// Stickers uploaded here are strictly personal (private to this user account).
@@ -31,11 +30,19 @@ class _PersonalStickersScreenState extends State<PersonalStickersScreen>
   late TabController _tabController;
   final ImagePicker _picker = ImagePicker();
   bool _isProcessing = false;
+  int _activeTabIndex = 0;
 
   @override
   void initState() {
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
+    _tabController.addListener(() {
+      if (_tabController.indexIsChanging || _tabController.index != _activeTabIndex) {
+        setState(() {
+          _activeTabIndex = _tabController.index;
+        });
+      }
+    });
     ZevDynamicStickerService.instance.addListener(_onServiceUpdate);
   }
 
@@ -51,236 +58,590 @@ class _PersonalStickersScreenState extends State<PersonalStickersScreen>
   }
 
   Future<void> _pickAndAddSticker() async {
+    HapticFeedback.lightImpact();
     final titleCtrl = TextEditingController(text: 'My Sticker');
     final emojiCtrl = TextEditingController(text: '✨');
     final packNameCtrl = TextEditingController(text: 'My Custom Pack');
     XFile? pickedFile;
+    Uint8List? pickedFileBytes;
 
+    final quickEmojis = ['✨', '🔥', '❤️', '😂', '🎉', '🚀', '💎', '👑'];
+
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     await showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
+      barrierColor: Colors.black.withValues(alpha: 0.5),
       builder: (ctx) => StatefulBuilder(
         builder: (context, setSheetState) {
-          return Container(
-            padding: EdgeInsets.only(
-              bottom: MediaQuery.of(context).viewInsets.bottom + 24,
-              top: 20,
-              left: 20,
-              right: 20,
-            ),
-            decoration: const BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-            ),
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Center(
-                    child: Container(
-                      width: 40,
-                      height: 4.5,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFE2E8F0),
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                    ),
+          return ClipRRect(
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(36)),
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 30, sigmaY: 30),
+              child: Container(
+                padding: EdgeInsets.only(
+                  bottom: MediaQuery.of(context).viewInsets.bottom + 24,
+                  top: 14,
+                  left: 20,
+                  right: 20,
+                ),
+                decoration: BoxDecoration(
+                  color: isDark ? const Color(0xFF131927).withValues(alpha: 0.96) : Colors.white.withValues(alpha: 0.94),
+                  borderRadius: const BorderRadius.vertical(top: Radius.circular(36)),
+                  border: Border.all(
+                    color: isDark ? const Color(0xFF1E293B) : Colors.white.withValues(alpha: 0.95),
+                    width: 1.5,
                   ),
-                  const SizedBox(height: 16),
-                  const Text(
-                    'Add Personal Sticker',
-                    style: TextStyle(
-                      fontSize: 19,
-                      fontWeight: FontWeight.w800,
-                      color: ZevColors.textPrimary,
+                  boxShadow: [
+                    BoxShadow(
+                      color: const Color(0xFF080D1A).withValues(alpha: 0.16),
+                      blurRadius: 36,
+                      offset: const Offset(0, -10),
                     ),
-                  ),
-                  const SizedBox(height: 6),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFF1F5F9),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Row(
-                      children: const [
-                        Icon(Icons.lock_outline_rounded, size: 16, color: Color(0xFF64748B)),
-                        SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            'Strictly Private: Stored on your device for you to send in chats. Never shared to the public catalog.',
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: Color(0xFF475569),
-                              fontWeight: FontWeight.w500,
-                            ),
+                  ],
+                ),
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // Top Drag Handle
+                      Center(
+                        child: Container(
+                          width: 44,
+                          height: 4.5,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFCBD5E1),
+                            borderRadius: BorderRadius.circular(10),
                           ),
                         ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 18),
-
-                  // Image picker box
-                  GestureDetector(
-                    onTap: () async {
-                      final file = await _picker.pickImage(
-                        source: ImageSource.gallery,
-                        maxWidth: 1024,
-                        maxHeight: 1024,
-                      );
-                      if (file != null) {
-                        setSheetState(() => pickedFile = file);
-                      }
-                    },
-                    child: Container(
-                      height: 120,
-                      width: double.infinity,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF8FAFC),
-                        borderRadius: BorderRadius.circular(18),
-                        border: Border.all(
-                          color: const Color(0xFFE2E8F0),
-                          width: 1.5,
-                        ),
                       ),
-                      child: pickedFile != null
-                          ? Center(
-                              child: ClipRRect(
-                                borderRadius: BorderRadius.circular(14),
-                                child: Image.file(
-                                  File(pickedFile!.path),
-                                  height: 95,
-                                  width: 95,
-                                  fit: BoxFit.contain,
+                      const SizedBox(height: 16),
+
+                      // Header Row
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Row(
+                            children: [
+                              Container(
+                                width: 36,
+                                height: 36,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  gradient: const LinearGradient(
+                                    colors: [
+                                      Color(0xFF00D4FF),
+                                      Color(0xFF536DFE),
+                                    ],
+                                    begin: Alignment.topLeft,
+                                    end: Alignment.bottomRight,
+                                  ),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: const Color(0xFF00D4FF).withValues(alpha: 0.35),
+                                      blurRadius: 10,
+                                      offset: const Offset(0, 3),
+                                    ),
+                                  ],
+                                ),
+                                child: const Icon(
+                                  Icons.auto_awesome_rounded,
+                                  color: Colors.white,
+                                  size: 18,
                                 ),
                               ),
-                            )
-                          : Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: const [
-                                Icon(
-                                  Icons.add_photo_alternate_outlined,
-                                  size: 36,
-                                  color: Color(0xFF6366F1),
+                              const SizedBox(width: 12),
+                              const Text(
+                                'Add Personal Sticker',
+                                style: TextStyle(
+                                  fontSize: 19,
+                                  fontWeight: FontWeight.w800,
+                                  color: Color(0xFF080D1A),
+                                  letterSpacing: -0.4,
                                 ),
-                                SizedBox(height: 6),
-                                Text(
-                                  'Tap to choose image (PNG, WebP)',
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w600,
-                                    color: Color(0xFF64748B),
-                                  ),
+                              ),
+                            ],
+                          ),
+                          GestureDetector(
+                            onTap: () => Navigator.of(ctx).pop(),
+                            child: Container(
+                              width: 32,
+                              height: 32,
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFF1F5F9),
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: const Color(0xFFE2E8F0),
+                                  width: 1,
                                 ),
-                              ],
+                              ),
+                              child: const Icon(
+                                Icons.close_rounded,
+                                size: 18,
+                                color: Color(0xFF64748B),
+                              ),
                             ),
-                    ),
-                  ),
-
-                  const SizedBox(height: 16),
-                  TextField(
-                    controller: titleCtrl,
-                    decoration: InputDecoration(
-                      labelText: 'Sticker Name',
-                      filled: true,
-                      fillColor: const Color(0xFFF8FAFC),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
-                        borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                          ),
+                        ],
                       ),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Expanded(
-                        flex: 1,
-                        child: TextField(
-                          controller: emojiCtrl,
-                          decoration: InputDecoration(
-                            labelText: 'Emoji',
-                            filled: true,
-                            fillColor: const Color(0xFFF8FAFC),
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(14),
-                              borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                      const SizedBox(height: 14),
+
+                      // Clearmorphic Sky Privacy Pill
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF0F9FF).withValues(alpha: 0.9),
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(
+                            color: const Color(0xFFBAE6FD).withValues(alpha: 0.85),
+                            width: 1,
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: const Color(0xFF0284C7).withValues(alpha: 0.04),
+                              blurRadius: 8,
+                              offset: const Offset(0, 2),
                             ),
+                          ],
+                        ),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(4),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF0284C7).withValues(alpha: 0.12),
+                                shape: BoxShape.circle,
+                              ),
+                              child: const Icon(
+                                Icons.verified_user_rounded,
+                                size: 15,
+                                color: Color(0xFF0284C7),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            const Expanded(
+                              child: Text(
+                                'Strictly Private: Stored securely on your device for sending in chats. Never shared to the public catalog.',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: Color(0xFF0369A1),
+                                  fontWeight: FontWeight.w600,
+                                  height: 1.35,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 18),
+
+                      // Clearmorphic Image Picker Box
+                      GestureDetector(
+                        onTap: () async {
+                          HapticFeedback.selectionClick();
+                          final file = await _picker.pickImage(
+                            source: ImageSource.gallery,
+                            maxWidth: 1024,
+                            maxHeight: 1024,
+                          );
+                          if (file != null) {
+                            final bytes = await file.readAsBytes();
+                            setSheetState(() {
+                              pickedFile = file;
+                              pickedFileBytes = bytes;
+                            });
+                          }
+                        },
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 250),
+                          height: 135,
+                          width: double.infinity,
+                          decoration: BoxDecoration(
+                            color: pickedFileBytes != null
+                                ? Colors.white
+                                : const Color(0xFFF8FAFC).withValues(alpha: 0.8),
+                            borderRadius: BorderRadius.circular(22),
+                            border: Border.all(
+                              color: pickedFileBytes != null
+                                  ? const Color(0xFF00D4FF)
+                                  : const Color(0xFFCBD5E1),
+                              width: pickedFileBytes != null ? 2 : 1.5,
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: pickedFileBytes != null
+                                    ? const Color(0xFF00D4FF).withValues(alpha: 0.15)
+                                    : Colors.black.withValues(alpha: 0.02),
+                                blurRadius: 14,
+                                offset: const Offset(0, 4),
+                              ),
+                            ],
+                          ),
+                          child: pickedFileBytes != null
+                              ? Stack(
+                                  alignment: Alignment.center,
+                                  children: [
+                                    Center(
+                                      child: ClipRRect(
+                                        borderRadius: BorderRadius.circular(16),
+                                        child: Image.memory(
+                                          pickedFileBytes!,
+                                          height: 105,
+                                          width: 105,
+                                          fit: BoxFit.contain,
+                                        ),
+                                      ),
+                                    ),
+                                    Positioned(
+                                      bottom: 10,
+                                      right: 12,
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 10,
+                                          vertical: 5,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: Colors.white.withValues(alpha: 0.9),
+                                          borderRadius: BorderRadius.circular(12),
+                                          border: Border.all(
+                                            color: const Color(0xFFE2E8F0),
+                                            width: 1,
+                                          ),
+                                          boxShadow: [
+                                            BoxShadow(
+                                              color: Colors.black.withValues(alpha: 0.08),
+                                              blurRadius: 6,
+                                            ),
+                                          ],
+                                        ),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: const [
+                                            Icon(
+                                              Icons.swap_horiz_rounded,
+                                              size: 14,
+                                              color: Color(0xFF536DFE),
+                                            ),
+                                            SizedBox(width: 4),
+                                            Text(
+                                              'Change',
+                                              style: TextStyle(
+                                                fontSize: 11,
+                                                fontWeight: FontWeight.w700,
+                                                color: Color(0xFF536DFE),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                )
+                              : Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Container(
+                                      width: 48,
+                                      height: 48,
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFF00D4FF).withValues(alpha: 0.12),
+                                        shape: BoxShape.circle,
+                                        border: Border.all(
+                                          color: const Color(0xFF00D4FF).withValues(alpha: 0.25),
+                                          width: 1,
+                                        ),
+                                      ),
+                                      child: const Icon(
+                                        Icons.add_photo_alternate_rounded,
+                                        size: 26,
+                                        color: Color(0xFF0284C7),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 8),
+                                    const Text(
+                                      'Tap to select sticker image',
+                                      style: TextStyle(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w700,
+                                        color: Color(0xFF1E293B),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 3),
+                                    const Text(
+                                      'PNG or WebP with transparency recommended',
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w500,
+                                        color: Color(0xFF64748B),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                        ),
+                      ),
+
+                      const SizedBox(height: 18),
+
+                      // Sticker Name Input
+                      TextField(
+                        controller: titleCtrl,
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: isDark ? const Color(0xFFF8FAFC) : const Color(0xFF080D1A),
+                        ),
+                        decoration: InputDecoration(
+                          labelText: 'Sticker Name',
+                          labelStyle: TextStyle(
+                            color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                            fontWeight: FontWeight.w600,
+                          ),
+                          prefixIcon: const Icon(
+                            Icons.label_outline_rounded,
+                            size: 20,
+                            color: Color(0xFF536DFE),
+                          ),
+                          filled: true,
+                          fillColor: isDark ? const Color(0xFF1A2234) : const Color(0xFFF8FAFC),
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(16),
+                            borderSide: BorderSide(color: isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0)),
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(16),
+                            borderSide: const BorderSide(color: Color(0xFF00D4FF), width: 1.8),
                           ),
                         ),
                       ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        flex: 3,
-                        child: TextField(
-                          controller: packNameCtrl,
-                          decoration: InputDecoration(
-                            labelText: 'Pack Name',
-                            filled: true,
-                            fillColor: const Color(0xFFF8FAFC),
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(14),
-                              borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                      const SizedBox(height: 14),
+
+                      // Emoji & Pack Row
+                      Row(
+                        children: [
+                          Expanded(
+                            flex: 2,
+                            child: TextField(
+                              controller: emojiCtrl,
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.bold,
+                                color: isDark ? const Color(0xFFF8FAFC) : const Color(0xFF080D1A),
+                              ),
+                              decoration: InputDecoration(
+                                labelText: 'Emoji',
+                                labelStyle: TextStyle(
+                                  color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 13,
+                                ),
+                                filled: true,
+                                fillColor: isDark ? const Color(0xFF1A2234) : const Color(0xFFF8FAFC),
+                                contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 14),
+                                enabledBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(16),
+                                  borderSide: BorderSide(color: isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0)),
+                                ),
+                                focusedBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(16),
+                                  borderSide: const BorderSide(color: Color(0xFF00D4FF), width: 1.8),
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            flex: 5,
+                            child: TextField(
+                              controller: packNameCtrl,
+                              style: const TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                                color: Color(0xFF080D1A),
+                              ),
+                              decoration: InputDecoration(
+                                labelText: 'Pack Name',
+                                labelStyle: const TextStyle(
+                                  color: Color(0xFF64748B),
+                                  fontWeight: FontWeight.w600,
+                                ),
+                                prefixIcon: const Icon(
+                                  Icons.folder_outlined,
+                                  size: 20,
+                                  color: Color(0xFF536DFE),
+                                ),
+                                filled: true,
+                                fillColor: const Color(0xFFF8FAFC),
+                                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                                enabledBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(16),
+                                  borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                                ),
+                                focusedBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(16),
+                                  borderSide: const BorderSide(color: Color(0xFF00D4FF), width: 1.8),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+
+                      // Quick Emoji Suggestions
+                      SizedBox(
+                        height: 36,
+                        child: ListView.separated(
+                          scrollDirection: Axis.horizontal,
+                          itemCount: quickEmojis.length,
+                          separatorBuilder: (_, _) => const SizedBox(width: 6),
+                          itemBuilder: (ctx, eIdx) {
+                            final em = quickEmojis[eIdx];
+                            return GestureDetector(
+                              onTap: () {
+                                HapticFeedback.selectionClick();
+                                setSheetState(() => emojiCtrl.text = em);
+                              },
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 10),
+                                decoration: BoxDecoration(
+                                  color: emojiCtrl.text == em
+                                      ? const Color(0xFF00D4FF).withValues(alpha: 0.15)
+                                      : const Color(0xFFF1F5F9),
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(
+                                    color: emojiCtrl.text == em
+                                        ? const Color(0xFF00D4FF)
+                                        : const Color(0xFFE2E8F0),
+                                    width: 1,
+                                  ),
+                                ),
+                                alignment: Alignment.center,
+                                child: Text(em, style: const TextStyle(fontSize: 16)),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+
+                      const SizedBox(height: 22),
+
+                      // Clearmorphic Brand Gradient Submit Button
+                      Container(
+                        width: double.infinity,
+                        height: 52,
+                        decoration: BoxDecoration(
+                          gradient: const LinearGradient(
+                            colors: [
+                              Color(0xFF00D4FF),
+                              Color(0xFF536DFE),
+                            ],
+                            begin: Alignment.centerLeft,
+                            end: Alignment.centerRight,
+                          ),
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.4),
+                            width: 1.2,
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: const Color(0xFF00D4FF).withValues(alpha: 0.42),
+                              blurRadius: 18,
+                              offset: const Offset(0, 6),
+                            ),
+                          ],
+                        ),
+                        child: Material(
+                          color: Colors.transparent,
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(18),
+                            onTap: () async {
+                              if (pickedFile == null) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: const Text(
+                                      'Please select an image first',
+                                      style: TextStyle(fontWeight: FontWeight.w600),
+                                    ),
+                                    backgroundColor: const Color(0xFFDC2626),
+                                    behavior: SnackBarBehavior.floating,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(14),
+                                    ),
+                                  ),
+                                );
+                                return;
+                              }
+
+                              Navigator.of(ctx).pop();
+                              setState(() => _isProcessing = true);
+                              final messenger = ScaffoldMessenger.of(context);
+
+                              await ZevDynamicStickerService.instance.addPersonalCustomSticker(
+                                name: titleCtrl.text.trim().isEmpty ? 'Sticker' : titleCtrl.text.trim(),
+                                emoji: emojiCtrl.text.trim().isEmpty ? '✨' : emojiCtrl.text.trim(),
+                                filePathOrUrl: pickedFile!.path,
+                                packTitle: packNameCtrl.text.trim().isEmpty
+                                    ? 'My Custom Pack'
+                                    : packNameCtrl.text.trim(),
+                              );
+
+                              if (mounted) {
+                                setState(() => _isProcessing = false);
+                                messenger.showSnackBar(
+                                  SnackBar(
+                                    content: Row(
+                                      children: const [
+                                        Icon(Icons.check_circle_rounded, color: Colors.white, size: 20),
+                                        SizedBox(width: 8),
+                                        Text(
+                                          'Personal sticker added successfully! 🎉',
+                                          style: TextStyle(fontWeight: FontWeight.w700),
+                                        ),
+                                      ],
+                                    ),
+                                    backgroundColor: const Color(0xFF10B981),
+                                    behavior: SnackBarBehavior.floating,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(14),
+                                    ),
+                                  ),
+                                );
+                              }
+                            },
+                            child: Center(
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: const [
+                                  Icon(
+                                    Icons.auto_awesome_rounded,
+                                    color: Colors.white,
+                                    size: 20,
+                                  ),
+                                  SizedBox(width: 8),
+                                  Text(
+                                    'Save Personal Sticker',
+                                    style: TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w800,
+                                      color: Colors.white,
+                                      letterSpacing: -0.2,
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                         ),
                       ),
                     ],
                   ),
-
-                  const SizedBox(height: 20),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 50,
-                    child: ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF6366F1),
-                        foregroundColor: Colors.white,
-                        elevation: 0,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                      ),
-                      onPressed: () async {
-                        if (pickedFile == null) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('Please select an image first')),
-                          );
-                          return;
-                        }
-
-                        Navigator.of(ctx).pop();
-                        setState(() => _isProcessing = true);
-                        final messenger = ScaffoldMessenger.of(context);
-
-                        await ZevDynamicStickerService.instance.addPersonalCustomSticker(
-                          name: titleCtrl.text.trim().isEmpty ? 'Sticker' : titleCtrl.text.trim(),
-                          emoji: emojiCtrl.text.trim().isEmpty ? '✨' : emojiCtrl.text.trim(),
-                          filePathOrUrl: pickedFile!.path,
-                          packTitle: packNameCtrl.text.trim().isEmpty
-                              ? 'My Custom Pack'
-                              : packNameCtrl.text.trim(),
-                        );
-
-                        if (mounted) {
-                          setState(() => _isProcessing = false);
-                          messenger.showSnackBar(
-                            const SnackBar(
-                              content: Text('Personal sticker added successfully! 🎉'),
-                              backgroundColor: Color(0xFF10B981),
-                            ),
-                          );
-                        }
-                      },
-                      child: const Text(
-                        'Save Personal Sticker',
-                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
-                      ),
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
           );
@@ -291,56 +652,418 @@ class _PersonalStickersScreenState extends State<PersonalStickersScreen>
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final savedStickers = ZevDynamicStickerService.instance.savedStickers;
     final personalPacks = ZevDynamicStickerService.instance.personalPacks;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
-      appBar: AppBar(
-        title: const Text(
-          'My Stickers',
-          style: TextStyle(
-            color: ZevColors.textPrimary,
-            fontWeight: FontWeight.w800,
-            fontSize: 20,
+      backgroundColor: isDark ? const Color(0xFF0B0F19) : Colors.white,
+      body: Stack(
+        children: [
+          // Ambient Clearmorphic Luminous Orbs (Luxury Depth)
+          Positioned(
+            top: -60,
+            right: -60,
+            child: Container(
+              width: 240,
+              height: 240,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: RadialGradient(
+                  colors: [
+                    const Color(0xFF00D4FF).withValues(alpha: 0.10),
+                    const Color(0xFF536DFE).withValues(alpha: 0.04),
+                    Colors.white.withValues(alpha: 0),
+                  ],
+                ),
+              ),
+            ),
           ),
-        ),
-        backgroundColor: Colors.white,
-        elevation: 0,
-        iconTheme: const IconThemeData(color: ZevColors.textPrimary),
-        bottom: TabBar(
-          controller: _tabController,
-          labelColor: const Color(0xFF6366F1),
-          unselectedLabelColor: const Color(0xFF64748B),
-          indicatorColor: const Color(0xFF6366F1),
-          indicatorWeight: 3,
-          labelStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
-          tabs: [
-            Tab(text: 'Saved (${savedStickers.length})'),
-            Tab(text: 'Custom Packs (${personalPacks.length})'),
-          ],
-        ),
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        backgroundColor: const Color(0xFF6366F1),
-        foregroundColor: Colors.white,
-        icon: const Icon(Icons.add_rounded),
-        label: const Text('Add Sticker', style: TextStyle(fontWeight: FontWeight.w700)),
-        onPressed: _pickAndAddSticker,
-      ),
-      body: _isProcessing
-          ? const Center(child: CircularProgressIndicator())
-          : TabBarView(
-              controller: _tabController,
+          Positioned(
+            bottom: 100,
+            left: -80,
+            child: Container(
+              width: 260,
+              height: 260,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: RadialGradient(
+                  colors: [
+                    const Color(0xFF536DFE).withValues(alpha: 0.08),
+                    const Color(0xFF00D4FF).withValues(alpha: 0.03),
+                    Colors.white.withValues(alpha: 0),
+                  ],
+                ),
+              ),
+            ),
+          ),
+
+          // Main Content
+          SafeArea(
+            child: Column(
               children: [
-                _buildSavedStickersGrid(savedStickers),
-                _buildPersonalPacksList(personalPacks),
+                // Frosted Clearmorphic Header Bar
+                _buildClearmorphicHeader(isDark),
+
+                // Custom Clearmorphic Pill Tab Switcher
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  child: _buildClearmorphicTabs(
+                    isDark: isDark, savedCount: savedStickers.length,
+                    packsCount: personalPacks.length,
+                  ),
+                ),
+
+                // Body Pages
+                Expanded(
+                  child: _isProcessing
+                      ? const Center(
+                          child: CircularProgressIndicator(
+                            color: Color(0xFF00D4FF),
+                          ),
+                        )
+                      : TabBarView(
+                          controller: _tabController,
+                          children: [
+                            _buildSavedStickersGrid(savedStickers, isDark),
+                            _buildPersonalPacksList(personalPacks, isDark),
+                          ],
+                        ),
+                ),
               ],
             ),
+          ),
+        ],
+      ),
+
+      // Clearmorphic Floating Action Button
+      floatingActionButton: _buildClearmorphicFAB(),
     );
   }
 
-  Widget _buildSavedStickersGrid(List<ZevSticker> stickers) {
+  /// Frosted Clearmorphic Top Header
+  Widget _buildClearmorphicHeader(bool isDark) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF0B0F19).withValues(alpha: 0.85) : Colors.white.withValues(alpha: 0.85),
+        border: Border(
+          bottom: BorderSide(
+            color: isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0).withValues(alpha: 0.6),
+            width: 1,
+          ),
+        ),
+      ),
+      child: Row(
+        children: [
+          // Frosted Glass Circular Back Button
+          GestureDetector(
+            onTap: () {
+              HapticFeedback.lightImpact();
+              Navigator.of(context).pop();
+            },
+            child: Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: isDark ? const Color(0xFF131927) : Colors.white.withValues(alpha: 0.9),
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0),
+                  width: 1.2,
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.04),
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
+              ),
+              child: Icon(
+                Icons.arrow_back_ios_new_rounded,
+                size: 17,
+                color: isDark ? const Color(0xFFF8FAFC) : const Color(0xFF080D1A),
+              ),
+            ),
+          ),
+          const SizedBox(width: 14),
+
+          // Title & Studio Clearmorphic Pill
+          Expanded(
+            child: Row(
+              children: [
+                Text(
+                  'My Stickers',
+                  style: TextStyle(
+                    fontSize: 21,
+                    fontWeight: FontWeight.w800,
+                    color: isDark ? const Color(0xFFF8FAFC) : const Color(0xFF080D1A),
+                    letterSpacing: -0.5,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF00D4FF).withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: const Color(0xFF00D4FF).withValues(alpha: 0.3),
+                      width: 1,
+                    ),
+                  ),
+                  child: const Text(
+                    'STUDIO',
+                    style: TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w800,
+                      color: Color(0xFF0284C7),
+                      letterSpacing: 0.8,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Custom Clearmorphic Pill Tab Switcher
+  Widget _buildClearmorphicTabs({
+    required bool isDark,
+    required int savedCount,
+    required int packsCount,
+  }) {
+    return Container(
+      height: 48,
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF131927) : const Color(0xFFF1F5F9).withValues(alpha: 0.85),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(
+          color: isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0),
+          width: 1,
+        ),
+      ),
+      child: Row(
+        children: [
+          // Tab 0: Saved
+          Expanded(
+            child: GestureDetector(
+              onTap: () {
+                HapticFeedback.selectionClick();
+                _tabController.animateTo(0);
+              },
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 220),
+                curve: Curves.easeInOut,
+                decoration: BoxDecoration(
+                  color: _activeTabIndex == 0 ? (isDark ? const Color(0xFF1A2234) : Colors.white) : Colors.transparent,
+                  borderRadius: BorderRadius.circular(20),
+                  border: _activeTabIndex == 0
+                      ? Border.all(color: isDark ? const Color(0xFF00D4FF).withValues(alpha: 0.4) : Colors.white, width: 1.5)
+                      : null,
+                  boxShadow: _activeTabIndex == 0
+                      ? [
+                          BoxShadow(
+                            color: const Color(0xFF00D4FF).withValues(alpha: 0.14),
+                            blurRadius: 10,
+                            offset: const Offset(0, 3),
+                          ),
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.04),
+                            blurRadius: 4,
+                          ),
+                        ]
+                      : null,
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      Icons.star_rounded,
+                      size: 18,
+                      color: _activeTabIndex == 0
+                          ? const Color(0xFF0284C7)
+                          : const Color(0xFF64748B),
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      'Saved',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: _activeTabIndex == 0 ? FontWeight.w800 : FontWeight.w600,
+                        color: _activeTabIndex == 0
+                            ? (isDark ? const Color(0xFFF8FAFC) : const Color(0xFF080D1A))
+                            : const Color(0xFF64748B),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: _activeTabIndex == 0
+                            ? const Color(0xFF00D4FF).withValues(alpha: 0.16)
+                            : (isDark ? const Color(0xFF1A2234) : const Color(0xFFE2E8F0)),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Text(
+                        '$savedCount',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                          color: _activeTabIndex == 0
+                              ? const Color(0xFF0284C7)
+                              : const Color(0xFF64748B),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+
+          // Tab 1: Custom Packs
+          Expanded(
+            child: GestureDetector(
+              onTap: () {
+                HapticFeedback.selectionClick();
+                _tabController.animateTo(1);
+              },
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 220),
+                curve: Curves.easeInOut,
+                decoration: BoxDecoration(
+                  color: _activeTabIndex == 1 ? (isDark ? const Color(0xFF1A2234) : Colors.white) : Colors.transparent,
+                  borderRadius: BorderRadius.circular(20),
+                  border: _activeTabIndex == 1
+                      ? Border.all(color: isDark ? const Color(0xFF00D4FF).withValues(alpha: 0.4) : Colors.white, width: 1.5)
+                      : null,
+                  boxShadow: _activeTabIndex == 1
+                      ? [
+                          BoxShadow(
+                            color: const Color(0xFF00D4FF).withValues(alpha: 0.14),
+                            blurRadius: 10,
+                            offset: const Offset(0, 3),
+                          ),
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.04),
+                            blurRadius: 4,
+                          ),
+                        ]
+                      : null,
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      Icons.folder_special_rounded,
+                      size: 18,
+                      color: _activeTabIndex == 1
+                          ? const Color(0xFF0284C7)
+                          : const Color(0xFF64748B),
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      'Custom Packs',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: _activeTabIndex == 1 ? FontWeight.w800 : FontWeight.w600,
+                        color: _activeTabIndex == 1
+                            ? (isDark ? const Color(0xFFF8FAFC) : const Color(0xFF080D1A))
+                            : const Color(0xFF64748B),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: _activeTabIndex == 1
+                            ? const Color(0xFF00D4FF).withValues(alpha: 0.16)
+                            : (isDark ? const Color(0xFF1A2234) : const Color(0xFFE2E8F0)),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Text(
+                        '$packsCount',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                          color: _activeTabIndex == 1
+                              ? const Color(0xFF0284C7)
+                              : const Color(0xFF64748B),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Clearmorphic Floating Action Button
+  Widget _buildClearmorphicFAB() {
+    return Container(
+      height: 48,
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [
+            Color(0xFF00D4FF),
+            Color(0xFF536DFE),
+          ],
+          begin: Alignment.centerLeft,
+          end: Alignment.centerRight,
+        ),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(
+          color: Colors.white.withValues(alpha: 0.45),
+          width: 1.2,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF00D4FF).withValues(alpha: 0.40),
+            blurRadius: 18,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(24),
+          onTap: _pickAndAddSticker,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: const [
+                Icon(Icons.add_rounded, color: Colors.white, size: 22),
+                SizedBox(width: 8),
+                Text(
+                  'Add Sticker',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 14,
+                    letterSpacing: -0.2,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSavedStickersGrid(List<ZevSticker> stickers, bool isDark) {
     if (stickers.isEmpty) {
       return Center(
         child: Padding(
@@ -348,35 +1071,92 @@ class _PersonalStickersScreenState extends State<PersonalStickersScreen>
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
+              // Clearmorphic Glowing Star Sphere
               Container(
-                width: 76,
-                height: 76,
+                width: 90,
+                height: 90,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFEEF2FF),
-                  borderRadius: BorderRadius.circular(24),
+                  shape: BoxShape.circle,
+                  color: isDark ? const Color(0xFF131927) : Colors.white.withValues(alpha: 0.9),
+                  border: Border.all(
+                    color: isDark ? const Color(0xFF1E293B) : const Color(0xFFBAE6FD).withValues(alpha: 0.6),
+                    width: 2,
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: const Color(0xFF00D4FF).withValues(alpha: isDark ? 0.15 : 0.22),
+                      blurRadius: 28,
+                      offset: const Offset(0, 8),
+                    ),
+                  ],
                 ),
-                child: const Icon(
-                  Icons.star_rounded,
-                  size: 40,
-                  color: Color(0xFF6366F1),
+                child: Center(
+                  child: ShaderMask(
+                    shaderCallback: (bounds) => const LinearGradient(
+                      colors: [
+                        Color(0xFF00D4FF),
+                        Color(0xFF536DFE),
+                      ],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ).createShader(bounds),
+                    child: const Icon(
+                      Icons.star_rounded,
+                      size: 46,
+                      color: Colors.white,
+                    ),
+                  ),
                 ),
               ),
-              const SizedBox(height: 16),
-              const Text(
+              const SizedBox(height: 20),
+              Text(
                 'No Saved Stickers Yet',
                 style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w700,
-                  color: ZevColors.textPrimary,
+                  fontSize: 19,
+                  fontWeight: FontWeight.w800,
+                  color: isDark ? const Color(0xFFF8FAFC) : const Color(0xFF080D1A),
+                  letterSpacing: -0.3,
                 ),
               ),
               const SizedBox(height: 8),
-              const Text(
-                'Tap on any sticker sent in chat to add it to your personal collection, like WhatsApp!',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 13,
-                  color: Color(0xFF64748B),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Text(
+                  'Tap on any sticker sent in your chats to save it here for instant one-tap access, just like Telegram & WhatsApp!',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                    height: 1.4,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 18),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                decoration: BoxDecoration(
+                  color: isDark ? const Color(0xFF131927) : const Color(0xFFF1F5F9),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0)),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.tips_and_updates_rounded,
+                      size: 15,
+                      color: Color(0xFFF59E0B),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      'Tip: Tap any sticker in chat to save it',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF475569),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -386,7 +1166,7 @@ class _PersonalStickersScreenState extends State<PersonalStickersScreen>
     }
 
     return GridView.builder(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 80),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 90),
       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: 4,
         crossAxisSpacing: 12,
@@ -400,14 +1180,21 @@ class _PersonalStickersScreenState extends State<PersonalStickersScreen>
           children: [
             Container(
               decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
+                color: isDark ? const Color(0xFF131927) : Colors.white.withValues(alpha: 0.9),
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(
+                  color: isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0),
+                  width: 1.2,
+                ),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.03),
-                    blurRadius: 6,
-                    offset: const Offset(0, 2),
+                    color: const Color(0xFF00D4FF).withValues(alpha: 0.05),
+                    blurRadius: 10,
+                    offset: const Offset(0, 3),
+                  ),
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.02),
+                    blurRadius: 4,
                   ),
                 ],
               ),
@@ -422,8 +1209,8 @@ class _PersonalStickersScreenState extends State<PersonalStickersScreen>
               ),
             ),
             Positioned(
-              top: 2,
-              right: 2,
+              top: 4,
+              right: 4,
               child: GestureDetector(
                 onTap: () async {
                   HapticFeedback.selectionClick();
@@ -431,23 +1218,37 @@ class _PersonalStickersScreenState extends State<PersonalStickersScreen>
                   await ZevDynamicStickerService.instance.removeSavedSticker(sticker.id);
                   if (mounted) {
                     messenger.showSnackBar(
-                      const SnackBar(content: Text('Removed from saved stickers')),
+                      SnackBar(
+                        content: const Text('Removed from saved stickers'),
+                        behavior: SnackBarBehavior.floating,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
                     );
                   }
                 },
                 child: Container(
-                  padding: const EdgeInsets.all(3),
-                  decoration: const BoxDecoration(
-                    color: Colors.white,
+                  padding: const EdgeInsets.all(4),
+                  decoration: BoxDecoration(
+                    color: isDark ? const Color(0xFF1A2234) : Colors.white,
                     shape: BoxShape.circle,
+                    border: Border.all(
+                      color: isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0),
+                      width: 1,
+                    ),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black12,
+                        color: Colors.black.withValues(alpha: 0.08),
                         blurRadius: 4,
                       ),
                     ],
                   ),
-                  child: const Icon(Icons.close_rounded, size: 14, color: Colors.red),
+                  child: const Icon(
+                    Icons.close_rounded,
+                    size: 13,
+                    color: Color(0xFFDC2626),
+                  ),
                 ),
               ),
             ),
@@ -457,7 +1258,7 @@ class _PersonalStickersScreenState extends State<PersonalStickersScreen>
     );
   }
 
-  Widget _buildPersonalPacksList(List<ZevStickerPack> packs) {
+  Widget _buildPersonalPacksList(List<ZevStickerPack> packs, bool isDark) {
     if (packs.isEmpty) {
       return Center(
         child: Padding(
@@ -465,35 +1266,109 @@ class _PersonalStickersScreenState extends State<PersonalStickersScreen>
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
+              // Clearmorphic Glowing Folder Sphere
               Container(
-                width: 76,
-                height: 76,
+                width: 90,
+                height: 90,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFEEF2FF),
-                  borderRadius: BorderRadius.circular(24),
+                  shape: BoxShape.circle,
+                  color: isDark ? const Color(0xFF131927) : Colors.white.withValues(alpha: 0.9),
+                  border: Border.all(
+                    color: isDark ? const Color(0xFF1E293B) : const Color(0xFFBAE6FD).withValues(alpha: 0.6),
+                    width: 2,
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: const Color(0xFF00D4FF).withValues(alpha: isDark ? 0.15 : 0.22),
+                      blurRadius: 28,
+                      offset: const Offset(0, 8),
+                    ),
+                  ],
                 ),
-                child: const Icon(
-                  Icons.folder_special_rounded,
-                  size: 40,
-                  color: Color(0xFF6366F1),
+                child: Center(
+                  child: ShaderMask(
+                    shaderCallback: (bounds) => const LinearGradient(
+                      colors: [
+                        Color(0xFF00D4FF),
+                        Color(0xFF536DFE),
+                      ],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ).createShader(bounds),
+                    child: const Icon(
+                      Icons.folder_special_rounded,
+                      size: 46,
+                      color: Colors.white,
+                    ),
+                  ),
                 ),
               ),
-              const SizedBox(height: 16),
-              const Text(
+              const SizedBox(height: 20),
+              Text(
                 'No Custom Packs',
                 style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w700,
-                  color: ZevColors.textPrimary,
+                  fontSize: 19,
+                  fontWeight: FontWeight.w800,
+                  color: isDark ? const Color(0xFFF8FAFC) : const Color(0xFF080D1A),
+                  letterSpacing: -0.3,
                 ),
               ),
               const SizedBox(height: 8),
-              const Text(
-                'Upload images to create your private personal packs for chats.',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 13,
-                  color: Color(0xFF64748B),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Text(
+                  'Upload photos & graphics to create your private personal packs for chats. Stored only on your device.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                    height: 1.4,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 22),
+              // Clearmorphic Create First Sticker Button
+              GestureDetector(
+                onTap: _pickAndAddSticker,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: [
+                        Color(0xFF00D4FF),
+                        Color(0xFF536DFE),
+                      ],
+                      begin: Alignment.centerLeft,
+                      end: Alignment.centerRight,
+                    ),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.4),
+                      width: 1.2,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: const Color(0xFF00D4FF).withValues(alpha: 0.35),
+                        blurRadius: 14,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: const [
+                      Icon(Icons.add_photo_alternate_rounded, color: Colors.white, size: 18),
+                      SizedBox(width: 8),
+                      Text(
+                        'Create First Sticker',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ],
@@ -503,7 +1378,7 @@ class _PersonalStickersScreenState extends State<PersonalStickersScreen>
     }
 
     return ListView.builder(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 80),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 90),
       itemCount: packs.length,
       itemBuilder: (context, index) {
         final pack = packs[index];
@@ -511,14 +1386,21 @@ class _PersonalStickersScreenState extends State<PersonalStickersScreen>
           margin: const EdgeInsets.only(bottom: 14),
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: const Color(0xFFE2E8F0)),
+            color: isDark ? const Color(0xFF131927) : Colors.white.withValues(alpha: 0.92),
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(
+              color: isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0),
+              width: 1.2,
+            ),
             boxShadow: [
               BoxShadow(
+                color: const Color(0xFF00D4FF).withValues(alpha: 0.05),
+                blurRadius: 12,
+                offset: const Offset(0, 4),
+              ),
+              BoxShadow(
                 color: Colors.black.withValues(alpha: 0.02),
-                blurRadius: 8,
-                offset: const Offset(0, 3),
+                blurRadius: 4,
               ),
             ],
           ),
@@ -527,26 +1409,62 @@ class _PersonalStickersScreenState extends State<PersonalStickersScreen>
             children: [
               Row(
                 children: [
-                  Text(pack.iconEmoji, style: const TextStyle(fontSize: 22)),
-                  const SizedBox(width: 10),
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: isDark ? const Color(0xFF1A2234) : const Color(0xFFF1F5F9),
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0),
+                        width: 1,
+                      ),
+                    ),
+                    alignment: Alignment.center,
+                    child: Text(pack.iconEmoji, style: const TextStyle(fontSize: 22)),
+                  ),
+                  const SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
                           pack.title,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 16,
-                            fontWeight: FontWeight.w700,
-                            color: ZevColors.textPrimary,
+                            fontWeight: FontWeight.w800,
+                            color: isDark ? const Color(0xFFF8FAFC) : const Color(0xFF080D1A),
+                            letterSpacing: -0.2,
                           ),
                         ),
-                        Text(
-                          '${pack.stickers.length} stickers • Private to you',
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: Color(0xFF64748B),
-                          ),
+                        const SizedBox(height: 2),
+                        Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF10B981).withValues(alpha: 0.12),
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: const Text(
+                                'Private',
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w700,
+                                  color: Color(0xFF059669),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              '${pack.stickers.length} stickers',
+                              style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w500,
+                                color: Color(0xFF64748B),
+                              ),
+                            ),
+                          ],
                         ),
                       ],
                     ),
@@ -555,7 +1473,7 @@ class _PersonalStickersScreenState extends State<PersonalStickersScreen>
               ),
               const SizedBox(height: 14),
               SizedBox(
-                height: 64,
+                height: 68,
                 child: ListView.separated(
                   scrollDirection: Axis.horizontal,
                   itemCount: pack.stickers.length,
@@ -563,16 +1481,19 @@ class _PersonalStickersScreenState extends State<PersonalStickersScreen>
                   itemBuilder: (ctx, sIdx) {
                     final s = pack.stickers[sIdx];
                     return Container(
-                      width: 64,
+                      width: 68,
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF8FAFC),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: const Color(0xFFF1F5F9)),
+                        color: isDark ? const Color(0xFF1A2234) : const Color(0xFFF8FAFC),
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(
+                          color: isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0),
+                          width: 1,
+                        ),
                       ),
                       child: Center(
                         child: ZevTelegramAnimatedSticker(
                           sticker: s,
-                          size: 46,
+                          size: 50,
                         ),
                       ),
                     );

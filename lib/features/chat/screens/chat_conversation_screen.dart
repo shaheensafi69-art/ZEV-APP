@@ -2151,6 +2151,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
     final stickerEmoji = matchedSticker?.emoji ??
         (msg.messageText.isNotEmpty ? msg.messageText : '✨');
 
+    final isDark = ZevColors.isThemeDark(context);
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -2172,16 +2173,20 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                   bottom: MediaQuery.of(context).viewPadding.bottom + 20,
                 ),
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.96),
+                  color: isDark
+                      ? const Color(0xFF131927).withValues(alpha: 0.98)
+                      : Colors.white.withValues(alpha: 0.96),
                   borderRadius:
                       const BorderRadius.vertical(top: Radius.circular(28)),
                   border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.8),
+                    color: isDark
+                        ? const Color(0xFF1E293B)
+                        : Colors.white.withValues(alpha: 0.8),
                     width: 1.5,
                   ),
                   boxShadow: [
                     BoxShadow(
-                      color: ZevColors.deepNavy.withValues(alpha: 0.15),
+                      color: Colors.black.withValues(alpha: isDark ? 0.4 : 0.15),
                       blurRadius: 30,
                       offset: const Offset(0, -6),
                     ),
@@ -2195,7 +2200,9 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                       width: 40,
                       height: 4.5,
                       decoration: BoxDecoration(
-                        color: const Color(0xFFCBD5E1),
+                        color: isDark
+                            ? const Color(0xFF334155)
+                            : const Color(0xFFCBD5E1),
                         borderRadius: BorderRadius.circular(10),
                       ),
                     ),
@@ -2207,10 +2214,14 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                         width: 130,
                         height: 130,
                         decoration: BoxDecoration(
-                          color: const Color(0xFFF8FAFC),
+                          color: isDark
+                              ? const Color(0xFF1A2234)
+                              : const Color(0xFFF8FAFC),
                           borderRadius: BorderRadius.circular(24),
                           border: Border.all(
-                            color: const Color(0xFFE2E8F0),
+                            color: isDark
+                                ? const Color(0xFF1E293B)
+                                : const Color(0xFFE2E8F0),
                             width: 1,
                           ),
                           boxShadow: [
@@ -2248,10 +2259,12 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                         const SizedBox(width: 8),
                         Text(
                           stickerName,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 17,
                             fontWeight: FontWeight.w800,
-                            color: ZevColors.deepNavy,
+                            color: isDark
+                                ? const Color(0xFFF8FAFC)
+                                : ZevColors.deepNavy,
                             letterSpacing: -0.3,
                           ),
                         ),
@@ -2261,10 +2274,12 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                       const SizedBox(height: 4),
                       Text(
                         '${parentPack.iconEmoji} ${parentPack.title} • ${parentPack.stickers.length} stickers',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
-                          color: Color(0xFF64748B),
+                          color: isDark
+                              ? const Color(0xFF94A3B8)
+                              : const Color(0xFF64748B),
                         ),
                       ),
                     ],
@@ -2829,9 +2844,10 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
   Widget build(BuildContext context) {
     final myId = _supabase.auth.currentUser?.id ?? '';
     final msgById = {for (final m in _messages) m.id: m};
+    final isDark = ZevColors.isThemeDark(context);
 
     return Scaffold(
-      backgroundColor: ZevColors.softSurface,
+      backgroundColor: isDark ? const Color(0xFF0B0F19) : ZevColors.softSurface,
       appBar: _buildChatAppBar(),
       body: Column(
         children: [
@@ -2936,6 +2952,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
   }
 
   PreferredSizeWidget _buildChatAppBar() {
+    final isDark = ZevColors.isThemeDark(context);
     final titleText = _isGroup
         ? (_groupTitle.isNotEmpty ? _groupTitle : 'Group Chat')
         : (_peerFullName.isNotEmpty
@@ -2956,7 +2973,9 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
     final avatar = _isGroup ? _groupAvatar : _peerAvatar;
 
     return AppBar(
-      backgroundColor: Colors.white.withValues(alpha: 0.96),
+      backgroundColor: isDark
+          ? const Color(0xFF131927).withValues(alpha: 0.96)
+          : Colors.white.withValues(alpha: 0.96),
       elevation: 0,
       scrolledUnderElevation: 1,
       automaticallyImplyLeading: !widget.isEmbedded,
@@ -2964,9 +2983,9 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
       leading: widget.isEmbedded
           ? const SizedBox(width: 14)
           : IconButton(
-              icon: const Icon(
+              icon: Icon(
                 Icons.arrow_back_ios_new_rounded,
-                color: ZevColors.deepNavy,
+                color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                 size: 20,
               ),
               onPressed: () => Navigator.of(context).pop(),
@@ -2999,7 +3018,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                   radius: 19,
                   backgroundColor: _isGroup
                       ? ZevColors.primaryBlue.withValues(alpha: 0.14)
-                      : ZevColors.border,
+                      : (isDark ? const Color(0xFF1E293B) : ZevColors.border),
                   backgroundImage: avatar.isNotEmpty
                       ? CachedNetworkImageProvider(avatar)
                       : null,
@@ -3025,7 +3044,12 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                       decoration: BoxDecoration(
                         color: ZevColors.successGreen,
                         shape: BoxShape.circle,
-                        border: Border.all(color: Colors.white, width: 2),
+                        border: Border.all(
+                          color: isDark
+                              ? const Color(0xFF131927)
+                              : Colors.white,
+                          width: 2,
+                        ),
                       ),
                     ),
                   ),
@@ -3042,10 +3066,12 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                         child: Text(
                           titleText,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w900,
-                            color: ZevColors.deepNavy,
+                            color: isDark
+                                ? const Color(0xFFF8FAFC)
+                                : ZevColors.deepNavy,
                           ),
                         ),
                       ),
@@ -3147,7 +3173,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                             ? const Color(0xFFE11D48)
                             : ((_peerIsTyping || _isPeerOnline)
                                 ? ZevColors.successGreen
-                                : ZevColors.textMuted),
+                                : (isDark ? const Color(0xFF94A3B8) : ZevColors.textMuted)),
                       ),
                     ),
                 ],
@@ -3163,18 +3189,18 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
             !_isBlocked) ...[
           IconButton(
             tooltip: 'Voice Call',
-            icon: const Icon(
+            icon: Icon(
               Icons.call_rounded,
-              color: ZevColors.deepNavy,
+              color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
               size: 20,
             ),
             onPressed: () => _startCallWithPeer(isVideo: false),
           ),
           IconButton(
             tooltip: 'Video Call',
-            icon: const Icon(
+            icon: Icon(
               Icons.videocam_rounded,
-              color: ZevColors.deepNavy,
+              color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
               size: 22,
             ),
             onPressed: () => _startCallWithPeer(isVideo: true),
@@ -3205,9 +3231,9 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
           ),
           IconButton(
             tooltip: 'Search Messages',
-            icon: const Icon(
+            icon: Icon(
               Icons.search_rounded,
-              color: ZevColors.deepNavy,
+              color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
               size: 21,
             ),
             onPressed: () {
@@ -3223,9 +3249,9 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
           if (_isGroup)
             IconButton(
               tooltip: 'Group Info',
-              icon: const Icon(
+              icon: Icon(
                 Icons.info_outline_rounded,
-                color: ZevColors.deepNavy,
+                color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                 size: 21,
               ),
               onPressed: () {
@@ -3247,9 +3273,9 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
             )
           else
             PopupMenuButton<String>(
-              icon: const Icon(
+              icon: Icon(
                 Icons.more_vert_rounded,
-                color: ZevColors.deepNavy,
+                color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
               ),
               onSelected: (val) async {
                 final threadKey = widget.conversationId.isNotEmpty ? widget.conversationId : 'direct_${widget.peerId}';
@@ -3357,8 +3383,9 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
   }
 
   Widget _buildInChatSearchBar() {
+    final isDark = ZevColors.isThemeDark(context);
     return Container(
-      color: Colors.white,
+      color: isDark ? const Color(0xFF131927) : Colors.white,
       padding: const EdgeInsets.fromLTRB(14, 6, 14, 8),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -3367,9 +3394,11 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
             height: 40,
             padding: const EdgeInsets.symmetric(horizontal: 12),
             decoration: BoxDecoration(
-              color: ZevColors.softSurface,
+              color: isDark ? const Color(0xFF1A2234) : ZevColors.softSurface,
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: ZevColors.border),
+              border: Border.all(
+                color: isDark ? const Color(0xFF1E293B) : ZevColors.border,
+              ),
             ),
             child: Row(
               children: [
@@ -3384,8 +3413,15 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                     controller: _searchCtrl,
                     onChanged: _onSearchQueryChanged,
                     autofocus: true,
-                    decoration: const InputDecoration(
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
+                    ),
+                    decoration: InputDecoration(
                       hintText: 'Search in conversation...',
+                      hintStyle: TextStyle(
+                        color: isDark ? const Color(0xFF64748B) : ZevColors.textMuted,
+                      ),
                       border: InputBorder.none,
                       isDense: true,
                     ),
@@ -3399,7 +3435,11 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                   )
                 else
                   IconButton(
-                    icon: const Icon(Icons.close_rounded, size: 17),
+                    icon: Icon(
+                      Icons.close_rounded,
+                      size: 17,
+                      color: isDark ? const Color(0xFF94A3B8) : null,
+                    ),
                     onPressed: () {
                       setState(() {
                         _showSearchBar = false;
@@ -3422,14 +3462,18 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                 itemBuilder: (ctx, idx) {
                   final hit = _searchHits[idx];
                   return ActionChip(
-                    backgroundColor: ZevColors.softSurface,
+                    backgroundColor:
+                        isDark ? const Color(0xFF1A2234) : ZevColors.softSurface,
                     label: Text(
                       hit.messageText.isNotEmpty
                           ? hit.messageText
                           : (hit.fileName ?? 'Attachment'),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 12),
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
+                      ),
                     ),
                     onPressed: () => _jumpToMessage(hit.id),
                   );
@@ -3442,29 +3486,35 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
   }
 
   Widget _buildMessageRequestBanner() {
+    final isDark = ZevColors.isThemeDark(context);
     return Container(
       margin: const EdgeInsets.fromLTRB(14, 10, 14, 2),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: isDark ? const Color(0xFF131927) : Colors.white,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: ZevColors.primaryBlue.withValues(alpha: 0.4)),
+        border: Border.all(
+          color: ZevColors.primaryBlue.withValues(alpha: isDark ? 0.6 : 0.4),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             '@${widget.peerUsername} wants to send you a message',
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 13.5,
               fontWeight: FontWeight.w800,
-              color: ZevColors.deepNavy,
+              color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
             ),
           ),
           const SizedBox(height: 4),
-          const Text(
+          Text(
             'They will only see that you read their message once you accept or reply.',
-            style: TextStyle(fontSize: 12, color: ZevColors.textMuted),
+            style: TextStyle(
+              fontSize: 12,
+              color: isDark ? const Color(0xFF94A3B8) : ZevColors.textMuted,
+            ),
           ),
           const SizedBox(height: 10),
           Row(
@@ -3511,6 +3561,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
   }
 
   Widget _buildTypingRow() {
+    final isDark = ZevColors.isThemeDark(context);
     return Padding(
       padding: const EdgeInsets.fromLTRB(18, 2, 18, 6),
       child: Align(
@@ -3518,9 +3569,11 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: isDark ? const Color(0xFF131927) : Colors.white,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: ZevColors.border),
+            border: Border.all(
+              color: isDark ? const Color(0xFF1E293B) : ZevColors.border,
+            ),
           ),
           child: Text(
             _isGroup && _typingUsername.isNotEmpty
@@ -3538,12 +3591,13 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
   }
 
   Widget _buildBlockedOrRestrictedFooter() {
+    final isDark = ZevColors.isThemeDark(context);
     return SafeArea(
       top: false,
       child: Container(
         width: double.infinity,
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-        color: Colors.white,
+        color: isDark ? const Color(0xFF131927) : Colors.white,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -3554,10 +3608,10 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                       ? 'You cannot reply to this conversation.'
                       : 'This account limits who can send direct messages.'),
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
-                color: ZevColors.textSecondary,
+                color: isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary,
               ),
             ),
             if (_iBlockedPeer) ...[
@@ -3578,15 +3632,18 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
   }
 
   Widget _buildBroadcastChannelFooter() {
+    final isDark = ZevColors.isThemeDark(context);
     return SafeArea(
       top: false,
       child: Container(
         width: double.infinity,
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: isDark ? const Color(0xFF131927) : Colors.white,
           border: Border(
-            top: BorderSide(color: ZevColors.border),
+            top: BorderSide(
+              color: isDark ? const Color(0xFF1E293B) : ZevColors.border,
+            ),
           ),
         ),
         child: Row(
@@ -3597,11 +3654,11 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
               size: 22,
             ),
             const SizedBox(width: 10),
-            const Expanded(
+            Expanded(
               child: Text(
                 'Broadcast Channel • Only administrators can post',
                 style: TextStyle(
-                  color: ZevColors.textSecondary,
+                  color: isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary,
                   fontSize: 12.5,
                   fontWeight: FontWeight.w600,
                 ),
@@ -3626,9 +3683,11 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                 decoration: BoxDecoration(
-                  color: ZevColors.softSurface,
+                  color: isDark ? const Color(0xFF1A2234) : ZevColors.softSurface,
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: ZevColors.border),
+                  border: Border.all(
+                    color: isDark ? const Color(0xFF1E293B) : ZevColors.border,
+                  ),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -3638,7 +3697,9 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                           ? Icons.notifications_off_rounded
                           : Icons.notifications_active_rounded,
                       size: 15,
-                      color: _isMuted ? ZevColors.textMuted : ZevColors.primaryBlue,
+                      color: _isMuted
+                          ? (isDark ? const Color(0xFF64748B) : ZevColors.textMuted)
+                          : ZevColors.primaryBlue,
                     ),
                     const SizedBox(width: 4),
                     Text(
@@ -3646,7 +3707,9 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                       style: TextStyle(
                         fontSize: 11.5,
                         fontWeight: FontWeight.w700,
-                        color: _isMuted ? ZevColors.textMuted : ZevColors.primaryBlue,
+                        color: _isMuted
+                            ? (isDark ? const Color(0xFF64748B) : ZevColors.textMuted)
+                            : ZevColors.primaryBlue,
                       ),
                     ),
                   ],
@@ -3663,6 +3726,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
       a.year == b.year && a.month == b.month && a.day == b.day;
 
   Widget _buildDateSeparator(DateTime date) {
+    final isDark = ZevColors.isThemeDark(context);
     final now = DateTime.now();
     String text;
     if (_isSameDay(date, now)) {
@@ -3693,16 +3757,19 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
         margin: const EdgeInsets.symmetric(vertical: 10),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4.5),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: isDark ? const Color(0xFF1A2234) : Colors.white,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: Colors.white, width: 1.5),
+          border: Border.all(
+            color: isDark ? const Color(0xFF1E293B) : Colors.white,
+            width: 1.5,
+          ),
         ),
         child: Text(
           text,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 11,
             fontWeight: FontWeight.w700,
-            color: ZevColors.textMuted,
+            color: isDark ? const Color(0xFF94A3B8) : ZevColors.textMuted,
           ),
         ),
       ),
@@ -3750,6 +3817,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
   }
 
   Widget _buildCallLogBubble(DirectMessageModel msg, bool isMine) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final isVideo = msg.isVideoCall;
     final isMissed = msg.isMissedCall;
     final isDeclined = msg.isDeclinedCall;
@@ -3762,7 +3830,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
     final String subtitleText;
 
     if (isMissed) {
-      badgeBg = const Color(0xFFFEE2E2);
+      badgeBg = isDark ? const Color(0xFF451A1A) : const Color(0xFFFEE2E2);
       iconColor = const Color(0xFFEF4444);
       callIcon = isVideo
           ? Icons.missed_video_call_rounded
@@ -3772,14 +3840,16 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
           : (isVideo ? 'Missed Video Call' : 'Missed Audio Call');
       subtitleText = isMine ? 'No answer' : 'Tap to call back';
     } else if (isDeclined) {
-      badgeBg = const Color(0xFFF1F5F9);
-      iconColor = ZevColors.textMuted;
+      badgeBg = isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9);
+      iconColor = isDark ? const Color(0xFF94A3B8) : ZevColors.textMuted;
       callIcon = isVideo ? Icons.videocam_off_rounded : Icons.call_end_rounded;
       titleText = isVideo ? 'Declined Video Call' : 'Declined Audio Call';
       subtitleText = 'Declined';
     } else if (durationSec > 0) {
-      badgeBg = isVideo ? const Color(0xFFEEF2FF) : const Color(0xFFECFDF5);
-      iconColor = isVideo ? const Color(0xFF6366F1) : const Color(0xFF10B981);
+      badgeBg = isVideo
+          ? (isDark ? const Color(0xFF1E1B4B) : const Color(0xFFEEF2FF))
+          : (isDark ? const Color(0xFF064E3B) : const Color(0xFFECFDF5));
+      iconColor = isVideo ? const Color(0xFF818CF8) : const Color(0xFF10B981);
       callIcon = isVideo
           ? Icons.videocam_rounded
           : (isMine ? Icons.call_made_rounded : Icons.call_received_rounded);
@@ -3789,8 +3859,8 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
       final durStr = m > 0 ? '${m}m ${s}s' : '${s}s';
       subtitleText = '$durStr • ${isMine ? "Outgoing" : "Incoming"}';
     } else {
-      badgeBg = const Color(0xFFF1F5F9);
-      iconColor = ZevColors.textMuted;
+      badgeBg = isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9);
+      iconColor = isDark ? const Color(0xFF94A3B8) : ZevColors.textMuted;
       callIcon = isVideo ? Icons.videocam_off_rounded : Icons.call_end_rounded;
       titleText = isVideo ? 'Cancelled Video Call' : 'Cancelled Audio Call';
       subtitleText = 'Cancelled';
@@ -3806,17 +3876,17 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
           child: Container(
             constraints: const BoxConstraints(maxWidth: 340),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: isDark ? const Color(0xFF131927) : Colors.white,
               borderRadius: BorderRadius.circular(18),
               border: Border.all(
                 color: isMissed
-                    ? const Color(0xFFFECACA)
-                    : const Color(0xFFE2E8F0),
+                    ? (isDark ? const Color(0xFF7F1D1D) : const Color(0xFFFECACA))
+                    : (isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0)),
                 width: 1.2,
               ),
               boxShadow: [
                 BoxShadow(
-                  color: ZevColors.deepNavy.withValues(alpha: 0.04),
+                  color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.04),
                   blurRadius: 10,
                   offset: const Offset(0, 3),
                 ),
@@ -3858,7 +3928,9 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                                 fontWeight: FontWeight.w800,
                                 color: isMissed
                                     ? const Color(0xFFEF4444)
-                                    : ZevColors.deepNavy,
+                                    : (isDark
+                                        ? const Color(0xFFF8FAFC)
+                                        : ZevColors.deepNavy),
                               ),
                             ),
                             const SizedBox(height: 2),
@@ -3874,17 +3946,23 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                                       fontSize: 11.5,
                                       fontWeight: FontWeight.w600,
                                       color: isMissed
-                                          ? const Color(0xFFDC2626)
-                                          : ZevColors.textSecondary,
+                                          ? (isDark
+                                              ? const Color(0xFFF87171)
+                                              : const Color(0xFFDC2626))
+                                          : (isDark
+                                              ? const Color(0xFF94A3B8)
+                                              : ZevColors.textSecondary),
                                     ),
                                   ),
                                 ),
                                 const SizedBox(width: 5),
                                 Text(
                                   '• $timeStr',
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 10.5,
-                                    color: ZevColors.textMuted,
+                                    color: isDark
+                                        ? const Color(0xFF64748B)
+                                        : ZevColors.textMuted,
                                   ),
                                 ),
                               ],
@@ -3901,7 +3979,9 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                             vertical: 5.5,
                           ),
                           decoration: BoxDecoration(
-                            color: ZevColors.primaryBlue.withValues(alpha: 0.1),
+                            color: isDark
+                                ? const Color(0xFF00D4FF).withValues(alpha: 0.15)
+                                : ZevColors.primaryBlue.withValues(alpha: 0.1),
                             borderRadius: BorderRadius.circular(999),
                           ),
                           child: Row(
@@ -3912,15 +3992,19 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                                     ? Icons.videocam_rounded
                                     : Icons.call_rounded,
                                 size: 13,
-                                color: ZevColors.primaryBlue,
+                                color: isDark
+                                    ? const Color(0xFF38BDF8)
+                                    : ZevColors.primaryBlue,
                               ),
                               const SizedBox(width: 4),
-                              const Text(
+                              Text(
                                 'Call back',
                                 style: TextStyle(
                                   fontSize: 11,
                                   fontWeight: FontWeight.w800,
-                                  color: ZevColors.primaryBlue,
+                                  color: isDark
+                                      ? const Color(0xFF38BDF8)
+                                      : ZevColors.primaryBlue,
                                 ),
                               ),
                             ],
@@ -3948,6 +4032,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
       return _buildCallLogBubble(msg, isMine);
     }
 
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final type = msg.effectiveType;
     final isSticker = type == 'sticker' ||
         msg.messageType == 'sticker' ||
@@ -3990,15 +4075,15 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                   },
                   child: CircleAvatar(
                     radius: 14,
-                    backgroundColor: ZevColors.border,
+                    backgroundColor: isDark ? const Color(0xFF1E293B) : ZevColors.border,
                     backgroundImage: senderAvatar.isNotEmpty
                         ? CachedNetworkImageProvider(senderAvatar)
                         : null,
                     child: senderAvatar.isEmpty
-                        ? const Icon(
+                        ? Icon(
                             Icons.person,
                             size: 14,
-                            color: ZevColors.textMuted,
+                            color: isDark ? const Color(0xFF64748B) : ZevColors.textMuted,
                           )
                         : null,
                   ),
@@ -4032,13 +4117,15 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                           vertical: 2.5,
                         ),
                         decoration: BoxDecoration(
-                          color: Colors.white,
+                          color: isDark ? const Color(0xFF1A2234) : Colors.white,
                           borderRadius: BorderRadius.circular(14),
-                          border:
-                              Border.all(color: ZevColors.border, width: 1.2),
+                          border: Border.all(
+                            color: isDark ? const Color(0xFF1E293B) : ZevColors.border,
+                            width: 1.2,
+                          ),
                           boxShadow: [
                             BoxShadow(
-                              color: ZevColors.deepNavy.withValues(alpha: 0.1),
+                              color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.1),
                               blurRadius: 6,
                               offset: const Offset(0, 2),
                             ),
@@ -4062,8 +4149,8 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                                         ? FontWeight.w800
                                         : FontWeight.w600,
                                     color: r.reactedByMe
-                                        ? ZevColors.primaryBlue
-                                        : ZevColors.deepNavy,
+                                        ? (isDark ? const Color(0xFF38BDF8) : ZevColors.primaryBlue)
+                                        : (isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy),
                                   ),
                                 ),
                               ),
@@ -4101,15 +4188,15 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                   },
                   child: CircleAvatar(
                     radius: 14,
-                    backgroundColor: ZevColors.border,
+                    backgroundColor: isDark ? const Color(0xFF1E293B) : ZevColors.border,
                     backgroundImage: senderAvatar.isNotEmpty
                         ? CachedNetworkImageProvider(senderAvatar)
                         : null,
                     child: senderAvatar.isEmpty
-                        ? const Icon(
+                        ? Icon(
                             Icons.person,
                             size: 14,
-                            color: ZevColors.textMuted,
+                            color: isDark ? const Color(0xFF64748B) : ZevColors.textMuted,
                           )
                         : null,
                   ),
@@ -4138,10 +4225,10 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                         isMine && msg.isRead && msg.readAt != null
                             ? '${_formatTime(msg.createdAt)} • Seen ${_formatTime(msg.readAt!)}'
                             : _formatTime(msg.createdAt),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 10.5,
                           fontWeight: FontWeight.w600,
-                          color: ZevColors.textMuted,
+                          color: isDark ? const Color(0xFF64748B) : ZevColors.textMuted,
                         ),
                       ),
                       if (isMine && !msg.isDeletedForEveryone) ...[
@@ -4177,15 +4264,15 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                 },
                 child: CircleAvatar(
                   radius: 14,
-                  backgroundColor: ZevColors.border,
+                  backgroundColor: isDark ? const Color(0xFF1E293B) : ZevColors.border,
                   backgroundImage: senderAvatar.isNotEmpty
                       ? CachedNetworkImageProvider(senderAvatar)
                       : null,
                   child: senderAvatar.isEmpty
-                      ? const Icon(
+                      ? Icon(
                           Icons.person,
                           size: 14,
-                          color: ZevColors.textMuted,
+                          color: isDark ? const Color(0xFF64748B) : ZevColors.textMuted,
                         )
                       : null,
                 ),
@@ -4225,7 +4312,9 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                                   ? null
                                   : ZevColors.brandGradient,
                               color: msg.isDeletedForEveryone
-                                  ? Colors.white.withValues(alpha: 0.75)
+                                  ? (isDark
+                                      ? const Color(0xFF1A2234)
+                                      : Colors.white.withValues(alpha: 0.75))
                                   : null,
                               borderRadius: const BorderRadius.only(
                                 topLeft: Radius.circular(22),
@@ -4249,7 +4338,9 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                               ],
                             )
                           : BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.96),
+                              color: isDark
+                                  ? const Color(0xFF131927)
+                                  : Colors.white.withValues(alpha: 0.96),
                               borderRadius: const BorderRadius.only(
                                 topLeft: Radius.circular(22),
                                 topRight: Radius.circular(22),
@@ -4259,13 +4350,15 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                               border: Border.all(
                                 color: isHighlighted
                                     ? ZevColors.warningAmber
-                                    : Colors.white,
+                                    : (isDark
+                                        ? const Color(0xFF1E293B)
+                                        : Colors.white),
                                 width: isHighlighted ? 2.2 : 1.5,
                               ),
                               boxShadow: [
                                 BoxShadow(
-                                  color:
-                                      ZevColors.deepNavy.withValues(alpha: 0.04),
+                                  color: Colors.black.withValues(
+                                      alpha: isDark ? 0.3 : 0.04),
                                   blurRadius: 10,
                                   offset: const Offset(0, 3),
                                 ),
@@ -4300,7 +4393,9 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                                 size: 12,
                                 color: isMine
                                     ? Colors.white.withValues(alpha: 0.85)
-                                    : ZevColors.textMuted,
+                                    : (isDark
+                                        ? const Color(0xFF64748B)
+                                        : ZevColors.textMuted),
                               ),
                               const SizedBox(width: 4),
                               Text(
@@ -4310,7 +4405,9 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                                   fontStyle: FontStyle.italic,
                                   color: isMine
                                       ? Colors.white.withValues(alpha: 0.85)
-                                      : ZevColors.textMuted,
+                                      : (isDark
+                                          ? const Color(0xFF64748B)
+                                          : ZevColors.textMuted),
                                 ),
                               ),
                             ],
@@ -4328,13 +4425,17 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                             decoration: BoxDecoration(
                               color: isMine
                                   ? Colors.white.withValues(alpha: 0.18)
-                                  : ZevColors.softSurface,
+                                  : (isDark
+                                      ? const Color(0xFF1A2234)
+                                      : ZevColors.softSurface),
                               borderRadius: BorderRadius.circular(10),
                               border: Border(
                                 left: BorderSide(
                                   color: isMine
                                       ? Colors.white
-                                      : ZevColors.primaryBlue,
+                                      : (isDark
+                                          ? const Color(0xFF38BDF8)
+                                          : ZevColors.primaryBlue),
                                   width: 3,
                                 ),
                               ),
@@ -4349,7 +4450,9 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                                 fontSize: 11.5,
                                 color: isMine
                                     ? Colors.white.withValues(alpha: 0.92)
-                                    : ZevColors.textSecondary,
+                                    : (isDark
+                                        ? const Color(0xFF94A3B8)
+                                        : ZevColors.textSecondary),
                               ),
                             ),
                           ),
@@ -4361,7 +4464,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                           style: TextStyle(
                             fontSize: 13.5,
                             fontStyle: FontStyle.italic,
-                            color: ZevColors.textMuted,
+                            color: isDark ? const Color(0xFF64748B) : ZevColors.textMuted,
                           ),
                         )
                       else ...[
@@ -4495,8 +4598,11 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                               style: TextStyle(
                                 fontSize: 14.5,
                                 fontWeight: FontWeight.w600,
-                                color:
-                                    isMine ? Colors.white : ZevColors.deepNavy,
+                                color: isMine
+                                    ? Colors.white
+                                    : (isDark
+                                        ? const Color(0xFFF8FAFC)
+                                        : ZevColors.deepNavy),
                                 height: 1.35,
                               ),
                             ),
@@ -4552,7 +4658,9 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                                   fontWeight: FontWeight.w600,
                                   color: isMine
                                       ? Colors.white.withValues(alpha: 0.82)
-                                      : ZevColors.textMuted,
+                                      : (isDark
+                                          ? const Color(0xFF64748B)
+                                          : ZevColors.textMuted),
                                 ),
                               ),
                             ],
@@ -4565,7 +4673,9 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                                 fontWeight: FontWeight.w600,
                                 color: isMine && !msg.isDeletedForEveryone
                                     ? Colors.white.withValues(alpha: 0.85)
-                                    : ZevColors.textMuted,
+                                    : (isDark
+                                        ? const Color(0xFF64748B)
+                                        : ZevColors.textMuted),
                               ),
                             ),
                             if (isMine && !msg.isDeletedForEveryone) ...[
@@ -4590,12 +4700,18 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                         vertical: 2.5,
                       ),
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: isDark ? const Color(0xFF1A2234) : Colors.white,
                         borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: ZevColors.border, width: 1.2),
+                        border: Border.all(
+                          color: isDark
+                              ? const Color(0xFF1E293B)
+                              : ZevColors.border,
+                          width: 1.2,
+                        ),
                         boxShadow: [
                           BoxShadow(
-                            color: ZevColors.deepNavy.withValues(alpha: 0.1),
+                            color: Colors.black.withValues(
+                                alpha: isDark ? 0.3 : 0.1),
                             blurRadius: 6,
                             offset: const Offset(0, 2),
                           ),
@@ -4619,8 +4735,12 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                                       ? FontWeight.w800
                                       : FontWeight.w600,
                                   color: r.reactedByMe
-                                      ? ZevColors.secondaryBlue
-                                      : ZevColors.deepNavy,
+                                      ? (isDark
+                                          ? const Color(0xFF38BDF8)
+                                          : ZevColors.secondaryBlue)
+                                      : (isDark
+                                          ? const Color(0xFFF8FAFC)
+                                          : ZevColors.deepNavy),
                                 ),
                               ),
                             ),
@@ -4956,6 +5076,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
   }
 
   Widget _buildReplyOrEditBanner({required bool isEdit}) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final target = isEdit ? _editingMessage! : _replyingTo!;
     final preview = target.effectiveType == 'audio'
         ? '🎙️ Voice message (${target.messageText})'
@@ -4965,7 +5086,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      color: Colors.white,
+      color: isDark ? const Color(0xFF131927) : Colors.white,
       child: Row(
         children: [
           Container(
@@ -4996,19 +5117,21 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                   preview,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12.5,
-                    color: ZevColors.textSecondary,
+                    color: isDark
+                        ? const Color(0xFF94A3B8)
+                        : ZevColors.textSecondary,
                   ),
                 ),
               ],
             ),
           ),
           IconButton(
-            icon: const Icon(
+            icon: Icon(
               Icons.close_rounded,
               size: 18,
-              color: ZevColors.textMuted,
+              color: isDark ? const Color(0xFF64748B) : ZevColors.textMuted,
             ),
             onPressed: () {
               setState(() {
@@ -5027,12 +5150,13 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
   }
 
   Widget _buildRecordingInputBar() {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final durationStr =
         '${_recordingDuration.inMinutes}:${(_recordingDuration.inSeconds % 60).toString().padLeft(2, '0')}';
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      color: Colors.white,
+      color: isDark ? const Color(0xFF131927) : Colors.white,
       child: SafeArea(
         top: false,
         child: Row(
@@ -5051,9 +5175,11 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFFF1F2),
+                  color: isDark ? const Color(0xFF451A1A) : const Color(0xFFFFF1F2),
                   borderRadius: BorderRadius.circular(24),
-                  border: Border.all(color: const Color(0xFFFFE4E6)),
+                  border: Border.all(
+                    color: isDark ? const Color(0xFF7F1D1D) : const Color(0xFFFFE4E6),
+                  ),
                 ),
                 child: Row(
                   children: [
@@ -5098,15 +5224,18 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
   }
 
   Widget _buildBottomInputBar() {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final hasText = _textCtrl.text.trim().isNotEmpty;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.96),
+        color: isDark
+            ? const Color(0xFF131927).withValues(alpha: 0.96)
+            : Colors.white.withValues(alpha: 0.96),
         boxShadow: [
           BoxShadow(
-            color: ZevColors.deepNavy.withValues(alpha: 0.05),
+            color: Colors.black.withValues(alpha: isDark ? 0.35 : 0.05),
             blurRadius: 14,
             offset: const Offset(0, -2),
           ),
@@ -5120,13 +5249,15 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
               icon: Container(
                 padding: const EdgeInsets.all(7.5),
                 decoration: BoxDecoration(
-                  color: ZevColors.softSurface,
+                  color: isDark ? const Color(0xFF1A2234) : ZevColors.softSurface,
                   shape: BoxShape.circle,
-                  border: Border.all(color: ZevColors.border),
+                  border: Border.all(
+                    color: isDark ? const Color(0xFF1E293B) : ZevColors.border,
+                  ),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.add_rounded,
-                  color: ZevColors.deepNavy,
+                  color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                   size: 20,
                 ),
               ),
@@ -5137,13 +5268,15 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
               icon: Container(
                 padding: const EdgeInsets.all(7.5),
                 decoration: BoxDecoration(
-                  color: ZevColors.softSurface,
+                  color: isDark ? const Color(0xFF1A2234) : ZevColors.softSurface,
                   shape: BoxShape.circle,
-                  border: Border.all(color: ZevColors.border),
+                  border: Border.all(
+                    color: isDark ? const Color(0xFF1E293B) : ZevColors.border,
+                  ),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.photo_library_rounded,
-                  color: ZevColors.deepNavy,
+                  color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                   size: 18,
                 ),
               ),
@@ -5154,13 +5287,15 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
               icon: Container(
                 padding: const EdgeInsets.all(7.5),
                 decoration: BoxDecoration(
-                  color: ZevColors.softSurface,
+                  color: isDark ? const Color(0xFF1A2234) : ZevColors.softSurface,
                   shape: BoxShape.circle,
-                  border: Border.all(color: ZevColors.border),
+                  border: Border.all(
+                    color: isDark ? const Color(0xFF1E293B) : ZevColors.border,
+                  ),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.auto_awesome_rounded,
-                  color: ZevColors.deepNavy,
+                  color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                   size: 18,
                 ),
               ),
@@ -5171,9 +5306,12 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 14),
                 decoration: BoxDecoration(
-                  color: ZevColors.softSurface,
+                  color: isDark ? const Color(0xFF1A2234) : ZevColors.softSurface,
                   borderRadius: BorderRadius.circular(24),
-                  border: Border.all(color: ZevColors.border, width: 1.2),
+                  border: Border.all(
+                    color: isDark ? const Color(0xFF1E293B) : ZevColors.border,
+                    width: 1.2,
+                  ),
                 ),
                 child: TextField(
                   controller: _textCtrl,
@@ -5184,17 +5322,17 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                   textCapitalization: TextCapitalization.sentences,
                   maxLines: 4,
                   minLines: 1,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 14.5,
                     fontWeight: FontWeight.w600,
-                    color: ZevColors.deepNavy,
+                    color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                   ),
                   decoration: InputDecoration(
                     hintText: _editingMessage != null
                         ? 'Edit message...'
                         : 'Message...',
-                    hintStyle: const TextStyle(
-                      color: ZevColors.textMuted,
+                    hintStyle: TextStyle(
+                      color: isDark ? const Color(0xFF64748B) : ZevColors.textMuted,
                       fontSize: 14,
                       fontWeight: FontWeight.w500,
                     ),
@@ -5268,10 +5406,14 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                   height: 42,
                   decoration: BoxDecoration(
                     gradient: _isVideoNoteMode ? ZevColors.brandGradient : null,
-                    color: _isVideoNoteMode ? null : ZevColors.softSurface,
+                    color: _isVideoNoteMode
+                        ? null
+                        : (isDark ? const Color(0xFF1A2234) : ZevColors.softSurface),
                     shape: BoxShape.circle,
                     border: Border.all(
-                      color: _isVideoNoteMode ? Colors.transparent : ZevColors.border,
+                      color: _isVideoNoteMode
+                          ? Colors.transparent
+                          : (isDark ? const Color(0xFF1E293B) : ZevColors.border),
                       width: 1.5,
                     ),
                     boxShadow: _isVideoNoteMode
@@ -5286,7 +5428,9 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                   ),
                   child: Icon(
                     _isVideoNoteMode ? Icons.videocam_rounded : Icons.mic_rounded,
-                    color: _isVideoNoteMode ? Colors.white : ZevColors.deepNavy,
+                    color: _isVideoNoteMode
+                        ? Colors.white
+                        : (isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy),
                     size: 21,
                   ),
                 ),
@@ -5324,6 +5468,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
   }
 
   Widget _buildEmptyConversationView() {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final avatar = _isGroup ? _groupAvatar : _peerAvatar;
     final title = _isGroup
         ? (_groupTitle.isNotEmpty ? _groupTitle : 'Group Chat')
@@ -5341,13 +5486,13 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
               radius: 42,
               backgroundColor: _isGroup
                   ? ZevColors.primaryBlue.withValues(alpha: 0.14)
-                  : ZevColors.border,
+                  : (isDark ? const Color(0xFF1E293B) : ZevColors.border),
               backgroundImage:
                   avatar.isNotEmpty ? CachedNetworkImageProvider(avatar) : null,
               child: avatar.isEmpty
                   ? Icon(
                       _isGroup ? Icons.groups_rounded : Icons.person_rounded,
-                      color: ZevColors.textMuted,
+                      color: isDark ? const Color(0xFF64748B) : ZevColors.textMuted,
                       size: 42,
                     )
                   : null,
@@ -5355,19 +5500,19 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
             const SizedBox(height: 14),
             Text(
               title,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w900,
-                color: ZevColors.deepNavy,
+                color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
               ),
             ),
             const SizedBox(height: 6),
-            const Text(
+            Text(
               'Say hi, share a file, or send a voice message to start chatting.',
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 13,
-                color: ZevColors.textMuted,
+                color: isDark ? const Color(0xFF94A3B8) : ZevColors.textMuted,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -5588,6 +5733,7 @@ class _VoiceMessageBubblePlayerState extends State<VoiceMessageBubblePlayer> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final isPlaying = _playerState == PlayerState.playing;
     final totalMs = _totalDuration.inMilliseconds;
     final currMs = _currentPosition.inMilliseconds;
@@ -5598,10 +5744,12 @@ class _VoiceMessageBubblePlayerState extends State<VoiceMessageBubblePlayer> {
         ? '${_currentPosition.inMinutes}:${(_currentPosition.inSeconds % 60).toString().padLeft(2, '0')}'
         : widget.durationText;
 
-    final activeColor = widget.isMine ? Colors.white : ZevColors.primaryBlue;
+    final activeColor = widget.isMine
+        ? Colors.white
+        : (isDark ? const Color(0xFF38BDF8) : ZevColors.primaryBlue);
     final inactiveColor = widget.isMine
         ? Colors.white.withValues(alpha: 0.4)
-        : ZevColors.border;
+        : (isDark ? const Color(0xFF334155) : ZevColors.border);
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
@@ -5613,13 +5761,16 @@ class _VoiceMessageBubblePlayerState extends State<VoiceMessageBubblePlayer> {
               width: 38,
               height: 38,
               decoration: BoxDecoration(
-                color: widget.isMine ? Colors.white : ZevColors.primaryBlue,
+                color: widget.isMine
+                    ? Colors.white
+                    : (isDark ? const Color(0xFF38BDF8) : ZevColors.primaryBlue),
                 shape: BoxShape.circle,
               ),
               child: Icon(
                 isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
-                color:
-                    widget.isMine ? ZevColors.secondaryBlue : Colors.white,
+                color: widget.isMine
+                    ? ZevColors.secondaryBlue
+                    : (isDark ? const Color(0xFF0B0F19) : Colors.white),
                 size: 22,
               ),
             ),
@@ -5680,7 +5831,7 @@ class _VoiceMessageBubblePlayerState extends State<VoiceMessageBubblePlayer> {
                     fontWeight: FontWeight.w700,
                     color: widget.isMine
                         ? Colors.white.withValues(alpha: 0.9)
-                        : ZevColors.textMuted,
+                        : (isDark ? const Color(0xFF94A3B8) : ZevColors.textMuted),
                     fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),
@@ -5695,7 +5846,7 @@ class _VoiceMessageBubblePlayerState extends State<VoiceMessageBubblePlayer> {
               decoration: BoxDecoration(
                 color: widget.isMine
                     ? Colors.white.withValues(alpha: 0.25)
-                    : ZevColors.softSurface,
+                    : (isDark ? const Color(0xFF1E293B) : ZevColors.softSurface),
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Text(
@@ -5703,7 +5854,9 @@ class _VoiceMessageBubblePlayerState extends State<VoiceMessageBubblePlayer> {
                 style: TextStyle(
                   fontSize: 10.5,
                   fontWeight: FontWeight.w800,
-                  color: widget.isMine ? Colors.white : ZevColors.deepNavy,
+                  color: widget.isMine
+                      ? Colors.white
+                      : (isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy),
                 ),
               ),
             ),

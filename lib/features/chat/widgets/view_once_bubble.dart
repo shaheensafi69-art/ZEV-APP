@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:video_player/video_player.dart';
 
+import '../../../core/theme/zev_theme.dart';
 import '../models/direct_message_model.dart';
 
 /// WhatsApp / Telegram style View-Once Media Message Card for chat bubbles.
@@ -37,18 +38,20 @@ class _ViewOnceMessageCardState extends State<ViewOnceMessageCard> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = ZevColors.isThemeDark(context);
+
     if (_isOpened) {
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         decoration: BoxDecoration(
           color: widget.isMine
               ? Colors.white.withValues(alpha: 0.15)
-              : const Color(0xFFF1F5F9),
+              : (isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9)),
           borderRadius: BorderRadius.circular(14),
           border: Border.all(
             color: widget.isMine
                 ? Colors.white.withValues(alpha: 0.25)
-                : const Color(0xFFE2E8F0),
+                : (isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0)),
           ),
         ),
         child: Row(
@@ -59,7 +62,7 @@ class _ViewOnceMessageCardState extends State<ViewOnceMessageCard> {
               size: 19,
               color: widget.isMine
                   ? Colors.white.withValues(alpha: 0.65)
-                  : const Color(0xFF94A3B8),
+                  : (isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8)),
             ),
             const SizedBox(width: 8),
             Text(
@@ -70,7 +73,7 @@ class _ViewOnceMessageCardState extends State<ViewOnceMessageCard> {
                 fontWeight: FontWeight.w600,
                 color: widget.isMine
                     ? Colors.white.withValues(alpha: 0.75)
-                    : const Color(0xFF64748B),
+                    : (isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B)),
               ),
             ),
           ],
@@ -103,7 +106,7 @@ class _ViewOnceMessageCardState extends State<ViewOnceMessageCard> {
         decoration: BoxDecoration(
           color: widget.isMine
               ? Colors.white.withValues(alpha: 0.22)
-              : const Color(0xFFEFF6FF),
+              : (isDark ? const Color(0xFF1A2234) : const Color(0xFFEFF6FF)),
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
             color: widget.isMine
@@ -115,7 +118,9 @@ class _ViewOnceMessageCardState extends State<ViewOnceMessageCard> {
             BoxShadow(
               color: widget.isMine
                   ? Colors.black.withValues(alpha: 0.08)
-                  : const Color(0xFF0284C7).withValues(alpha: 0.08),
+                  : (isDark
+                      ? Colors.black.withValues(alpha: 0.2)
+                      : const Color(0xFF0284C7).withValues(alpha: 0.08)),
               blurRadius: 8,
               offset: const Offset(0, 2),
             ),
@@ -163,7 +168,11 @@ class _ViewOnceMessageCardState extends State<ViewOnceMessageCard> {
                   style: TextStyle(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w800,
-                    color: widget.isMine ? Colors.white : const Color(0xFF0F172A),
+                    color: widget.isMine
+                        ? Colors.white
+                        : (isDark
+                            ? const Color(0xFFF8FAFC)
+                            : const Color(0xFF0F172A)),
                   ),
                 ),
                 const SizedBox(height: 2),
@@ -174,7 +183,9 @@ class _ViewOnceMessageCardState extends State<ViewOnceMessageCard> {
                     fontWeight: FontWeight.w500,
                     color: widget.isMine
                         ? Colors.white.withValues(alpha: 0.8)
-                        : const Color(0xFF64748B),
+                        : (isDark
+                            ? const Color(0xFF94A3B8)
+                            : const Color(0xFF64748B)),
                   ),
                 ),
               ],

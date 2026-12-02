@@ -39,6 +39,8 @@ class _ZevCoinsScreenState extends State<ZevCoinsScreen>
   final _client = Supabase.instance.client;
   late TabController _tabController;
 
+  bool get _isDark => mounted && Theme.of(context).brightness == Brightness.dark;
+
   int _coinsBalance = 0;
   double _earningsUsd = 0.0;
   int _creatorEarningsCoins = 0;
@@ -184,30 +186,33 @@ class _ZevCoinsScreenState extends State<ZevCoinsScreen>
   Widget build(BuildContext context) {
     final screenWidth = MediaQuery.sizeOf(context).width;
     final isDesktop = screenWidth >= 720;
+    final isDark = _isDark;
 
     final mainScaffold = Scaffold(
-      backgroundColor: const Color(0xFFF3F6FB),
+      backgroundColor: isDark ? const Color(0xFF0B0F19) : const Color(0xFFF3F6FB),
       appBar: PreferredSize(
         preferredSize: const Size.fromHeight(114),
         child: ClipRect(
           child: BackdropFilter(
             filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
             child: AppBar(
-              backgroundColor: Colors.white.withValues(alpha: 0.75),
+              backgroundColor: isDark
+                  ? const Color(0xFF0B0F19).withValues(alpha: 0.85)
+                  : Colors.white.withValues(alpha: 0.75),
               elevation: 0,
               surfaceTintColor: Colors.transparent,
               leading: IconButton(
-                icon: const Icon(
+                icon: Icon(
                   Icons.arrow_back_ios_new_rounded,
-                  color: ZevColors.deepNavy,
+                  color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                   size: 20,
                 ),
                 onPressed: () => Navigator.pop(context),
               ),
-              title: const Text(
+              title: Text(
                 "ZEV Wallet & Coins",
                 style: TextStyle(
-                  color: ZevColors.deepNavy,
+                  color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                   fontWeight: FontWeight.w900,
                   fontSize: 18,
                   letterSpacing: -0.3,
@@ -216,9 +221,9 @@ class _ZevCoinsScreenState extends State<ZevCoinsScreen>
               centerTitle: true,
               actions: [
                 IconButton(
-                  icon: const Icon(
+                  icon: Icon(
                     Icons.refresh_rounded,
-                    color: ZevColors.textMuted,
+                    color: isDark ? const Color(0xFF94A3B8) : ZevColors.textMuted,
                     size: 22,
                   ),
                   tooltip: "Refresh Balance",
@@ -235,12 +240,21 @@ class _ZevCoinsScreenState extends State<ZevCoinsScreen>
                   margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
                   padding: const EdgeInsets.all(4),
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.60),
+                    color: isDark
+                        ? const Color(0xFF131927).withValues(alpha: 0.80)
+                        : Colors.white.withValues(alpha: 0.60),
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: Colors.white.withValues(alpha: 0.85), width: 1.2),
+                    border: Border.all(
+                      color: isDark
+                          ? const Color(0xFF1E293B)
+                          : Colors.white.withValues(alpha: 0.85),
+                      width: 1.2,
+                    ),
                     boxShadow: [
                       BoxShadow(
-                        color: const Color(0xFF00D4FF).withValues(alpha: 0.08),
+                        color: isDark
+                            ? Colors.black.withValues(alpha: 0.25)
+                            : const Color(0xFF00D4FF).withValues(alpha: 0.08),
                         blurRadius: 10,
                         offset: const Offset(0, 2),
                       ),
@@ -249,8 +263,10 @@ class _ZevCoinsScreenState extends State<ZevCoinsScreen>
                   child: TabBar(
                     controller: _tabController,
                     indicator: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [Colors.white, Color(0xFFF8FAFC)],
+                      gradient: LinearGradient(
+                        colors: isDark
+                            ? [const Color(0xFF1A2234), const Color(0xFF131927)]
+                            : [Colors.white, const Color(0xFFF8FAFC)],
                       ),
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
@@ -259,20 +275,20 @@ class _ZevCoinsScreenState extends State<ZevCoinsScreen>
                       ),
                       boxShadow: [
                         BoxShadow(
-                          color: const Color(0xFF00D4FF).withValues(alpha: 0.18),
+                          color: const Color(0xFF00D4FF).withValues(alpha: isDark ? 0.12 : 0.18),
                           blurRadius: 8,
                           offset: const Offset(0, 2),
                         ),
                         BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.04),
+                          color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.04),
                           blurRadius: 4,
                         ),
                       ],
                     ),
                     indicatorSize: TabBarIndicatorSize.tab,
                     dividerColor: Colors.transparent,
-                    labelColor: ZevColors.deepNavy,
-                    unselectedLabelColor: ZevColors.textMuted,
+                    labelColor: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
+                    unselectedLabelColor: isDark ? const Color(0xFF64748B) : ZevColors.textMuted,
                     labelStyle: const TextStyle(
                       fontWeight: FontWeight.w900,
                       fontSize: 13,
@@ -315,15 +331,21 @@ class _ZevCoinsScreenState extends State<ZevCoinsScreen>
           // Ambient Layer with Mesh Glow Blobs
           Positioned.fill(
             child: Container(
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 gradient: LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
-                  colors: [
-                    Color(0xFFF3F7FC),
-                    Color(0xFFE9F0F8),
-                    Color(0xFFF5F9FD),
-                  ],
+                  colors: isDark
+                      ? [
+                          const Color(0xFF0B0F19),
+                          const Color(0xFF0F172A),
+                          const Color(0xFF0B0F19),
+                        ]
+                      : [
+                          const Color(0xFFF3F7FC),
+                          const Color(0xFFE9F0F8),
+                          const Color(0xFFF5F9FD),
+                        ],
                 ),
               ),
             ),
@@ -338,7 +360,7 @@ class _ZevCoinsScreenState extends State<ZevCoinsScreen>
                 shape: BoxShape.circle,
                 gradient: RadialGradient(
                   colors: [
-                    const Color(0xFF00D4FF).withValues(alpha: 0.16),
+                    const Color(0xFF00D4FF).withValues(alpha: isDark ? 0.08 : 0.16),
                     const Color(0xFF00D4FF).withValues(alpha: 0.0),
                   ],
                 ),
@@ -355,7 +377,7 @@ class _ZevCoinsScreenState extends State<ZevCoinsScreen>
                 shape: BoxShape.circle,
                 gradient: RadialGradient(
                   colors: [
-                    const Color(0xFF536DFE).withValues(alpha: 0.14),
+                    const Color(0xFF536DFE).withValues(alpha: isDark ? 0.08 : 0.14),
                     const Color(0xFF536DFE).withValues(alpha: 0.0),
                   ],
                 ),
@@ -384,7 +406,7 @@ class _ZevCoinsScreenState extends State<ZevCoinsScreen>
     }
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF1F5F9),
+      backgroundColor: isDark ? const Color(0xFF0B0F19) : const Color(0xFFF1F5F9),
       body: Row(
         children: [
           ZevDesktopSidebar(
@@ -414,6 +436,7 @@ class _ZevCoinsScreenState extends State<ZevCoinsScreen>
   // 1. COINS TAB: Clean, informational, with Web Recharge button (NO package grid)
   // ===========================================================================
   Widget _buildCoinsTab() {
+    final isDark = _isDark;
     return RefreshIndicator(
       color: ZevColors.primaryBlue,
       onRefresh: _fetchBalances,
@@ -436,19 +459,28 @@ class _ZevCoinsScreenState extends State<ZevCoinsScreen>
                     gradient: LinearGradient(
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
-                      colors: [
-                        Colors.white.withValues(alpha: 0.88),
-                        Colors.white.withValues(alpha: 0.62),
-                      ],
+                      colors: isDark
+                          ? [
+                              const Color(0xFF131927).withValues(alpha: 0.95),
+                              const Color(0xFF0F172A).withValues(alpha: 0.85),
+                            ]
+                          : [
+                              Colors.white.withValues(alpha: 0.88),
+                              Colors.white.withValues(alpha: 0.62),
+                            ],
                     ),
                     borderRadius: BorderRadius.circular(28),
                     border: Border.all(
-                      color: Colors.white.withValues(alpha: 0.95),
+                      color: isDark
+                          ? const Color(0xFF1E293B)
+                          : Colors.white.withValues(alpha: 0.95),
                       width: 1.5,
                     ),
                     boxShadow: [
                       BoxShadow(
-                        color: const Color(0xFF00D4FF).withValues(alpha: 0.09),
+                        color: isDark
+                            ? Colors.black.withValues(alpha: 0.3)
+                            : const Color(0xFF00D4FF).withValues(alpha: 0.09),
                         blurRadius: 24,
                         offset: const Offset(0, 10),
                       ),
@@ -478,12 +510,12 @@ class _ZevCoinsScreenState extends State<ZevCoinsScreen>
                     child: const Text('🪙', style: TextStyle(fontSize: 38)),
                   ),
                   const SizedBox(height: 16),
-                  const Text(
+                  Text(
                     "Virtual Coins Balance",
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w800,
-                      color: ZevColors.textMuted,
+                      color: isDark ? const Color(0xFF94A3B8) : ZevColors.textMuted,
                       letterSpacing: 0.5,
                     ),
                   ),
@@ -502,10 +534,10 @@ class _ZevCoinsScreenState extends State<ZevCoinsScreen>
                         )
                       : Text(
                           _coinsBalance.toString(),
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 46,
                             fontWeight: FontWeight.w900,
-                            color: ZevColors.deepNavy,
+                            color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                             letterSpacing: -1.2,
                           ),
                         ),
@@ -516,9 +548,9 @@ class _ZevCoinsScreenState extends State<ZevCoinsScreen>
                       vertical: 5,
                     ),
                     decoration: BoxDecoration(
-                      color: ZevColors.softSurface,
+                      color: isDark ? const Color(0xFF1A2234) : ZevColors.softSurface,
                       borderRadius: BorderRadius.circular(999),
-                      border: Border.all(color: ZevColors.border),
+                      border: Border.all(color: isDark ? const Color(0xFF1E293B) : ZevColors.border),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
@@ -531,10 +563,10 @@ class _ZevCoinsScreenState extends State<ZevCoinsScreen>
                         const SizedBox(width: 6),
                         Text(
                           "≈ \$${(_coinsBalance * 0.01414).toStringAsFixed(2)} USD • Ready for Live Gifts & Tips",
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 11.5,
                             fontWeight: FontWeight.w800,
-                            color: Color(0xFF0F172A),
+                            color: isDark ? const Color(0xFF38BDF8) : const Color(0xFF0F172A),
                           ),
                         ),
                       ],
@@ -593,12 +625,12 @@ class _ZevCoinsScreenState extends State<ZevCoinsScreen>
             Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: isDark ? const Color(0xFF131927) : Colors.white,
                 borderRadius: BorderRadius.circular(24),
-                border: Border.all(color: ZevColors.border),
+                border: Border.all(color: isDark ? const Color(0xFF1E293B) : ZevColors.border),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.03),
+                    color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.03),
                     blurRadius: 12,
                     offset: const Offset(0, 4),
                   ),
@@ -607,34 +639,37 @@ class _ZevCoinsScreenState extends State<ZevCoinsScreen>
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Row(
+                  Row(
                     children: [
-                      Icon(Icons.stars_rounded, color: Color(0xFF0284C7), size: 22),
-                      SizedBox(width: 10),
+                      const Icon(Icons.stars_rounded, color: Color(0xFF0284C7), size: 22),
+                      const SizedBox(width: 10),
                       Text(
                         "How ZEV Coins Work",
                         style: TextStyle(
                           fontSize: 14.5,
                           fontWeight: FontWeight.w900,
-                          color: ZevColors.deepNavy,
+                          color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                         ),
                       ),
                     ],
                   ),
                   const SizedBox(height: 12),
                   _buildInfoItem(
+                    isDark: isDark,
                     icon: Icons.card_giftcard_rounded,
                     title: "Livestream Gifting & Tipping",
                     desc: "Send animated virtual gifts in live video and audio streams to support your favorite creators.",
                   ),
-                  const Divider(height: 20, color: Color(0xFFF1F5F9)),
+                  Divider(height: 20, color: isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9)),
                   _buildInfoItem(
+                    isDark: isDark,
                     icon: Icons.percent_rounded,
                     title: "0% App Store Commissions on Web",
                     desc: "By topping up on pay.zevapp.com, you bypass Apple and Google's 30% cut and receive up to 30% more coins for your money.",
                   ),
-                  const Divider(height: 20, color: Color(0xFFF1F5F9)),
+                  Divider(height: 20, color: isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9)),
                   _buildInfoItem(
+                    isDark: isDark,
                     icon: Icons.account_balance_wallet_rounded,
                     title: "Instant Global Payment Methods",
                     desc: "Securely pay with Credit/Debit Cards (Visa & Mastercard), PayPal, and Crypto (USDT TRC-20, BTC, TON, Solana).",
@@ -649,9 +684,9 @@ class _ZevCoinsScreenState extends State<ZevCoinsScreen>
             Container(
               padding: const EdgeInsets.all(18),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: isDark ? const Color(0xFF131927) : Colors.white,
                 borderRadius: BorderRadius.circular(22),
-                border: Border.all(color: ZevColors.border),
+                border: Border.all(color: isDark ? const Color(0xFF1E293B) : ZevColors.border),
               ),
               child: Row(
                 children: [
@@ -659,17 +694,17 @@ class _ZevCoinsScreenState extends State<ZevCoinsScreen>
                     width: 44,
                     height: 44,
                     decoration: BoxDecoration(
-                      color: const Color(0xFFEDF2F7),
+                      color: isDark ? const Color(0xFF1A2234) : const Color(0xFFEDF2F7),
                       borderRadius: BorderRadius.circular(14),
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.payments_rounded,
-                      color: ZevColors.deepNavy,
+                      color: isDark ? const Color(0xFF00D4FF) : ZevColors.deepNavy,
                       size: 22,
                     ),
                   ),
                   const SizedBox(width: 14),
-                  const Expanded(
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -678,14 +713,14 @@ class _ZevCoinsScreenState extends State<ZevCoinsScreen>
                           style: TextStyle(
                             fontSize: 13.5,
                             fontWeight: FontWeight.w900,
-                            color: ZevColors.deepNavy,
+                            color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                           ),
                         ),
                         Text(
                           "Convert received gift coins into cash and withdraw via Bank, HesabPay, Crypto or PayPal.",
                           style: TextStyle(
                             fontSize: 11.5,
-                            color: ZevColors.textSecondary,
+                            color: isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary,
                           ),
                         ),
                       ],
@@ -695,8 +730,8 @@ class _ZevCoinsScreenState extends State<ZevCoinsScreen>
                   ElevatedButton(
                     onPressed: () => _navigateToPayout(),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: ZevColors.deepNavy,
-                      foregroundColor: Colors.white,
+                      backgroundColor: isDark ? const Color(0xFF00D4FF) : ZevColors.deepNavy,
+                      foregroundColor: isDark ? const Color(0xFF0B0F19) : Colors.white,
                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                       textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900),
@@ -714,6 +749,7 @@ class _ZevCoinsScreenState extends State<ZevCoinsScreen>
   }
 
   Widget _buildInfoItem({
+    required bool isDark,
     required IconData icon,
     required String title,
     required String desc,
@@ -729,18 +765,18 @@ class _ZevCoinsScreenState extends State<ZevCoinsScreen>
             children: [
               Text(
                 title,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w800,
-                  color: ZevColors.deepNavy,
+                  color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                 ),
               ),
               const SizedBox(height: 2),
               Text(
                 desc,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 11.5,
-                  color: ZevColors.textSecondary,
+                  color: isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary,
                   height: 1.4,
                 ),
               ),
@@ -755,6 +791,7 @@ class _ZevCoinsScreenState extends State<ZevCoinsScreen>
   // 2. CREATOR CASHOUT TAB: Withdrawable Earnings & Direct Payout Access
   // ===========================================================================
   Widget _buildEarningsTab() {
+    final isDark = _isDark;
     return RefreshIndicator(
       color: ZevColors.primaryBlue,
       onRefresh: _fetchBalances,
@@ -772,9 +809,15 @@ class _ZevCoinsScreenState extends State<ZevCoinsScreen>
                 margin: const EdgeInsets.only(bottom: 16),
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFEF3C7),
+                  color: isDark
+                      ? const Color(0xFF78350F).withValues(alpha: 0.25)
+                      : const Color(0xFFFEF3C7),
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: const Color(0xFFFDE68A)),
+                  border: Border.all(
+                    color: isDark
+                        ? const Color(0xFFB45309).withValues(alpha: 0.5)
+                        : const Color(0xFFFDE68A),
+                  ),
                 ),
                 child: Row(
                   children: [
@@ -788,19 +831,19 @@ class _ZevCoinsScreenState extends State<ZevCoinsScreen>
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
+                          Text(
                             "Payout Request In Progress",
                             style: TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.w900,
-                              color: Color(0xFF92400E),
+                              color: isDark ? const Color(0xFFFDE68A) : const Color(0xFF92400E),
                             ),
                           ),
                           Text(
                             "${_pendingPayouts.length} request(s) under admin review. Tap to check status.",
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 11.5,
-                              color: Color(0xFFB45309),
+                              color: isDark ? const Color(0xFFFCD34D) : const Color(0xFFB45309),
                             ),
                           ),
                         ],
@@ -809,7 +852,7 @@ class _ZevCoinsScreenState extends State<ZevCoinsScreen>
                     TextButton(
                       onPressed: () => _navigateToPayout(initialTab: 2),
                       style: TextButton.styleFrom(
-                        foregroundColor: const Color(0xFFB45309),
+                        foregroundColor: isDark ? const Color(0xFFFDE68A) : const Color(0xFFB45309),
                         padding: const EdgeInsets.symmetric(horizontal: 10),
                       ),
                       child: const Text(
@@ -833,19 +876,28 @@ class _ZevCoinsScreenState extends State<ZevCoinsScreen>
                     gradient: LinearGradient(
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
-                      colors: [
-                        Colors.white.withValues(alpha: 0.88),
-                        Colors.white.withValues(alpha: 0.62),
-                      ],
+                      colors: isDark
+                          ? [
+                              const Color(0xFF131927).withValues(alpha: 0.95),
+                              const Color(0xFF0F172A).withValues(alpha: 0.85),
+                            ]
+                          : [
+                              Colors.white.withValues(alpha: 0.88),
+                              Colors.white.withValues(alpha: 0.62),
+                            ],
                     ),
                     borderRadius: BorderRadius.circular(28),
                     border: Border.all(
-                      color: Colors.white.withValues(alpha: 0.95),
+                      color: isDark
+                          ? const Color(0xFF1E293B)
+                          : Colors.white.withValues(alpha: 0.95),
                       width: 1.5,
                     ),
                     boxShadow: [
                       BoxShadow(
-                        color: const Color(0xFF00D4FF).withValues(alpha: 0.09),
+                        color: isDark
+                            ? Colors.black.withValues(alpha: 0.3)
+                            : const Color(0xFF00D4FF).withValues(alpha: 0.09),
                         blurRadius: 24,
                         offset: const Offset(0, 10),
                       ),
@@ -875,12 +927,12 @@ class _ZevCoinsScreenState extends State<ZevCoinsScreen>
                     child: const Text('💎', style: TextStyle(fontSize: 36)),
                   ),
                   const SizedBox(height: 16),
-                  const Text(
+                  Text(
                     "Creator Withdrawable Earnings",
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w800,
-                      color: ZevColors.textMuted,
+                      color: isDark ? const Color(0xFF94A3B8) : ZevColors.textMuted,
                       letterSpacing: 0.5,
                     ),
                   ),
@@ -899,10 +951,10 @@ class _ZevCoinsScreenState extends State<ZevCoinsScreen>
                         )
                       : Text(
                           "\$${_earningsUsd.toStringAsFixed(2)} USD",
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 44,
                             fontWeight: FontWeight.w900,
-                            color: ZevColors.deepNavy,
+                            color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                             letterSpacing: -1.2,
                           ),
                         ),
@@ -913,16 +965,16 @@ class _ZevCoinsScreenState extends State<ZevCoinsScreen>
                       vertical: 5,
                     ),
                     decoration: BoxDecoration(
-                      color: ZevColors.softSurface,
+                      color: isDark ? const Color(0xFF1A2234) : ZevColors.softSurface,
                       borderRadius: BorderRadius.circular(999),
-                      border: Border.all(color: ZevColors.border),
+                      border: Border.all(color: isDark ? const Color(0xFF1E293B) : ZevColors.border),
                     ),
                     child: Text(
                       "$_coinsBalance Coins Available (All-time: $_creatorEarningsCoins)",
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 11.5,
                         fontWeight: FontWeight.w800,
-                        color: ZevColors.deepNavy,
+                        color: isDark ? const Color(0xFF38BDF8) : ZevColors.deepNavy,
                       ),
                     ),
                   ),
@@ -940,29 +992,37 @@ class _ZevCoinsScreenState extends State<ZevCoinsScreen>
               child: Container(
                 height: 58,
                 decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [ZevColors.deepNavy, Color(0xFF1E293B)],
+                  gradient: LinearGradient(
+                    colors: isDark
+                        ? [const Color(0xFF00D4FF), const Color(0xFF0284C7)]
+                        : [ZevColors.deepNavy, const Color(0xFF1E293B)],
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                   ),
                   borderRadius: BorderRadius.circular(20),
                   boxShadow: [
                     BoxShadow(
-                      color: ZevColors.deepNavy.withValues(alpha: 0.3),
+                      color: isDark
+                          ? const Color(0xFF00D4FF).withValues(alpha: 0.35)
+                          : ZevColors.deepNavy.withValues(alpha: 0.3),
                       blurRadius: 16,
                       offset: const Offset(0, 6),
                     ),
                   ],
                 ),
-                child: const Row(
+                child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(Icons.account_balance_wallet_rounded, color: ZevColors.primaryBlue, size: 24),
-                    SizedBox(width: 10),
+                    Icon(
+                      Icons.account_balance_wallet_rounded,
+                      color: isDark ? const Color(0xFF0B0F19) : ZevColors.primaryBlue,
+                      size: 24,
+                    ),
+                    const SizedBox(width: 10),
                     Text(
                       "Withdraw Earnings (Bank, HesabPay, Crypto)",
                       style: TextStyle(
-                        color: Colors.white,
+                        color: isDark ? const Color(0xFF0B0F19) : Colors.white,
                         fontSize: 15,
                         fontWeight: FontWeight.w900,
                         letterSpacing: 0.2,
@@ -984,8 +1044,8 @@ class _ZevCoinsScreenState extends State<ZevCoinsScreen>
                 style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5),
               ),
               style: OutlinedButton.styleFrom(
-                foregroundColor: ZevColors.deepNavy,
-                side: const BorderSide(color: Color(0xFFCBD5E1)),
+                foregroundColor: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
+                side: BorderSide(color: isDark ? const Color(0xFF1E293B) : const Color(0xFFCBD5E1)),
                 padding: const EdgeInsets.symmetric(vertical: 14),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(16),
@@ -999,12 +1059,12 @@ class _ZevCoinsScreenState extends State<ZevCoinsScreen>
             Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: isDark ? const Color(0xFF131927) : Colors.white,
                 borderRadius: BorderRadius.circular(24),
-                border: Border.all(color: ZevColors.border),
+                border: Border.all(color: isDark ? const Color(0xFF1E293B) : ZevColors.border),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.03),
+                    color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.03),
                     blurRadius: 10,
                     offset: const Offset(0, 3),
                   ),
@@ -1013,32 +1073,32 @@ class _ZevCoinsScreenState extends State<ZevCoinsScreen>
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Row(
+                  Row(
                     children: [
-                      Icon(
+                      const Icon(
                         Icons.pie_chart_outline_rounded,
                         color: Color(0xFF0284C7),
                         size: 20,
                       ),
-                      SizedBox(width: 8),
+                      const SizedBox(width: 8),
                       Text(
                         "40% Creator Revenue Share",
                         style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w800,
-                          color: ZevColors.deepNavy,
+                          color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                         ),
                       ),
                     ],
                   ),
                   const SizedBox(height: 10),
-                  const Text(
+                  Text(
                     "• 40% Direct Creator Share: You receive 40% of the coins sent to you directly into your wallet.\n"
                     "• Spend or Cash Out: Use your coins directly in the app or cash them out to your bank account, HesabPay, crypto wallet or PayPal.\n"
                     "• 60% Platform Share: Reinvested into ultra-low latency 4K livestreaming, Agora servers, and global payments.",
                     style: TextStyle(
                       fontSize: 12,
-                      color: ZevColors.textSecondary,
+                      color: isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary,
                       height: 1.5,
                     ),
                   ),
@@ -1049,12 +1109,12 @@ class _ZevCoinsScreenState extends State<ZevCoinsScreen>
             const SizedBox(height: 22),
 
             // Recent Received Gifts List
-            const Text(
+            Text(
               "Recent Received Gifts",
               style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w800,
-                color: ZevColors.deepNavy,
+                color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
               ),
             ),
             const SizedBox(height: 10),
@@ -1062,14 +1122,14 @@ class _ZevCoinsScreenState extends State<ZevCoinsScreen>
               Container(
                 padding: const EdgeInsets.all(24),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: isDark ? const Color(0xFF131927) : Colors.white,
                   borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: ZevColors.border),
+                  border: Border.all(color: isDark ? const Color(0xFF1E293B) : ZevColors.border),
                 ),
-                child: const Center(
+                child: Center(
                   child: Text(
                     "No gifts received yet. Start a livestream to earn!",
-                    style: TextStyle(fontSize: 12.5, color: ZevColors.textMuted),
+                    style: TextStyle(fontSize: 12.5, color: isDark ? const Color(0xFF64748B) : ZevColors.textMuted),
                   ),
                 ),
               )
@@ -1090,9 +1150,9 @@ class _ZevCoinsScreenState extends State<ZevCoinsScreen>
                     vertical: 12,
                   ),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: isDark ? const Color(0xFF131927) : Colors.white,
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: ZevColors.border),
+                    border: Border.all(color: isDark ? const Color(0xFF1E293B) : ZevColors.border),
                   ),
                   child: Row(
                     children: [
@@ -1104,17 +1164,17 @@ class _ZevCoinsScreenState extends State<ZevCoinsScreen>
                           children: [
                             Text(
                               "$giftName from @$senderName",
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w800,
-                                color: ZevColors.deepNavy,
+                                color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                               ),
                             ),
                             Text(
                               "$coins Coins sent (You received $receiverCoins Coins)",
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 11,
-                                color: ZevColors.textMuted,
+                                color: isDark ? const Color(0xFF64748B) : ZevColors.textMuted,
                               ),
                             ),
                           ],
@@ -1122,10 +1182,10 @@ class _ZevCoinsScreenState extends State<ZevCoinsScreen>
                       ),
                       Text(
                         "+$receiverCoins 🪙",
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w900,
-                          color: Color(0xFF0284C7),
+                          color: isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7),
                         ),
                       ),
                     ],
