@@ -822,6 +822,7 @@ class _GoogleProfileCompletionScreenState
                     controller: _bioCtrl,
                     prefixIcon: Icons.info_outline_rounded,
                     maxLines: 3,
+                    maxLength: 200,
                   ),
 
                   const SizedBox(height: 32),

@@ -1467,6 +1467,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
           controller: _bioCtrl,
           prefixIcon: Icons.edit_note_rounded,
           maxLines: 2,
+          maxLength: 200,
         ),
 
         const SizedBox(height: 16),

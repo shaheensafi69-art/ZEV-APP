@@ -24,6 +24,8 @@ class DirectMessageModel {
   final DateTime? deletedAt;
   final List<String> deletedForUserIds;
   final DateTime createdAt;
+  final bool isPinned;
+  final DateTime? pinnedAt;
 
   // Client-only offline queue / retry metadata
   final String localSendState; // 'sending' | 'sent' | 'failed'
@@ -52,6 +54,8 @@ class DirectMessageModel {
     this.deletedAt,
     this.deletedForUserIds = const [],
     required this.createdAt,
+    this.isPinned = false,
+    this.pinnedAt,
     this.localSendState = 'sent',
     this.localFilePath,
     this.localError,
@@ -151,6 +155,8 @@ class DirectMessageModel {
     DateTime? deletedAt,
     List<String>? deletedForUserIds,
     DateTime? createdAt,
+    bool? isPinned,
+    DateTime? pinnedAt,
     String? localSendState,
     String? localFilePath,
     String? localError,
@@ -177,6 +183,8 @@ class DirectMessageModel {
       deletedAt: deletedAt ?? this.deletedAt,
       deletedForUserIds: deletedForUserIds ?? this.deletedForUserIds,
       createdAt: createdAt ?? this.createdAt,
+      isPinned: isPinned ?? this.isPinned,
+      pinnedAt: pinnedAt ?? this.pinnedAt,
       localSendState: localSendState ?? this.localSendState,
       localFilePath: localFilePath ?? this.localFilePath,
       localError: localError ?? this.localError,
@@ -221,6 +229,8 @@ class DirectMessageModel {
       deletedAt: DateTime.tryParse(map['deleted_at']?.toString() ?? ''),
       deletedForUserIds: deletedFor,
       createdAt: DateTime.tryParse(map['created_at']?.toString() ?? '') ?? DateTime.now(),
+      isPinned: map['is_pinned'] == true,
+      pinnedAt: DateTime.tryParse(map['pinned_at']?.toString() ?? ''),
       localSendState: map['local_send_state']?.toString() ?? 'sent',
       localFilePath: map['local_file_path']?.toString(),
       localError: map['local_error']?.toString(),
@@ -250,6 +260,8 @@ class DirectMessageModel {
       'deleted_at': deletedAt?.toIso8601String(),
       'deleted_for_user_ids': deletedForUserIds,
       'created_at': createdAt.toIso8601String(),
+      if (isPinned) 'is_pinned': true,
+      if (pinnedAt != null) 'pinned_at': pinnedAt?.toIso8601String(),
       'local_send_state': localSendState,
       if (localFilePath != null) 'local_file_path': localFilePath,
       if (localError != null) 'local_error': localError,

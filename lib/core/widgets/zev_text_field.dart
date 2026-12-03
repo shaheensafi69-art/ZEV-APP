@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../theme/zev_theme.dart';
 import '../utils/text_direction_helper.dart';
 
@@ -15,6 +16,8 @@ class ZevTextField extends StatefulWidget {
   final TextInputType keyboardType;
   final TextInputAction textInputAction;
   final int maxLines;
+  final int? maxLength;
+  final List<TextInputFormatter>? inputFormatters;
   final bool isReadOnly;
   final VoidCallback? onTap;
   final Iterable<String>? autofillHints;
@@ -34,6 +37,8 @@ class ZevTextField extends StatefulWidget {
     this.keyboardType = TextInputType.text,
     this.textInputAction = TextInputAction.next,
     this.maxLines = 1,
+    this.maxLength,
+    this.inputFormatters,
     this.isReadOnly = false,
     this.onTap,
     this.autofillHints,
@@ -99,17 +104,48 @@ class _ZevTextFieldState extends State<ZevTextField> {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (widget.label.isNotEmpty) ...[
-          Text(
-            widget.label,
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-              color: _isFocused
-                  ? ZevColors.primaryBlue
-                  : (isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary),
-              letterSpacing: 0.3,
-            ),
+        if (widget.label.isNotEmpty || widget.maxLength != null) ...[
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              if (widget.label.isNotEmpty)
+                Text(
+                  widget.label,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: _isFocused
+                        ? ZevColors.primaryBlue
+                        : (isDark
+                            ? const Color(0xFF94A3B8)
+                            : ZevColors.textSecondary),
+                    letterSpacing: 0.3,
+                  ),
+                ),
+              if (widget.maxLength != null)
+                ValueListenableBuilder<TextEditingValue>(
+                  valueListenable: widget.controller,
+                  builder: (context, value, _) {
+                    final len = value.text.characters.length;
+                    final isAtLimit = len >= widget.maxLength!;
+                    final isNearLimit = len >= widget.maxLength! * 0.9;
+                    return Text(
+                      '$len / ${widget.maxLength}',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: isAtLimit
+                            ? const Color(0xFFEF4444)
+                            : (isNearLimit
+                                ? const Color(0xFFF59E0B)
+                                : (isDark
+                                    ? const Color(0xFF64748B)
+                                    : const Color(0xFF94A3B8))),
+                      ),
+                    );
+                  },
+                ),
+            ],
           ),
           const SizedBox(height: 6),
         ],
@@ -147,6 +183,11 @@ class _ZevTextFieldState extends State<ZevTextField> {
             textInputAction: widget.textInputAction,
             autofillHints: widget.autofillHints,
             maxLines: widget.maxLines,
+            inputFormatters: [
+              if (widget.maxLength != null)
+                LengthLimitingTextInputFormatter(widget.maxLength),
+              ...?widget.inputFormatters,
+            ],
             cursorColor: ZevColors.primaryBlue,
             onChanged: widget.onChanged,
             onSubmitted: widget.onSubmitted,

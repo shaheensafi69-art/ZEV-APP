@@ -1,9 +1,11 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/services/cloudflare_storage_service.dart';
@@ -40,6 +42,13 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   late final TextEditingController _websiteCtrl;
   late final TextEditingController _publicEmailCtrl;
   late final TextEditingController _publicPhoneCtrl;
+  late final TextEditingController _publicWhatsAppCtrl;
+  late final TextEditingController _publicTelegramCtrl;
+  late final TextEditingController _publicSmsCtrl;
+  late final TextEditingController _publicAddressCtrl;
+  late final TextEditingController _publicPortfolioCtrl;
+  late final TextEditingController _publicSupportUrlCtrl;
+  String _preferredContactMethod = 'any';
 
   String _selectedCategory = 'Digital Creator';
   String _selectedGender = 'Prefer not to say';
@@ -110,6 +119,35 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       text: p['public_phone'] ?? p['phone_number'] ?? '',
     );
 
+    final priv = p['privacy_settings'];
+    final Map<String, dynamic> contactMap =
+        (priv is Map && priv['contact_channels'] is Map)
+            ? Map<String, dynamic>.from(priv['contact_channels'] as Map)
+            : <String, dynamic>{};
+
+    _preferredContactMethod =
+        (contactMap['preferred_method'] ?? 'any').toString();
+    _publicWhatsAppCtrl = TextEditingController(
+      text: contactMap['whatsapp']?.toString() ?? '',
+    );
+    _publicTelegramCtrl = TextEditingController(
+      text: contactMap['telegram']?.toString() ?? '',
+    );
+    _publicSmsCtrl = TextEditingController(
+      text: contactMap['sms']?.toString() ?? '',
+    );
+    _publicAddressCtrl = TextEditingController(
+      text: contactMap['address']?.toString() ??
+          (p['location']?.toString() ?? ''),
+    );
+    _publicPortfolioCtrl = TextEditingController(
+      text: contactMap['portfolio']?.toString() ??
+          (p['website']?.toString() ?? ''),
+    );
+    _publicSupportUrlCtrl = TextEditingController(
+      text: contactMap['support_url']?.toString() ?? '',
+    );
+
     if (p['category'] != null && _categories.contains(p['category'])) {
       _selectedCategory = p['category'];
     }
@@ -150,6 +188,12 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     _websiteCtrl.dispose();
     _publicEmailCtrl.dispose();
     _publicPhoneCtrl.dispose();
+    _publicWhatsAppCtrl.dispose();
+    _publicTelegramCtrl.dispose();
+    _publicSmsCtrl.dispose();
+    _publicAddressCtrl.dispose();
+    _publicPortfolioCtrl.dispose();
+    _publicSupportUrlCtrl.dispose();
     super.dispose();
   }
 
@@ -792,20 +836,48 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
       // 3. Update Supabase profiles table
       final nowIso = DateTime.now().toUtc().toIso8601String();
+      final priv = widget.initialProfile['privacy_settings'];
+      final Map<String, dynamic> updatedPrivacy = (priv is Map)
+          ? Map<String, dynamic>.from(priv)
+          : <String, dynamic>{};
+
+      final updatedChannels = <String, dynamic>{
+        'preferred_method': _preferredContactMethod,
+        'email': _publicEmailCtrl.text.trim(),
+        'phone': _publicPhoneCtrl.text.trim(),
+        'whatsapp': _publicWhatsAppCtrl.text.trim(),
+        'telegram': _publicTelegramCtrl.text.trim(),
+        'sms': _publicSmsCtrl.text.trim(),
+        'address': _publicAddressCtrl.text.trim(),
+        'portfolio': _publicPortfolioCtrl.text.trim(),
+        'support_url': _publicSupportUrlCtrl.text.trim(),
+      };
+      updatedPrivacy['contact_channels'] = updatedChannels;
+
+      String bioText = _bioCtrl.text.trim();
+      if (bioText.characters.length > 200) {
+        bioText = bioText.characters.take(200).toString();
+      }
+
       final updateData = <String, dynamic>{
         'first_name': _firstNameCtrl.text.trim(),
         'last_name': _lastNameCtrl.text.trim(),
         'username': newUsername,
         'pronouns': _pronounsCtrl.text.trim(),
-        'bio': _bioCtrl.text.trim(),
-        'location': _locationCtrl.text.trim(),
-        'website': _websiteCtrl.text.trim(),
+        'bio': bioText,
+        'location': _locationCtrl.text.trim().isNotEmpty
+            ? _locationCtrl.text.trim()
+            : _publicAddressCtrl.text.trim(),
+        'website': _websiteCtrl.text.trim().isNotEmpty
+            ? _websiteCtrl.text.trim()
+            : _publicPortfolioCtrl.text.trim(),
         'category': _selectedCategory,
         'gender': _selectedGender,
         'show_category_on_profile': _showCategoryOnProfile,
         'show_contact_info': _showContactInfo,
         'public_email': _publicEmailCtrl.text.trim(),
         'public_phone': _publicPhoneCtrl.text.trim(),
+        'privacy_settings': updatedPrivacy,
         'avatar_url': finalAvatarUrl,
         'updated_at': nowIso,
       };
@@ -814,6 +886,15 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       }
 
       await supabase.from('profiles').update(updateData).eq('id', userId);
+
+      // Local storage backup for instant offline loading
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString(
+          'zev_contact_channels_$userId',
+          jsonEncode(updatedChannels),
+        );
+      } catch (_) {}
 
       // 4. Sync user_links (up to 5 links)
       if (_deletedLinkIds.isNotEmpty) {
@@ -1284,12 +1365,13 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                           ),
                           const SizedBox(height: 12),
 
-                          // Bio Multi-line
+                          // Bio Multi-line (Strict max 200 characters)
                           _buildClayInputField(
                             label: "Bio",
                             controller: _bioCtrl,
                             hint: "Share your passions, philosophy, or goals...",
                             maxLines: 3,
+                            maxLength: 200,
                             isSmall: isSmall,
                           ),
                           const SizedBox(height: 12),
@@ -1584,9 +1666,49 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                         depth: 3.5,
                         padding: EdgeInsets.all(isSmall ? 12 : 16),
                         child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
+                            Text(
+                              "PRIMARY / PREFERRED METHOD",
+                              style: TextStyle(
+                                fontSize: isSmall ? 10.5 : 11,
+                                fontWeight: FontWeight.w900,
+                                letterSpacing: 0.6,
+                                color: isDark
+                                    ? const Color(0xFF94A3B8)
+                                    : const Color(0xFF64748B),
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            SingleChildScrollView(
+                              scrollDirection: Axis.horizontal,
+                              physics: const BouncingScrollPhysics(),
+                              child: Row(
+                                children: [
+                                  _buildPreferredMethodChip('any', 'Any Method', Icons.all_inclusive_rounded, isDark),
+                                  const SizedBox(width: 6),
+                                  _buildPreferredMethodChip('whatsapp', 'WhatsApp', Icons.chat_rounded, isDark),
+                                  const SizedBox(width: 6),
+                                  _buildPreferredMethodChip('telegram', 'Telegram', Icons.send_rounded, isDark),
+                                  const SizedBox(width: 6),
+                                  _buildPreferredMethodChip('call', 'Direct Call', Icons.phone_rounded, isDark),
+                                  const SizedBox(width: 6),
+                                  _buildPreferredMethodChip('email', 'Email', Icons.email_rounded, isDark),
+                                  const SizedBox(width: 6),
+                                  _buildPreferredMethodChip('sms', 'SMS', Icons.sms_rounded, isDark),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 14),
+                            Divider(
+                              height: 1,
+                              color: isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9),
+                            ),
+                            const SizedBox(height: 14),
+
+                            // Public Business Email
                             _buildClayInputField(
-                              label: "Public Business Email",
+                              label: "Business Email",
                               controller: _publicEmailCtrl,
                               hint: "contact@example.com",
                               prefixIcon: Icons.email_outlined,
@@ -1594,12 +1716,80 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                               isSmall: isSmall,
                             ),
                             const SizedBox(height: 12),
+
+                            // Direct Phone Call
                             _buildClayInputField(
-                              label: "Public Phone / WhatsApp",
+                              label: "Direct Phone Call",
                               controller: _publicPhoneCtrl,
                               hint: "+93 79 ... or +1 ...",
                               prefixIcon: Icons.phone_outlined,
                               keyboardType: TextInputType.phone,
+                              isSmall: isSmall,
+                            ),
+                            const SizedBox(height: 12),
+
+                            // WhatsApp Number / Link
+                            _buildClayInputField(
+                              label: "WhatsApp Number / Link",
+                              controller: _publicWhatsAppCtrl,
+                              hint: "+93 79 ... or https://wa.me/...",
+                              prefixIcon: Icons.chat_bubble_outline_rounded,
+                              keyboardType: TextInputType.text,
+                              isSmall: isSmall,
+                            ),
+                            const SizedBox(height: 12),
+
+                            // Telegram Username / Link
+                            _buildClayInputField(
+                              label: "Telegram Username / Link",
+                              controller: _publicTelegramCtrl,
+                              hint: "@username or https://t.me/...",
+                              prefixIcon: Icons.send_outlined,
+                              keyboardType: TextInputType.text,
+                              isSmall: isSmall,
+                            ),
+                            const SizedBox(height: 12),
+
+                            // Direct SMS Number
+                            _buildClayInputField(
+                              label: "Direct SMS Number",
+                              controller: _publicSmsCtrl,
+                              hint: "+93 70 ...",
+                              prefixIcon: Icons.sms_outlined,
+                              keyboardType: TextInputType.phone,
+                              isSmall: isSmall,
+                            ),
+                            const SizedBox(height: 12),
+
+                            // Office / Business Address
+                            _buildClayInputField(
+                              label: "Office / Business Address",
+                              controller: _publicAddressCtrl,
+                              hint: "Building, Street, City / Kabul, AF",
+                              prefixIcon: Icons.location_on_outlined,
+                              keyboardType: TextInputType.streetAddress,
+                              isSmall: isSmall,
+                            ),
+                            const SizedBox(height: 12),
+
+                            // Official Website / Portfolio
+                            _buildClayInputField(
+                              label: "Official Website / Portfolio",
+                              controller: _publicPortfolioCtrl,
+                              hint: "https://mywebsite.com",
+                              prefixIcon: Icons.language_rounded,
+                              keyboardType: TextInputType.url,
+                              isSmall: isSmall,
+                            ),
+                            const SizedBox(height: 12),
+
+                            // Support / Booking URL
+                            _buildClayInputField(
+                              label: "Customer Support / Help Desk",
+                              controller: _publicSupportUrlCtrl,
+                              hint: "https://support.example.com",
+                              prefixIcon: Icons.support_agent_rounded,
+                              keyboardType: TextInputType.url,
                               isSmall: isSmall,
                             ),
                           ],
@@ -1670,6 +1860,60 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   // ---------------------------------------------------------------------------
   // Responsive Claymorphic Sub-Widgets
   // ---------------------------------------------------------------------------
+  Widget _buildPreferredMethodChip(
+    String code,
+    String label,
+    IconData icon,
+    bool isDark,
+  ) {
+    final isSelected = _preferredContactMethod == code;
+    return GestureDetector(
+      onTap: () {
+        HapticFeedback.selectionClick();
+        setState(() => _preferredContactMethod = code);
+      },
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(
+          color: isSelected
+              ? const Color(0xFF0284C7)
+              : (isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9)),
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(
+            color: isSelected
+                ? const Color(0xFF38BDF8)
+                : (isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0)),
+            width: 1,
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              icon,
+              size: 13,
+              color: isSelected
+                  ? Colors.white
+                  : (isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B)),
+            ),
+            const SizedBox(width: 5),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+                color: isSelected
+                    ? Colors.white
+                    : (isDark ? const Color(0xFFF1F5F9) : const Color(0xFF334155)),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildSectionHeader(String title, bool isSmall) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return Padding(
@@ -1695,7 +1939,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     Widget? prefixWidget,
     ValueChanged<String>? onChanged,
     int maxLines = 1,
+    int? maxLength,
     TextInputType keyboardType = TextInputType.text,
+    List<TextInputFormatter>? inputFormatters,
     required bool isSmall,
   }) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -1725,13 +1971,43 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: isSmall ? 10 : 11,
-              fontWeight: FontWeight.w800,
-              color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
-            ),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: isSmall ? 10 : 11,
+                  fontWeight: FontWeight.w800,
+                  color: isDark
+                      ? const Color(0xFF94A3B8)
+                      : const Color(0xFF64748B),
+                ),
+              ),
+              if (maxLength != null)
+                ValueListenableBuilder<TextEditingValue>(
+                  valueListenable: controller,
+                  builder: (context, value, _) {
+                    final count = value.text.characters.length;
+                    final isAtLimit = count >= maxLength;
+                    final isNearLimit = count >= maxLength * 0.9;
+                    return Text(
+                      '$count / $maxLength',
+                      style: TextStyle(
+                        fontSize: isSmall ? 9.5 : 10.5,
+                        fontWeight: FontWeight.w800,
+                        color: isAtLimit
+                            ? const Color(0xFFEF4444)
+                            : (isNearLimit
+                                ? const Color(0xFFF59E0B)
+                                : (isDark
+                                    ? const Color(0xFF64748B)
+                                    : const Color(0xFF94A3B8))),
+                      ),
+                    );
+                  },
+                ),
+            ],
           ),
           const SizedBox(height: 3),
           Row(
@@ -1745,7 +2021,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               ] else if (prefixIcon != null) ...[
                 Icon(prefixIcon,
                     size: 16,
-                    color: isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8)),
+                    color: isDark
+                        ? const Color(0xFF64748B)
+                        : const Color(0xFF94A3B8)),
                 const SizedBox(width: 8),
               ],
               if (prefixText != null) ...[
@@ -1764,15 +2042,24 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   onChanged: onChanged,
                   maxLines: maxLines,
                   keyboardType: keyboardType,
+                  inputFormatters: [
+                    if (maxLength != null)
+                      LengthLimitingTextInputFormatter(maxLength),
+                    ...?inputFormatters,
+                  ],
                   style: TextStyle(
                     fontSize: isSmall ? 13 : 14,
                     fontWeight: FontWeight.w700,
-                    color: isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A),
+                    color: isDark
+                        ? const Color(0xFFF8FAFC)
+                        : const Color(0xFF0F172A),
                   ),
                   decoration: InputDecoration(
                     hintText: hint,
                     hintStyle: TextStyle(
-                      color: isDark ? const Color(0xFF64748B) : const Color(0xFFCBD5E1),
+                      color: isDark
+                          ? const Color(0xFF64748B)
+                          : const Color(0xFFCBD5E1),
                       fontSize: isSmall ? 12 : 13,
                       fontWeight: FontWeight.w500,
                     ),

@@ -53,6 +53,13 @@ import 'package:url_launcher/url_launcher.dart';
 import '../widgets/zev_phone_action_buttons.dart';
 import 'zev_contact_picker_screen.dart';
 import 'zev_location_picker_screen.dart';
+import '../../../core/services/zev_ghost_mode_service.dart';
+import '../../../core/services/zev_voice_player_service.dart';
+import '../services/zev_pinned_messages_service.dart';
+import '../services/zev_scheduled_message_service.dart';
+import '../widgets/zev_pinned_message_banner.dart';
+import '../widgets/zev_schedule_picker_sheet.dart';
+import '../widgets/zev_scheduled_messages_sheet.dart';
 
 /// Light Clearmorphic Direct & Group Chat Conversation Screen for ZEV.
 class ChatConversationScreen extends StatefulWidget {
@@ -171,6 +178,10 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
   // Multi-message selection mode
   bool _isSelectionMode = false;
   final Set<String> _selectedMessageIds = {};
+
+  // Pinned Messages & Scheduled Messages
+  List<DirectMessageModel> _pinnedMessages = [];
+  int _scheduledCount = 0;
 
   // Search bar within conversation
   bool _showSearchBar = false;
@@ -764,6 +775,10 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
   }
 
   void _broadcastPeerAction(String action) {
+    if (ZevGhostModeService.instance.isGhostModeEnabled) {
+      // In Ghost Mode: never broadcast typing or recording presence to peers
+      return;
+    }
     final myId = ChatService.instance.currentUserId;
     if (myId == null || _conversationId.isEmpty) return;
     final myProfile = ChatCacheService.instance.getCachedProfile(myId);
@@ -1625,6 +1640,10 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
   }
 
   Future<void> _markIncomingMessagesAsRead() async {
+    if (ZevGhostModeService.instance.isGhostModeEnabled) {
+      // In Ghost Mode: never mark messages as read or broadcast read receipts
+      return;
+    }
     final myId = ChatService.instance.currentUserId;
     if (myId == null || _conversationId.isEmpty) return;
 
@@ -1674,11 +1693,41 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
           _isLoading = false;
         });
         await _fetchReactions();
+        await _loadPinnedMessages();
+        await _refreshScheduledCount();
       }
     } catch (e) {
       debugPrint('[ChatConversationScreen] _fetchMessages error: $e');
       if (mounted) setState(() => _isLoading = false);
     }
+  }
+
+  Future<void> _loadPinnedMessages() async {
+    if (_conversationId.isEmpty) return;
+    try {
+      final list = await ZevPinnedMessagesService.instance.getPinnedMessages(
+        _conversationId,
+        currentMessages: _messages,
+      );
+      if (mounted) {
+        setState(() {
+          _pinnedMessages = list;
+        });
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _refreshScheduledCount() async {
+    if (_conversationId.isEmpty) return;
+    try {
+      final count = await ZevScheduledMessageService.instance
+          .getPendingCountForConversation(_conversationId);
+      if (mounted) {
+        setState(() {
+          _scheduledCount = count;
+        });
+      }
+    } catch (_) {}
   }
 
   Future<void> _loadOlderMessages() async {
@@ -3707,6 +3756,30 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                           },
                         ),
                       ],
+                      if (!msg.isDeletedForEveryone && !msg.id.startsWith('temp_'))
+                        buildMenuTile(
+                          icon: _pinnedMessages.any((p) => p.id == msg.id)
+                              ? Icons.push_pin_outlined
+                              : Icons.push_pin_rounded,
+                          iconColor: const Color(0xFFF59E0B),
+                          iconBg: const Color(0xFFF59E0B).withValues(alpha: 0.12),
+                          title: _pinnedMessages.any((p) => p.id == msg.id)
+                              ? 'Unpin Message'
+                              : 'Pin Message',
+                          onTap: () async {
+                            Navigator.pop(ctx);
+                            final isPinned =
+                                _pinnedMessages.any((p) => p.id == msg.id);
+                            if (isPinned) {
+                              await ZevPinnedMessagesService.instance
+                                  .unpinMessage(_conversationId, msg.id);
+                            } else {
+                              await ZevPinnedMessagesService.instance
+                                  .pinMessage(_conversationId, msg);
+                            }
+                            await _loadPinnedMessages();
+                          },
+                        ),
                       if (canEdit)
                         buildMenuTile(
                           icon: Icons.edit_outlined,
@@ -3942,6 +4015,45 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
           children: [
             if (_showSearchBar) _buildInChatSearchBar(),
             if (_hasPendingRequest) _buildMessageRequestBanner(),
+            if (_pinnedMessages.isNotEmpty)
+              ZevPinnedMessageBanner(
+                pinnedMessages: _pinnedMessages,
+                currentUserId: myId,
+                onTapMessage: (msgId) => _jumpToMessage(msgId),
+                onUnpinMessage: (msgId) async {
+                  await ZevPinnedMessagesService.instance
+                      .unpinMessage(_conversationId, msgId);
+                  await _loadPinnedMessages();
+                },
+              ),
+            ValueListenableBuilder<bool>(
+              valueListenable: ZevGhostModeService.instance.ghostModeNotifier,
+              builder: (context, isGhost, _) {
+                if (!isGhost) return const SizedBox.shrink();
+                return Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                  color: const Color(0xFF6366F1).withValues(alpha: 0.12),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Text('👻', style: TextStyle(fontSize: 14)),
+                      const SizedBox(width: 8),
+                      Text(
+                        'Ghost Mode Active • Read receipts and typing status hidden',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: isDark
+                              ? const Color(0xFFA5B4FC)
+                              : const Color(0xFF4F46E5),
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
             if (_isListenActive && _isListenExpanded)
               ZevListenTogetherExpandedCard(
                 title: _listenTitle,
@@ -4782,6 +4894,37 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                       setState(() {});
                     }
                   }
+                } else if (val == 'ghost_mode') {
+                  final enabled =
+                      await ZevGhostModeService.instance.toggleGhostMode();
+                  if (mounted) {
+                    setState(() {});
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          enabled
+                              ? 'Ghost Mode Enabled: Read receipts and typing status are hidden'
+                              : 'Ghost Mode Disabled',
+                        ),
+                        behavior: SnackBarBehavior.floating,
+                      ),
+                    );
+                  }
+                } else if (val == 'scheduled') {
+                  ZevScheduledMessagesSheet.show(
+                    context,
+                    conversationId: _conversationId,
+                    onSendNow: (msg) async {
+                      await ZevScheduledMessageService.instance
+                          .dispatchNow(msg.id);
+                      await _refreshScheduledCount();
+                    },
+                    onDelete: (msg) async {
+                      await ZevScheduledMessageService.instance
+                          .cancelScheduled(msg.id);
+                      await _refreshScheduledCount();
+                    },
+                  );
                 } else if (val == 'profile') {
                   ProfileScreen.open(context, userId: widget.peerId);
                 } else if (val == 'block') {
@@ -4805,6 +4948,45 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                 final threadKey = widget.conversationId.isNotEmpty ? widget.conversationId : 'direct_${widget.peerId}';
                 final isLocked = ChatLockService.instance.isChatLocked(threadKey);
                 return [
+                  PopupMenuItem(
+                    value: 'ghost_mode',
+                    child: Row(
+                      children: [
+                        const Text('👻', style: TextStyle(fontSize: 16)),
+                        const SizedBox(width: 8),
+                        Text(
+                          ZevGhostModeService.instance.isGhostModeEnabled
+                              ? 'Disable Ghost Mode'
+                              : 'Ghost Mode (Incognito)',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w700,
+                            color:
+                                ZevGhostModeService.instance.isGhostModeEnabled
+                                    ? const Color(0xFF6366F1)
+                                    : null,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (_scheduledCount > 0)
+                    PopupMenuItem(
+                      value: 'scheduled',
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.schedule_rounded,
+                            size: 18,
+                            color: Color(0xFF38BDF8),
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            'Scheduled Messages ($_scheduledCount)',
+                            style: const TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                        ],
+                      ),
+                    ),
                   PopupMenuItem(
                     value: 'lock',
                     child: Row(
@@ -5690,13 +5872,13 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                     isMine ? CrossAxisAlignment.end : CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  SizedBox(
-                    width: 200,
-                    height: 200,
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 220),
                     child: VideoNoteBubblePlayer(
                       videoUrl: msg.attachmentUrl ?? '',
                       localFilePath: msg.localFilePath,
                       isMine: isMine,
+                      messageId: msg.id,
                     ),
                   ),
                   const SizedBox(height: 3),
@@ -5971,13 +6153,13 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                                 (msg.localFilePath ?? '').isNotEmpty)) ...[
                           ConstrainedBox(
                             constraints: const BoxConstraints(
-                              maxWidth: 200,
-                              maxHeight: 200,
+                              maxWidth: 220,
                             ),
                             child: VideoNoteBubblePlayer(
                               videoUrl: msg.attachmentUrl ?? '',
                               localFilePath: msg.localFilePath,
                               isMine: isMine,
+                              messageId: msg.id,
                             ),
                           ),
                         ] else if (type == 'sticker' &&
@@ -6104,6 +6286,15 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                                 ? msg.messageText
                                 : '0:05',
                             isMine: isMine,
+                            messageId: msg.id,
+                            senderName: isMine
+                                ? 'You'
+                                : (widget.peerUsername.isNotEmpty
+                                    ? widget.peerUsername
+                                    : 'Peer'),
+                            senderAvatar:
+                                isMine ? '' : widget.peerAvatar,
+                            conversationId: _conversationId,
                           ),
                         ] else if (type == 'file') ...[
                           FileMessageCard(
@@ -6857,6 +7048,51 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
               tooltip: 'Animated Stickers',
               onPressed: _showStickerPicker,
             ),
+            if (_scheduledCount > 0)
+              IconButton(
+                icon: Container(
+                  padding: const EdgeInsets.all(7.5),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF0284C7).withValues(alpha: 0.15),
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: const Color(0xFF0284C7).withValues(alpha: 0.4),
+                    ),
+                  ),
+                  child: Badge(
+                    label: Text(
+                      '$_scheduledCount',
+                      style: const TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    backgroundColor: const Color(0xFF0284C7),
+                    child: const Icon(
+                      Icons.schedule_rounded,
+                      color: Color(0xFF38BDF8),
+                      size: 18,
+                    ),
+                  ),
+                ),
+                tooltip: 'Scheduled Messages ($_scheduledCount)',
+                onPressed: () {
+                  ZevScheduledMessagesSheet.show(
+                    context,
+                    conversationId: _conversationId,
+                    onSendNow: (msg) async {
+                      await ZevScheduledMessageService.instance
+                          .dispatchNow(msg.id);
+                      await _refreshScheduledCount();
+                    },
+                    onDelete: (msg) async {
+                      await ZevScheduledMessageService.instance
+                          .cancelScheduled(msg.id);
+                      await _refreshScheduledCount();
+                    },
+                  );
+                },
+              ),
             Expanded(
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 14),
@@ -6914,6 +7150,70 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
             else if (hasText)
               GestureDetector(
                 onTap: _sendTextOrEdit,
+                onLongPress: () {
+                  HapticFeedback.mediumImpact();
+                  final textToSchedule = _textCtrl.text.trim();
+                  if (textToSchedule.isEmpty) return;
+                  ZevSchedulePickerSheet.show(
+                    context,
+                    onSendNow: () {
+                      Navigator.pop(context);
+                      _sendTextOrEdit();
+                    },
+                    onSendSilently: () async {
+                      Navigator.pop(context);
+                      final text = _textCtrl.text.trim();
+                      if (text.isEmpty) return;
+                      _textCtrl.clear();
+                      setState(() {});
+                      final replyId = _replyingTo?.id;
+                      setState(() => _replyingTo = null);
+                      await ChatService.instance.sendMessage(
+                        conversationId: _conversationId,
+                        peerId: widget.peerId,
+                        isGroup: widget.isGroup,
+                        messageText: text,
+                        messageType: 'silent',
+                        replyToMessageId: replyId,
+                      );
+                      if (mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('Message sent silently (without sound)'),
+                            behavior: SnackBarBehavior.floating,
+                          ),
+                        );
+                      }
+                    },
+                    onSchedule: (scheduledTime) async {
+                      Navigator.pop(context);
+                      final text = _textCtrl.text.trim();
+                      if (text.isEmpty) return;
+                      _textCtrl.clear();
+                      setState(() {});
+                      final replyId = _replyingTo?.id;
+                      setState(() => _replyingTo = null);
+                      await ZevScheduledMessageService.instance.scheduleMessage(
+                        conversationId: _conversationId,
+                        peerId: widget.peerId,
+                        isGroup: widget.isGroup,
+                        messageText: text,
+                        scheduledAt: scheduledTime,
+                        messageType: 'text',
+                        replyToId: replyId,
+                      );
+                      await _refreshScheduledCount();
+                      if (mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('Message scheduled for delivery'),
+                            behavior: SnackBarBehavior.floating,
+                          ),
+                        );
+                      }
+                    },
+                  );
+                },
                 child: Container(
                   width: 42,
                   height: 42,
@@ -7182,16 +7482,25 @@ class _LiveRecordingWaveformState extends State<_LiveRecordingWaveform>
 }
 
 /// In-Bubble Voice Message Player
+/// In-Bubble Voice Message Player with Global Mini-Player sync & Speech-to-Text Transcription.
 class VoiceMessageBubblePlayer extends StatefulWidget {
   final String audioUrl;
   final String durationText;
   final bool isMine;
+  final String? messageId;
+  final String? senderName;
+  final String? senderAvatar;
+  final String? conversationId;
 
   const VoiceMessageBubblePlayer({
     super.key,
     required this.audioUrl,
     required this.durationText,
     required this.isMine,
+    this.messageId,
+    this.senderName,
+    this.senderAvatar,
+    this.conversationId,
   });
 
   @override
@@ -7200,16 +7509,8 @@ class VoiceMessageBubblePlayer extends StatefulWidget {
 }
 
 class _VoiceMessageBubblePlayerState extends State<VoiceMessageBubblePlayer> {
-  final AudioPlayer _player = AudioPlayer();
-  PlayerState _playerState = PlayerState.stopped;
-  Duration _currentPosition = Duration.zero;
   Duration _totalDuration = Duration.zero;
-  double _playbackSpeed = 1.0;
-
-  StreamSubscription? _stateSub;
-  StreamSubscription? _posSub;
-  StreamSubscription? _durSub;
-  StreamSubscription? _completeSub;
+  double _localSpeed = 1.0;
 
   static const List<double> _waveBars = [
     0.35, 0.65, 0.90, 0.45, 0.75, 1.00, 0.60, 0.40,
@@ -7221,26 +7522,6 @@ class _VoiceMessageBubblePlayerState extends State<VoiceMessageBubblePlayer> {
   void initState() {
     super.initState();
     _parseInitialDuration();
-
-    _stateSub = _player.onPlayerStateChanged.listen((state) {
-      if (mounted) setState(() => _playerState = state);
-    });
-    _posSub = _player.onPositionChanged.listen((pos) {
-      if (mounted) setState(() => _currentPosition = pos);
-    });
-    _durSub = _player.onDurationChanged.listen((dur) {
-      if (mounted && dur.inMilliseconds > 0) {
-        setState(() => _totalDuration = dur);
-      }
-    });
-    _completeSub = _player.onPlayerComplete.listen((_) {
-      if (mounted) {
-        setState(() {
-          _playerState = PlayerState.stopped;
-          _currentPosition = Duration.zero;
-        });
-      }
-    });
   }
 
   void _parseInitialDuration() {
@@ -7252,179 +7533,235 @@ class _VoiceMessageBubblePlayerState extends State<VoiceMessageBubblePlayer> {
     }
   }
 
-  @override
-  void dispose() {
-    _stateSub?.cancel();
-    _posSub?.cancel();
-    _durSub?.cancel();
-    _completeSub?.cancel();
-    _player.dispose();
-    super.dispose();
-  }
-
   Future<void> _togglePlayPause() async {
     HapticFeedback.selectionClick();
-    if (_playerState == PlayerState.playing) {
-      await _player.pause();
-    } else {
-      await _player.play(UrlSource(widget.audioUrl));
-      await _player.setPlaybackRate(_playbackSpeed);
-    }
+    final effectiveMsgId = widget.messageId ?? widget.audioUrl;
+    final effectiveSender = widget.senderName ??
+        (widget.isMine ? 'You' : 'Voice Message');
+    final effectiveAvatar = widget.senderAvatar ?? '';
+    final effectiveConvId = widget.conversationId ?? '';
+
+    await ZevVoicePlayerService.instance.playVoice(
+      audioUrl: widget.audioUrl,
+      messageId: effectiveMsgId,
+      senderName: effectiveSender,
+      senderAvatar: effectiveAvatar,
+      conversationId: effectiveConvId,
+      initialDuration: _totalDuration,
+    );
   }
 
   void _toggleSpeed() {
     HapticFeedback.selectionClick();
-    setState(() {
-      if (_playbackSpeed == 1.0) {
-        _playbackSpeed = 1.5;
-      } else if (_playbackSpeed == 1.5) {
-        _playbackSpeed = 2.0;
-      } else {
-        _playbackSpeed = 1.0;
-      }
-    });
-    _player.setPlaybackRate(_playbackSpeed);
+    final effectiveMsgId = widget.messageId ?? widget.audioUrl;
+    final active = ZevVoicePlayerService.instance.activeStateNotifier.value;
+    if (active != null && active.messageId == effectiveMsgId) {
+      ZevVoicePlayerService.instance.cycleSpeed();
+    } else {
+      setState(() {
+        if (_localSpeed == 1.0) {
+          _localSpeed = 1.5;
+        } else if (_localSpeed == 1.5) {
+          _localSpeed = 2.0;
+        } else {
+          _localSpeed = 1.0;
+        }
+      });
+    }
   }
 
   void _seekToRatio(double ratio) {
-    if (_totalDuration.inMilliseconds > 0) {
-      final targetMs = (_totalDuration.inMilliseconds * ratio).round();
-      _player.seek(Duration(milliseconds: targetMs));
+    final effectiveMsgId = widget.messageId ?? widget.audioUrl;
+    final active = ZevVoicePlayerService.instance.activeStateNotifier.value;
+    final isThisActive = active != null && active.messageId == effectiveMsgId;
+    final total = isThisActive && active.totalDuration.inMilliseconds > 0
+        ? active.totalDuration
+        : _totalDuration;
+    if (total.inMilliseconds > 0) {
+      final targetMs = (total.inMilliseconds * ratio).round();
+      if (isThisActive) {
+        ZevVoicePlayerService.instance.seek(Duration(milliseconds: targetMs));
+      }
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final isPlaying = _playerState == PlayerState.playing;
-    final totalMs = _totalDuration.inMilliseconds;
-    final currMs = _currentPosition.inMilliseconds;
-    final progressRatio =
-        totalMs > 0 ? (currMs / totalMs).clamp(0.0, 1.0) : 0.0;
+    final effectiveMsgId = widget.messageId ?? widget.audioUrl;
 
-    final displayTime = isPlaying || currMs > 0
-        ? '${_currentPosition.inMinutes}:${(_currentPosition.inSeconds % 60).toString().padLeft(2, '0')}'
-        : widget.durationText;
+    return ValueListenableBuilder<ZevVoicePlaybackState?>(
+      valueListenable: ZevVoicePlayerService.instance.activeStateNotifier,
+      builder: (context, activeState, _) {
+        final isThisActive =
+            activeState != null && activeState.messageId == effectiveMsgId;
+        final isPlaying = isThisActive && activeState.isPlaying;
+        final currMs =
+            isThisActive ? activeState.currentPosition.inMilliseconds : 0;
+        final totalMs = isThisActive &&
+                activeState.totalDuration.inMilliseconds > 0
+            ? activeState.totalDuration.inMilliseconds
+            : _totalDuration.inMilliseconds;
+        final progressRatio =
+            totalMs > 0 ? (currMs / totalMs).clamp(0.0, 1.0) : 0.0;
+        final speed =
+            isThisActive ? activeState.playbackSpeed : _localSpeed;
 
-    final activeColor = widget.isMine
-        ? Colors.white
-        : (isDark ? const Color(0xFF38BDF8) : ZevColors.primaryBlue);
-    final inactiveColor = widget.isMine
-        ? Colors.white.withValues(alpha: 0.4)
-        : (isDark ? const Color(0xFF334155) : ZevColors.border);
+        final displayTime = isThisActive
+            ? '${activeState.currentPosition.inMinutes}:${(activeState.currentPosition.inSeconds % 60).toString().padLeft(2, '0')}'
+            : widget.durationText;
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-      child: Row(
-        children: [
-          GestureDetector(
-            onTap: _togglePlayPause,
-            child: Container(
-              width: 38,
-              height: 38,
-              decoration: BoxDecoration(
-                color: widget.isMine
-                    ? Colors.white
-                    : (isDark ? const Color(0xFF38BDF8) : ZevColors.primaryBlue),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
-                color: widget.isMine
-                    ? ZevColors.secondaryBlue
-                    : (isDark ? const Color(0xFF0B0F19) : Colors.white),
-                size: 22,
-              ),
-            ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onHorizontalDragUpdate: (details) {
-                    final box = context.findRenderObject() as RenderBox?;
-                    if (box != null) {
-                      final ratio =
-                          (details.localPosition.dx / box.size.width)
-                              .clamp(0.0, 1.0);
-                      _seekToRatio(ratio);
-                    }
-                  },
-                  onTapDown: (details) {
-                    final box = context.findRenderObject() as RenderBox?;
-                    if (box != null) {
-                      final ratio =
-                          (details.localPosition.dx / box.size.width)
-                              .clamp(0.0, 1.0);
-                      _seekToRatio(ratio);
-                    }
-                  },
-                  child: SizedBox(
-                    height: 26,
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: List.generate(_waveBars.length, (idx) {
-                        final barRatio = idx / _waveBars.length;
-                        final isPassed = barRatio <= progressRatio;
-                        final barHeight = 6.0 + (18.0 * _waveBars[idx]);
+        final activeColor = widget.isMine
+            ? Colors.white
+            : (isDark ? const Color(0xFF38BDF8) : ZevColors.primaryBlue);
+        final inactiveColor = widget.isMine
+            ? Colors.white.withValues(alpha: 0.4)
+            : (isDark ? const Color(0xFF334155) : ZevColors.border);
 
-                        return Container(
-                          width: 2.6,
-                          height: barHeight,
-                          decoration: BoxDecoration(
-                            color: isPassed ? activeColor : inactiveColor,
-                            borderRadius: BorderRadius.circular(2),
-                          ),
-                        );
-                      }),
+        return Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                children: [
+                  GestureDetector(
+                    onTap: _togglePlayPause,
+                    child: Container(
+                      width: 38,
+                      height: 38,
+                      decoration: BoxDecoration(
+                        color: widget.isMine
+                            ? Colors.white
+                            : (isDark
+                                ? const Color(0xFF38BDF8)
+                                : ZevColors.primaryBlue),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        isPlaying
+                            ? Icons.pause_rounded
+                            : Icons.play_arrow_rounded,
+                        color: widget.isMine
+                            ? ZevColors.secondaryBlue
+                            : (isDark
+                                ? const Color(0xFF0B0F19)
+                                : Colors.white),
+                        size: 22,
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  displayTime,
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    color: widget.isMine
-                        ? Colors.white.withValues(alpha: 0.9)
-                        : (isDark ? const Color(0xFF94A3B8) : ZevColors.textMuted),
-                    fontFeatures: const [FontFeature.tabularFigures()],
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onHorizontalDragUpdate: (details) {
+                            final box =
+                                context.findRenderObject() as RenderBox?;
+                            if (box != null) {
+                              final ratio =
+                                  (details.localPosition.dx / box.size.width)
+                                      .clamp(0.0, 1.0);
+                              _seekToRatio(ratio);
+                            }
+                          },
+                          onTapDown: (details) {
+                            final box =
+                                context.findRenderObject() as RenderBox?;
+                            if (box != null) {
+                              final ratio =
+                                  (details.localPosition.dx / box.size.width)
+                                      .clamp(0.0, 1.0);
+                              _seekToRatio(ratio);
+                            }
+                          },
+                          child: SizedBox(
+                            height: 26,
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.center,
+                              mainAxisAlignment:
+                                  MainAxisAlignment.spaceBetween,
+                              children: List.generate(_waveBars.length, (idx) {
+                                final barRatio = idx / _waveBars.length;
+                                final isPassed = barRatio <= progressRatio;
+                                final barHeight =
+                                    6.0 + (18.0 * _waveBars[idx]);
+
+                                return Container(
+                                  width: 2.6,
+                                  height: barHeight,
+                                  decoration: BoxDecoration(
+                                    color:
+                                        isPassed ? activeColor : inactiveColor,
+                                    borderRadius: BorderRadius.circular(2),
+                                  ),
+                                );
+                              }),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          displayTime,
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: widget.isMine
+                                ? Colors.white.withValues(alpha: 0.9)
+                                : (isDark
+                                    ? const Color(0xFF94A3B8)
+                                    : ZevColors.textMuted),
+                            fontFeatures: const [
+                              FontFeature.tabularFigures()
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          GestureDetector(
-            onTap: _toggleSpeed,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-              decoration: BoxDecoration(
-                color: widget.isMine
-                    ? Colors.white.withValues(alpha: 0.25)
-                    : (isDark ? const Color(0xFF1E293B) : ZevColors.softSurface),
-                borderRadius: BorderRadius.circular(10),
+                  const SizedBox(width: 8),
+
+                  // Speed toggle
+                  GestureDetector(
+                    onTap: _toggleSpeed,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 7,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: widget.isMine
+                            ? Colors.white.withValues(alpha: 0.25)
+                            : (isDark
+                                ? const Color(0xFF1E293B)
+                                : ZevColors.softSurface),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Text(
+                        '${speed == 1.0 ? '1' : speed}x',
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w800,
+                          color: widget.isMine
+                              ? Colors.white
+                              : (isDark
+                                  ? const Color(0xFFF8FAFC)
+                                  : ZevColors.deepNavy),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
-              child: Text(
-                '${_playbackSpeed == 1.0 ? '1' : _playbackSpeed}x',
-                style: TextStyle(
-                  fontSize: 10.5,
-                  fontWeight: FontWeight.w800,
-                  color: widget.isMine
-                      ? Colors.white
-                      : (isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy),
-                ),
-              ),
-            ),
+            ],
           ),
-        ],
-      ),
+        );
+      },
     );
   }
 }

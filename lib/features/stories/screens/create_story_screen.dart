@@ -15,6 +15,7 @@ import '../widgets/close_friends_sheet.dart';
 import '../widgets/story_stickers_sheet.dart';
 import '../widgets/video_trimmer_sheet.dart';
 import '../widgets/voice_story_creator.dart';
+import '../widgets/zev_dual_camera_studio.dart';
 
 /// Flagship Instagram-Grade Story Creation Studio for ZEV.
 /// Fully designed in serene Light Mode matching official ZEV branding (#00D4FF / #080D1A).
@@ -171,6 +172,21 @@ class _CreateStoryScreenState extends State<CreateStoryScreen>
       }
     } catch (e) {
       debugPrint("Story media picker notice: $e");
+    }
+  }
+
+  Future<void> _openDualCamera() async {
+    HapticFeedback.lightImpact();
+    final dualFile = await ZevDualCameraStudio.open(context);
+    if (dualFile != null && mounted) {
+      await _videoCtrl?.dispose();
+      setState(() {
+        _selectedImage = dualFile;
+        _isVideo = false;
+        _videoCtrl = null;
+        _isVideoInitialized = false;
+        _errorMessage = null;
+      });
     }
   }
 
@@ -1323,7 +1339,11 @@ class _CreateStoryScreenState extends State<CreateStoryScreen>
                     onTap: () => _pickVideo(ImageSource.gallery),
                   ),
                 ),
-                const SizedBox(width: 10),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
                 Expanded(
                   child: _buildPickerCard(
                     icon: Icons.camera_alt_rounded,
@@ -1331,6 +1351,16 @@ class _CreateStoryScreenState extends State<CreateStoryScreen>
                     subtitle: "Snap right now",
                     gradientColors: const [Color(0xFF3B82F6), Color(0xFF1D4ED8)],
                     onTap: () => _pickImage(ImageSource.camera),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _buildPickerCard(
+                    icon: Icons.flip_camera_ios_rounded,
+                    title: "Dual Camera",
+                    subtitle: "BeReal front + back",
+                    gradientColors: const [Color(0xFF8B5CF6), Color(0xFF6366F1)],
+                    onTap: _openDualCamera,
                   ),
                 ),
               ],

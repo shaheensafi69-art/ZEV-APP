@@ -87,6 +87,7 @@ class _ProfileScreenState extends State<ProfileScreen>
 
   bool _isLoading = true;
   Map<String, dynamic> _profile = {};
+  bool _isBioExpanded = false;
 
   // Real Database Lists
   List<FeedPostItem> _userPosts = [];
@@ -170,6 +171,7 @@ class _ProfileScreenState extends State<ProfileScreen>
 
   @override
   void dispose() {
+    ProfileAnthemCapsule.stopActiveAnthem();
     _followSub?.cancel();
     _postSub?.cancel();
     _tabCtrl.dispose();
@@ -1379,6 +1381,7 @@ class _ProfileScreenState extends State<ProfileScreen>
 
   void _openSettingsMenu() {
     HapticFeedback.lightImpact();
+    ProfileAnthemCapsule.stopActiveAnthem();
     Navigator.push(
       context,
       MaterialPageRoute(
@@ -1399,6 +1402,7 @@ class _ProfileScreenState extends State<ProfileScreen>
 
   void _openEditProfile() async {
     HapticFeedback.lightImpact();
+    ProfileAnthemCapsule.stopActiveAnthem();
     final updated = await Navigator.push<Map<String, dynamic>>(
       context,
       MaterialPageRoute(
@@ -1415,6 +1419,7 @@ class _ProfileScreenState extends State<ProfileScreen>
 
   void _openShareProfile() {
     HapticFeedback.lightImpact();
+    ProfileAnthemCapsule.stopActiveAnthem();
     Navigator.push(
       context,
       MaterialPageRoute(
@@ -3498,23 +3503,78 @@ class _ProfileScreenState extends State<ProfileScreen>
           ),
         ],
 
-        // Bio in a subtle Clearmorphic Pill
+        // Bio in a subtle Clearmorphic Pill with Expandable "See more" / "See less"
         if (bio.isNotEmpty) ...[
           const SizedBox(height: 6),
           _buildClayCard(
             borderRadius: 14,
             depth: 2.5,
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-            child: Text(
-              bio,
-              textDirection: isBioRtl ? TextDirection.rtl : TextDirection.ltr,
-              textAlign: isBioRtl ? TextAlign.right : TextAlign.left,
-              style: TextStyle(
-                fontSize: 13,
-                color: primaryTextColor,
-                height: 1.35,
-                fontWeight: FontWeight.w500,
-              ),
+            child: Column(
+              crossAxisAlignment:
+                  isBioRtl ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                AnimatedSize(
+                  duration: const Duration(milliseconds: 220),
+                  curve: Curves.easeInOut,
+                  child: Text(
+                    bio,
+                    textDirection:
+                        isBioRtl ? TextDirection.rtl : TextDirection.ltr,
+                    textAlign: isBioRtl ? TextAlign.right : TextAlign.left,
+                    maxLines: _isBioExpanded ? null : 2,
+                    overflow: _isBioExpanded
+                        ? TextOverflow.visible
+                        : TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: primaryTextColor,
+                      height: 1.35,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ),
+                if (bio.length > 60 || bio.contains('\n')) ...[
+                  const SizedBox(height: 4),
+                  GestureDetector(
+                    onTap: () {
+                      HapticFeedback.lightImpact();
+                      setState(() {
+                        _isBioExpanded = !_isBioExpanded;
+                      });
+                    },
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 2),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            _isBioExpanded ? 'See less' : 'See more',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: isDark
+                                  ? const Color(0xFF38BDF8)
+                                  : const Color(0xFF0284C7),
+                            ),
+                          ),
+                          const SizedBox(width: 2),
+                          Icon(
+                            _isBioExpanded
+                                ? Icons.keyboard_arrow_up_rounded
+                                : Icons.keyboard_arrow_down_rounded,
+                            size: 15,
+                            color: isDark
+                                ? const Color(0xFF38BDF8)
+                                : const Color(0xFF0284C7),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ],
             ),
           ),
         ],
@@ -4051,9 +4111,7 @@ class _ProfileScreenState extends State<ProfileScreen>
             ),
           ),
         ),
-        if (_profile['show_contact_info'] == true &&
-            ((_profile['public_email'] ?? '').toString().trim().isNotEmpty ||
-                (_profile['public_phone'] ?? '').toString().trim().isNotEmpty)) ...[
+        if (_hasAnyContactMethod) ...[
           SizedBox(width: isCompact ? 6 : 8),
           Expanded(
             child: GestureDetector(
@@ -4100,18 +4158,182 @@ class _ProfileScreenState extends State<ProfileScreen>
     );
   }
 
-  void _showContactOptionsSheet() {
-    HapticFeedback.lightImpact();
+  Map<String, dynamic> _getContactChannels() {
+    final privacySettings = _profile['privacy_settings'];
+    if (privacySettings is Map && privacySettings['contact_channels'] is Map) {
+      return Map<String, dynamic>.from(privacySettings['contact_channels'] as Map);
+    }
+    return {};
+  }
+
+  bool get _hasAnyContactMethod {
+    if (_profile['show_contact_info'] != true) return false;
+    final channels = _getContactChannels();
     final publicEmail = (_profile['public_email'] ?? '').toString().trim();
     final publicPhone = (_profile['public_phone'] ?? '').toString().trim();
+    if (publicEmail.isNotEmpty || publicPhone.isNotEmpty) return true;
+    for (final v in channels.values) {
+      if (v != null && v.toString().trim().isNotEmpty) return true;
+    }
+    return false;
+  }
+
+  void _showContactOptionsSheet() {
+    HapticFeedback.lightImpact();
+    final channels = _getContactChannels();
+    final publicEmail = (_profile['public_email'] ?? channels['email'] ?? '').toString().trim();
+    final publicPhone = (_profile['public_phone'] ?? channels['phone'] ?? '').toString().trim();
+    final whatsapp = (channels['whatsapp'] ?? publicPhone).toString().trim();
+    final telegram = (channels['telegram'] ?? '').toString().trim();
+    final sms = (channels['sms'] ?? publicPhone).toString().trim();
+    final address = (channels['address'] ?? _profile['location'] ?? '').toString().trim();
+    final portfolio = (channels['portfolio'] ?? _profile['website'] ?? '').toString().trim();
+    final supportUrl = (channels['support_url'] ?? '').toString().trim();
+    final preferred = (channels['preferred_method'] ?? '').toString().trim().toLowerCase();
+
     final username = _profile['username'] ?? 'User';
+    final avatarUrl = _profile['avatar_url']?.toString();
     final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    Widget buildContactTile({
+      required IconData icon,
+      required Color color,
+      required String title,
+      required String subtitle,
+      required String valueToCopy,
+      required VoidCallback onLaunch,
+      bool isPreferred = false,
+    }) {
+      return Container(
+        margin: const EdgeInsets.only(bottom: 10),
+        decoration: BoxDecoration(
+          color: isDark ? const Color(0xFF1A2234) : const Color(0xFFF8FAFC),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: isPreferred
+                ? color.withValues(alpha: 0.6)
+                : (isDark ? const Color(0xFF26324A) : const Color(0xFFE2E8F0)),
+            width: isPreferred ? 1.5 : 1.0,
+          ),
+          boxShadow: isPreferred
+              ? [
+                  BoxShadow(
+                    color: color.withValues(alpha: 0.15),
+                    blurRadius: 10,
+                    offset: const Offset(0, 3),
+                  ),
+                ]
+              : null,
+        ),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(16),
+            onTap: onLaunch,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              child: Row(
+                children: [
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: color.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Icon(icon, color: color, size: 22),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Text(
+                              title,
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w800,
+                                color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
+                              ),
+                            ),
+                            if (isPreferred) ...[
+                              const SizedBox(width: 6),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                decoration: BoxDecoration(
+                                  color: color.withValues(alpha: 0.15),
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: Text(
+                                  "Preferred",
+                                  style: TextStyle(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w800,
+                                    color: color,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          subtitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            color: isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  IconButton(
+                    icon: Icon(
+                      Icons.copy_rounded,
+                      size: 18,
+                      color: isDark ? const Color(0xFF64748B) : ZevColors.textMuted,
+                    ),
+                    tooltip: "Copy $title",
+                    onPressed: () {
+                      Clipboard.setData(ClipboardData(text: valueToCopy));
+                      HapticFeedback.lightImpact();
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text("$title copied to clipboard"),
+                          backgroundColor: ZevColors.deepNavy,
+                          duration: const Duration(seconds: 2),
+                          behavior: SnackBarBehavior.floating,
+                        ),
+                      );
+                    },
+                  ),
+                  Icon(
+                    Icons.arrow_forward_ios_rounded,
+                    size: 13,
+                    color: isDark ? const Color(0xFF64748B) : ZevColors.textMuted,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
 
     showModalBottomSheet(
       context: context,
+      isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) => Container(
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.of(context).size.height * 0.82,
+        ),
+        padding: const EdgeInsets.fromLTRB(20, 14, 20, 28),
         decoration: BoxDecoration(
           color: isDark ? const Color(0xFF131927) : Colors.white,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
@@ -4123,115 +4345,193 @@ class _ProfileScreenState extends State<ProfileScreen>
           children: [
             Center(
               child: Container(
-                width: 38,
-                height: 4,
-                margin: const EdgeInsets.only(bottom: 18),
+                width: 40,
+                height: 4.5,
+                margin: const EdgeInsets.only(bottom: 16),
                 decoration: BoxDecoration(
                   color: isDark ? const Color(0xFF334155) : ZevColors.border,
-                  borderRadius: BorderRadius.circular(2),
+                  borderRadius: BorderRadius.circular(3),
                 ),
               ),
             ),
-            Text(
-              "Contact @$username",
-              style: TextStyle(
-                fontSize: 17,
-                fontWeight: FontWeight.w900,
-                color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
+            Row(
+              children: [
+                if (avatarUrl != null && avatarUrl.isNotEmpty) ...[
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(10),
+                    child: ZevCachedImage(
+                      imageUrl: avatarUrl,
+                      width: 38,
+                      height: 38,
+                      fit: BoxFit.cover,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                ],
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        "Contact @$username",
+                        style: TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w900,
+                          color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
+                        ),
+                      ),
+                      Text(
+                        "Direct & Verified Contact Channels",
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.close_rounded, size: 20),
+                  color: isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary,
+                  onPressed: () => Navigator.pop(ctx),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            Flexible(
+              child: SingleChildScrollView(
+                physics: const BouncingScrollPhysics(),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (whatsapp.isNotEmpty)
+                      buildContactTile(
+                        icon: Icons.chat_rounded,
+                        color: const Color(0xFF25D366),
+                        title: "WhatsApp",
+                        subtitle: whatsapp,
+                        valueToCopy: whatsapp,
+                        isPreferred: preferred == 'whatsapp',
+                        onLaunch: () async {
+                          Navigator.pop(ctx);
+                          final digits = whatsapp.replaceAll(RegExp(r'[^0-9]'), '');
+                          final url = Uri.parse("https://wa.me/$digits");
+                          try {
+                            await launchUrl(url, mode: LaunchMode.externalApplication);
+                          } catch (_) {}
+                        },
+                      ),
+                    if (publicPhone.isNotEmpty)
+                      buildContactTile(
+                        icon: Icons.phone_rounded,
+                        color: const Color(0xFF10B981),
+                        title: "Phone Call",
+                        subtitle: publicPhone,
+                        valueToCopy: publicPhone,
+                        isPreferred: preferred == 'call' || preferred == 'phone',
+                        onLaunch: () async {
+                          Navigator.pop(ctx);
+                          final url = Uri.parse("tel:$publicPhone");
+                          try {
+                            await launchUrl(url, mode: LaunchMode.externalApplication);
+                          } catch (_) {}
+                        },
+                      ),
+                    if (telegram.isNotEmpty)
+                      buildContactTile(
+                        icon: Icons.send_rounded,
+                        color: const Color(0xFF229ED9),
+                        title: "Telegram",
+                        subtitle: telegram.startsWith('@') ? telegram : '@$telegram',
+                        valueToCopy: telegram,
+                        isPreferred: preferred == 'telegram',
+                        onLaunch: () async {
+                          Navigator.pop(ctx);
+                          final cleanHandle = telegram.replaceFirst('@', '').trim();
+                          final url = Uri.parse("https://t.me/$cleanHandle");
+                          try {
+                            await launchUrl(url, mode: LaunchMode.externalApplication);
+                          } catch (_) {}
+                        },
+                      ),
+                    if (publicEmail.isNotEmpty)
+                      buildContactTile(
+                        icon: Icons.email_rounded,
+                        color: const Color(0xFF2563EB),
+                        title: "Business Email",
+                        subtitle: publicEmail,
+                        valueToCopy: publicEmail,
+                        isPreferred: preferred == 'email',
+                        onLaunch: () async {
+                          Navigator.pop(ctx);
+                          final url = Uri.parse("mailto:$publicEmail");
+                          try {
+                            await launchUrl(url, mode: LaunchMode.externalApplication);
+                          } catch (_) {}
+                        },
+                      ),
+                    if (sms.isNotEmpty)
+                      buildContactTile(
+                        icon: Icons.sms_rounded,
+                        color: const Color(0xFFF59E0B),
+                        title: "Direct SMS",
+                        subtitle: sms,
+                        valueToCopy: sms,
+                        isPreferred: preferred == 'sms',
+                        onLaunch: () async {
+                          Navigator.pop(ctx);
+                          final url = Uri.parse("sms:$sms");
+                          try {
+                            await launchUrl(url, mode: LaunchMode.externalApplication);
+                          } catch (_) {}
+                        },
+                      ),
+                    if (address.isNotEmpty)
+                      buildContactTile(
+                        icon: Icons.location_on_rounded,
+                        color: const Color(0xFFEF4444),
+                        title: "Office / Address",
+                        subtitle: address,
+                        valueToCopy: address,
+                        isPreferred: preferred == 'address' || preferred == 'office',
+                        onLaunch: () async {
+                          Navigator.pop(ctx);
+                          final url = Uri.parse("https://maps.google.com/?q=${Uri.encodeComponent(address)}");
+                          try {
+                            await launchUrl(url, mode: LaunchMode.externalApplication);
+                          } catch (_) {}
+                        },
+                      ),
+                    if (portfolio.isNotEmpty)
+                      buildContactTile(
+                        icon: Icons.language_rounded,
+                        color: const Color(0xFF8B5CF6),
+                        title: "Website / Portfolio",
+                        subtitle: portfolio,
+                        valueToCopy: portfolio,
+                        isPreferred: preferred == 'website' || preferred == 'portfolio',
+                        onLaunch: () {
+                          Navigator.pop(ctx);
+                          _launchExternalLink(portfolio);
+                        },
+                      ),
+                    if (supportUrl.isNotEmpty)
+                      buildContactTile(
+                        icon: Icons.headset_mic_rounded,
+                        color: const Color(0xFF06B6D4),
+                        title: "Customer Support",
+                        subtitle: supportUrl,
+                        valueToCopy: supportUrl,
+                        isPreferred: preferred == 'support' || preferred == 'help',
+                        onLaunch: () {
+                          Navigator.pop(ctx);
+                          _launchExternalLink(supportUrl);
+                        },
+                      ),
+                  ],
+                ),
               ),
             ),
-            const SizedBox(height: 14),
-            if (publicEmail.isNotEmpty)
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: Container(
-                  width: 38,
-                  height: 38,
-                  decoration: BoxDecoration(
-                    color: ZevColors.primaryBlue.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: const Icon(Icons.email_outlined,
-                      color: ZevColors.primaryBlue),
-                ),
-                title: Text(
-                  "Email",
-                  style: TextStyle(
-                    fontWeight: FontWeight.w800,
-                    fontSize: 14,
-                    color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
-                  ),
-                ),
-                subtitle: Text(
-                  publicEmail,
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    color: isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary,
-                  ),
-                ),
-                trailing: Icon(
-                  Icons.arrow_forward_ios_rounded,
-                  size: 13,
-                  color: isDark ? const Color(0xFF64748B) : ZevColors.textMuted,
-                ),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  Clipboard.setData(ClipboardData(text: publicEmail));
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text("Email '$publicEmail' copied to clipboard."),
-                      backgroundColor: ZevColors.deepNavy,
-                    ),
-                  );
-                },
-              ),
-            if (publicPhone.isNotEmpty) ...[
-              if (publicEmail.isNotEmpty)
-                Divider(color: isDark ? const Color(0xFF1E293B) : ZevColors.border),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: Container(
-                  width: 38,
-                  height: 38,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF10B981).withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: const Icon(Icons.phone_outlined,
-                      color: Color(0xFF10B981)),
-                ),
-                title: Text(
-                  "Call / Phone",
-                  style: TextStyle(
-                    fontWeight: FontWeight.w800,
-                    fontSize: 14,
-                    color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
-                  ),
-                ),
-                subtitle: Text(
-                  publicPhone,
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    color: isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary,
-                  ),
-                ),
-                trailing: Icon(
-                  Icons.arrow_forward_ios_rounded,
-                  size: 13,
-                  color: isDark ? const Color(0xFF64748B) : ZevColors.textMuted,
-                ),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  Clipboard.setData(ClipboardData(text: publicPhone));
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text("Phone '$publicPhone' copied to clipboard."),
-                      backgroundColor: ZevColors.deepNavy,
-                    ),
-                  );
-                },
-              ),
-            ],
           ],
         ),
       ),

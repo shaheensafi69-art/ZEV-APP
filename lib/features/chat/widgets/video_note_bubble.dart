@@ -12,12 +12,14 @@ class VideoNoteBubblePlayer extends StatefulWidget {
   final String videoUrl;
   final String? localFilePath;
   final bool isMine;
+  final String? messageId;
 
   const VideoNoteBubblePlayer({
     super.key,
     required this.videoUrl,
     this.localFilePath,
     required this.isMine,
+    this.messageId,
   });
 
   @override
@@ -118,7 +120,7 @@ class _VideoNoteBubblePlayerState extends State<VideoNoteBubblePlayer> {
   Widget build(BuildContext context) {
     const double size = 200.0;
 
-    return GestureDetector(
+    final circleWidget = GestureDetector(
       onTap: _toggleAudio,
       onDoubleTap: _openFullScreen,
       child: Container(
@@ -295,6 +297,8 @@ class _VideoNoteBubblePlayerState extends State<VideoNoteBubblePlayer> {
         ),
       ),
     );
+
+    return circleWidget;
   }
 }
 

@@ -13,6 +13,7 @@ import '../../../core/services/zev_rtc_service.dart';
 import '../../../core/theme/zev_theme.dart';
 import '../../../core/utils/web_url_helper.dart';
 import '../../../core/widgets/zev_cached_image.dart';
+import '../../../core/widgets/zev_global_voice_mini_player.dart';
 import '../../../core/widgets/zev_logo.dart';
 import '../../ads/screens/ads_manager_screen.dart';
 import '../../chat/screens/chat_list_screen.dart';
@@ -29,6 +30,7 @@ import '../../profile/screens/profile_settings_screen.dart';
 import '../../profile/screens/user_activity_screen.dart';
 import '../../profile/screens/zev_blue_verification_screen.dart';
 import '../../profile/screens/zev_coins_screen.dart';
+import '../../profile/widgets/profile_anthem_capsule.dart';
 import '../../reels/screens/create_reel_screen.dart';
 import '../../reels/screens/reels_viewer_screen.dart';
 import '../../stories/screens/create_story_screen.dart';
@@ -59,6 +61,9 @@ class ZevMainLayout extends StatefulWidget {
   /// Global tab switcher notifier so any screen can switch main tabs easily
   static final ValueNotifier<int?> tabSwitchNotifier =
       ValueNotifier<int?>(null);
+
+  /// Global notifier for currently active main tab index (0=Feed, 1=Explore, 2=Create, 3=Reels, 4=Profile...)
+  static final ValueNotifier<int> currentTabNotifier = ValueNotifier<int>(0);
 
   static void switchTab(int index, {String? targetReelId}) {
     if (targetReelId != null && targetReelId.isNotEmpty) {
@@ -98,6 +103,7 @@ class _ZevMainLayoutState extends State<ZevMainLayout> {
   void initState() {
     super.initState();
     _currentIndex = widget.initialIndex;
+    ZevMainLayout.currentTabNotifier.value = widget.initialIndex;
     _feedTab = FeedViewerScreen(
       onOpenNotifications: () async {
         if (MediaQuery.sizeOf(context).width >= 720) {
@@ -284,6 +290,11 @@ class _ZevMainLayoutState extends State<ZevMainLayout> {
       _reelsTapCount = 0;
     }
 
+    if (_currentIndex == 4 && index != 4) {
+      ProfileAnthemCapsule.stopActiveAnthem();
+    }
+    ZevMainLayout.currentTabNotifier.value = index;
+
     setState(() => _currentIndex = index);
     if (kIsWeb) {
       switch (index) {
@@ -431,7 +442,17 @@ class _ZevMainLayoutState extends State<ZevMainLayout> {
             ),
             // Right Screen Area
             Expanded(
-              child: IndexedStack(index: _currentIndex, children: tabChildren),
+              child: Stack(
+                children: [
+                  IndexedStack(index: _currentIndex, children: tabChildren),
+                  const Positioned(
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    child: ZevGlobalVoiceMiniPlayer(),
+                  ),
+                ],
+              ),
             ),
           ],
         ),
@@ -452,6 +473,14 @@ class _ZevMainLayoutState extends State<ZevMainLayout> {
           IndexedStack(
             index: _currentIndex.clamp(0, tabChildren.length - 1),
             children: tabChildren,
+          ),
+
+          // Global Persistent Voice Mini-Player
+          const Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: ZevGlobalVoiceMiniPlayer(),
           ),
 
           // Pure Floating Claymorphic Navigation Capsule Dock

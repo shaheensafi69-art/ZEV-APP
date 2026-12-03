@@ -5,8 +5,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../core/navigation/navigation_observer.dart';
 import '../../../core/services/theme_service.dart';
 import '../../../core/theme/zev_theme.dart';
+import '../../main_navigation/screens/zev_main_layout.dart';
 import '../../reels/widgets/audio_picker_sheet.dart';
 
 /// Next-Generation 30-Second Profile Anthem Capsule.
@@ -22,12 +24,27 @@ class ProfileAnthemCapsule extends StatefulWidget {
     required this.isMyProfile,
   });
 
+  /// Instantly stops any active profile anthem playing across the entire application
+  static void stopActiveAnthem() {
+    _ProfileAnthemCapsuleState.stopAll();
+  }
+
   @override
   State<ProfileAnthemCapsule> createState() => _ProfileAnthemCapsuleState();
 }
 
 class _ProfileAnthemCapsuleState extends State<ProfileAnthemCapsule>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver, RouteAware {
+  static final Set<_ProfileAnthemCapsuleState> _activeInstances = {};
+
+  static void stopAll() {
+    for (final state in _activeInstances.toList()) {
+      if (state.mounted && state._isPlaying) {
+        state._stopAnthem();
+      }
+    }
+  }
+
   late final AnimationController _waveController;
   AudioPlayer? _audioPlayer;
 
@@ -37,6 +54,7 @@ class _ProfileAnthemCapsuleState extends State<ProfileAnthemCapsule>
   String? _artist;
   String? _audioUrl;
   Timer? _anthemLimitTimer;
+  ModalRoute<void>? _subscribedRoute;
 
   static const String _defaultTitle = "Viva La Vida";
   static const String _defaultArtist = "Coldplay";
@@ -67,6 +85,9 @@ class _ProfileAnthemCapsuleState extends State<ProfileAnthemCapsule>
   @override
   void initState() {
     super.initState();
+    _activeInstances.add(this);
+    WidgetsBinding.instance.addObserver(this);
+    ZevMainLayout.currentTabNotifier.addListener(_onMainTabChanged);
     _waveController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 900),
@@ -75,7 +96,60 @@ class _ProfileAnthemCapsuleState extends State<ProfileAnthemCapsule>
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final modalRoute = ModalRoute.of(context);
+    if (modalRoute != _subscribedRoute) {
+      if (_subscribedRoute != null) {
+        appRouteObserver.unsubscribe(this);
+      }
+      _subscribedRoute = modalRoute;
+      if (modalRoute != null) {
+        appRouteObserver.subscribe(this, modalRoute);
+      }
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // When the phone screen turns off, phone is locked, or app goes to background
+    if (state != AppLifecycleState.resumed) {
+      _stopAnthem();
+    }
+  }
+
+  @override
+  void didPushNext() {
+    // A new route was pushed on top of this profile (e.g. Settings, Viewer, Chat, etc.)
+    _stopAnthem();
+    super.didPushNext();
+  }
+
+  @override
+  void didPop() {
+    // Profile screen was popped
+    _stopAnthem();
+    super.didPop();
+  }
+
+  void _onMainTabChanged() {
+    // When user switches away from Profile tab (tab 4) in bottom navigation
+    if (ZevMainLayout.currentTabNotifier.value != 4) {
+      _stopAnthem();
+    }
+  }
+
+  @override
   void dispose() {
+    _activeInstances.remove(this);
+    WidgetsBinding.instance.removeObserver(this);
+    ZevMainLayout.currentTabNotifier.removeListener(_onMainTabChanged);
+    if (_subscribedRoute != null) {
+      try {
+        appRouteObserver.unsubscribe(this);
+      } catch (_) {}
+    }
+    _stopAnthem();
     _anthemLimitTimer?.cancel();
     _waveController.dispose();
     _audioPlayer?.stop();

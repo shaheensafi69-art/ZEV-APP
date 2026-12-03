@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'core/config/app_config.dart';
+import 'core/navigation/navigation_observer.dart';
 import 'core/services/admob_service.dart';
 import 'core/services/app_session_tracker_service.dart';
 import 'core/services/auth_helper.dart';
@@ -20,6 +21,7 @@ import 'core/theme/zev_theme.dart';
 import 'core/utils/system_ui_helper.dart';
 import 'core/widgets/zev_app_lock_overlay.dart';
 import 'features/calls/widgets/zev_floating_call_banner.dart';
+import 'features/profile/widgets/profile_anthem_capsule.dart';
 import 'features/splash/screens/zev_splash_screen.dart';
 
 final GlobalKey<NavigatorState> appNavigatorKey = GlobalKey<NavigatorState>();
@@ -130,6 +132,8 @@ class _ZevAppState extends State<ZevApp> with WidgetsBindingObserver {
         state == AppLifecycleState.inactive ||
         state == AppLifecycleState.detached ||
         state == AppLifecycleState.hidden) {
+      // Screen turned off, phone locked, or app minimized -> immediately silence profile anthem
+      ProfileAnthemCapsule.stopActiveAnthem();
       NotificationService.isAppInForeground = false;
       if (state == AppLifecycleState.paused) {
         ZevSecurityLockService.instance.onAppPaused();
@@ -152,6 +156,7 @@ class _ZevAppState extends State<ZevApp> with WidgetsBindingObserver {
       builder: (context, _) {
         return MaterialApp(
           navigatorKey: appNavigatorKey,
+          navigatorObservers: [appRouteObserver],
           title: 'ZEV',
           debugShowCheckedModeBanner: false,
           theme: ZevColors.lightTheme,
