@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -6,6 +8,7 @@ import 'package:video_player/video_player.dart';
 
 import '../../../core/services/notification_service.dart';
 import '../../../core/services/social_graph_service.dart';
+import '../../../core/services/theme_service.dart';
 import '../../../core/services/zev_ads_service.dart';
 import '../../../core/theme/zev_theme.dart';
 import '../../../core/utils/text_direction_helper.dart';
@@ -18,6 +21,8 @@ import '../../profile/models/story_highlight_model.dart';
 import '../../profile/screens/profile_screen.dart';
 import '../../profile/services/story_highlight_service.dart';
 import '../widgets/close_friends_sheet.dart';
+import '../widgets/story_stickers_sheet.dart';
+import '../widgets/voice_story_viewer.dart';
 
 /// Full-Featured Instagram-Grade Story Viewer for ZEV.
 /// Supports:
@@ -343,14 +348,27 @@ class _StoryViewerScreenState extends State<StoryViewerScreen>
 
     final mediaUrl = currentStory['media_url'] as String? ?? '';
     final mediaType = currentStory['media_type'] as String? ?? 'image';
+    final caption = currentStory['caption'] as String? ?? '';
+
+    final isVoice =
+        mediaType == 'voice' ||
+        mediaUrl.toLowerCase().contains('.m4a') ||
+        mediaUrl.toLowerCase().contains('.mp3') ||
+        mediaUrl.toLowerCase().contains('.aac') ||
+        caption.contains('<!--VOICE:');
 
     final isVideo =
-        mediaType == 'video' ||
-        mediaUrl.toLowerCase().contains('.mp4') ||
-        mediaUrl.toLowerCase().contains('.mov') ||
-        mediaUrl.toLowerCase().contains('.webm');
+        !isVoice &&
+        (mediaType == 'video' ||
+            mediaUrl.toLowerCase().contains('.mp4') ||
+            mediaUrl.toLowerCase().contains('.mov') ||
+            mediaUrl.toLowerCase().contains('.webm'));
 
-    if (isVideo && mediaUrl.isNotEmpty) {
+    if (isVoice) {
+      final dur = (currentStory['duration_seconds'] as num?)?.toInt() ?? 15;
+      _progressAnimCtrl.duration = Duration(seconds: dur > 0 ? dur : 15);
+      _progressAnimCtrl.forward(from: 0.0);
+    } else if (isVideo && mediaUrl.isNotEmpty) {
       _progressAnimCtrl.stop();
       _videoPlayerCtrl = VideoPlayerController.networkUrl(Uri.parse(mediaUrl))
         ..initialize()
@@ -639,6 +657,194 @@ class _StoryViewerScreenState extends State<StoryViewerScreen>
         setState(() => _isSendingReply = false);
         _resumeStory();
       }
+    }
+  }
+
+  Future<void> _showAnonymousQuestionSheet(
+    String storyId,
+    StoryStickerData sticker,
+  ) async {
+    _pauseStory();
+    final textCtrl = TextEditingController();
+    final isDark = ThemeService.instance.isDarkMode || Theme.of(context).brightness == Brightness.dark;
+
+    await showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+        child: Container(
+          padding: EdgeInsets.fromLTRB(
+            20,
+            16,
+            20,
+            MediaQuery.of(ctx).viewInsets.bottom + 24,
+          ),
+          decoration: BoxDecoration(
+            color: isDark
+                ? const Color(0xFF131927).withValues(alpha: 0.96)
+                : Colors.white.withValues(alpha: 0.96),
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
+            border: Border.all(
+              color: isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0),
+              width: 1.5,
+            ),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [Color(0xFF8B5CF6), Color(0xFFEC4899)],
+                  ),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.lock_rounded, size: 13, color: Colors.white),
+                    SizedBox(width: 5),
+                    Text(
+                      'Anonymous Q&A • ارسال ناشناس',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                sticker.title.isNotEmpty ? sticker.title : 'Ask a question...',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w900,
+                  color: isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A),
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'Your username will stay completely confidential.',
+                style: TextStyle(
+                  fontSize: 12,
+                  color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                ),
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                controller: textCtrl,
+                autofocus: true,
+                maxLines: 3,
+                style: TextStyle(
+                  color: isDark ? Colors.white : const Color(0xFF0F172A),
+                  fontSize: 14,
+                ),
+                decoration: InputDecoration(
+                  hintText: 'Type your message or question...',
+                  hintStyle: TextStyle(
+                    color: isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8),
+                  ),
+                  filled: true,
+                  fillColor: isDark ? const Color(0xFF1E293B) : const Color(0xFFF8FAFC),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    borderSide: BorderSide(
+                      color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
+                    ),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    borderSide: BorderSide(
+                      color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
+                    ),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    borderSide: const BorderSide(
+                      color: Color(0xFF8B5CF6),
+                      width: 1.5,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              SizedBox(
+                width: double.infinity,
+                height: 48,
+                child: ElevatedButton(
+                  onPressed: () async {
+                    final text = textCtrl.text.trim();
+                    if (text.isEmpty) return;
+                    Navigator.pop(ctx);
+                    HapticFeedback.mediumImpact();
+                    await _sendAnonymousQuestion(storyId, text);
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF8B5CF6),
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(24),
+                    ),
+                    elevation: 0,
+                  ),
+                  child: const Text(
+                    'Send Anonymously (ارسال ناشناس)',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 14,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    _resumeStory();
+  }
+
+  Future<void> _sendAnonymousQuestion(String storyId, String text) async {
+    final uid = _currentUserId;
+    if (uid == null) return;
+    try {
+      final anonMessage = "🎭 [Anonymous AMA / ناشناس]\n$text";
+      await supabase.from('story_replies').insert({
+        'story_id': storyId,
+        'sender_id': uid,
+        'reply_text': anonMessage,
+      });
+
+      if (!_isOwner) {
+        unawaited(
+          NotificationService().dispatchPushNotification(
+            recipientUserId: _currentFriendStory.userId,
+            title: 'Anonymous Question',
+            body: 'Someone asked you: "$text"',
+            notificationType: 'story_reply',
+            deepLink: '/story/$storyId',
+          ),
+        );
+      }
+      _showNotice('Anonymous question sent to @$_ownerUsername! 🎭');
+    } catch (e) {
+      debugPrint('Anonymous question error: $e');
+      _showNotice('Could not send question right now.');
     }
   }
 
@@ -962,7 +1168,22 @@ class _StoryViewerScreenState extends State<StoryViewerScreen>
     final isAd = currentStory['is_ad'] == true;
     final mediaUrl = currentStory['media_url'] as String? ?? '';
     final mediaType = currentStory['media_type'] as String? ?? 'image';
-    final caption = currentStory['caption'] as String? ?? '';
+    final rawCaption = currentStory['caption'] as String? ?? '';
+    StoryStickerData? activeSticker;
+    String cleanCaption = rawCaption;
+    final stkMatch = RegExp(r'<!--STK:(.*?)-->').firstMatch(rawCaption);
+    if (stkMatch != null) {
+      try {
+        final rawJson = stkMatch.group(1);
+        if (rawJson != null) {
+          activeSticker = StoryStickerData.fromJson(jsonDecode(rawJson));
+          cleanCaption = rawCaption.replaceAll(RegExp(r'\s*<!--STK:.*?-->'), '').trim();
+        }
+      } catch (e) {
+        debugPrint('Story sticker parse error: $e');
+      }
+    }
+
     final isCloseFriends =
         !isAd && currentStory['visibility']?.toString() == 'close_friends';
     final viewsCount = (currentStory['views_count'] as num?)?.toInt() ?? 0;
@@ -973,14 +1194,23 @@ class _StoryViewerScreenState extends State<StoryViewerScreen>
         ? TimeAgo.format(DateTime.tryParse(createdAtStr) ?? DateTime.now())
         : 'Just now';
 
+    final isVoice =
+        !isAd &&
+        (mediaType == 'voice' ||
+            mediaUrl.toLowerCase().contains('.m4a') ||
+            mediaUrl.toLowerCase().contains('.mp3') ||
+            mediaUrl.toLowerCase().contains('.aac') ||
+            rawCaption.contains('<!--VOICE:'));
+
     final isVideo =
         !isAd &&
+        !isVoice &&
         (mediaType == 'video' ||
             mediaUrl.toLowerCase().contains('.mp4') ||
             mediaUrl.toLowerCase().contains('.mov') ||
             mediaUrl.toLowerCase().contains('.webm'));
 
-    final isRtl = TextDirectionHelper.isRtl(caption);
+    final isRtl = TextDirectionHelper.isRtl(cleanCaption);
     final isLiked = _likedStoryIds.contains(storyId);
     final myEmoji = _myReactionByStoryId[storyId];
 
@@ -1004,8 +1234,18 @@ class _StoryViewerScreenState extends State<StoryViewerScreen>
                         if (mounted) _nextStory();
                       },
                     )
-                  : (isVideo
-                        ? (_isVideoInitialized && _videoPlayerCtrl != null
+                  : (isVoice
+                      ? VoiceStoryViewer(
+                          key: ValueKey('voice_story_$storyId'),
+                          mediaUrl: mediaUrl,
+                          authorName: _ownerUsername,
+                          authorAvatar: _ownerAvatarUrl,
+                          caption: rawCaption,
+                          isPaused: _isPaused,
+                          onCompleted: _nextStory,
+                        )
+                      : (isVideo
+                          ? (_isVideoInitialized && _videoPlayerCtrl != null
                               ? SizedBox.expand(
                                   child: FittedBox(
                                     fit: BoxFit.contain,
@@ -1023,7 +1263,7 @@ class _StoryViewerScreenState extends State<StoryViewerScreen>
                                     strokeWidth: 2,
                                   ),
                                 ))
-                        : (mediaUrl.isNotEmpty
+                          : (mediaUrl.isNotEmpty
                               ? ZevCachedImage(
                                   imageUrl: mediaUrl,
                                   fit: BoxFit.contain,
@@ -1036,7 +1276,7 @@ class _StoryViewerScreenState extends State<StoryViewerScreen>
                                     color: Colors.white24,
                                     size: 48,
                                   ),
-                                ))),
+                                )))),
             ),
 
             // 2. Tap-to-skip & Hold-to-pause Gesture Overlay
@@ -1289,8 +1529,23 @@ class _StoryViewerScreenState extends State<StoryViewerScreen>
               ),
             ),
 
+            // 5.5 Interactive Story Sticker Overlay (Glassmorphic Poll / AMA Question)
+            if (!isAd && activeSticker != null)
+              Positioned(
+                top: MediaQuery.of(context).size.height * 0.32,
+                left: 20,
+                right: 20,
+                child: Center(
+                  child: InteractiveStorySticker(
+                    sticker: activeSticker,
+                    isInteractive: !_isOwner,
+                    onQuestionTap: (stk) => _showAnonymousQuestionSheet(storyId, stk),
+                  ),
+                ),
+              ),
+
             // 6. Caption Overlay
-            if (!isAd && caption.isNotEmpty)
+            if (!isAd && cleanCaption.isNotEmpty)
               Positioned(
                 bottom: _isOwner ? 92 : 122,
                 left: 20,
@@ -1306,7 +1561,7 @@ class _StoryViewerScreenState extends State<StoryViewerScreen>
                       borderRadius: BorderRadius.circular(14),
                     ),
                     child: Text(
-                      caption,
+                      cleanCaption,
                       textAlign: isRtl ? TextAlign.right : TextAlign.left,
                       textDirection:
                           isRtl ? TextDirection.rtl : TextDirection.ltr,

@@ -15,6 +15,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/services/badge_counter_service.dart';
 import '../../../core/services/chat_lock_service.dart';
 import '../../../core/services/cloudflare_storage_service.dart';
+import '../../../core/services/media_compression_service.dart';
 import '../../../core/services/notification_service.dart';
 import '../../../core/services/social_graph_service.dart';
 import '../../../core/services/user_presence_service.dart';
@@ -36,12 +37,22 @@ import '../widgets/video_note_bubble.dart';
 import '../widgets/view_once_bubble.dart';
 import '../widgets/zev_animated_sticker_bubble.dart';
 import '../widgets/zev_clearmorphic_media_picker.dart';
+import '../widgets/zev_particle_dissolve.dart';
+import '../widgets/zev_reaction_explosion.dart';
 import 'package:youtube_player_iframe/youtube_player_iframe.dart' as yt_iframe;
+import 'package:video_player/video_player.dart';
+import 'package:easy_compressor/easy_compressor.dart';
 import '../widgets/zev_listen_together_bar.dart';
 import '../widgets/zev_listen_together_sheet.dart';
 import '../widgets/zev_sticker_picker_sheet.dart';
 import '../widgets/zev_streak_sheet.dart';
 import '../widgets/zev_telegram_animated_sticker.dart';
+import 'package:dio/dio.dart';
+import 'package:gal/gal.dart';
+import 'package:url_launcher/url_launcher.dart';
+import '../widgets/zev_phone_action_buttons.dart';
+import 'zev_contact_picker_screen.dart';
+import 'zev_location_picker_screen.dart';
 
 /// Light Clearmorphic Direct & Group Chat Conversation Screen for ZEV.
 class ChatConversationScreen extends StatefulWidget {
@@ -152,8 +163,14 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
 
   List<DirectMessageModel> _messages = [];
   Map<String, List<MessageReactionSummary>> _reactions = {};
+  final Set<String> _dissolvingMessageIds = {};
+  final GlobalKey<ZevReactionExplosionOverlayState> _explosionKey = GlobalKey();
   DirectMessageModel? _replyingTo;
   DirectMessageModel? _editingMessage;
+
+  // Multi-message selection mode
+  bool _isSelectionMode = false;
+  final Set<String> _selectedMessageIds = {};
 
   // Search bar within conversation
   bool _showSearchBar = false;
@@ -186,6 +203,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
   // Listen Together (Synchronized Audio Player)
   AudioPlayer? _listenPlayer;
   yt_iframe.YoutubePlayerController? _ytListenCtrl;
+  VideoPlayerController? _videoListenCtrl;
   bool _isListenActive = false;
   bool _isListenPlaying = false;
   bool _isListenLoading = false;
@@ -290,6 +308,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
     _ytVideoStateSub?.cancel();
     _ytPlayerStateSub?.cancel();
     _ytListenCtrl?.close();
+    _videoListenCtrl?.dispose();
     _listenPlayer?.dispose();
     _audioRecorder.dispose();
     super.dispose();
@@ -305,11 +324,16 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
   }
 
   void _loadFromCacheFirst() {
+    final myId = ChatService.instance.currentUserId;
     final key =
         _conversationId.isNotEmpty ? _conversationId : widget.peerId;
     final cached = ChatCacheService.instance.getThread(key);
     if (cached.isNotEmpty) {
-      _messages = List.from(cached);
+      if (myId != null) {
+        _messages = cached.where((m) => !m.isDeletedForUser(myId)).toList();
+      } else {
+        _messages = List.from(cached);
+      }
       _isLoading = false;
     }
 
@@ -853,7 +877,6 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
         playsInline: true,
         strictRelatedVideos: false,
         privacyEnhancedMode: true,
-        origin: 'https://www.youtube-nocookie.com',
       ),
     );
     if (mounted) {
@@ -875,8 +898,18 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
     // 4. Listen for player state & auto-dismiss loading state
     _ytPlayerStateSub = ctrl.stream.listen((val) {
       if (!mounted || _ytListenCtrl != ctrl) return;
+
+      // Handle player errors gracefully - unfreeze loading immediately
+      if (val.hasError) {
+        setState(() {
+          _isListenLoading = false;
+          _isListenPlaying = false;
+        });
+        return;
+      }
+
       final isPlaying = val.playerState == yt_iframe.PlayerState.playing;
-      final isBuffering = val.playerState == yt_iframe.PlayerState.buffering;
+      final isPaused = val.playerState == yt_iframe.PlayerState.paused;
       final isEnded = val.playerState == yt_iframe.PlayerState.ended;
       final isCued = val.playerState == yt_iframe.PlayerState.cued;
       final isUnstarted = val.playerState == yt_iframe.PlayerState.unStarted;
@@ -890,10 +923,9 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
 
       setState(() {
         _isListenPlaying = isPlaying;
-        if (isPlaying || dur > Duration.zero || isCued) {
+        // Dismiss loading spinner as soon as video plays, is cued, is paused, or metadata/duration is known
+        if (isPlaying || dur > Duration.zero || isCued || isPaused) {
           _isListenLoading = false;
-        } else if (isBuffering && !isPlaying && _listenPos == Duration.zero) {
-          _isListenLoading = true;
         }
         if (dur > Duration.zero) {
           _listenDur = dur;
@@ -927,8 +959,8 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
       }
     });
 
-    // Safety timeout: Never keep loading spinner spinning longer than 1500ms
-    Future.delayed(const Duration(milliseconds: 1500), () {
+    // Safety timeout: Never keep loading spinner spinning longer than 1200ms
+    Future.delayed(const Duration(milliseconds: 1200), () {
       if (mounted && _isListenLoading && _ytListenCtrl == ctrl) {
         setState(() {
           _isListenLoading = false;
@@ -970,6 +1002,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
     String? thumbnailUrl,
     int startPositionMs = 0,
     bool broadcast = true,
+    Duration? initialDuration,
   }) async {
     // 1. If YouTube track, set up controller first so that when setState triggers build,
     // _ytListenCtrl is already present and ZevListenTogetherExpandedCard mounts YoutubePlayer immediately!
@@ -977,6 +1010,13 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
       if (_listenPlayer != null) {
         try {
           unawaited(_listenPlayer!.stop());
+        } catch (_) {}
+      }
+      if (_videoListenCtrl != null) {
+        try {
+          _videoListenCtrl!.pause();
+          _videoListenCtrl!.dispose();
+          _videoListenCtrl = null;
         } catch (_) {}
       }
       _setupYouTubeController(
@@ -999,7 +1039,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
       _listenYoutubeId = youtubeId;
       _listenThumbnailUrl = thumbnailUrl;
       _listenPos = Duration(milliseconds: startPositionMs);
-      _listenDur = Duration.zero;
+      _listenDur = initialDuration ?? Duration.zero;
     });
 
     // Broadcast 'loading' immediately to peer so their player also shows loading synchronously!
@@ -1019,11 +1059,89 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
       return;
     }
 
+    final isVid = ZevAudioExtractorService.instance.isDirectVideo(url);
+    if (isVid) {
+      try {
+        if (_ytListenCtrl != null) {
+          try {
+            await _ytListenCtrl!.stopVideo();
+          } catch (_) {}
+        }
+        if (_listenPlayer != null) {
+          try {
+            await _listenPlayer!.stop();
+          } catch (_) {}
+        }
+        if (_videoListenCtrl != null) {
+          try {
+            await _videoListenCtrl!.pause();
+            _videoListenCtrl!.dispose();
+            _videoListenCtrl = null;
+          } catch (_) {}
+        }
+
+        final vCtrl = VideoPlayerController.networkUrl(Uri.parse(url));
+        _videoListenCtrl = vCtrl;
+        await vCtrl.initialize();
+        if (startPositionMs > 0) {
+          await vCtrl.seekTo(Duration(milliseconds: startPositionMs));
+        }
+        await vCtrl.play();
+        vCtrl.addListener(() {
+          if (!mounted || _videoListenCtrl != vCtrl) return;
+          final isPlay = vCtrl.value.isPlaying;
+          final pos = vCtrl.value.position;
+          final dur = vCtrl.value.duration;
+          setState(() {
+            _isListenPlaying = isPlay;
+            _listenPos = pos;
+            if (dur > Duration.zero) _listenDur = dur;
+            _isListenLoading = false;
+          });
+          if (dur > Duration.zero && pos >= dur) {
+            _nextListenTogether();
+          }
+        });
+
+        if (mounted) {
+          setState(() {
+            _isListenLoading = false;
+            _isListenPlaying = true;
+            if (vCtrl.value.duration > Duration.zero) {
+              _listenDur = vCtrl.value.duration;
+            }
+          });
+        }
+        if (broadcast) {
+          _broadcastListenSync(
+            action: 'play',
+            url: url,
+            title: title,
+            artist: artist,
+            youtubeId: null,
+            thumbnailUrl: thumbnailUrl,
+            positionMs: startPositionMs,
+          );
+        }
+      } catch (e) {
+        debugPrint('[ListenTogether] Error playing direct video: $e');
+        if (mounted) setState(() => _isListenLoading = false);
+      }
+      return;
+    }
+
     try {
       // 3. Direct MP3/Audio stream
       if (_ytListenCtrl != null) {
         try {
           await _ytListenCtrl!.stopVideo();
+        } catch (_) {}
+      }
+      if (_videoListenCtrl != null) {
+        try {
+          await _videoListenCtrl!.pause();
+          _videoListenCtrl!.dispose();
+          _videoListenCtrl = null;
         } catch (_) {}
       }
 
@@ -1100,6 +1218,37 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
       return;
     }
 
+    if (_videoListenCtrl != null) {
+      if (_isListenPlaying) {
+        await _videoListenCtrl!.pause();
+        if (!mounted) return;
+        setState(() => _isListenPlaying = false);
+        _broadcastListenSync(
+          action: 'pause',
+          url: _listenUrl,
+          title: _listenTitle,
+          artist: _listenArtist,
+          youtubeId: null,
+          thumbnailUrl: _listenThumbnailUrl,
+          positionMs: _listenPos.inMilliseconds,
+        );
+      } else {
+        await _videoListenCtrl!.play();
+        if (!mounted) return;
+        setState(() => _isListenPlaying = true);
+        _broadcastListenSync(
+          action: 'play',
+          url: _listenUrl,
+          title: _listenTitle,
+          artist: _listenArtist,
+          youtubeId: null,
+          thumbnailUrl: _listenThumbnailUrl,
+          positionMs: _listenPos.inMilliseconds,
+        );
+      }
+      return;
+    }
+
     if (_listenPlayer == null) return;
     if (_isListenPlaying) {
       await _listenPlayer!.pause();
@@ -1144,6 +1293,24 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
           title: _listenTitle,
           artist: _listenArtist,
           youtubeId: _listenYoutubeId,
+          thumbnailUrl: _listenThumbnailUrl,
+          positionMs: pos.inMilliseconds,
+        );
+      }
+      return;
+    }
+
+    if (_videoListenCtrl != null) {
+      await _videoListenCtrl!.seekTo(pos);
+      if (!mounted) return;
+      setState(() => _listenPos = pos);
+      if (broadcast) {
+        _broadcastListenSync(
+          action: 'seek',
+          url: _listenUrl,
+          title: _listenTitle,
+          artist: _listenArtist,
+          youtubeId: null,
           thumbnailUrl: _listenThumbnailUrl,
           positionMs: pos.inMilliseconds,
         );
@@ -1202,6 +1369,13 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
     if (_ytListenCtrl != null) {
       try {
         await _ytListenCtrl!.stopVideo();
+      } catch (_) {}
+    }
+    if (_videoListenCtrl != null) {
+      try {
+        await _videoListenCtrl!.pause();
+        _videoListenCtrl!.dispose();
+        _videoListenCtrl = null;
       } catch (_) {}
     }
     if (_listenPlayer != null) {
@@ -1314,10 +1488,15 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
         _listenThumbnailUrl = thumb;
         _listenPos = Duration(milliseconds: posMs);
       });
+      Future.delayed(const Duration(milliseconds: 900), () {
+        if (mounted && _isListenLoading) {
+          setState(() => _isListenLoading = false);
+        }
+      });
     } else if (action == 'play') {
       final isNewTrack = !_isListenActive ||
           (ytId != null && ytId.isNotEmpty && (ytId != _listenYoutubeId || _ytListenCtrl == null)) ||
-          ((ytId == null || ytId.isEmpty) && (_listenUrl != url || _listenPlayer == null));
+          ((ytId == null || ytId.isEmpty) && (_listenUrl != url || (_listenPlayer == null && _videoListenCtrl == null)));
 
       if (isNewTrack) {
         await _startListenTogether(
@@ -1335,6 +1514,11 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
             await _ytListenCtrl!.seekTo(seconds: posMs / 1000.0, allowSeekAhead: true);
           }
           await _ytListenCtrl!.playVideo();
+        } else if (_videoListenCtrl != null) {
+          if (posMs > 0) {
+            await _videoListenCtrl!.seekTo(Duration(milliseconds: posMs));
+          }
+          await _videoListenCtrl!.play();
         } else if (_listenPlayer != null) {
           if (posMs > 0) {
             await _listenPlayer!.seek(Duration(milliseconds: posMs));
@@ -1346,6 +1530,8 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
     } else if (action == 'pause') {
       if (_listenYoutubeId != null && _ytListenCtrl != null) {
         await _ytListenCtrl!.pauseVideo();
+      } else if (_videoListenCtrl != null) {
+        await _videoListenCtrl!.pause();
       } else if (_listenPlayer != null) {
         await _listenPlayer!.pause();
       }
@@ -1353,6 +1539,8 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
     } else if (action == 'seek') {
       if (_listenYoutubeId != null && _ytListenCtrl != null) {
         await _ytListenCtrl!.seekTo(seconds: posMs / 1000.0, allowSeekAhead: true);
+      } else if (_videoListenCtrl != null) {
+        await _videoListenCtrl!.seekTo(Duration(milliseconds: posMs));
       } else if (_listenPlayer != null) {
         await _listenPlayer!.seek(Duration(milliseconds: posMs));
       }
@@ -1372,6 +1560,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
           url: track.audioUrl,
           youtubeId: track.youtubeId,
           thumbnailUrl: track.thumbnailUrl,
+          initialDuration: track.duration,
           broadcast: true,
         );
       },
@@ -1583,6 +1772,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
     String messageText = '',
     String messageType = 'text',
     String? attachmentType,
+    String? attachmentUrl,
     String? fileName,
     int? fileSize,
     String? mimeType,
@@ -1603,7 +1793,6 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
     final replyId = _replyingTo?.id;
     setState(() {
       _replyingTo = null;
-      if (localFilePath != null) _isSending = true;
     });
 
     final tempId = 'temp_${DateTime.now().microsecondsSinceEpoch}';
@@ -1616,6 +1805,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
       messageText: messageText,
       messageType: messageType,
       attachmentType: attachmentType,
+      attachmentUrl: attachmentUrl,
       fileName: fileName,
       fileSize: fileSize,
       mimeType: mimeType,
@@ -1636,6 +1826,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
       messageText: messageText,
       messageType: messageType,
       attachmentType: attachmentType,
+      attachmentUrl: attachmentUrl,
       fileName: fileName,
       fileSize: fileSize,
       mimeType: mimeType,
@@ -1652,6 +1843,80 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
         _isSending = false;
       });
     }
+  }
+
+  static String _formatFileSize(int bytes) {
+    if (bytes < 1024) return '$bytes B';
+    if (bytes < 1024 * 1024) return '${(bytes / 1024).toStringAsFixed(1)} KB';
+    return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
+  }
+
+  Future<File?> _processAndCompressChatFile(
+    File file, {
+    bool isVideo = false,
+    bool isImage = false,
+  }) async {
+    const int maxBytes = 30 * 1024 * 1024; // 30 MB strict ceiling
+    File current = file;
+    int size = await current.length();
+
+    if (isImage) {
+      try {
+        final bytes = await current.readAsBytes();
+        final compressed =
+            await MediaCompressionService.instance.compressImageBytes(
+          bytes,
+          originalContentType: 'image/jpeg',
+          originalFileName: 'chat.jpg',
+          maxDimension: 1920,
+          quality: size > maxBytes ? 65 : 82,
+        );
+        if (compressed.wasCompressed) {
+          final tempPath =
+              '${Directory.systemTemp.path}/compressed_chat_${DateTime.now().millisecondsSinceEpoch}.jpg';
+          current = await File(tempPath).writeAsBytes(compressed.bytes);
+          size = await current.length();
+        }
+      } catch (e) {
+        debugPrint('[Chat] Image compression fallback: $e');
+      }
+    } else if (isVideo) {
+      try {
+        final compResult = await EasyCompressor().compressVideo(
+          current.path,
+          config: CompressionConfig(
+            quality: size > maxBytes ? 60 : 75,
+            maxHeight: 1080,
+          ),
+        );
+        if (compResult.status == CompressionStatus.success &&
+            compResult.outputPath.isNotEmpty) {
+          final compFile = File(compResult.outputPath);
+          if (await compFile.exists()) {
+            current = compFile;
+            size = await current.length();
+          }
+        }
+      } catch (e) {
+        debugPrint('[Chat] Video compression fallback: $e');
+      }
+    }
+
+    if (size > maxBytes) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'File size (${_formatFileSize(size)}) exceeds the 30MB limit.',
+            ),
+            backgroundColor: Colors.redAccent,
+          ),
+        );
+      }
+      return null;
+    }
+
+    return current;
   }
 
   Future<void> _retryFailedMessage(DirectMessageModel failedMsg) async {
@@ -1700,14 +1965,17 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
       );
       if (picked == null) return;
       final file = File(picked.path);
-      final size = await file.length();
+      final processed = await _processAndCompressChatFile(file, isImage: true);
+      if (processed == null) return;
+      final size = await processed.length();
+
       await _sendAttachmentOrText(
         messageType: 'image',
         attachmentType: 'image',
         fileName: 'chat_${DateTime.now().millisecondsSinceEpoch}.jpg',
         fileSize: size,
         mimeType: 'image/jpeg',
-        localFilePath: picked.path,
+        localFilePath: processed.path,
       );
     } catch (e) {
       debugPrint('[ChatConversationScreen] Image pick notice: $e');
@@ -1724,24 +1992,22 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
           pathLower.endsWith('.m4v') ||
           (picked.mimeType != null && picked.mimeType!.startsWith('video/'));
       final file = File(picked.path);
-      final size = await file.length();
+      final processed = await _processAndCompressChatFile(
+        file,
+        isVideo: isVideo,
+        isImage: !isVideo,
+      );
+      if (processed == null) return;
+      final size = await processed.length();
 
       if (isVideo) {
-        if (size > 100 * 1024 * 1024) {
-          if (mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Video exceeds 100 MB limit.')),
-            );
-          }
-          return;
-        }
         await _sendAttachmentOrText(
           messageType: 'video',
           attachmentType: 'video',
           fileName: 'video_${DateTime.now().millisecondsSinceEpoch}.mp4',
           fileSize: size,
           mimeType: 'video/mp4',
-          localFilePath: picked.path,
+          localFilePath: processed.path,
         );
       } else {
         await _sendAttachmentOrText(
@@ -1750,7 +2016,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
           fileName: 'chat_${DateTime.now().millisecondsSinceEpoch}.jpg',
           fileSize: size,
           mimeType: 'image/jpeg',
-          localFilePath: picked.path,
+          localFilePath: processed.path,
         );
       }
     } catch (_) {
@@ -1782,23 +2048,17 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
       if (picked == null || path == null || path.isEmpty) return;
 
       final file = File(path);
-      final size = await file.length();
-      if (size > 50 * 1024 * 1024) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Document exceeds 50 MB limit.')),
-          );
-        }
-        return;
-      }
+      final processed = await _processAndCompressChatFile(file);
+      if (processed == null) return;
+      final size = await processed.length();
 
       await _sendAttachmentOrText(
         messageType: 'file',
         attachmentType: 'file',
         fileName: picked.name,
         fileSize: size,
-        mimeType: CloudflareStorageService.inferMimeType(path),
-        localFilePath: path,
+        mimeType: CloudflareStorageService.inferMimeType(processed.path),
+        localFilePath: processed.path,
       );
     } catch (e) {
       debugPrint('[ChatConversationScreen] File pick notice: $e');
@@ -1812,14 +2072,16 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
         context,
         onVideoRecorded: (videoPath) async {
           final file = File(videoPath);
-          final size = await file.length();
+          final processed = await _processAndCompressChatFile(file, isVideo: true);
+          if (processed == null) return;
+          final size = await processed.length();
           await _sendAttachmentOrText(
             messageType: 'video_note',
             attachmentType: 'video_note',
             fileName: 'videonote_${DateTime.now().millisecondsSinceEpoch}.mp4',
             fileSize: size,
             mimeType: 'video/mp4',
-            localFilePath: videoPath,
+            localFilePath: processed.path,
           );
         },
       );
@@ -1830,25 +2092,389 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
 
   Future<void> _pickAndSendViewOnce() async {
     HapticFeedback.lightImpact();
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    final result = await showModalBottomSheet<Map<String, dynamic>>(
+      context: context,
+      backgroundColor: isDark ? const Color(0xFF0F172A) : Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      isScrollControlled: true,
+      builder: (ctx) {
+        int activeDuration = 0; // 0 = 1x view, 5 = 5s, 10 = 10s, 30 = 30s
+        return StatefulBuilder(
+          builder: (ctx, setSheetState) {
+            final isVideoAllowed = activeDuration == 0;
+            return SafeArea(
+              child: Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 42,
+                        height: 4.5,
+                        decoration: BoxDecoration(
+                          color: isDark
+                              ? const Color(0xFF334155)
+                              : const Color(0xFFCBD5E1),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                    Container(
+                      width: 52,
+                      height: 52,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: const LinearGradient(
+                          colors: [
+                            Color(0xFFEC4899),
+                            Color(0xFFF43F5E),
+                          ],
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: const Color(0xFFF43F5E).withValues(alpha: 0.35),
+                            blurRadius: 16,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
+                      ),
+                      child: const Icon(
+                        Icons.timer_outlined,
+                        color: Colors.white,
+                        size: 28,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      'Disappearing View-Once',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                        color: isDark ? Colors.white : const Color(0xFF0F172A),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'Media self-destructs after viewing. Sender is locked, screenshots watermarked.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        color: isDark
+                            ? const Color(0xFF94A3B8)
+                            : const Color(0xFF64748B),
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                    Row(
+                      children: [
+                        _buildDurationChip(
+                          label: '1x View',
+                          subtitle: 'Single view',
+                          icon: Icons.looks_one_rounded,
+                          isSelected: activeDuration == 0,
+                          isDark: isDark,
+                          onTap: () => setSheetState(() => activeDuration = 0),
+                        ),
+                        const SizedBox(width: 8),
+                        _buildDurationChip(
+                          label: '5s Timer',
+                          subtitle: '5 seconds',
+                          icon: Icons.timer_outlined,
+                          isSelected: activeDuration == 5,
+                          isDark: isDark,
+                          onTap: () => setSheetState(() => activeDuration = 5),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        _buildDurationChip(
+                          label: '10s Timer',
+                          subtitle: '10 seconds',
+                          icon: Icons.timer_outlined,
+                          isSelected: activeDuration == 10,
+                          isDark: isDark,
+                          onTap: () => setSheetState(() => activeDuration = 10),
+                        ),
+                        const SizedBox(width: 8),
+                        _buildDurationChip(
+                          label: '30s Timer',
+                          subtitle: '30 seconds',
+                          icon: Icons.timer_outlined,
+                          isSelected: activeDuration == 30,
+                          isDark: isDark,
+                          onTap: () => setSheetState(() => activeDuration = 30),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 22),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: () => Navigator.pop(ctx, {
+                              'duration': activeDuration,
+                              'type': 'photo',
+                              'source': ImageSource.gallery,
+                            }),
+                            icon: const Icon(Icons.photo_library_rounded,
+                                size: 20),
+                            label: const Text('Photo'),
+                            style: OutlinedButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(vertical: 14),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Opacity(
+                            opacity: isVideoAllowed ? 1.0 : 0.35,
+                            child: OutlinedButton.icon(
+                              onPressed: isVideoAllowed
+                                  ? () => Navigator.pop(ctx, {
+                                        'duration': activeDuration,
+                                        'type': 'video',
+                                        'source': ImageSource.gallery,
+                                      })
+                                  : () {
+                                      HapticFeedback.selectionClick();
+                                      ScaffoldMessenger.of(context).showSnackBar(
+                                        SnackBar(
+                                          content: Row(
+                                            children: const [
+                                              Icon(Icons.info_outline_rounded,
+                                                  color: Color(0xFF38BDF8),
+                                                  size: 18),
+                                              SizedBox(width: 8),
+                                              Expanded(
+                                                child: Text(
+                                                  'Videos are only supported in 1x View mode.',
+                                                  style: TextStyle(
+                                                      fontSize: 12.5,
+                                                      fontWeight:
+                                                          FontWeight.w600),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                          backgroundColor:
+                                              const Color(0xFF0F172A),
+                                          behavior: SnackBarBehavior.floating,
+                                          shape: RoundedRectangleBorder(
+                                              borderRadius:
+                                                  BorderRadius.circular(12)),
+                                          duration: const Duration(seconds: 2),
+                                        ),
+                                      );
+                                    },
+                              icon: Icon(
+                                isVideoAllowed
+                                    ? Icons.video_library_rounded
+                                    : Icons.videocam_off_rounded,
+                                size: 20,
+                              ),
+                              label: const Text('Video'),
+                              style: OutlinedButton.styleFrom(
+                                padding:
+                                    const EdgeInsets.symmetric(vertical: 14),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(14),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: ElevatedButton.icon(
+                            onPressed: () => Navigator.pop(ctx, {
+                              'duration': activeDuration,
+                              'type': 'camera',
+                              'source': ImageSource.camera,
+                            }),
+                            icon: const Icon(Icons.camera_alt_rounded,
+                                size: 20, color: Colors.white),
+                            label: const Text('Camera',
+                                style: TextStyle(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w700)),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFFF43F5E),
+                              padding: const EdgeInsets.symmetric(vertical: 14),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (activeDuration > 0) ...[
+                      const SizedBox(height: 8),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(Icons.info_outline_rounded,
+                              size: 13,
+                              color: isDark
+                                  ? const Color(0xFF94A3B8)
+                                  : const Color(0xFF64748B)),
+                          const SizedBox(width: 5),
+                          Text(
+                            'Timer modes (5s, 10s, 30s) are photo-only.',
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: isDark
+                                  ? const Color(0xFF94A3B8)
+                                  : const Color(0xFF64748B),
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                    const SizedBox(height: 12),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+
+    if (result == null) return;
+    final type = result['type'] as String;
+    final duration = type == 'video' ? 0 : (result['duration'] as int);
+    final source = result['source'] as ImageSource;
+
     try {
-      final XFile? picked = await _imagePicker.pickImage(
-        source: ImageSource.gallery,
-        imageQuality: 82,
-      );
+      XFile? picked;
+      bool isVideo = false;
+      if (type == 'video') {
+        picked = await _imagePicker.pickVideo(source: source);
+        isVideo = true;
+      } else {
+        picked = await _imagePicker.pickImage(source: source, imageQuality: 82);
+      }
       if (picked == null) return;
+
       final file = File(picked.path);
-      final size = await file.length();
+      final processed = await _processAndCompressChatFile(
+        file,
+        isImage: !isVideo,
+        isVideo: isVideo,
+      );
+      if (processed == null) return;
+      final size = await processed.length();
+
+      final durTag = duration > 0 ? '${duration}s' : '1x';
+      final ext = isVideo ? 'mp4' : 'jpg';
+      final fileName =
+          'view_once_${durTag}_${DateTime.now().millisecondsSinceEpoch}.$ext';
+
       await _sendAttachmentOrText(
-        messageType: 'image',
+        messageType: isVideo ? 'video' : 'image',
         attachmentType: 'view_once',
-        fileName: 'view_once_${DateTime.now().millisecondsSinceEpoch}.jpg',
+        fileName: fileName,
         fileSize: size,
-        mimeType: 'image/jpeg',
-        localFilePath: picked.path,
+        mimeType: isVideo ? 'video/mp4' : 'image/jpeg',
+        localFilePath: processed.path,
       );
     } catch (e) {
-      debugPrint('[ChatConversationScreen] View once pick error: $e');
+      debugPrint('[ChatConversationScreen] View once error: $e');
     }
+  }
+
+  Widget _buildDurationChip({
+    required String label,
+    required String subtitle,
+    required IconData icon,
+    required bool isSelected,
+    required bool isDark,
+    required VoidCallback onTap,
+  }) {
+    return Expanded(
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(14),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          decoration: BoxDecoration(
+            color: isSelected
+                ? (isDark
+                    ? const Color(0xFFF43F5E).withValues(alpha: 0.18)
+                    : const Color(0xFFFFF1F2))
+                : (isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9)),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: isSelected
+                  ? const Color(0xFFF43F5E)
+                  : (isDark
+                      ? const Color(0xFF334155)
+                      : const Color(0xFFE2E8F0)),
+              width: isSelected ? 1.8 : 1,
+            ),
+          ),
+          child: Row(
+            children: [
+              Icon(
+                icon,
+                size: 20,
+                color: isSelected
+                    ? const Color(0xFFF43F5E)
+                    : (isDark
+                        ? const Color(0xFF94A3B8)
+                        : const Color(0xFF64748B)),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      label,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight:
+                            isSelected ? FontWeight.w700 : FontWeight.w600,
+                        color: isSelected
+                            ? (isDark ? Colors.white : const Color(0xFFBE123C))
+                            : (isDark
+                                ? const Color(0xFFE2E8F0)
+                                : const Color(0xFF1E293B)),
+                      ),
+                    ),
+                    Text(
+                      subtitle,
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        color: isDark
+                            ? const Color(0xFF64748B)
+                            : const Color(0xFF94A3B8),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   Future<void> _startVoiceRecording() async {
@@ -1988,6 +2614,9 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
           );
         }
       } else {
+        // Trigger screen explosion particle fireworks for added reaction
+        _explosionKey.currentState?.triggerExplosion(emoji);
+
         if (idx != -1) {
           currentList[idx] = MessageReactionSummary(
             emoji: emoji,
@@ -2038,6 +2667,12 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
           case ZevMediaAction.document:
             _pickAndSendFile();
             break;
+          case ZevMediaAction.location:
+            _promptAndSendLocation();
+            break;
+          case ZevMediaAction.contact:
+            _promptAndSendContact();
+            break;
           case ZevMediaAction.coins:
             if (widget.peerId.isNotEmpty) {
               PostTipSheet.open(
@@ -2051,6 +2686,399 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
             break;
         }
       },
+    );
+  }
+
+  Future<void> _promptAndSendLocation() async {
+    HapticFeedback.lightImpact();
+    final loc = await ZevLocationPickerScreen.pickLocation(context);
+    if (loc == null || !mounted) return;
+
+    final title = loc['title'] as String? ?? 'Location';
+    final address = loc['address'] as String? ?? '';
+    final url = loc['url'] as String? ?? '';
+    final isLive = loc['isLive'] as bool? ?? false;
+
+    _sendAttachmentOrText(
+      messageType: 'location',
+      attachmentType: 'location',
+      attachmentUrl: url,
+      fileName: title,
+      messageText: isLive
+          ? 'Live Location: $title'
+          : (address.isNotEmpty ? '$title ($address)' : title),
+    );
+  }
+
+  Future<void> _promptAndSendContact() async {
+    HapticFeedback.lightImpact();
+    final contact = await ZevContactPickerScreen.pickContact(context);
+    if (contact == null || !mounted) return;
+
+    final name = contact['name']?.trim() ?? 'Contact';
+    final phone = contact['phone']?.trim() ?? '';
+    if (phone.isEmpty) return;
+
+    _sendAttachmentOrText(
+      messageType: 'contact',
+      attachmentType: 'contact',
+      attachmentUrl: phone,
+      fileName: name.isNotEmpty ? name : 'Contact',
+      messageText: '$name: $phone',
+    );
+  }
+
+  Future<void> _saveMessageMediaToDevice(DirectMessageModel msg) async {
+    HapticFeedback.lightImpact();
+    final url = msg.attachmentUrl ?? '';
+    final localPath = msg.localFilePath ?? '';
+    final type = msg.effectiveType;
+
+    if (url.isEmpty && localPath.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('No file found to save'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Row(
+          children: [
+            SizedBox(
+              width: 18,
+              height: 18,
+              child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+            ),
+            SizedBox(width: 12),
+            Text('Saving to device...'),
+          ],
+        ),
+        duration: Duration(seconds: 2),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+
+    try {
+      if (type == 'image') {
+        if (localPath.isNotEmpty && File(localPath).existsSync()) {
+          await Gal.putImage(localPath);
+        } else {
+          final tempDir = await getTemporaryDirectory();
+          final ext = url.contains('.') ? '.${url.split('.').last.split('?').first}' : '.jpg';
+          final filePath = '${tempDir.path}/zev_img_${DateTime.now().millisecondsSinceEpoch}$ext';
+          await Dio().download(url, filePath);
+          await Gal.putImage(filePath);
+        }
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Photo saved to gallery successfully ✅'),
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+        }
+      } else if (type == 'video' || type == 'video_note') {
+        if (localPath.isNotEmpty && File(localPath).existsSync()) {
+          await Gal.putVideo(localPath);
+        } else {
+          final tempDir = await getTemporaryDirectory();
+          final ext = url.contains('.') ? '.${url.split('.').last.split('?').first}' : '.mp4';
+          final filePath = '${tempDir.path}/zev_vid_${DateTime.now().millisecondsSinceEpoch}$ext';
+          await Dio().download(url, filePath);
+          await Gal.putVideo(filePath);
+        }
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Video saved to gallery successfully ✅'),
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+        }
+      } else {
+        final appDir = await getApplicationDocumentsDirectory();
+        final rawName = msg.fileName ??
+            (type == 'audio'
+                ? 'voice_note_${DateTime.now().millisecondsSinceEpoch}.m4a'
+                : 'document_${DateTime.now().millisecondsSinceEpoch}');
+        final safeName = rawName.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_');
+        final targetPath = '${appDir.path}/$safeName';
+
+        if (localPath.isNotEmpty && File(localPath).existsSync()) {
+          await File(localPath).copy(targetPath);
+        } else {
+          await Dio().download(url, targetPath);
+        }
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('File saved to device: $safeName ✅'),
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error saving file: $e'),
+            behavior: SnackBarBehavior.floating,
+            backgroundColor: ZevColors.errorRed,
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> _downloadAndSaveImageToGallery(String imageUrl, [BuildContext? targetContext]) async {
+    final ctx = targetContext ?? context;
+    HapticFeedback.lightImpact();
+    ScaffoldMessenger.of(ctx).showSnackBar(
+      const SnackBar(
+        content: Row(
+          children: [
+            SizedBox(
+              width: 18,
+              height: 18,
+              child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+            ),
+            SizedBox(width: 12),
+            Text('Saving to gallery...'),
+          ],
+        ),
+        duration: Duration(seconds: 2),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+
+    try {
+      final tempDir = await getTemporaryDirectory();
+      final ext = imageUrl.contains('.') ? '.${imageUrl.split('.').last.split('?').first}' : '.jpg';
+      final filePath = '${tempDir.path}/zev_img_${DateTime.now().millisecondsSinceEpoch}$ext';
+      await Dio().download(imageUrl, filePath);
+      await Gal.putImage(filePath);
+      if (ctx.mounted) {
+        ScaffoldMessenger.of(ctx).showSnackBar(
+          const SnackBar(
+            content: Text('Photo saved to gallery ✅'),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    } catch (e) {
+      if (ctx.mounted) {
+        ScaffoldMessenger.of(ctx).showSnackBar(
+          SnackBar(
+            content: Text('Error saving photo: $e'),
+            behavior: SnackBarBehavior.floating,
+            backgroundColor: ZevColors.errorRed,
+          ),
+        );
+      }
+    }
+  }
+
+  List<String> _extractPhoneNumbers(String text) {
+    if (text.isEmpty) return const [];
+    final reg = RegExp(r'(\+?[0-9]{1,4}[\s-]?)?(\(?[0-9]{2,4}\)?[\s-]?)?[0-9]{3,4}[\s-]?[0-9]{3,4}');
+    final matches = reg.allMatches(text);
+    final results = <String>[];
+    for (final m in matches) {
+      final str = m.group(0)?.trim() ?? '';
+      final digits = str.replaceAll(RegExp(r'\D'), '');
+      if (digits.length >= 7 && digits.length <= 15) {
+        if (!results.contains(str)) {
+          results.add(str);
+        }
+      }
+    }
+    return results;
+  }
+
+  Widget _buildLocationBubbleCard(DirectMessageModel msg, bool isMine, bool isDark) {
+    final title = msg.fileName ?? 'Location';
+    final mapUrl = msg.attachmentUrl ?? '';
+
+    return Container(
+      width: kIsWeb ? 320.0 : 260.0,
+      margin: const EdgeInsets.only(bottom: 6),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: isMine
+            ? Colors.white.withValues(alpha: 0.16)
+            : (isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9)),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: isMine
+              ? Colors.white.withValues(alpha: 0.25)
+              : (isDark ? Colors.white12 : const Color(0xFFE2E8F0)),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFEF4444).withValues(alpha: 0.18),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Icon(
+                  Icons.location_on_rounded,
+                  color: Color(0xFFEF4444),
+                  size: 20,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w800,
+                        color: isMine
+                            ? Colors.white
+                            : (isDark ? Colors.white : ZevColors.deepNavy),
+                      ),
+                    ),
+                    Text(
+                      'Google Maps Location',
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: isMine
+                            ? Colors.white70
+                            : (isDark ? Colors.white54 : ZevColors.textMuted),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          if (mapUrl.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            SizedBox(
+              width: double.infinity,
+              height: 34,
+              child: ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFFEF4444),
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  elevation: 0,
+                  padding: EdgeInsets.zero,
+                ),
+                icon: const Icon(Icons.map_rounded, size: 15),
+                label: const Text(
+                  'View on Map',
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
+                ),
+                onPressed: () async {
+                  HapticFeedback.lightImpact();
+                  try {
+                    final uri = Uri.parse(mapUrl);
+                    if (await canLaunchUrl(uri)) {
+                      await launchUrl(uri, mode: LaunchMode.externalApplication);
+                    }
+                  } catch (_) {}
+                },
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildContactBubbleCard(DirectMessageModel msg, bool isMine, bool isDark) {
+    final contactName = msg.fileName ?? 'ZEV Contact';
+    final phone = msg.attachmentUrl ?? msg.messageText;
+
+    return Container(
+      width: kIsWeb ? 320.0 : 270.0,
+      margin: const EdgeInsets.only(bottom: 6),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: isMine
+            ? Colors.white.withValues(alpha: 0.16)
+            : (isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9)),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: isMine
+              ? Colors.white.withValues(alpha: 0.25)
+              : (isDark ? Colors.white12 : const Color(0xFFE2E8F0)),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              CircleAvatar(
+                radius: 20,
+                backgroundColor: const Color(0xFF10B981).withValues(alpha: 0.2),
+                child: const Icon(
+                  Icons.person_rounded,
+                  color: Color(0xFF10B981),
+                  size: 22,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      contactName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w800,
+                        color: isMine
+                            ? Colors.white
+                            : (isDark ? Colors.white : ZevColors.deepNavy),
+                      ),
+                    ),
+                    Text(
+                      phone,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: isMine
+                            ? Colors.white70
+                            : (isDark ? Colors.white54 : ZevColors.textMuted),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          if (phone.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            ZevPhoneActionButtons(
+              phoneNumber: phone,
+              isDark: isDark,
+              isMine: isMine,
+            ),
+          ],
+        ],
+      ),
     );
   }
 
@@ -2603,8 +3631,16 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                             ],
                           ),
                           child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceAround,
-                            children: ['❤️', '😂', '😮', '😢', '👍', '🔥'].map((em) {
+                            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                            children: [
+                              '🔥',
+                              '❤️',
+                              '😂',
+                              '👏',
+                              '🚀',
+                              '😮',
+                              '🎉'
+                            ].map((em) {
                               return GestureDetector(
                                 onTap: () {
                                   Navigator.pop(ctx);
@@ -2612,11 +3648,13 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                                 },
                                 child: Padding(
                                   padding: const EdgeInsets.symmetric(
-                                    horizontal: 6,
+                                    horizontal: 4,
                                     vertical: 4,
                                   ),
-                                  child: Text(em,
-                                      style: const TextStyle(fontSize: 26)),
+                                  child: Text(
+                                    em,
+                                    style: const TextStyle(fontSize: 24),
+                                  ),
                                 ),
                               );
                             }).toList(),
@@ -2658,6 +3696,16 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                             ForwardPickerSheet.show(context, message: msg);
                           },
                         ),
+                        buildMenuTile(
+                          icon: Icons.checklist_rounded,
+                          iconColor: const Color(0xFF38BDF8),
+                          iconBg: const Color(0xFF38BDF8).withValues(alpha: 0.12),
+                          title: 'Select',
+                          onTap: () {
+                            Navigator.pop(ctx);
+                            _enterSelectionMode(initialMessageId: msg.id);
+                          },
+                        ),
                       ],
                       if (canEdit)
                         buildMenuTile(
@@ -2692,6 +3740,25 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                                 behavior: SnackBarBehavior.floating,
                               ),
                             );
+                          },
+                        ),
+                      if (!msg.isDeletedForEveryone &&
+                          ((msg.attachmentUrl ?? '').isNotEmpty ||
+                           (msg.localFilePath ?? '').isNotEmpty) &&
+                          (msg.effectiveType == 'image' ||
+                           msg.effectiveType == 'video' ||
+                           msg.effectiveType == 'video_note' ||
+                           msg.effectiveType == 'audio' ||
+                           msg.effectiveType == 'file' ||
+                           msg.effectiveType == 'document'))
+                        buildMenuTile(
+                          icon: Icons.download_rounded,
+                          iconColor: const Color(0xFF0EA5E9),
+                          iconBg: const Color(0xFF0EA5E9).withValues(alpha: 0.12),
+                          title: 'Save to Device',
+                          onTap: () {
+                            Navigator.pop(ctx);
+                            _saveMessageMediaToDevice(msg);
                           },
                         ),
                       if (isMine && !msg.isDeletedForEveryone && !msg.id.startsWith('temp_'))
@@ -2731,7 +3798,15 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                         title: 'Delete for Me',
                         onTap: () async {
                           Navigator.pop(ctx);
-                          setState(() => _messages.removeWhere((m) => m.id == msg.id));
+                          HapticFeedback.mediumImpact();
+                          setState(() => _dissolvingMessageIds.add(msg.id));
+                          await Future.delayed(const Duration(milliseconds: 850));
+                          if (mounted) {
+                            setState(() {
+                              _dissolvingMessageIds.remove(msg.id);
+                              _messages.removeWhere((m) => m.id == msg.id);
+                            });
+                          }
                           await ChatService.instance.deleteMessageForMe(
                             conversationId: _conversationId,
                             messageId: msg.id,
@@ -2748,12 +3823,16 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                           textColor: ZevColors.errorRed,
                           onTap: () async {
                             Navigator.pop(ctx);
+                            HapticFeedback.heavyImpact();
+                            setState(() => _dissolvingMessageIds.add(msg.id));
+                            await Future.delayed(const Duration(milliseconds: 850));
                             await ChatService.instance.deleteMessageForEveryone(
                               conversationId: _conversationId,
                               message: msg,
                             );
                             if (mounted) {
                               setState(() {
+                                _dissolvingMessageIds.remove(msg.id);
                                 final idx =
                                     _messages.indexWhere((m) => m.id == msg.id);
                                 if (idx != -1) {
@@ -2846,112 +3925,513 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
     final msgById = {for (final m in _messages) m.id: m};
     final isDark = ZevColors.isThemeDark(context);
 
-    return Scaffold(
-      backgroundColor: isDark ? const Color(0xFF0B0F19) : ZevColors.softSurface,
-      appBar: _buildChatAppBar(),
-      body: Column(
-        children: [
-          if (_showSearchBar) _buildInChatSearchBar(),
-          if (_hasPendingRequest) _buildMessageRequestBanner(),
-          if (_isListenActive && _isListenExpanded)
-            ZevListenTogetherExpandedCard(
-              title: _listenTitle,
-              artist: _listenArtist,
-              thumbnailUrl: _listenThumbnailUrl,
-              youtubeId: _listenYoutubeId,
-              ytController: _ytListenCtrl,
-              isPlaying: _isListenPlaying,
-              isLoading: _isListenLoading,
-              position: _listenPos,
-              duration: _listenDur,
-              onTogglePlayPause: _toggleListenPlayPause,
-              onPrevious: _previousListenTogether,
-              onNext: _nextListenTogether,
-              onMinimize: () => setState(() => _isListenExpanded = false),
-              onClose: () => _closeListenTogether(broadcast: true),
-              onSeek: (pos) => _seekListenTogether(pos),
-            ),
-          Expanded(
-            child: _isLoading && _messages.isEmpty
-                ? const Center(
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2.5,
-                      color: ZevColors.primaryBlue,
-                    ),
-                  )
-                : _messages.isEmpty
-                    ? _buildEmptyConversationView()
-                    : ListView.builder(
-                        controller: _scrollCtrl,
-                        reverse: true,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 12,
-                        ),
-                        itemCount:
-                            _messages.length + (_isLoadingMore ? 1 : 0),
-                        itemBuilder: (context, index) {
-                          if (_isLoadingMore && index == _messages.length) {
-                            return const Padding(
-                              padding: EdgeInsets.symmetric(vertical: 12),
-                              child: Center(
-                                child: SizedBox(
-                                  width: 20,
-                                  height: 20,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    color: ZevColors.primaryBlue,
+    return PopScope(
+      canPop: !_isSelectionMode,
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) return;
+        if (_isSelectionMode) {
+          _exitSelectionMode();
+        }
+      },
+      child: Scaffold(
+        backgroundColor: isDark ? const Color(0xFF0B0F19) : ZevColors.softSurface,
+        appBar: _buildChatAppBar(),
+      body: ZevReactionExplosionOverlay(
+        key: _explosionKey,
+        child: Column(
+          children: [
+            if (_showSearchBar) _buildInChatSearchBar(),
+            if (_hasPendingRequest) _buildMessageRequestBanner(),
+            if (_isListenActive && _isListenExpanded)
+              ZevListenTogetherExpandedCard(
+                title: _listenTitle,
+                artist: _listenArtist,
+                thumbnailUrl: _listenThumbnailUrl,
+                youtubeId: _listenYoutubeId,
+                ytController: _ytListenCtrl,
+                videoController: _videoListenCtrl,
+                isPlaying: _isListenPlaying,
+                isLoading: _isListenLoading,
+                position: _listenPos,
+                duration: _listenDur,
+                onTogglePlayPause: _toggleListenPlayPause,
+                onPrevious: _previousListenTogether,
+                onNext: _nextListenTogether,
+                onMinimize: () => setState(() => _isListenExpanded = false),
+                onClose: () => _closeListenTogether(broadcast: true),
+                onSeek: (pos) => _seekListenTogether(pos),
+              ),
+            Expanded(
+              child: _isLoading && _messages.isEmpty
+                  ? const Center(
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2.5,
+                        color: ZevColors.primaryBlue,
+                      ),
+                    )
+                  : _messages.isEmpty
+                      ? _buildEmptyConversationView()
+                      : ListView.builder(
+                          controller: _scrollCtrl,
+                          reverse: true,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 12,
+                          ),
+                          itemCount:
+                              _messages.length + (_isLoadingMore ? 1 : 0),
+                          itemBuilder: (context, index) {
+                            if (_isLoadingMore && index == _messages.length) {
+                              return const Padding(
+                                padding: EdgeInsets.symmetric(vertical: 12),
+                                child: Center(
+                                  child: SizedBox(
+                                    width: 20,
+                                    height: 20,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: ZevColors.primaryBlue,
+                                    ),
                                   ),
                                 ),
-                              ),
-                            );
-                          }
-
-                          final msg = _messages[index];
-                          final isMine = msg.isMine(myId);
-                          final reactions = _reactions[msg.id] ?? const [];
-                          final parentMsg = msg.replyToMessageId != null
-                              ? msgById[msg.replyToMessageId!]
-                              : null;
-
-                          final showDate = index == _messages.length - 1 ||
-                              !_isSameDay(
-                                msg.createdAt,
-                                _messages[index + 1].createdAt,
                               );
+                            }
 
-                          return Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              if (showDate) _buildDateSeparator(msg.createdAt),
-                              _buildMessageBubble(
-                                msg,
-                                isMine,
-                                reactions,
-                                parentMsg,
-                              ),
-                            ],
-                          );
-                        },
-                      ),
+                            final msg = _messages[index];
+                            final isMine = msg.isMine(myId);
+                            final reactions = _reactions[msg.id] ?? const [];
+                            final parentMsg = msg.replyToMessageId != null
+                                ? msgById[msg.replyToMessageId!]
+                                : null;
+
+                            final showDate = index == _messages.length - 1 ||
+                                !_isSameDay(
+                                  msg.createdAt,
+                                  _messages[index + 1].createdAt,
+                                );
+
+                            return Column(
+                              key: ValueKey(msg.id),
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                if (showDate) _buildDateSeparator(msg.createdAt),
+                                ZevDissolveWrapper(
+                                  key: ValueKey('dissolve_${msg.id}'),
+                                  isDissolving:
+                                      _dissolvingMessageIds.contains(msg.id),
+                                  child: _buildSelectableMessageBubble(
+                                    msg,
+                                    isMine,
+                                    reactions,
+                                    parentMsg,
+                                  ),
+                                ),
+                              ],
+                            );
+                          },
+                        ),
+            ),
+            if (!_isSelectionMode) ...[
+              if (_peerIsTyping) _buildTypingRow(),
+              if (_replyingTo != null) _buildReplyOrEditBanner(isEdit: false),
+              if (_editingMessage != null) _buildReplyOrEditBanner(isEdit: true),
+              if (!_canMessage)
+                _buildBlockedOrRestrictedFooter()
+              else if (widget.isChannel && !widget.isChannelAdmin)
+                _buildBroadcastChannelFooter()
+              else
+                _isRecording
+                    ? _buildRecordingInputBar()
+                    : _buildBottomInputBar(),
+            ],
+          ],
+        ),
+      ),
+    ),
+    );
+  }
+
+  void _enterSelectionMode({String? initialMessageId}) {
+    HapticFeedback.selectionClick();
+    setState(() {
+      _isSelectionMode = true;
+      _selectedMessageIds.clear();
+      if (initialMessageId != null) {
+        _selectedMessageIds.add(initialMessageId);
+      }
+    });
+  }
+
+  void _exitSelectionMode() {
+    HapticFeedback.selectionClick();
+    setState(() {
+      _isSelectionMode = false;
+      _selectedMessageIds.clear();
+    });
+  }
+
+  void _toggleMessageSelection(String messageId) {
+    HapticFeedback.selectionClick();
+    setState(() {
+      if (_selectedMessageIds.contains(messageId)) {
+        _selectedMessageIds.remove(messageId);
+        if (_selectedMessageIds.isEmpty) {
+          _isSelectionMode = false;
+        }
+      } else {
+        _selectedMessageIds.add(messageId);
+      }
+    });
+  }
+
+  void _toggleSelectAll() {
+    HapticFeedback.selectionClick();
+    setState(() {
+      if (_selectedMessageIds.length == _messages.length) {
+        _selectedMessageIds.clear();
+        _isSelectionMode = false;
+      } else {
+        _selectedMessageIds.addAll(_messages.map((m) => m.id));
+      }
+    });
+  }
+
+  void _copySelectedMessages() {
+    final selected = _messages
+        .where((m) => _selectedMessageIds.contains(m.id))
+        .toList()
+      ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
+    final texts = selected
+        .map((m) => m.messageText.trim())
+        .where((t) => t.isNotEmpty)
+        .join('\n\n');
+    if (texts.isNotEmpty) {
+      Clipboard.setData(ClipboardData(text: texts));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('${selected.length} message(s) copied to clipboard'),
+          duration: const Duration(seconds: 2),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
+    _exitSelectionMode();
+  }
+
+  void _forwardSelectedMessages() {
+    final selected = _messages
+        .where((m) => _selectedMessageIds.contains(m.id))
+        .toList();
+    if (selected.isNotEmpty) {
+      _exitSelectionMode();
+      ForwardPickerSheet.show(context, message: selected.first);
+    }
+  }
+
+  Future<void> _deleteSelectedMessages() async {
+    final myId = ChatService.instance.currentUserId ?? '';
+    final selected = _messages
+        .where((m) => _selectedMessageIds.contains(m.id))
+        .toList();
+    if (selected.isEmpty) return;
+
+    final allMine = selected.every((m) => m.isMine(myId) && !m.isDeletedForEveryone);
+    final count = selected.length;
+    final isDark = ZevColors.isThemeDark(context);
+
+    await showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => Container(
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
+        decoration: BoxDecoration(
+          color: isDark ? const Color(0xFF131927) : Colors.white,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.25),
+              blurRadius: 20,
+              offset: const Offset(0, -4),
+            ),
+          ],
+        ),
+        child: SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 40,
+                height: 4,
+                margin: const EdgeInsets.only(bottom: 18),
+                decoration: BoxDecoration(
+                  color: isDark ? Colors.white24 : Colors.black12,
+                  borderRadius: BorderRadius.circular(4),
+                ),
+              ),
+              Text(
+                'Delete $count Message${count > 1 ? 's' : ''}?',
+                style: TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w700,
+                  color: isDark ? Colors.white : ZevColors.deepNavy,
+                ),
+              ),
+              const SizedBox(height: 18),
+              ListTile(
+                leading: Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF64748B).withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: const Icon(Icons.delete_outline_rounded, color: Color(0xFF64748B)),
+                ),
+                title: Text(
+                  'Delete for Me ($count)',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w600,
+                    color: isDark ? Colors.white : ZevColors.deepNavy,
+                  ),
+                ),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                tileColor: isDark ? Colors.white.withValues(alpha: 0.05) : const Color(0xFFF1F5F9),
+                onTap: () async {
+                  Navigator.pop(ctx);
+                  await _executeBulkDeleteForMe(selected);
+                },
+              ),
+              if (allMine) ...[
+                const SizedBox(height: 10),
+                ListTile(
+                  leading: Container(
+                    width: 38,
+                    height: 38,
+                    decoration: BoxDecoration(
+                      color: ZevColors.errorRed.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: const Icon(Icons.delete_forever_rounded, color: ZevColors.errorRed),
+                  ),
+                  title: Text(
+                    'Delete for Everyone ($count)',
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w600,
+                      color: ZevColors.errorRed,
+                    ),
+                  ),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  tileColor: ZevColors.errorRed.withValues(alpha: 0.08),
+                  onTap: () async {
+                    Navigator.pop(ctx);
+                    await _executeBulkDeleteForEveryone(selected);
+                  },
+                ),
+              ],
+            ],
           ),
-          if (_peerIsTyping) _buildTypingRow(),
-          if (_replyingTo != null) _buildReplyOrEditBanner(isEdit: false),
-          if (_editingMessage != null) _buildReplyOrEditBanner(isEdit: true),
-          if (!_canMessage)
-            _buildBlockedOrRestrictedFooter()
-          else if (widget.isChannel && !widget.isChannelAdmin)
-            _buildBroadcastChannelFooter()
-          else
-            _isRecording
-                ? _buildRecordingInputBar()
-                : _buildBottomInputBar(),
-        ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _executeBulkDeleteForMe(List<DirectMessageModel> msgs) async {
+    final ids = msgs.map((m) => m.id).toSet();
+    HapticFeedback.mediumImpact();
+    setState(() {
+      _dissolvingMessageIds.addAll(ids);
+    });
+    await Future.delayed(const Duration(milliseconds: 850));
+    if (mounted) {
+      setState(() {
+        _dissolvingMessageIds.removeAll(ids);
+        _messages.removeWhere((m) => ids.contains(m.id));
+        _isSelectionMode = false;
+        _selectedMessageIds.clear();
+      });
+    }
+    for (final msg in msgs) {
+      unawaited(ChatService.instance.deleteMessageForMe(
+        conversationId: _conversationId,
+        messageId: msg.id,
+      ));
+    }
+  }
+
+  Future<void> _executeBulkDeleteForEveryone(List<DirectMessageModel> msgs) async {
+    final ids = msgs.map((m) => m.id).toSet();
+    HapticFeedback.heavyImpact();
+    setState(() {
+      _dissolvingMessageIds.addAll(ids);
+    });
+    await Future.delayed(const Duration(milliseconds: 850));
+    for (final msg in msgs) {
+      unawaited(ChatService.instance.deleteMessageForEveryone(
+        conversationId: _conversationId,
+        message: msg,
+      ));
+    }
+    if (mounted) {
+      setState(() {
+        _dissolvingMessageIds.removeAll(ids);
+        for (int i = 0; i < _messages.length; i++) {
+          if (ids.contains(_messages[i].id)) {
+            if (_messages[i].id.startsWith('temp_')) {
+              _messages.removeAt(i);
+              i--;
+            } else {
+              _messages[i] = _messages[i].copyWith(
+                deletedAt: DateTime.now().toUtc(),
+                messageText: '',
+                attachmentUrl: null,
+              );
+            }
+          }
+        }
+        _isSelectionMode = false;
+        _selectedMessageIds.clear();
+      });
+    }
+  }
+
+  PreferredSizeWidget _buildSelectionAppBar() {
+    final isDark = ZevColors.isThemeDark(context);
+    final count = _selectedMessageIds.length;
+    final isAllSelected = count > 0 && count == _messages.length;
+
+    return AppBar(
+      backgroundColor: isDark
+          ? const Color(0xFF131927).withValues(alpha: 0.98)
+          : Colors.white.withValues(alpha: 0.98),
+      elevation: 0,
+      scrolledUnderElevation: 1,
+      leading: IconButton(
+        icon: Icon(
+          Icons.close_rounded,
+          color: isDark ? Colors.white : ZevColors.deepNavy,
+          size: 22,
+        ),
+        tooltip: 'Close',
+        onPressed: _exitSelectionMode,
+      ),
+      titleSpacing: 0,
+      title: Text(
+        '$count Selected',
+        style: TextStyle(
+          fontSize: 17,
+          fontWeight: FontWeight.w700,
+          color: isDark ? Colors.white : ZevColors.deepNavy,
+        ),
+      ),
+      actions: [
+        IconButton(
+          icon: Icon(
+            isAllSelected
+                ? Icons.deselect_rounded
+                : Icons.select_all_rounded,
+            color: isDark ? const Color(0xFF38BDF8) : ZevColors.primaryBlue,
+            size: 22,
+          ),
+          tooltip: isAllSelected ? 'Deselect All' : 'Select All',
+          onPressed: _toggleSelectAll,
+        ),
+        IconButton(
+          icon: Icon(
+            Icons.copy_rounded,
+            color: isDark ? Colors.white70 : ZevColors.deepNavy,
+            size: 21,
+          ),
+          tooltip: 'Copy',
+          onPressed: count > 0 ? _copySelectedMessages : null,
+        ),
+        IconButton(
+          icon: Icon(
+            Icons.forward_rounded,
+            color: isDark ? Colors.white70 : ZevColors.deepNavy,
+            size: 22,
+          ),
+          tooltip: 'Forward',
+          onPressed: count > 0 ? _forwardSelectedMessages : null,
+        ),
+        IconButton(
+          icon: const Icon(
+            Icons.delete_outline_rounded,
+            color: ZevColors.errorRed,
+            size: 22,
+          ),
+          tooltip: 'Delete',
+          onPressed: count > 0 ? _deleteSelectedMessages : null,
+        ),
+        const SizedBox(width: 4),
+      ],
+    );
+  }
+
+  Widget _buildSelectableMessageBubble(
+    DirectMessageModel msg,
+    bool isMine,
+    List<MessageReactionSummary> reactions,
+    DirectMessageModel? parentMsg,
+  ) {
+    final bubble = _buildMessageBubble(msg, isMine, reactions, parentMsg);
+    if (!_isSelectionMode) {
+      return bubble;
+    }
+
+    final isSelected = _selectedMessageIds.contains(msg.id);
+    final isDark = ZevColors.isThemeDark(context);
+
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => _toggleMessageSelection(msg.id),
+      child: Container(
+        color: isSelected
+            ? (isDark
+                ? ZevColors.primaryBlue.withValues(alpha: 0.18)
+                : ZevColors.primaryBlue.withValues(alpha: 0.10))
+            : Colors.transparent,
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(right: 8, left: 4),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                width: 22,
+                height: 22,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: isSelected
+                      ? ZevColors.primaryBlue
+                      : Colors.transparent,
+                  border: Border.all(
+                    color: isSelected
+                        ? ZevColors.primaryBlue
+                        : (isDark ? Colors.white38 : Colors.black26),
+                    width: 2,
+                  ),
+                ),
+                child: isSelected
+                    ? const Icon(
+                        Icons.check_rounded,
+                        color: Colors.white,
+                        size: 15,
+                      )
+                    : null,
+              ),
+            ),
+            Expanded(child: IgnorePointer(ignoring: true, child: bubble)),
+          ],
+        ),
       ),
     );
   }
 
   PreferredSizeWidget _buildChatAppBar() {
+    if (_isSelectionMode) {
+      return _buildSelectionAppBar();
+    }
     final isDark = ZevColors.isThemeDark(context);
     final titleText = _isGroup
         ? (_groupTitle.isNotEmpty ? _groupTitle : 'Group Chat')
@@ -4047,7 +5527,9 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
         msg.attachmentType == 'video_note' ||
         (msg.fileName != null &&
             msg.fileName!.toLowerCase().startsWith('videonote'));
-    final isTransparentMedia = isSticker || isVideoNote;
+    final isViewOnce = msg.attachmentType == 'view_once' ||
+        (msg.fileName != null && msg.fileName!.startsWith('view_once'));
+    final isTransparentMedia = isSticker || isVideoNote || isViewOnce;
     final isAudio = type == 'audio';
     final isHighlighted = _highlightedMsgId == msg.id;
     final senderInfo = _isGroup ? _memberById[msg.senderId] : null;
@@ -4286,7 +5768,9 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                   duration: const Duration(milliseconds: 220),
                   constraints: isTransparentMedia
                       ? BoxConstraints(
-                          maxWidth: isSticker ? (kIsWeb ? 190.0 : 175.0) : 230.0,
+                          maxWidth: isSticker
+                              ? (kIsWeb ? 190.0 : 175.0)
+                              : (isViewOnce ? 250.0 : 230.0),
                         )
                       : BoxConstraints(
                           maxWidth: kIsWeb
@@ -4468,10 +5952,19 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                           ),
                         )
                       else ...[
-                        if (msg.attachmentType == 'view_once') ...[
+                        if (msg.attachmentType == 'view_once' ||
+                            (msg.fileName != null &&
+                                msg.fileName!.startsWith('view_once'))) ...[
                           ViewOnceMessageCard(
                             message: msg,
                             isMine: isMine,
+                            onOpened: () {
+                              if (mounted) {
+                                setState(() {
+                                  _messages.removeWhere((m) => m.id == msg.id);
+                                });
+                              }
+                            },
                           ),
                         ] else if (type == 'video_note' &&
                             ((msg.attachmentUrl ?? '').isNotEmpty ||
@@ -4503,10 +5996,14 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                             onTap: () => _showStickerDetailsModal(msg),
                           ),
                         ] else if (type == 'image' &&
-                            (msg.attachmentUrl ?? '').isNotEmpty) ...[
+                            ((msg.attachmentUrl ?? '').isNotEmpty ||
+                             (msg.localFilePath ?? '').isNotEmpty)) ...[
                           GestureDetector(
-                            onTap: () =>
-                                _openFullScreenImage(msg.attachmentUrl!),
+                            onTap: () {
+                              if ((msg.attachmentUrl ?? '').isNotEmpty) {
+                                _openFullScreenImage(msg.attachmentUrl!);
+                              }
+                            },
                             child: ClipRRect(
                               borderRadius: BorderRadius.circular(16),
                               child: ConstrainedBox(
@@ -4514,33 +6011,69 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                                   maxWidth: kIsWeb ? 340.0 : 280.0,
                                   maxHeight: 340.0,
                                 ),
-                                child: CachedNetworkImage(
-                                  imageUrl: msg.attachmentUrl!,
-                                  fit: BoxFit.cover,
-                                  memCacheWidth: 680,
-                                  memCacheHeight: 680,
-                                  placeholder: (_, _) => Container(
-                                    width: kIsWeb ? 340.0 : 280.0,
-                                    height: 200,
-                                    color: ZevColors.border,
-                                    child: const Center(
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                      ),
-                                    ),
-                                  ),
-                                  errorWidget: (context, url, error) =>
+                                child: Stack(
+                                  alignment: Alignment.center,
+                                  children: [
+                                    if ((msg.attachmentUrl ?? '').isNotEmpty)
+                                      CachedNetworkImage(
+                                        imageUrl: msg.attachmentUrl!,
+                                        fit: BoxFit.cover,
+                                        memCacheWidth: 680,
+                                        memCacheHeight: 680,
+                                        placeholder: (_, _) => Container(
+                                          width: kIsWeb ? 340.0 : 280.0,
+                                          height: 200,
+                                          color: ZevColors.border,
+                                          child: const Center(
+                                            child: CircularProgressIndicator(
+                                              strokeWidth: 2,
+                                            ),
+                                          ),
+                                        ),
+                                        errorWidget: (context, url, error) =>
+                                            Container(
+                                          width: kIsWeb ? 340.0 : 280.0,
+                                          height: 180,
+                                          color: ZevColors.border,
+                                          child: const Center(
+                                            child: Icon(
+                                              Icons.broken_image_rounded,
+                                              color: ZevColors.textMuted,
+                                            ),
+                                          ),
+                                        ),
+                                      )
+                                    else if (msg.localFilePath != null &&
+                                        File(msg.localFilePath!).existsSync())
+                                      Image.file(
+                                        File(msg.localFilePath!),
+                                        fit: BoxFit.cover,
+                                        width: kIsWeb ? 340.0 : 280.0,
+                                        height: 220,
+                                      )
+                                    else
                                       Container(
-                                    width: kIsWeb ? 340.0 : 280.0,
-                                    height: 180,
-                                    color: ZevColors.border,
-                                    child: const Center(
-                                      child: Icon(
-                                        Icons.broken_image_rounded,
-                                        color: ZevColors.textMuted,
+                                        width: kIsWeb ? 340.0 : 280.0,
+                                        height: 180,
+                                        color: ZevColors.border,
                                       ),
-                                    ),
-                                  ),
+                                    if (msg.localSendState == 'sending')
+                                      Container(
+                                        padding: const EdgeInsets.all(12),
+                                        decoration: BoxDecoration(
+                                          color: Colors.black.withValues(alpha: 0.55),
+                                          shape: BoxShape.circle,
+                                        ),
+                                        child: const SizedBox(
+                                          width: 26,
+                                          height: 26,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2.5,
+                                            valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                                          ),
+                                        ),
+                                      ),
+                                  ],
                                 ),
                               ),
                             ),
@@ -4548,15 +6081,19 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                           if (msg.messageText.isNotEmpty)
                             const SizedBox(height: 6),
                         ] else if (type == 'video' &&
-                            (msg.attachmentUrl ?? '').isNotEmpty) ...[
+                            ((msg.attachmentUrl ?? '').isNotEmpty ||
+                             (msg.localFilePath ?? '').isNotEmpty)) ...[
                           ConstrainedBox(
                             constraints: BoxConstraints(
                               maxWidth: kIsWeb ? 340.0 : 280.0,
                               maxHeight: 260.0,
                             ),
                             child: VideoMessageBubblePlayer(
-                              videoUrl: msg.attachmentUrl!,
+                              videoUrl: msg.attachmentUrl ?? '',
+                              localFilePath: msg.localFilePath,
                               isMine: isMine,
+                              isUploading: msg.localSendState == 'sending',
+                              fileSize: msg.fileSize,
                             ),
                           ),
                         ] else if (type == 'audio' &&
@@ -4574,7 +6111,12 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                             fileSize: msg.fileSize,
                             url: msg.attachmentUrl,
                             isMine: isMine,
+                            isUploading: msg.localSendState == 'sending',
                           ),
+                        ] else if (type == 'location') ...[
+                          _buildLocationBubbleCard(msg, isMine, isDark),
+                        ] else if (type == 'contact') ...[
+                          _buildContactBubbleCard(msg, isMine, isDark),
                         ] else if (type == 'post_share' ||
                             type == 'reel_share') ...[
                           SharedContentMessageCard(
@@ -4587,7 +6129,9 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                             !isAudio &&
                             type != 'sticker' &&
                             type != 'post_share' &&
-                            type != 'reel_share')
+                            type != 'reel_share' &&
+                            type != 'location' &&
+                            type != 'contact')
                           Padding(
                             padding: EdgeInsets.symmetric(
                               horizontal: msg.attachmentUrl != null ? 6 : 0,
@@ -4607,6 +6151,17 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                               ),
                             ),
                           ),
+
+                        if (msg.messageText.isNotEmpty &&
+                            (type == 'text' || type == 'image' || type == 'video') &&
+                            _extractPhoneNumbers(msg.messageText).isNotEmpty) ...[
+                          const SizedBox(height: 6),
+                          ZevPhoneActionButtons(
+                            phoneNumber: _extractPhoneNumbers(msg.messageText).first,
+                            isDark: isDark,
+                            isMine: isMine,
+                          ),
+                        ],
                       ],
 
                       if (msg.isFailed && isMine) ...[
@@ -4645,7 +6200,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                         ),
                       ],
 
-                      if (!isSticker) ...[
+                      if (!isSticker && !isViewOnce) ...[
                         const SizedBox(height: 3),
                         Row(
                           mainAxisSize: MainAxisSize.min,
@@ -5444,12 +6999,19 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
   void _openFullScreenImage(String imageUrl) {
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => Scaffold(
+        builder: (fullCtx) => Scaffold(
           backgroundColor: Colors.black,
           appBar: AppBar(
             backgroundColor: Colors.black,
             foregroundColor: Colors.white,
             elevation: 0,
+            actions: [
+              IconButton(
+                icon: const Icon(Icons.download_rounded, color: Colors.white),
+                tooltip: 'Save to Gallery',
+                onPressed: () => _downloadAndSaveImageToGallery(imageUrl, fullCtx),
+              ),
+            ],
           ),
           body: Center(
             child: InteractiveViewer(

@@ -171,8 +171,16 @@ class _ZevNativeAdStoryUnitState extends State<ZevNativeAdStoryUnit> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bgColor = isDark ? const Color(0xFF0B0F19) : ZevColors.softSurface;
+    final cardBg = isDark ? const Color(0xFF131927) : ZevColors.white;
+    final borderColor = isDark ? const Color(0xFF1E293B) : ZevColors.border;
+    final pillBg = isDark ? const Color(0xFF161F30) : Colors.white.withValues(alpha: 0.92);
+    final titleColor = isDark ? Colors.white : ZevColors.deepNavy;
+    final bodyColor = isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary;
+
     return Container(
-      color: ZevColors.softSurface,
+      color: bgColor,
       width: double.infinity,
       height: double.infinity,
       child: Stack(
@@ -184,11 +192,17 @@ class _ZevNativeAdStoryUnitState extends State<ZevNativeAdStoryUnit> {
                 gradient: RadialGradient(
                   center: const Alignment(0, -0.2),
                   radius: 1.0,
-                  colors: [
-                    ZevColors.primaryBlue.withValues(alpha: 0.14),
-                    ZevColors.softSurface,
-                    ZevColors.white,
-                  ],
+                  colors: isDark
+                      ? [
+                          const Color(0xFF0284C7).withValues(alpha: 0.18),
+                          const Color(0xFF0F172A),
+                          const Color(0xFF0B0F19),
+                        ]
+                      : [
+                          ZevColors.primaryBlue.withValues(alpha: 0.14),
+                          ZevColors.softSurface,
+                          ZevColors.white,
+                        ],
                 ),
               ),
             ),
@@ -207,12 +221,13 @@ class _ZevNativeAdStoryUnitState extends State<ZevNativeAdStoryUnit> {
                         vertical: 6,
                       ),
                       decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.92),
+                        color: pillBg,
                         borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: ZevColors.border, width: 1.2),
+                        border: Border.all(color: borderColor, width: 1.2),
                         boxShadow: [
                           BoxShadow(
-                            color: ZevColors.deepNavy.withValues(alpha: 0.06),
+                            color: (isDark ? Colors.black : ZevColors.deepNavy)
+                                .withValues(alpha: isDark ? 0.35 : 0.06),
                             blurRadius: 12,
                             offset: const Offset(0, 3),
                           ),
@@ -229,8 +244,8 @@ class _ZevNativeAdStoryUnitState extends State<ZevNativeAdStoryUnit> {
                           const SizedBox(width: 8),
                           Text(
                             _sponsoredAd!.businessName,
-                            style: const TextStyle(
-                              color: ZevColors.deepNavy,
+                            style: TextStyle(
+                              color: titleColor,
                               fontSize: 12.5,
                               fontWeight: FontWeight.w800,
                             ),
@@ -242,7 +257,7 @@ class _ZevNativeAdStoryUnitState extends State<ZevNativeAdStoryUnit> {
                               vertical: 2,
                             ),
                             decoration: BoxDecoration(
-                              color: ZevColors.primaryBlue.withValues(alpha: 0.16),
+                              color: const Color(0xFF0284C7).withValues(alpha: 0.16),
                               borderRadius: BorderRadius.circular(6),
                             ),
                             child: Text(
@@ -266,14 +281,14 @@ class _ZevNativeAdStoryUnitState extends State<ZevNativeAdStoryUnit> {
                         vertical: 5,
                       ),
                       decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.9),
+                        color: pillBg,
                         borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: ZevColors.border),
+                        border: Border.all(color: borderColor),
                       ),
-                      child: const Text(
+                      child: Text(
                         'Partner Ad • Google Ad',
                         style: TextStyle(
-                          color: ZevColors.textSecondary,
+                          color: bodyColor,
                           fontSize: 11.5,
                           fontWeight: FontWeight.w700,
                         ),
@@ -282,19 +297,27 @@ class _ZevNativeAdStoryUnitState extends State<ZevNativeAdStoryUnit> {
                   const Spacer(),
                   if (_source == _StoryAdSource.zevSponsored &&
                       _sponsoredAd != null)
-                    _buildInternalSponsoredStoryCard(_sponsoredAd!)
+                    _buildInternalSponsoredStoryCard(
+                      _sponsoredAd!,
+                      isDark: isDark,
+                      cardBg: cardBg,
+                      borderColor: borderColor,
+                      titleColor: titleColor,
+                      bodyColor: bodyColor,
+                    )
                   else if (!kIsWeb &&
                       _source == _StoryAdSource.googleAdMob &&
                       _nativeAd != null)
                     Container(
                       width: double.infinity,
                       decoration: BoxDecoration(
-                        color: ZevColors.white,
+                        color: cardBg,
                         borderRadius: BorderRadius.circular(24),
-                        border: Border.all(color: ZevColors.border, width: 1.3),
+                        border: Border.all(color: borderColor, width: 1.3),
                         boxShadow: [
                           BoxShadow(
-                            color: ZevColors.deepNavy.withValues(alpha: 0.08),
+                            color: (isDark ? Colors.black : ZevColors.deepNavy)
+                                .withValues(alpha: isDark ? 0.35 : 0.08),
                             blurRadius: 24,
                             offset: const Offset(0, 8),
                           ),
@@ -319,21 +342,21 @@ class _ZevNativeAdStoryUnitState extends State<ZevNativeAdStoryUnit> {
                   else
                     const SizedBox(height: 160),
                   const Spacer(),
-                  const Padding(
-                    padding: EdgeInsets.only(bottom: 72),
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 72),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Icon(
                           Icons.touch_app_rounded,
-                          color: ZevColors.textMuted,
+                          color: isDark ? const Color(0xFF64748B) : ZevColors.textMuted,
                           size: 18,
                         ),
-                        SizedBox(width: 6),
+                        const SizedBox(width: 6),
                         Text(
                           'Tap right to skip • Hold to pause',
                           style: TextStyle(
-                            color: ZevColors.textMuted,
+                            color: isDark ? const Color(0xFF64748B) : ZevColors.textMuted,
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
                           ),
@@ -350,16 +373,24 @@ class _ZevNativeAdStoryUnitState extends State<ZevNativeAdStoryUnit> {
     );
   }
 
-  Widget _buildInternalSponsoredStoryCard(ZevSponsoredAd ad) {
+  Widget _buildInternalSponsoredStoryCard(
+    ZevSponsoredAd ad, {
+    required bool isDark,
+    required Color cardBg,
+    required Color borderColor,
+    required Color titleColor,
+    required Color bodyColor,
+  }) {
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
-        color: ZevColors.white,
+        color: cardBg,
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: ZevColors.border, width: 1.4),
+        border: Border.all(color: borderColor, width: 1.4),
         boxShadow: [
           BoxShadow(
-            color: ZevColors.deepNavy.withValues(alpha: 0.08),
+            color: (isDark ? Colors.black : ZevColors.deepNavy)
+                .withValues(alpha: isDark ? 0.35 : 0.08),
             blurRadius: 24,
             offset: const Offset(0, 10),
           ),
@@ -402,8 +433,8 @@ class _ZevNativeAdStoryUnitState extends State<ZevNativeAdStoryUnit> {
                 if (ad.title.isNotEmpty)
                   Text(
                     ad.title,
-                    style: const TextStyle(
-                      color: ZevColors.deepNavy,
+                    style: TextStyle(
+                      color: titleColor,
                       fontSize: 16,
                       fontWeight: FontWeight.w900,
                       height: 1.25,
@@ -415,8 +446,8 @@ class _ZevNativeAdStoryUnitState extends State<ZevNativeAdStoryUnit> {
                     ad.body,
                     maxLines: 3,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: ZevColors.textSecondary,
+                    style: TextStyle(
+                      color: bodyColor,
                       fontSize: 13,
                       height: 1.4,
                     ),

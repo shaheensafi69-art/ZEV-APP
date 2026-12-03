@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../../core/services/theme_service.dart';
 import '../../../core/theme/zev_theme.dart';
 import '../../../core/widgets/zev_cached_image.dart';
 
@@ -120,7 +121,8 @@ class _ShareProfileScreenState extends State<ShareProfileScreen> {
     double depth = 4.0,
     Border? border,
   }) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isDark = ThemeService.instance.isDarkMode ||
+        Theme.of(context).brightness == Brightness.dark;
     final cardColor = color ?? (isDark ? const Color(0xFF131927) : Colors.white);
     return Container(
       margin: margin,
@@ -167,7 +169,8 @@ class _ShareProfileScreenState extends State<ShareProfileScreen> {
     final screenHeight = mediaQuery.size.height;
     final isSmall = screenWidth < 360 || screenHeight < 680;
 
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isDark = ThemeService.instance.isDarkMode ||
+        Theme.of(context).brightness == Brightness.dark;
     final activeGradient = _themeGradients[_colorThemeIndex];
     final primaryColor = activeGradient.first;
     final themeName = _themeNames[_colorThemeIndex];

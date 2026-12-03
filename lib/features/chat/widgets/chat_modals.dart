@@ -1037,6 +1037,7 @@ class FileMessageCard extends StatelessWidget {
   final int? fileSize;
   final String? url;
   final bool isMine;
+  final bool isUploading;
 
   const FileMessageCard({
     super.key,
@@ -1044,6 +1045,7 @@ class FileMessageCard extends StatelessWidget {
     this.fileSize,
     required this.url,
     required this.isMine,
+    this.isUploading = false,
   });
 
   String _formatSize(int? bytes) {
@@ -1109,16 +1111,31 @@ class FileMessageCard extends StatelessWidget {
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Center(
-                child: Text(
-                  _extBadge(),
-                  style: TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w900,
-                    color: isMine
-                        ? ZevColors.secondaryBlue
-                        : (isDark ? const Color(0xFF38BDF8) : Colors.white),
-                  ),
-                ),
+                child: isUploading
+                    ? SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: isMine
+                              ? ZevColors.secondaryBlue
+                              : (isDark
+                                  ? const Color(0xFF38BDF8)
+                                  : Colors.white),
+                        ),
+                      )
+                    : Text(
+                        _extBadge(),
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w900,
+                          color: isMine
+                              ? ZevColors.secondaryBlue
+                              : (isDark
+                                  ? const Color(0xFF38BDF8)
+                                  : Colors.white),
+                        ),
+                      ),
               ),
             ),
             const SizedBox(width: 10),
@@ -1176,23 +1193,37 @@ class FileMessageCard extends StatelessWidget {
 /// Inline Video Attachment Preview + Fullscreen Player for chat messages.
 /// Uses [ZevVideoThumbnail] instead of holding live hardware decoders per bubble.
 class VideoMessageBubblePlayer extends StatelessWidget {
-  final String videoUrl;
+  final String? videoUrl;
+  final String? localFilePath;
   final bool isMine;
+  final bool isUploading;
+  final int? fileSize;
 
   const VideoMessageBubblePlayer({
     super.key,
-    required this.videoUrl,
+    this.videoUrl,
+    this.localFilePath,
     required this.isMine,
+    this.isUploading = false,
+    this.fileSize,
   });
+
+  String _formatSize(int? bytes) {
+    if (bytes == null || bytes <= 0) return 'Video';
+    if (bytes < 1024 * 1024) return '${(bytes / 1024).toStringAsFixed(1)} KB';
+    return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
+  }
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final effectiveUrl = videoUrl ?? localFilePath ?? '';
     return GestureDetector(
       onTap: () {
+        if (isUploading || effectiveUrl.isEmpty) return;
         Navigator.of(context).push(
           MaterialPageRoute(
-            builder: (_) => FullScreenVideoViewer(videoUrl: videoUrl),
+            builder: (_) => FullScreenVideoViewer(videoUrl: effectiveUrl),
           ),
         );
       },
@@ -1211,40 +1242,61 @@ class VideoMessageBubblePlayer extends StatelessWidget {
           child: Stack(
             alignment: Alignment.center,
             children: [
-              Positioned.fill(
-                child: ZevVideoThumbnail(
-                  videoUrl: videoUrl,
-                  showPlayBadge: false,
-                  showViews: false,
-                  fit: BoxFit.cover,
-                ),
-              ),
-              Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(
-                  color: isDark
-                      ? const Color(0xFF131927).withValues(alpha: 0.92)
-                      : Colors.white.withValues(alpha: 0.92),
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: isDark ? const Color(0xFF1E293B) : Colors.white,
-                    width: 1.5,
+              if (effectiveUrl.isNotEmpty)
+                Positioned.fill(
+                  child: ZevVideoThumbnail(
+                    videoUrl: effectiveUrl,
+                    showPlayBadge: false,
+                    showViews: false,
+                    fit: BoxFit.cover,
                   ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.25),
-                      blurRadius: 12,
-                      offset: const Offset(0, 3),
+                ),
+              if (isUploading)
+                Container(
+                  width: 52,
+                  height: 52,
+                  decoration: BoxDecoration(
+                    color: Colors.black.withValues(alpha: 0.65),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Center(
+                    child: SizedBox(
+                      width: 26,
+                      height: 26,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2.5,
+                        color: Colors.white,
+                      ),
                     ),
-                  ],
+                  ),
+                )
+              else
+                Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    color: isDark
+                        ? const Color(0xFF131927).withValues(alpha: 0.92)
+                        : Colors.white.withValues(alpha: 0.92),
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: isDark ? const Color(0xFF1E293B) : Colors.white,
+                      width: 1.5,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.25),
+                        blurRadius: 12,
+                        offset: const Offset(0, 3),
+                      ),
+                    ],
+                  ),
+                  child: Icon(
+                    Icons.play_arrow_rounded,
+                    color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
+                    size: 30,
+                  ),
                 ),
-                child: Icon(
-                  Icons.play_arrow_rounded,
-                  color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
-                  size: 30,
-                ),
-              ),
               Positioned(
                 bottom: 8,
                 left: 8,
@@ -1275,7 +1327,7 @@ class VideoMessageBubblePlayer extends StatelessWidget {
                       ),
                       const SizedBox(width: 4),
                       Text(
-                        'Video',
+                        _formatSize(fileSize),
                         style: TextStyle(
                           color: isDark
                               ? const Color(0xFFF8FAFC)

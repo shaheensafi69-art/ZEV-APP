@@ -8,6 +8,7 @@ import 'package:local_auth/local_auth.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../theme/zev_theme.dart';
+import 'theme_service.dart';
 
 /// Next-Generation Bank-Grade App Lock & Biometrics Security Service for ZEV.
 /// Enforces:
@@ -361,6 +362,7 @@ class _PinVerificationDialogState extends State<_PinVerificationDialog>
     with SingleTickerProviderStateMixin {
   String _enteredPin = '';
   bool _hasError = false;
+  bool _canUseBiometrics = false;
   late AnimationController _shakeCtrl;
 
   @override
@@ -370,6 +372,20 @@ class _PinVerificationDialogState extends State<_PinVerificationDialog>
       vsync: this,
       duration: const Duration(milliseconds: 400),
     );
+    _initBiometrics();
+  }
+
+  Future<void> _initBiometrics() async {
+    if (kIsWeb) return;
+    final supported = await ZevSecurityLockService.instance.canUseBiometrics();
+    if (mounted) {
+      setState(() => _canUseBiometrics = supported);
+      if (supported && ZevSecurityLockService.instance.isBiometricEnabled) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          _tryBiometric();
+        });
+      }
+    }
   }
 
   @override
@@ -427,7 +443,8 @@ class _PinVerificationDialogState extends State<_PinVerificationDialog>
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isDark = ThemeService.instance.isDarkMode ||
+        Theme.of(context).brightness == Brightness.dark;
     return Dialog(
       backgroundColor: Colors.transparent,
       elevation: 0,
@@ -586,7 +603,9 @@ class _PinVerificationDialogState extends State<_PinVerificationDialog>
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceEvenly,
           children: [
-            !kIsWeb && ZevSecurityLockService.instance.isBiometricEnabled
+            !kIsWeb &&
+                    (_canUseBiometrics ||
+                        ZevSecurityLockService.instance.isBiometricEnabled)
                 ? _buildIconKey(
                     icon: Icons.fingerprint_rounded,
                     onTap: _tryBiometric,
@@ -732,7 +751,8 @@ class _PinSetupDialogState extends State<_PinSetupDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isDark = ThemeService.instance.isDarkMode ||
+        Theme.of(context).brightness == Brightness.dark;
     final currentPin = _step == 1 ? _firstPin : _secondPin;
 
     return Dialog(

@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../core/services/cloudflare_storage_service.dart';
+import '../../../core/services/theme_service.dart';
 import '../../../core/services/zev_ads_service.dart';
 import '../../../core/theme/zev_theme.dart';
 import '../../../core/widgets/zev_cached_image.dart';
@@ -161,7 +162,9 @@ class _AdsManagerScreenState extends State<AdsManagerScreen>
     'Education',
   ];
 
-  bool get _isDark => Theme.of(context).brightness == Brightness.dark;
+  bool get _isDark =>
+      ThemeService.instance.isDarkMode ||
+      Theme.of(context).brightness == Brightness.dark;
   Color get _canvasColor => _isDark ? const Color(0xFF0B0F19) : ZevColors.softSurface;
   Color get _cardColor => _isDark ? const Color(0xFF131927) : ZevColors.white;
   Color get _innerColor => _isDark ? const Color(0xFF1A2234) : ZevColors.softSurface;
@@ -1136,9 +1139,9 @@ class _AdsManagerScreenState extends State<AdsManagerScreen>
                                       adv.websiteUrl!,
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontSize: 11.5,
-                                        color: ZevColors.textMuted,
+                                        color: _textMutedColor,
                                       ),
                                     ),
                                   ),
@@ -1300,14 +1303,14 @@ class _AdsManagerScreenState extends State<AdsManagerScreen>
             ),
             const SizedBox(height: 18),
 
-            const Padding(
-              padding: EdgeInsets.only(left: 4, bottom: 8),
+            Padding(
+              padding: const EdgeInsets.only(left: 4, bottom: 8),
               child: Text(
                 'YOUR CAMPAIGNS',
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w800,
-                  color: ZevColors.textMuted,
+                  color: _textMutedColor,
                   letterSpacing: 0.8,
                 ),
               ),
@@ -1454,20 +1457,20 @@ class _AdsManagerScreenState extends State<AdsManagerScreen>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Row(
+          Row(
             children: [
-              Icon(
+              const Icon(
                 Icons.auto_awesome_rounded,
                 size: 16,
                 color: Color(0xFF0284C7),
               ),
-              SizedBox(width: 6),
+              const SizedBox(width: 6),
               Text(
                 'HOW ZEV ADS DELIVERY WORKS',
                 style: TextStyle(
                   fontSize: 10.5,
                   fontWeight: FontWeight.w900,
-                  color: ZevColors.textMuted,
+                  color: _textMutedColor,
                   letterSpacing: 0.7,
                 ),
               ),
@@ -1660,10 +1663,10 @@ class _AdsManagerScreenState extends State<AdsManagerScreen>
                             ),
                             child: Text(
                               '${c.placement.toUpperCase()} • ${c.pricingModel} \$${c.bidAmount.toStringAsFixed(2)}',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 10,
                                 fontWeight: FontWeight.w800,
-                                color: ZevColors.textSecondary,
+                                color: _textSecColor,
                               ),
                             ),
                           ),
@@ -1740,17 +1743,17 @@ class _AdsManagerScreenState extends State<AdsManagerScreen>
               children: [
                 Text(
                   'Spent \$${c.spentAmount.toStringAsFixed(2)} of \$${c.totalBudget.toStringAsFixed(2)}',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11.5,
                     fontWeight: FontWeight.w700,
-                    color: ZevColors.textSecondary,
+                    color: _textSecColor,
                   ),
                 ),
                 Text(
                   'Today: \$${c.spentToday.toStringAsFixed(2)} / \$${c.dailyBudget.toStringAsFixed(2)}',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11,
-                    color: ZevColors.textMuted,
+                    color: _textMutedColor,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -2136,10 +2139,10 @@ class _AdsManagerScreenState extends State<AdsManagerScreen>
                             _localPreviewBytes = null;
                           });
                         },
-                        icon: const Icon(
+                        icon: Icon(
                           Icons.close_rounded,
                           size: 18,
-                          color: ZevColors.textMuted,
+                          color: _textMutedColor,
                         ),
                       ),
                     ],
@@ -2238,12 +2241,12 @@ class _AdsManagerScreenState extends State<AdsManagerScreen>
                 hint: 'e.g. FR, NL, SE',
               ),
               const SizedBox(height: 12),
-              const Text(
+              Text(
                 'Languages',
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
-                  color: ZevColors.textSecondary,
+                  color: _textSecColor,
                 ),
               ),
               const SizedBox(height: 6),
@@ -2265,12 +2268,12 @@ class _AdsManagerScreenState extends State<AdsManagerScreen>
                     .toList(),
               ),
               const SizedBox(height: 12),
-              const Text(
+              Text(
                 'Interests & Categories',
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
-                  color: ZevColors.textSecondary,
+                  color: _textSecColor,
                 ),
               ),
               const SizedBox(height: 6),
@@ -2426,11 +2429,11 @@ class _AdsManagerScreenState extends State<AdsManagerScreen>
                       color: _textColor,
                     ),
                   ),
-                  const Text(
+                  Text(
                     'Pre-filled from your post. You can customize anything below.',
                     style: TextStyle(
                       fontSize: 11,
-                      color: ZevColors.textMuted,
+                      color: _textMutedColor,
                     ),
                   ),
                 ],
@@ -2443,10 +2446,10 @@ class _AdsManagerScreenState extends State<AdsManagerScreen>
             IconButton(
               tooltip: 'Clear linked post',
               onPressed: _clearBoostPost,
-              icon: const Icon(
+              icon: Icon(
                 Icons.close_rounded,
                 size: 18,
-                color: ZevColors.textMuted,
+                color: _textMutedColor,
               ),
             ),
           ],
@@ -2534,20 +2537,20 @@ class _AdsManagerScreenState extends State<AdsManagerScreen>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Row(
+          Row(
             children: [
-              Icon(
+              const Icon(
                 Icons.visibility_outlined,
                 size: 16,
                 color: Color(0xFF0284C7),
               ),
-              SizedBox(width: 6),
+              const SizedBox(width: 6),
               Text(
                 'LIVE AD PREVIEW',
                 style: TextStyle(
                   fontSize: 10.5,
                   fontWeight: FontWeight.w900,
-                  color: ZevColors.textMuted,
+                  color: _textMutedColor,
                   letterSpacing: 0.7,
                 ),
               ),
@@ -2725,12 +2728,12 @@ class _AdsManagerScreenState extends State<AdsManagerScreen>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
+                Text(
                   'ADVERTISER WALLET',
                   style: TextStyle(
                     fontSize: 10.5,
                     fontWeight: FontWeight.w800,
-                    color: ZevColors.textMuted,
+                    color: _textSecColor,
                     letterSpacing: 0.7,
                   ),
                 ),
@@ -2827,14 +2830,14 @@ class _AdsManagerScreenState extends State<AdsManagerScreen>
             ),
           ),
           const SizedBox(height: 18),
-          const Padding(
-            padding: EdgeInsets.only(left: 4, bottom: 8),
+          Padding(
+            padding: const EdgeInsets.only(left: 4, bottom: 8),
             child: Text(
               'INVOICE HISTORY',
               style: TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w800,
-                color: ZevColors.textMuted,
+                color: _textSecColor,
                 letterSpacing: 0.8,
               ),
             ),
@@ -2843,10 +2846,10 @@ class _AdsManagerScreenState extends State<AdsManagerScreen>
             _clearCard(
               child: Column(
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.receipt_outlined,
                     size: 34,
-                    color: ZevColors.textMuted,
+                    color: _textMutedColor,
                   ),
                   const SizedBox(height: 8),
                   Text(
@@ -2897,9 +2900,9 @@ class _AdsManagerScreenState extends State<AdsManagerScreen>
                               inv.createdAt.length >= 10
                                   ? inv.createdAt.substring(0, 10)
                                   : inv.createdAt,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 11.5,
-                                color: ZevColors.textMuted,
+                                color: _textSecColor,
                               ),
                             ),
                           ],

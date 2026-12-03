@@ -1,7 +1,9 @@
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../core/services/theme_service.dart';
 import '../../../core/theme/zev_theme.dart';
 
 /// Type of interactive Story Sticker.
@@ -90,7 +92,9 @@ class _StoryStickersSheetState extends State<StoryStickersSheet> {
   final TextEditingController _linkUrlCtrl = TextEditingController(text: "https://");
   final TextEditingController _linkTitleCtrl = TextEditingController(text: "Visit Link ↗");
 
-  bool get _isDark => Theme.of(context).brightness == Brightness.dark;
+  bool get _isDark =>
+      ThemeService.instance.isDarkMode ||
+      Theme.of(context).brightness == Brightness.dark;
   Color get _cardColor => _isDark ? const Color(0xFF131927) : Colors.white;
   Color get _innerColor => _isDark ? const Color(0xFF1A2234) : const Color(0xFFF1F5F9);
   Color get _borderColor => _isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0);
@@ -405,11 +409,13 @@ class _StoryStickersSheetState extends State<StoryStickersSheet> {
 class InteractiveStorySticker extends StatefulWidget {
   final StoryStickerData sticker;
   final bool isInteractive;
+  final ValueChanged<StoryStickerData>? onQuestionTap;
 
   const InteractiveStorySticker({
     super.key,
     required this.sticker,
     this.isInteractive = true,
+    this.onQuestionTap,
   });
 
   @override
@@ -421,16 +427,23 @@ class _InteractiveStoryStickerState extends State<InteractiveStorySticker> {
   late int _countA;
   late int _countB;
 
-  bool get _isDark => Theme.of(context).brightness == Brightness.dark;
+  bool get _isDark =>
+      ThemeService.instance.isDarkMode ||
+      Theme.of(context).brightness == Brightness.dark;
+
   Color get _stickerBg => _isDark
-      ? const Color(0xFF131927).withValues(alpha: 0.94)
-      : Colors.white.withValues(alpha: 0.94);
+      ? const Color(0xFF131927).withValues(alpha: 0.85)
+      : Colors.white.withValues(alpha: 0.88);
+  Color get _stickerGlassBorder => _isDark
+      ? Colors.white.withValues(alpha: 0.16)
+      : Colors.white.withValues(alpha: 0.85);
   Color get _stickerText =>
       _isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A);
-  Color get _stickerInner =>
-      _isDark ? const Color(0xFF1A2234) : const Color(0xFFF1F5F9);
+  Color get _stickerInner => _isDark
+      ? const Color(0xFF1E293B).withValues(alpha: 0.85)
+      : const Color(0xFFF1F5F9).withValues(alpha: 0.9);
   Color get _stickerBorder =>
-      _isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0);
+      _isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0);
 
   @override
   void initState() {
@@ -457,102 +470,192 @@ class _InteractiveStoryStickerState extends State<InteractiveStorySticker> {
         final pctA = total > 0 ? ((_countA / total) * 100).round() : 50;
         final pctB = total > 0 ? 100 - pctA : 50;
 
-        return Container(
-          width: 250,
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: _stickerBg,
-            borderRadius: BorderRadius.circular(22),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.2),
-                blurRadius: 16,
-                offset: const Offset(0, 4),
-              ),
-            ],
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                widget.sticker.title,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w900,
-                  color: _stickerText,
-                ),
-              ),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  Expanded(
-                    child: _buildPollOption(
-                      label: widget.sticker.optionA,
-                      percent: pctA,
-                      isVoted: _votedOption == 1,
-                      onTap: () => _vote(1),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: _buildPollOption(
-                      label: widget.sticker.optionB,
-                      percent: pctB,
-                      isVoted: _votedOption == 2,
-                      onTap: () => _vote(2),
-                    ),
+        return ClipRRect(
+          borderRadius: BorderRadius.circular(22),
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+            child: Container(
+              width: 260,
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: _stickerBg,
+                borderRadius: BorderRadius.circular(22),
+                border: Border.all(color: _stickerGlassBorder, width: 1.5),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.25),
+                    blurRadius: 18,
+                    offset: const Offset(0, 5),
                   ),
                 ],
               ),
-            ],
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // Poll Badge
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3.5),
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        colors: [Color(0xFF0284C7), Color(0xFF38BDF8)],
+                      ),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: const Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.poll_rounded, size: 12, color: Colors.white),
+                        SizedBox(width: 4),
+                        Text(
+                          'Live Poll • نظرسنجی',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: 0.3,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    widget.sticker.title,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w900,
+                      color: _stickerText,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _buildPollOption(
+                          label: widget.sticker.optionA,
+                          percent: pctA,
+                          isVoted: _votedOption == 1,
+                          onTap: () => _vote(1),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: _buildPollOption(
+                          label: widget.sticker.optionB,
+                          percent: pctB,
+                          isVoted: _votedOption == 2,
+                          onTap: () => _vote(2),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
           ),
         );
 
       case StoryStickerType.question:
-        return Container(
-          width: 250,
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: _stickerBg,
+        return GestureDetector(
+          onTap: () {
+            if (!widget.isInteractive) return;
+            HapticFeedback.lightImpact();
+            widget.onQuestionTap?.call(widget.sticker);
+          },
+          child: ClipRRect(
             borderRadius: BorderRadius.circular(22),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.2),
-                blurRadius: 16,
-                offset: const Offset(0, 4),
-              ),
-            ],
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                widget.sticker.title,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 14.5,
-                  fontWeight: FontWeight.w900,
-                  color: _stickerText,
-                ),
-              ),
-              const SizedBox(height: 10),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+              child: Container(
+                width: 260,
+                padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: _stickerInner,
-                  borderRadius: BorderRadius.circular(12),
+                  color: _stickerBg,
+                  borderRadius: BorderRadius.circular(22),
+                  border: Border.all(color: _stickerGlassBorder, width: 1.5),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.25),
+                      blurRadius: 18,
+                      offset: const Offset(0, 5),
+                    ),
+                  ],
                 ),
-                child: Text(
-                  'Type something...',
-                  style: TextStyle(
-                    color: _isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8),
-                    fontSize: 13,
-                  ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // AMA Badge
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3.5),
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          colors: [Color(0xFF8B5CF6), Color(0xFFEC4899)],
+                        ),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.lock_rounded, size: 12, color: Colors.white),
+                          SizedBox(width: 4),
+                          Text(
+                            'Anonymous Q&A • پرسش ناشناس',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: 0.3,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      widget.sticker.title.isNotEmpty
+                          ? widget.sticker.title
+                          : 'Ask me anything...',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w900,
+                        color: _stickerText,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                      decoration: BoxDecoration(
+                        color: _stickerInner,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: _stickerBorder),
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              'Send an anonymous message...',
+                              style: TextStyle(
+                                color: _isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                          const Icon(
+                            Icons.send_rounded,
+                            size: 15,
+                            color: Color(0xFF0284C7),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            ],
+            ),
           ),
         );
 
@@ -566,39 +669,46 @@ class _InteractiveStoryStickerState extends State<InteractiveStorySticker> {
               await launchUrl(url, mode: LaunchMode.externalApplication);
             }
           },
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-            decoration: BoxDecoration(
-              color: _stickerBg,
-              borderRadius: BorderRadius.circular(24),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.2),
-                  blurRadius: 14,
-                  offset: const Offset(0, 4),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(24),
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                decoration: BoxDecoration(
+                  color: _stickerBg,
+                  borderRadius: BorderRadius.circular(24),
+                  border: Border.all(color: _stickerGlassBorder, width: 1.5),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.2),
+                      blurRadius: 14,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
                 ),
-              ],
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(
-                  Icons.link_rounded,
-                  color: Color(0xFF0284C7),
-                  size: 18,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.link_rounded,
+                      color: Color(0xFF0284C7),
+                      size: 18,
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      widget.sticker.linkTitle.isNotEmpty
+                          ? widget.sticker.linkTitle
+                          : 'Visit Link ↗',
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w800,
+                        color: _stickerText,
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 8),
-                Text(
-                  widget.sticker.linkTitle.isNotEmpty
-                      ? widget.sticker.linkTitle
-                      : 'Visit Link ↗',
-                  style: TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w800,
-                    color: _stickerText,
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
         );

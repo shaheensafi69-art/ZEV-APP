@@ -44,7 +44,7 @@ class _ZevSkeletonState extends State<ZevSkeleton>
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isDark = ZevColors.isThemeDark(context);
     final radius = widget.shape == BoxShape.circle
         ? null
         : (widget.borderRadius ?? BorderRadius.circular(14));
@@ -96,7 +96,7 @@ class ZevFeedCardSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isDark = ZevColors.isThemeDark(context);
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
       padding: const EdgeInsets.all(16),

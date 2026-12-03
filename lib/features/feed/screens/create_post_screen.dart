@@ -9,6 +9,7 @@ import '../../../core/services/cloudflare_storage_service.dart';
 import '../../../core/services/content_safety_service.dart';
 import '../../../core/services/restriction_service.dart';
 import '../../../core/services/social_graph_service.dart';
+import '../../../core/services/zev_background_upload_service.dart';
 import '../../profile/screens/account_restriction_screen.dart';
 import '../../../core/theme/zev_post_gradients.dart';
 import '../../../core/theme/zev_theme.dart';
@@ -807,6 +808,46 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     }
 
     HapticFeedback.mediumImpact();
+
+    // Instant Background Uploading for published posts
+    if (!asDraft && !isScheduled) {
+      if (!mounted) return;
+      final nav = Navigator.of(context);
+      final messenger = ScaffoldMessenger.of(context);
+      final callback = widget.onPostCreated;
+
+      ZevBackgroundUploadService.instance.startFeedUpload(
+        type: 'post',
+        title: title.isNotEmpty ? title : 'Post',
+        caption: content,
+        mediaFiles: List<File>.from(_selectedImages),
+        category: _selectedCategory,
+        onComplete: () {
+          callback();
+        },
+      );
+
+      nav.pop(true);
+      messenger.showSnackBar(
+        SnackBar(
+          content: const Row(
+            children: [
+              Icon(Icons.cloud_upload_rounded, color: Colors.white, size: 20),
+              SizedBox(width: 10),
+              Text("Sharing post in background..."),
+            ],
+          ),
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          backgroundColor: const Color(0xFF0284C7),
+          duration: const Duration(seconds: 3),
+        ),
+      );
+      return;
+    }
+
     _lastAttemptAsDraft = asDraft;
     setState(() {
       _isPublishing = true;

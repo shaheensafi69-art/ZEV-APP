@@ -2,6 +2,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../../core/theme/zev_theme.dart';
+import '../../../core/services/theme_service.dart';
 import '../services/zev_audio_extractor_service.dart';
 
 class ZevListenTogetherSheet extends StatefulWidget {
@@ -90,6 +91,8 @@ class _ZevListenTogetherSheetState extends State<ZevListenTogetherSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = ThemeService.instance.isDarkMode ||
+        Theme.of(context).brightness == Brightness.dark;
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
 
     return Padding(
@@ -101,23 +104,41 @@ class _ZevListenTogetherSheetState extends State<ZevListenTogetherSheet> {
           child: Container(
             padding: const EdgeInsets.fromLTRB(20, 14, 20, 32),
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.96),
+              color: isDark
+                  ? const Color(0xFF131927).withValues(alpha: 0.96)
+                  : Colors.white.withValues(alpha: 0.96),
               borderRadius: const BorderRadius.vertical(
                 top: Radius.circular(32),
               ),
-              border: Border.all(color: ZevColors.border, width: 1.2),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.08),
-                  blurRadius: 30,
-                  offset: const Offset(0, -10),
-                ),
-                BoxShadow(
-                  color: ZevColors.primaryBlue.withValues(alpha: 0.08),
-                  blurRadius: 20,
-                  offset: const Offset(0, -4),
-                ),
-              ],
+              border: Border.all(
+                color: isDark ? const Color(0xFF1E293B) : ZevColors.border,
+                width: 1.2,
+              ),
+              boxShadow: isDark
+                  ? [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.4),
+                        blurRadius: 30,
+                        offset: const Offset(0, -10),
+                      ),
+                      BoxShadow(
+                        color: ZevColors.primaryBlue.withValues(alpha: 0.12),
+                        blurRadius: 20,
+                        offset: const Offset(0, -4),
+                      ),
+                    ]
+                  : [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.08),
+                        blurRadius: 30,
+                        offset: const Offset(0, -10),
+                      ),
+                      BoxShadow(
+                        color: ZevColors.primaryBlue.withValues(alpha: 0.08),
+                        blurRadius: 20,
+                        offset: const Offset(0, -4),
+                      ),
+                    ],
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -129,7 +150,9 @@ class _ZevListenTogetherSheetState extends State<ZevListenTogetherSheet> {
                     width: 44,
                     height: 5,
                     decoration: BoxDecoration(
-                      color: const Color(0xFFCBD5E1),
+                      color: isDark
+                          ? const Color(0xFF334155)
+                          : const Color(0xFFCBD5E1),
                       borderRadius: BorderRadius.circular(99),
                     ),
                   ),
@@ -172,19 +195,21 @@ class _ZevListenTogetherSheetState extends State<ZevListenTogetherSheet> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Row(
+                          Row(
                             children: [
                               Text(
                                 'Listen Together',
                                 style: TextStyle(
-                                  color: ZevColors.deepNavy,
+                                  color: isDark
+                                      ? const Color(0xFFF8FAFC)
+                                      : ZevColors.deepNavy,
                                   fontSize: 19,
                                   fontWeight: FontWeight.w900,
                                   letterSpacing: 0.2,
                                 ),
                               ),
-                              SizedBox(width: 6),
-                              Icon(
+                              const SizedBox(width: 6),
+                              const Icon(
                                 Icons.verified_rounded,
                                 color: ZevColors.primaryBlue,
                                 size: 16,
@@ -194,8 +219,10 @@ class _ZevListenTogetherSheetState extends State<ZevListenTogetherSheet> {
                           const SizedBox(height: 3),
                           Text(
                             'Synchronized audio with @${widget.peerUsername}',
-                            style: const TextStyle(
-                              color: Color(0xFF64748B),
+                            style: TextStyle(
+                              color: isDark
+                                  ? const Color(0xFF94A3B8)
+                                  : const Color(0xFF64748B),
                               fontSize: 12.5,
                               fontWeight: FontWeight.w600,
                             ),
@@ -210,17 +237,23 @@ class _ZevListenTogetherSheetState extends State<ZevListenTogetherSheet> {
                 // Pure White Clearmorphic YouTube / Link Input Box
                 Container(
                   decoration: BoxDecoration(
-                    color: ZevColors.softSurface,
+                    color: isDark
+                        ? const Color(0xFF1A2234)
+                        : ZevColors.softSurface,
                     borderRadius: BorderRadius.circular(16),
                     border: Border.all(
                       color: _errorMessage != null
                           ? const Color(0xFFEF4444)
-                          : ZevColors.border,
+                          : (isDark
+                              ? const Color(0xFF1E293B)
+                              : ZevColors.border),
                       width: 1.2,
                     ),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.04),
+                        color: Colors.black.withValues(
+                          alpha: isDark ? 0.2 : 0.04,
+                        ),
                         blurRadius: 10,
                         offset: const Offset(0, 2),
                       ),
@@ -247,15 +280,19 @@ class _ZevListenTogetherSheetState extends State<ZevListenTogetherSheet> {
                       Expanded(
                         child: TextField(
                           controller: _urlCtrl,
-                          style: const TextStyle(
-                            color: ZevColors.deepNavy,
+                          style: TextStyle(
+                            color: isDark
+                                ? const Color(0xFFF8FAFC)
+                                : ZevColors.deepNavy,
                             fontSize: 13.5,
                             fontWeight: FontWeight.w600,
                           ),
-                          decoration: const InputDecoration(
+                          decoration: InputDecoration(
                             hintText: 'Paste YouTube or audio link...',
                             hintStyle: TextStyle(
-                              color: Color(0xFF94A3B8),
+                              color: isDark
+                                  ? const Color(0xFF64748B)
+                                  : const Color(0xFF94A3B8),
                               fontSize: 12.5,
                               fontWeight: FontWeight.normal,
                             ),
@@ -267,9 +304,11 @@ class _ZevListenTogetherSheetState extends State<ZevListenTogetherSheet> {
                       ),
                       IconButton(
                         tooltip: 'Paste from clipboard',
-                        icon: const Icon(
+                        icon: Icon(
                           Icons.content_paste_rounded,
-                          color: Color(0xFF64748B),
+                          color: isDark
+                              ? const Color(0xFF94A3B8)
+                              : const Color(0xFF64748B),
                           size: 20,
                         ),
                         onPressed: _pasteFromClipboard,
@@ -367,22 +406,26 @@ class _ZevListenTogetherSheetState extends State<ZevListenTogetherSheet> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Row(
+                    Row(
                       children: [
                         Text(
                           'Top Hits',
                           style: TextStyle(
-                            color: ZevColors.deepNavy,
+                            color: isDark
+                                ? const Color(0xFFF8FAFC)
+                                : ZevColors.deepNavy,
                             fontSize: 15,
                             fontWeight: FontWeight.w900,
                             letterSpacing: 0.2,
                           ),
                         ),
-                        SizedBox(width: 6),
+                        const SizedBox(width: 6),
                         Text(
                           'Iranian & Global',
                           style: TextStyle(
-                            color: Color(0xFF64748B),
+                            color: isDark
+                                ? const Color(0xFF94A3B8)
+                                : const Color(0xFF64748B),
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
                           ),
@@ -406,7 +449,9 @@ class _ZevListenTogetherSheetState extends State<ZevListenTogetherSheet> {
                               vertical: 4,
                             ),
                             decoration: BoxDecoration(
-                              color: ZevColors.primaryBlue.withValues(alpha: 0.08),
+                              color: isDark
+                                  ? ZevColors.primaryBlue.withValues(alpha: 0.15)
+                                  : ZevColors.primaryBlue.withValues(alpha: 0.08),
                               borderRadius: BorderRadius.circular(8),
                               border: Border.all(
                                 color: ZevColors.primaryBlue.withValues(alpha: 0.25),
@@ -491,15 +536,21 @@ class _ZevListenTogetherSheetState extends State<ZevListenTogetherSheet> {
                       final track = _displayedTracks[index];
                       return Container(
                         decoration: BoxDecoration(
-                          color: Colors.white,
+                          color: isDark
+                              ? const Color(0xFF1A2234)
+                              : Colors.white,
                           borderRadius: BorderRadius.circular(16),
                           border: Border.all(
-                            color: ZevColors.border,
+                            color: isDark
+                                ? const Color(0xFF1E293B)
+                                : ZevColors.border,
                             width: 1.1,
                           ),
                           boxShadow: [
                             BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.03),
+                              color: Colors.black.withValues(
+                                alpha: isDark ? 0.2 : 0.03,
+                              ),
                               blurRadius: 8,
                               offset: const Offset(0, 2),
                             ),
@@ -541,7 +592,9 @@ class _ZevListenTogetherSheetState extends State<ZevListenTogetherSheet> {
                                                 ) => Container(
                                                   width: 62,
                                                   height: 48,
-                                                  color: ZevColors.softSurface,
+                                                  color: isDark
+                                                      ? const Color(0xFF0F172A)
+                                                      : ZevColors.softSurface,
                                                   child: const Icon(
                                                     Icons.music_note_rounded,
                                                     color:
@@ -554,7 +607,9 @@ class _ZevListenTogetherSheetState extends State<ZevListenTogetherSheet> {
                                           Container(
                                             width: 62,
                                             height: 48,
-                                            color: ZevColors.softSurface,
+                                            color: isDark
+                                                ? const Color(0xFF0F172A)
+                                                : ZevColors.softSurface,
                                             child: const Icon(
                                               Icons.music_note_rounded,
                                               color: ZevColors.primaryBlue,
@@ -591,8 +646,10 @@ class _ZevListenTogetherSheetState extends State<ZevListenTogetherSheet> {
                                           track.title,
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
-                                          style: const TextStyle(
-                                            color: ZevColors.deepNavy,
+                                          style: TextStyle(
+                                            color: isDark
+                                                ? const Color(0xFFF8FAFC)
+                                                : ZevColors.deepNavy,
                                             fontSize: 13.5,
                                             fontWeight: FontWeight.w800,
                                           ),
@@ -602,8 +659,10 @@ class _ZevListenTogetherSheetState extends State<ZevListenTogetherSheet> {
                                           track.artist,
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
-                                          style: const TextStyle(
-                                            color: Color(0xFF64748B),
+                                          style: TextStyle(
+                                            color: isDark
+                                                ? const Color(0xFF94A3B8)
+                                                : const Color(0xFF64748B),
                                             fontSize: 11.5,
                                             fontWeight: FontWeight.w500,
                                           ),

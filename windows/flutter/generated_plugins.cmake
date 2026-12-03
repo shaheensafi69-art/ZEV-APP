@@ -12,6 +12,7 @@ list(APPEND FLUTTER_PLUGIN_LIST
   flutter_secure_storage_windows
   flutter_tts
   gal
+  geolocator_windows
   iris_method_channel
   local_auth_windows
   permission_handler_windows

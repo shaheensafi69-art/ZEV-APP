@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../core/services/theme_service.dart';
 import '../../../core/theme/zev_theme.dart';
 
 /// Data model for selectable audio tracks in Reels & Posts.
@@ -142,17 +143,21 @@ class _AudioPickerSheetState extends State<AudioPickerSheet> {
 
   Future<void> _fetchCommunitySounds() async {
     try {
-      final res = await Supabase.instance.client
-          .from('sounds_library')
-          .select('id, title, artist, audio_url, cover_url, duration, category, is_trending')
-          .order('usage_count', ascending: false)
-          .limit(50);
+      final List<AudioTrackItem> communityTracks = [];
+      final seenUrls = <String>{};
 
-      if (res.isNotEmpty) {
-        final List<AudioTrackItem> communityTracks = [];
+      // 1. Fetch from sounds_library (shared with Profile Anthem & Reels)
+      try {
+        final res = await Supabase.instance.client
+            .from('sounds_library')
+            .select('id, title, artist, audio_url, cover_url, duration, category, is_trending')
+            .order('created_at', ascending: false)
+            .limit(50);
+
         for (final r in res) {
           final audioUrl = r['audio_url']?.toString() ?? '';
-          if (audioUrl.isEmpty) continue;
+          if (audioUrl.isEmpty || seenUrls.contains(audioUrl)) continue;
+          seenUrls.add(audioUrl);
           communityTracks.add(
             AudioTrackItem(
               id: r['id']?.toString() ?? '',
@@ -168,17 +173,66 @@ class _AudioPickerSheetState extends State<AudioPickerSheet> {
             ),
           );
         }
+      } catch (e) {
+        debugPrint('[AudioPickerSheet] sounds_library query notice: $e');
+      }
 
-        if (mounted && communityTracks.isNotEmpty) {
-          setState(() {
-            final existingIds = communityTracks.map((t) => t.id).toSet();
-            final remainingDefaults = _tracks.where((t) => !existingIds.contains(t.id)).toList();
-            _tracks = [...communityTracks, ...remainingDefaults];
-            if (!_categories.contains('Community')) {
-              _categories.insert(2, 'Community');
-            }
-          });
+      // 2. Auto-feed from recently uploaded public reels
+      try {
+        final reelsRes = await Supabase.instance.client
+            .from('reels')
+            .select('id, title, video_url, thumbnail_url, duration_seconds, profiles(username, avatar_url)')
+            .eq('is_published', true)
+            .order('created_at', ascending: false)
+            .limit(20);
+
+        for (final r in reelsRes) {
+          final videoUrl = r['video_url']?.toString() ?? '';
+          if (videoUrl.isEmpty || seenUrls.contains(videoUrl)) continue;
+          seenUrls.add(videoUrl);
+
+          final profile = r['profiles'] as Map<String, dynamic>?;
+          final username = profile?['username'] ?? 'Creator';
+          final avatarUrl = profile?['avatar_url']?.toString() ?? '';
+          final thumb = r['thumbnail_url']?.toString() ?? '';
+          final cover = thumb.isNotEmpty
+              ? thumb
+              : (avatarUrl.isNotEmpty
+                  ? avatarUrl
+                  : 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=200');
+          final durSec = (r['duration_seconds'] as num?)?.toInt() ?? 30;
+          final durStr = '${durSec ~/ 60}:${(durSec % 60).toString().padLeft(2, '0')}';
+          final reelTitle = (r['title']?.toString() ?? '').trim();
+
+          communityTracks.add(
+            AudioTrackItem(
+              id: 'reel_${r['id']}',
+              title: reelTitle.isNotEmpty ? reelTitle : 'Sound by @$username',
+              artist: '@$username',
+              duration: durStr,
+              coverUrl: cover,
+              audioUrl: videoUrl,
+              category: 'Reels Sounds',
+              isTrending: true,
+            ),
+          );
         }
+      } catch (reelsErr) {
+        debugPrint('[AudioPickerSheet] reels audio feed notice: $reelsErr');
+      }
+
+      if (mounted && communityTracks.isNotEmpty) {
+        setState(() {
+          final existingIds = communityTracks.map((t) => t.id).toSet();
+          final remainingDefaults = _tracks.where((t) => !existingIds.contains(t.id)).toList();
+          _tracks = [...communityTracks, ...remainingDefaults];
+          if (!_categories.contains('Community')) {
+            _categories.insert(2, 'Community');
+          }
+          if (!_categories.contains('Reels Sounds')) {
+            _categories.insert(3, 'Reels Sounds');
+          }
+        });
       }
     } catch (e) {
       debugPrint('[AudioPickerSheet] Community sounds note: $e');
@@ -226,11 +280,23 @@ class _AudioPickerSheetState extends State<AudioPickerSheet> {
       return matchesCat && matchesQuery;
     }).toList();
 
+    final isDark = ThemeService.instance.isDarkMode ||
+        Theme.of(context).brightness == Brightness.dark;
+    final sheetBg = isDark ? const Color(0xFF131927) : Colors.white;
+    final textColor = isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A);
+    final textMuted = isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
+    final inputBg = isDark ? const Color(0xFF1A2234) : const Color(0xFFF1F5F9);
+    final inputBorder = isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0);
+    final dividerColor = isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9);
+    final chipUnselectedBg = isDark ? const Color(0xFF1A2234) : const Color(0xFFF8FAFC);
+    final chipUnselectedBorder = isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0);
+    final chipUnselectedText = isDark ? const Color(0xFF94A3B8) : const Color(0xFF475569);
+
     return Container(
       height: MediaQuery.of(context).size.height * 0.82,
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      decoration: BoxDecoration(
+        color: sheetBg,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
       ),
       child: Column(
         children: [
@@ -241,7 +307,7 @@ class _AudioPickerSheetState extends State<AudioPickerSheet> {
               width: 38,
               height: 4.5,
               decoration: BoxDecoration(
-                color: const Color(0xFFCBD5E1),
+                color: isDark ? const Color(0xFF334155) : const Color(0xFFCBD5E1),
                 borderRadius: BorderRadius.circular(10),
               ),
             ),
@@ -258,17 +324,17 @@ class _AudioPickerSheetState extends State<AudioPickerSheet> {
                   size: 24,
                 ),
                 const SizedBox(width: 8),
-                const Text(
+                Text(
                   'Add Music & Sounds',
                   style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.w900,
-                    color: Color(0xFF0F172A),
+                    color: textColor,
                   ),
                 ),
                 const Spacer(),
                 IconButton(
-                  icon: const Icon(Icons.close_rounded, color: Color(0xFF64748B)),
+                  icon: Icon(Icons.close_rounded, color: textMuted),
                   onPressed: () {
                     _player.stop();
                     Navigator.of(context).pop();
@@ -284,27 +350,28 @@ class _AudioPickerSheetState extends State<AudioPickerSheet> {
             child: Container(
               height: 44,
               decoration: BoxDecoration(
-                color: const Color(0xFFF1F5F9),
+                color: inputBg,
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
+                border: Border.all(color: inputBorder),
               ),
               child: TextField(
                 controller: _searchCtrl,
                 onChanged: (_) => setState(() {}),
-                decoration: const InputDecoration(
+                style: TextStyle(color: textColor, fontSize: 14),
+                decoration: InputDecoration(
                   prefixIcon: Icon(
                     Icons.search_rounded,
-                    color: Color(0xFF64748B),
+                    color: textMuted,
                     size: 20,
                   ),
                   hintText: 'Search songs, artists, or audio vibes...',
                   hintStyle: TextStyle(
-                    color: Color(0xFF94A3B8),
+                    color: textMuted,
                     fontSize: 13.5,
                   ),
                   border: InputBorder.none,
                   isDense: true,
-                  contentPadding: EdgeInsets.symmetric(vertical: 11),
+                  contentPadding: const EdgeInsets.symmetric(vertical: 11),
                 ),
               ),
             ),
@@ -331,19 +398,19 @@ class _AudioPickerSheetState extends State<AudioPickerSheet> {
                     decoration: BoxDecoration(
                       color: isSel
                           ? const Color(0xFF0284C7)
-                          : const Color(0xFFF8FAFC),
+                          : chipUnselectedBg,
                       borderRadius: BorderRadius.circular(20),
                       border: Border.all(
                         color: isSel
                             ? const Color(0xFF0284C7)
-                            : const Color(0xFFE2E8F0),
+                            : chipUnselectedBorder,
                       ),
                     ),
                     alignment: Alignment.center,
                     child: Text(
                       cat,
                       style: TextStyle(
-                        color: isSel ? Colors.white : const Color(0xFF475569),
+                        color: isSel ? Colors.white : chipUnselectedText,
                         fontSize: 12.5,
                         fontWeight: FontWeight.w700,
                       ),
@@ -354,7 +421,7 @@ class _AudioPickerSheetState extends State<AudioPickerSheet> {
             ),
           ),
 
-          const Divider(height: 16, color: Color(0xFFF1F5F9)),
+          Divider(height: 16, color: dividerColor),
 
           // Track List
           Expanded(
@@ -362,7 +429,7 @@ class _AudioPickerSheetState extends State<AudioPickerSheet> {
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
               itemCount: filtered.length,
               separatorBuilder: (ctx, i) =>
-                  const Divider(height: 12, color: Color(0xFFF1F5F9)),
+                  Divider(height: 12, color: dividerColor),
               itemBuilder: (ctx, idx) {
                 final track = filtered[idx];
                 final isPlaying = _playingTrackId == track.id &&
@@ -416,10 +483,10 @@ class _AudioPickerSheetState extends State<AudioPickerSheet> {
                                   track.title,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 14,
                                     fontWeight: FontWeight.w800,
-                                    color: Color(0xFF0F172A),
+                                    color: textColor,
                                   ),
                                 ),
                               ),
@@ -450,10 +517,10 @@ class _AudioPickerSheetState extends State<AudioPickerSheet> {
                           const SizedBox(height: 3),
                           Text(
                             '${track.artist} • ${track.duration}',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w500,
-                              color: Color(0xFF64748B),
+                              color: textMuted,
                             ),
                           ),
                         ],

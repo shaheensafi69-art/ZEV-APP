@@ -1,6 +1,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
+import '../services/theme_service.dart';
 import '../theme/zev_theme.dart';
 import 'zev_skeleton.dart';
 
@@ -118,8 +119,8 @@ class ZevCachedImage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (imageUrl.isEmpty) {
-      final fallbackWidget = errorWidget ?? placeholder ?? _buildFallback();
-      if (borderRadius != null && fallbackWidget == _buildFallback()) {
+      final fallbackWidget = errorWidget ?? placeholder ?? _buildFallback(context);
+      if (borderRadius != null && fallbackWidget == _buildFallback(context)) {
         return ClipRRect(borderRadius: borderRadius!, child: fallbackWidget);
       }
       return fallbackWidget;
@@ -141,7 +142,7 @@ class ZevCachedImage extends StatelessWidget {
             height: height,
             borderRadius: borderRadius ?? BorderRadius.zero,
           ),
-      errorWidget: (context, url, error) => errorWidget ?? _buildFallback(),
+      errorWidget: (context, url, error) => errorWidget ?? _buildFallback(context),
     );
 
     if (borderRadius != null) {
@@ -151,18 +152,20 @@ class ZevCachedImage extends StatelessWidget {
     return RepaintBoundary(child: image);
   }
 
-  Widget _buildFallback() {
+  Widget _buildFallback(BuildContext context) {
+    final isDark = ThemeService.instance.isDarkMode ||
+        Theme.of(context).brightness == Brightness.dark;
     return Container(
       width: width,
       height: height,
       decoration: BoxDecoration(
-        color: const Color(0xFFF1F5F9),
+        color: isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9),
         borderRadius: borderRadius,
       ),
-      child: const Center(
+      child: Center(
         child: Icon(
           Icons.image_outlined,
-          color: ZevColors.textMuted,
+          color: isDark ? const Color(0xFF64748B) : ZevColors.textMuted,
           size: 28,
         ),
       ),

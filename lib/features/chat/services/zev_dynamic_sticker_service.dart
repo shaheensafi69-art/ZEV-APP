@@ -606,6 +606,66 @@ class ZevDynamicStickerService extends ChangeNotifier {
     return true;
   }
 
+  /// Deletes an entire personal pack created by the user.
+  Future<bool> deletePersonalPack(String packId) async {
+    final packIndex = _personalPacks.indexWhere((p) => p.id == packId);
+    if (packIndex == -1) return false;
+
+    final removedPack = _personalPacks.removeAt(packIndex);
+    _packs.removeWhere((p) => p.id == packId);
+
+    // Remove any stickers of this pack from saved stickers
+    final stickerIds = removedPack.stickers.map((s) => s.id).toSet();
+    _savedStickers.removeWhere(
+      (s) => stickerIds.contains(s.id) || s.packId == packId,
+    );
+
+    await _persistPersonalPacks();
+    await _persistSavedStickers();
+    notifyListeners();
+    return true;
+  }
+
+  /// Deletes a specific sticker from a personal custom pack.
+  Future<bool> deleteStickerFromPersonalPack(
+    String packId,
+    String stickerId,
+  ) async {
+    final packIndex = _personalPacks.indexWhere((p) => p.id == packId);
+    if (packIndex == -1) return false;
+
+    final pack = _personalPacks[packIndex];
+    final updatedStickers =
+        pack.stickers.where((s) => s.id != stickerId).toList();
+
+    // Remove from saved stickers as well
+    _savedStickers.removeWhere((s) => s.id == stickerId);
+    await _persistSavedStickers();
+
+    if (updatedStickers.isEmpty) {
+      // If the pack has no stickers left, remove the pack entirely
+      _personalPacks.removeAt(packIndex);
+      _packs.removeWhere((p) => p.id == packId);
+    } else {
+      final updatedPack = ZevStickerPack(
+        id: pack.id,
+        title: pack.title,
+        iconEmoji: pack.iconEmoji,
+        stickers: updatedStickers,
+        isAnimated: pack.isAnimated,
+      );
+      _personalPacks[packIndex] = updatedPack;
+      final pubIdx = _packs.indexWhere((p) => p.id == packId);
+      if (pubIdx != -1) {
+        _packs[pubIdx] = updatedPack;
+      }
+    }
+
+    await _persistPersonalPacks();
+    notifyListeners();
+    return true;
+  }
+
   Future<void> _persistSavedStickers() async {
     try {
       final prefs = await SharedPreferences.getInstance();

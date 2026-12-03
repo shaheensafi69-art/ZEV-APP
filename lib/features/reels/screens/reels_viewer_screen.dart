@@ -22,7 +22,17 @@ import 'create_reel_screen.dart';
 /// and live Supabase synchronization.
 class ReelsViewerScreen extends StatefulWidget {
   final bool isScreenActive;
-  const ReelsViewerScreen({super.key, this.isScreenActive = true});
+  final List<ReelItem>? initialReels;
+  final int initialIndex;
+  final bool showBackButton;
+
+  const ReelsViewerScreen({
+    super.key,
+    this.isScreenActive = true,
+    this.initialReels,
+    this.initialIndex = 0,
+    this.showBackButton = false,
+  });
 
   /// Global target reel notifier to jump to a specific reel from anywhere in the app
   static final ValueNotifier<String?> targetReelNotifier =
@@ -67,18 +77,19 @@ class _ReelsViewerScreenState extends State<ReelsViewerScreen>
   bool _isGlobalMuted = false;
 
   // Native In-Stream Ad Placement Rules (every 4 reels -> 1 ad unit)
-  int get _adCount => _reels.length ~/ 4;
+  int get _adCount => (widget.initialReels != null) ? 0 : (_reels.length ~/ 4);
   int get _totalPageCount => _reels.length + _adCount;
 
   bool get _canPlayVideos =>
       widget.isScreenActive && !_isOverlayRouteOpen && _isAppForeground;
 
   bool _isAdPage(int index) {
-    if (_reels.isEmpty) return false;
+    if (_reels.isEmpty || widget.initialReels != null) return false;
     return (index + 1) % 5 == 0;
   }
 
   int _getReelIndex(int index) {
+    if (widget.initialReels != null) return index;
     return index - ((index + 1) ~/ 5);
   }
 
@@ -86,10 +97,25 @@ class _ReelsViewerScreenState extends State<ReelsViewerScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _pageController = PageController();
+    if (widget.initialReels != null && widget.initialReels!.isNotEmpty) {
+      _reels = List<ReelItem>.from(widget.initialReels!);
+      _loadedReelIds.addAll(_reels.map((r) => r.id));
+      _activePage = widget.initialIndex.clamp(0, _reels.length - 1);
+      _pageController = PageController(initialPage: _activePage);
+      _isLoading = false;
+      _hasMoreReels = false;
+    } else {
+      _pageController = PageController();
+    }
     ReelsViewerScreen.targetReelNotifier.addListener(_onTargetReelChanged);
     ReelsViewerScreen.refreshNotifier.addListener(_onRefreshTriggered);
-    _fetchReels();
+    if (widget.initialReels == null || widget.initialReels!.isEmpty) {
+      _fetchReels();
+    } else {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _syncPlaybackAndPreload();
+      });
+    }
   }
 
   @override
@@ -389,14 +415,17 @@ class _ReelsViewerScreenState extends State<ReelsViewerScreen>
 
   Future<void> _loadMoreReels() => _fetchReels(loadMore: true);
 
-  /// Preloads strictly +1 and -1 so total RAM cache stays <= _maxControllersInRam (3),
-  /// preventing cache eviction of the currently playing reel.
+  /// Preloads +1, +2 and -1 for instant 0ms pre-buffering (keeps RAM cache <= _maxControllersInRam (5)).
   void _preloadAdjacentReels(int currentIndex) {
     if (_reels.isEmpty || !_canPlayVideos) return;
     final urlsToPreload = <String>[];
     if (currentIndex + 1 >= 0 && currentIndex + 1 < _reels.length) {
       final uNext = _reels[currentIndex + 1].videoUrl;
       if (uNext.isNotEmpty) urlsToPreload.add(uNext);
+    }
+    if (currentIndex + 2 >= 0 && currentIndex + 2 < _reels.length) {
+      final uNext2 = _reels[currentIndex + 2].videoUrl;
+      if (uNext2.isNotEmpty) urlsToPreload.add(uNext2);
     }
     if (currentIndex - 1 >= 0 && currentIndex - 1 < _reels.length) {
       final uPrev = _reels[currentIndex - 1].videoUrl;
@@ -565,7 +594,33 @@ class _ReelsViewerScreenState extends State<ReelsViewerScreen>
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              PopupMenuButton<bool>(
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (widget.showBackButton || (ModalRoute.of(context)?.canPop ?? false)) ...[
+                    GestureDetector(
+                      onTap: () => Navigator.of(context).pop(),
+                      child: Container(
+                        width: 38,
+                        height: 38,
+                        margin: const EdgeInsets.only(right: 10),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withValues(alpha: 0.35),
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.2),
+                            width: 1.2,
+                          ),
+                        ),
+                        child: const Icon(
+                          Icons.arrow_back_ios_new_rounded,
+                          color: Colors.white,
+                          size: 18,
+                        ),
+                      ),
+                    ),
+                  ],
+                  PopupMenuButton<bool>(
                 tooltip: 'Switch Reels Feed',
                 color: Colors.white,
                 elevation: 10,
@@ -667,7 +722,9 @@ class _ReelsViewerScreenState extends State<ReelsViewerScreen>
                   ),
                 ),
               ),
-              GestureDetector(
+            ],
+          ),
+          GestureDetector(
                 onTap: _openCreateReel,
                 child: Container(
                   width: 40,

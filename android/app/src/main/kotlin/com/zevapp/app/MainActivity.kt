@@ -6,6 +6,7 @@ import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
 import android.util.Rational
+import android.view.WindowManager
 import androidx.core.view.WindowCompat
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -66,6 +67,33 @@ class MainActivity : FlutterFragmentActivity() {
                         val aspectY = (call.argument<Int>("aspectY") ?: currentAspectY).coerceAtLeast(1)
                         val success = enterPipMode(aspectX, aspectY)
                         result.success(success)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+        }
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.zevapp.app/security").apply {
+            setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "enableSecureScreen" -> {
+                        try {
+                            window.setFlags(
+                                WindowManager.LayoutParams.FLAG_SECURE,
+                                WindowManager.LayoutParams.FLAG_SECURE
+                            )
+                            result.success(true)
+                        } catch (e: Exception) {
+                            result.error("ERROR", e.message, null)
+                        }
+                    }
+                    "disableSecureScreen" -> {
+                        try {
+                            window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                            result.success(true)
+                        } catch (e: Exception) {
+                            result.error("ERROR", e.message, null)
+                        }
                     }
                     else -> result.notImplemented()
                 }

@@ -7,6 +7,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/theme/zev_theme.dart';
 import '../models/reel_item.dart';
+import '../services/reel_video_cache_manager.dart';
 import '../widgets/audio_picker_sheet.dart';
 import 'create_reel_screen.dart';
 import 'reel_playback_modal_screen.dart';
@@ -156,6 +157,7 @@ class _SoundDetailScreenState extends State<SoundDetailScreen>
       await _audioPlayer.pause();
     } else {
       try {
+        ReelVideoCacheManager().pauseAll();
         await _audioPlayer.play(UrlSource(widget.sound.audioUrl));
       } catch (e) {
         debugPrint('[SoundDetailScreen] Play error: $e');
@@ -168,10 +170,12 @@ class _SoundDetailScreenState extends State<SoundDetailScreen>
     }
   }
 
-  void _useThisSound() {
+  Future<void> _useThisSound() async {
     HapticFeedback.heavyImpact();
-    _audioPlayer.stop();
+    await _audioPlayer.stop();
+    ReelVideoCacheManager().pauseAll();
 
+    if (!mounted) return;
     CreateReelScreen.open(
       context,
       onReelCreated: () {
@@ -549,6 +553,7 @@ class _SoundDetailScreenState extends State<SoundDetailScreen>
       onTap: () {
         HapticFeedback.selectionClick();
         _audioPlayer.pause();
+        ReelVideoCacheManager().pauseAll();
         ReelPlaybackModalScreen.open(
           context,
           reels: _reels,

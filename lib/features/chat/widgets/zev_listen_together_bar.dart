@@ -1,7 +1,9 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:video_player/video_player.dart';
 import 'package:youtube_player_iframe/youtube_player_iframe.dart';
+import '../../../core/services/theme_service.dart';
 import '../../../core/theme/zev_theme.dart';
 
 /// Compact White Clearmorphic Mini Player Pill displayed in Chat AppBar
@@ -47,6 +49,8 @@ class _ZevListenTogetherMiniPillState extends State<ZevListenTogetherMiniPill>
 
   @override
   Widget build(BuildContext context) {
+    final isDark = ThemeService.instance.isDarkMode ||
+        Theme.of(context).brightness == Brightness.dark;
     return GestureDetector(
       onTap: () {
         HapticFeedback.selectionClick();
@@ -57,24 +61,30 @@ class _ZevListenTogetherMiniPillState extends State<ZevListenTogetherMiniPill>
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
         margin: const EdgeInsets.symmetric(vertical: 7, horizontal: 4),
         decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.94),
+          color: isDark
+              ? const Color(0xFF131927).withValues(alpha: 0.94)
+              : Colors.white.withValues(alpha: 0.94),
           borderRadius: BorderRadius.circular(99),
           border: Border.all(
             color: widget.isLoading
                 ? const Color(0xFFFF9F43).withValues(alpha: 0.70)
-                : ZevColors.primaryBlue.withValues(alpha: 0.50),
+                : (isDark
+                    ? const Color(0xFF1E293B)
+                    : ZevColors.primaryBlue.withValues(alpha: 0.50)),
             width: 1.2,
           ),
           boxShadow: [
             BoxShadow(
               color: widget.isLoading
                   ? const Color(0xFFFF9F43).withValues(alpha: 0.25)
-                  : ZevColors.primaryBlue.withValues(alpha: 0.18),
+                  : (isDark
+                      ? Colors.black.withValues(alpha: 0.3)
+                      : ZevColors.primaryBlue.withValues(alpha: 0.18)),
               blurRadius: 10,
               offset: const Offset(0, 2),
             ),
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.04),
+              color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.04),
               blurRadius: 6,
               offset: const Offset(0, 2),
             ),
@@ -160,7 +170,9 @@ class _ZevListenTogetherMiniPillState extends State<ZevListenTogetherMiniPill>
                 style: TextStyle(
                   color: widget.isLoading
                       ? const Color(0xFFD97706)
-                      : ZevColors.deepNavy,
+                      : (isDark
+                          ? const Color(0xFFF8FAFC)
+                          : ZevColors.deepNavy),
                   fontSize: 12.5,
                   fontWeight: FontWeight.w800,
                   letterSpacing: 0.2,
@@ -220,6 +232,7 @@ class ZevListenTogetherExpandedCard extends StatefulWidget {
   final String? thumbnailUrl;
   final String? youtubeId;
   final YoutubePlayerController? ytController;
+  final VideoPlayerController? videoController;
   final bool isPlaying;
   final bool isLoading;
   final Duration position;
@@ -238,6 +251,7 @@ class ZevListenTogetherExpandedCard extends StatefulWidget {
     this.thumbnailUrl,
     this.youtubeId,
     this.ytController,
+    this.videoController,
     required this.isPlaying,
     this.isLoading = false,
     required this.position,
@@ -267,6 +281,8 @@ class _ZevListenTogetherExpandedCardState
 
   @override
   Widget build(BuildContext context) {
+    final isDark = ThemeService.instance.isDarkMode ||
+        Theme.of(context).brightness == Brightness.dark;
     final totalMs = widget.duration.inMilliseconds.toDouble();
     final currentMs = _dragValue ?? widget.position.inMilliseconds.toDouble();
     final maxMs = totalMs > 0 ? totalMs : 1.0;
@@ -281,21 +297,39 @@ class _ZevListenTogetherExpandedCardState
           child: Container(
             padding: const EdgeInsets.fromLTRB(18, 14, 18, 18),
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.96),
+              color: isDark
+                  ? const Color(0xFF131927).withValues(alpha: 0.96)
+                  : Colors.white.withValues(alpha: 0.96),
               borderRadius: BorderRadius.circular(26),
-              border: Border.all(color: ZevColors.border, width: 1.2),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.08),
-                  blurRadius: 25,
-                  offset: const Offset(0, 10),
-                ),
-                BoxShadow(
-                  color: ZevColors.primaryBlue.withValues(alpha: 0.10),
-                  blurRadius: 16,
-                  offset: const Offset(0, 4),
-                ),
-              ],
+              border: Border.all(
+                color: isDark ? const Color(0xFF1E293B) : ZevColors.border,
+                width: 1.2,
+              ),
+              boxShadow: isDark
+                  ? [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.4),
+                        blurRadius: 25,
+                        offset: const Offset(0, 10),
+                      ),
+                      BoxShadow(
+                        color: ZevColors.primaryBlue.withValues(alpha: 0.12),
+                        blurRadius: 16,
+                        offset: const Offset(0, 4),
+                      ),
+                    ]
+                  : [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.08),
+                        blurRadius: 25,
+                        offset: const Offset(0, 10),
+                      ),
+                      BoxShadow(
+                        color: ZevColors.primaryBlue.withValues(alpha: 0.10),
+                        blurRadius: 16,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -311,7 +345,7 @@ class _ZevListenTogetherExpandedCardState
                           padding: const EdgeInsets.all(6),
                           decoration: BoxDecoration(
                             color: ZevColors.primaryBlue.withValues(
-                              alpha: 0.12,
+                              alpha: isDark ? 0.2 : 0.12,
                             ),
                             shape: BoxShape.circle,
                           ),
@@ -322,10 +356,12 @@ class _ZevListenTogetherExpandedCardState
                           ),
                         ),
                         const SizedBox(width: 8),
-                        const Text(
+                        Text(
                           'Listen Together • Live Sync',
                           style: TextStyle(
-                            color: ZevColors.deepNavy,
+                            color: isDark
+                                ? const Color(0xFFF8FAFC)
+                                : ZevColors.deepNavy,
                             fontSize: 12.5,
                             fontWeight: FontWeight.w800,
                             letterSpacing: 0.2,
@@ -338,9 +374,11 @@ class _ZevListenTogetherExpandedCardState
                         // Minimize button
                         IconButton(
                           tooltip: 'Minimize player',
-                          icon: const Icon(
+                          icon: Icon(
                             Icons.keyboard_arrow_up_rounded,
-                            color: Color(0xFF64748B),
+                            color: isDark
+                                ? const Color(0xFF94A3B8)
+                                : const Color(0xFF64748B),
                             size: 24,
                           ),
                           onPressed: () {
@@ -354,9 +392,11 @@ class _ZevListenTogetherExpandedCardState
                         // Close / Stop button
                         IconButton(
                           tooltip: 'Stop & Close',
-                          icon: const Icon(
+                          icon: Icon(
                             Icons.close_rounded,
-                            color: Color(0xFF94A3B8),
+                            color: isDark
+                                ? const Color(0xFF64748B)
+                                : const Color(0xFF94A3B8),
                             size: 20,
                           ),
                           onPressed: () {
@@ -383,7 +423,7 @@ class _ZevListenTogetherExpandedCardState
                 ],
                 const SizedBox(height: 12),
 
-                // Video Player or Cover Thumbnail (if YouTube or has cover)
+                // Video Player or Cover Thumbnail (if YouTube, direct video, or has cover)
                 if (widget.ytController != null) ...[
                   ClipRRect(
                     borderRadius: BorderRadius.circular(18),
@@ -413,6 +453,33 @@ class _ZevListenTogetherExpandedCardState
                     ),
                   ),
                   const SizedBox(height: 12),
+                ] else if (widget.videoController != null &&
+                    widget.videoController!.value.isInitialized) ...[
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(18),
+                    child: Container(
+                      width: double.infinity,
+                      decoration: BoxDecoration(
+                        color: Colors.black,
+                        borderRadius: BorderRadius.circular(18),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.12),
+                            blurRadius: 10,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
+                      ),
+                      child: AspectRatio(
+                        aspectRatio:
+                            widget.videoController!.value.aspectRatio > 0
+                                ? widget.videoController!.value.aspectRatio
+                                : (16 / 9),
+                        child: VideoPlayer(widget.videoController!),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
                 ] else if (widget.thumbnailUrl != null &&
                     widget.thumbnailUrl!.isNotEmpty) ...[
                   ClipRRect(
@@ -436,8 +503,10 @@ class _ZevListenTogetherExpandedCardState
                       : 'Connecting to track...',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: ZevColors.deepNavy,
+                  style: TextStyle(
+                    color: isDark
+                        ? const Color(0xFFF8FAFC)
+                        : ZevColors.deepNavy,
                     fontSize: 16,
                     fontWeight: FontWeight.w900,
                     letterSpacing: 0.2,
@@ -448,8 +517,10 @@ class _ZevListenTogetherExpandedCardState
                   widget.artist.isNotEmpty ? widget.artist : 'YouTube Stream',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: Color(0xFF64748B),
+                  style: TextStyle(
+                    color: isDark
+                        ? const Color(0xFF94A3B8)
+                        : const Color(0xFF64748B),
                     fontSize: 12.5,
                     fontWeight: FontWeight.w600,
                   ),
@@ -461,7 +532,9 @@ class _ZevListenTogetherExpandedCardState
                   data: SliderThemeData(
                     trackHeight: 4.0,
                     activeTrackColor: const Color(0xFFFF9F43),
-                    inactiveTrackColor: const Color(0xFFE2E8F0),
+                    inactiveTrackColor: isDark
+                        ? const Color(0xFF1E293B)
+                        : const Color(0xFFE2E8F0),
                     thumbColor: const Color(0xFFFF9F43),
                     overlayColor: const Color(
                       0xFFFF9F43,
@@ -476,14 +549,14 @@ class _ZevListenTogetherExpandedCardState
                   ),
                   child: Slider(
                     value: progress,
-                    onChanged: widget.isLoading
+                    onChanged: totalMs <= 0
                         ? null
                         : (val) {
                             setState(() {
                               _dragValue = val * maxMs;
                             });
                           },
-                    onChangeEnd: widget.isLoading
+                    onChangeEnd: totalMs <= 0
                         ? null
                         : (val) {
                             final targetMs = (val * maxMs).round();
@@ -501,8 +574,10 @@ class _ZevListenTogetherExpandedCardState
                     children: [
                       Text(
                         _formatDuration(widget.position),
-                        style: const TextStyle(
-                          color: Color(0xFF64748B),
+                        style: TextStyle(
+                          color: isDark
+                              ? const Color(0xFF94A3B8)
+                              : const Color(0xFF64748B),
                           fontSize: 11.5,
                           fontWeight: FontWeight.w700,
                         ),
@@ -511,8 +586,10 @@ class _ZevListenTogetherExpandedCardState
                         widget.duration > Duration.zero
                             ? _formatDuration(widget.duration)
                             : '--:--',
-                        style: const TextStyle(
-                          color: Color(0xFF64748B),
+                        style: TextStyle(
+                          color: isDark
+                              ? const Color(0xFF94A3B8)
+                              : const Color(0xFF64748B),
                           fontSize: 11.5,
                           fontWeight: FontWeight.w700,
                         ),
@@ -531,21 +608,31 @@ class _ZevListenTogetherExpandedCardState
                       width: 44,
                       height: 44,
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF1F5F9),
+                        color: isDark
+                            ? const Color(0xFF1A2234)
+                            : const Color(0xFFF1F5F9),
                         shape: BoxShape.circle,
-                        border: Border.all(color: ZevColors.border),
+                        border: Border.all(
+                          color: isDark
+                              ? const Color(0xFF1E293B)
+                              : ZevColors.border,
+                        ),
                         boxShadow: [
                           BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.04),
+                            color: Colors.black.withValues(
+                              alpha: isDark ? 0.2 : 0.04,
+                            ),
                             blurRadius: 6,
                             offset: const Offset(0, 2),
                           ),
                         ],
                       ),
                       child: IconButton(
-                        icon: const Icon(
+                        icon: Icon(
                           Icons.skip_previous_rounded,
-                          color: ZevColors.deepNavy,
+                          color: isDark
+                              ? const Color(0xFFF8FAFC)
+                              : ZevColors.deepNavy,
                           size: 24,
                         ),
                         onPressed: () {
@@ -578,22 +665,27 @@ class _ZevListenTogetherExpandedCardState
                         ],
                       ),
                       child: IconButton(
-                        icon: widget.isLoading
-                            ? const SizedBox(
-                                width: 24,
-                                height: 24,
+                        icon: Stack(
+                          alignment: Alignment.center,
+                          children: [
+                            if (widget.isLoading)
+                              const SizedBox(
+                                width: 34,
+                                height: 34,
                                 child: CircularProgressIndicator(
                                   strokeWidth: 2.5,
                                   color: Colors.white,
                                 ),
-                              )
-                            : Icon(
-                                widget.isPlaying
-                                    ? Icons.pause_rounded
-                                    : Icons.play_arrow_rounded,
-                                color: Colors.white,
-                                size: 34,
                               ),
+                            Icon(
+                              widget.isPlaying
+                                  ? Icons.pause_rounded
+                                  : Icons.play_arrow_rounded,
+                              color: Colors.white,
+                              size: 32,
+                            ),
+                          ],
+                        ),
                         onPressed: () {
                           HapticFeedback.selectionClick();
                           widget.onTogglePlayPause();
@@ -607,21 +699,31 @@ class _ZevListenTogetherExpandedCardState
                       width: 44,
                       height: 44,
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF1F5F9),
+                        color: isDark
+                            ? const Color(0xFF1A2234)
+                            : const Color(0xFFF1F5F9),
                         shape: BoxShape.circle,
-                        border: Border.all(color: ZevColors.border),
+                        border: Border.all(
+                          color: isDark
+                              ? const Color(0xFF1E293B)
+                              : ZevColors.border,
+                        ),
                         boxShadow: [
                           BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.04),
+                            color: Colors.black.withValues(
+                              alpha: isDark ? 0.2 : 0.04,
+                            ),
                             blurRadius: 6,
                             offset: const Offset(0, 2),
                           ),
                         ],
                       ),
                       child: IconButton(
-                        icon: const Icon(
+                        icon: Icon(
                           Icons.skip_next_rounded,
-                          color: ZevColors.deepNavy,
+                          color: isDark
+                              ? const Color(0xFFF8FAFC)
+                              : ZevColors.deepNavy,
                           size: 24,
                         ),
                         onPressed: () {

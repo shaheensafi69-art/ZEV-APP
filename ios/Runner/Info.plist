@@ -34,6 +34,10 @@
 	<string>ZEV uses speech recognition for voice-to-text messaging.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>ZEV uses Face ID to securely unlock your account.</string>
+	<key>NSContactsUsageDescription</key>
+	<string>ZEV requires contacts access to allow you to easily share contacts with friends in chat.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>ZEV requires location access to share your current or live location with friends in chat.</string>
 	<key>GADApplicationIdentifier</key>
 	<string>ca-app-pub-6551903544426492~4786844584</string>
 	<key>CFBundlePackageType</key>

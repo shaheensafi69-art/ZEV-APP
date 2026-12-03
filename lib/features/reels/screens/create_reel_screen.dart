@@ -8,13 +8,12 @@ import 'package:path_provider/path_provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:video_player/video_player.dart';
 
-import '../../../core/services/cloudflare_storage_service.dart';
-import '../../../core/services/content_safety_service.dart';
 import '../../../core/services/restriction_service.dart';
-import '../../profile/screens/account_restriction_screen.dart';
+import '../../../core/services/zev_background_upload_service.dart';
 import '../../../core/theme/zev_theme.dart';
 import '../../../core/utils/text_direction_helper.dart';
 import '../models/reel_item.dart';
+import '../services/reel_video_cache_manager.dart';
 import '../widgets/audio_picker_sheet.dart';
 import '../widgets/reel_player_item.dart';
 
@@ -25,17 +24,23 @@ import '../widgets/reel_player_item.dart';
 class CreateReelScreen extends StatefulWidget {
   final VoidCallback onReelCreated;
   final AudioTrackItem? preselectedAudio;
+  final String? duetVideoUrl;
+  final String? duetAuthorUsername;
 
   const CreateReelScreen({
     super.key,
     required this.onReelCreated,
     this.preselectedAudio,
+    this.duetVideoUrl,
+    this.duetAuthorUsername,
   });
 
   static Future<void> open(
     BuildContext context, {
     required VoidCallback onReelCreated,
     AudioTrackItem? preselectedAudio,
+    String? duetVideoUrl,
+    String? duetAuthorUsername,
   }) async {
     final allowed = await RestrictionService.instance.checkAndEnforce(
       context,
@@ -44,12 +49,15 @@ class CreateReelScreen extends StatefulWidget {
     if (!allowed) return;
 
     if (!context.mounted) return;
+    ReelVideoCacheManager().pauseAll();
     await Navigator.of(context).push(
       PageRouteBuilder(
         pageBuilder: (context, animation, secondaryAnimation) =>
             CreateReelScreen(
           onReelCreated: onReelCreated,
           preselectedAudio: preselectedAudio,
+          duetVideoUrl: duetVideoUrl,
+          duetAuthorUsername: duetAuthorUsername,
         ),
         transitionsBuilder: (context, animation, secondaryAnimation, child) {
           const begin = Offset(0.0, 1.0);
@@ -84,6 +92,10 @@ class _CreateReelScreenState extends State<CreateReelScreen> {
   bool _isVideoInitialized = false;
   Duration _videoDuration = Duration.zero;
 
+  // Duet Mode state
+  VideoPlayerController? _duetPreviewCtrl;
+  bool _isDuetInitialized = false;
+
   // Instagram-style Cover / Thumbnail state
   File? _customCoverImage;
   String? _generatedPreviewCoverPath;
@@ -94,8 +106,8 @@ class _CreateReelScreenState extends State<CreateReelScreen> {
   Timer? _coverPreviewDebounce;
 
   bool _isPublishing = false;
-  double _uploadProgress = 0.0;
-  String _uploadStage = '';
+  final double _uploadProgress = 0.0;
+  final String _uploadStage = '';
   String? _errorMessage;
 
   // Author details
@@ -135,13 +147,41 @@ class _CreateReelScreenState extends State<CreateReelScreen> {
   @override
   void initState() {
     super.initState();
+    ReelVideoCacheManager().pauseAll();
     if (widget.preselectedAudio != null) {
       _audioCtrl.text =
           '${widget.preselectedAudio!.title} • ${widget.preselectedAudio!.artist}';
     }
+    if (widget.duetVideoUrl != null && widget.duetVideoUrl!.isNotEmpty) {
+      if (widget.duetAuthorUsername != null) {
+        _captionCtrl.text = '#duet with @${widget.duetAuthorUsername} ';
+      }
+      _initDuetVideo(widget.duetVideoUrl!);
+    }
     _loadUserProfile();
     _captionCtrl.addListener(() => setState(() {}));
     _titleCtrl.addListener(() => setState(() {}));
+  }
+
+  Future<void> _initDuetVideo(String url) async {
+    try {
+      final ctrl = VideoPlayerController.networkUrl(
+        Uri.parse(url),
+        videoPlayerOptions: VideoPlayerOptions(mixWithOthers: true),
+      );
+      await ctrl.initialize();
+      await ctrl.setLooping(true);
+      await ctrl.setVolume(0.6);
+      ctrl.play();
+      if (mounted) {
+        setState(() {
+          _duetPreviewCtrl = ctrl;
+          _isDuetInitialized = true;
+        });
+      }
+    } catch (e) {
+      debugPrint("Duet video init error: $e");
+    }
   }
 
   @override
@@ -151,6 +191,7 @@ class _CreateReelScreenState extends State<CreateReelScreen> {
     _captionCtrl.dispose();
     _audioCtrl.dispose();
     _videoPreviewCtrl?.dispose();
+    _duetPreviewCtrl?.dispose();
     super.dispose();
   }
 
@@ -184,6 +225,7 @@ class _CreateReelScreenState extends State<CreateReelScreen> {
 
   Future<void> _pickVideo(ImageSource source) async {
     HapticFeedback.lightImpact();
+    ReelVideoCacheManager().pauseAll();
     try {
       final picked = await _picker.pickVideo(
         source: source,
@@ -396,202 +438,53 @@ class _CreateReelScreenState extends State<CreateReelScreen> {
     }
 
     HapticFeedback.mediumImpact();
-    setState(() {
-      _isPublishing = true;
-      _uploadProgress = 0.0;
-      _uploadStage = 'Checking video safety...';
-      _errorMessage = null;
-    });
 
-    try {
-      // Pre-upload +18 and Violence Safety Check on Video Frames
-      final safetyResult = await ContentSafetyService.instance.checkVideoSafety(
-        _selectedVideo!,
-      );
-      if (!safetyResult.isSafe) {
-        if (mounted) {
-          setState(() {
-            _isPublishing = false;
-            _uploadProgress = 0.0;
-            _uploadStage = '';
-            _errorMessage =
-                safetyResult.errorMessage ??
-                "This video was flagged as inappropriate (+18) and cannot be posted.";
-          });
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                safetyResult.errorMessage ??
-                    "Content flagged as inappropriate (+18).",
-              ),
-              backgroundColor: Colors.redAccent,
-            ),
-          );
-          if (safetyResult.isRestricted) {
-            AccountRestrictionScreen.open(
-              context,
-              actionAttempted: 'publishing Reels',
-            );
-          }
-        }
-        return;
-      }
+    // Instant Background Uploading for published reels
+    if (!mounted) return;
+    final nav = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final callback = widget.onReelCreated;
+    final videoFile = _selectedVideo!;
+    final thumbFile = _customCoverImage ??
+        (_generatedPreviewCoverPath != null
+            ? File(_generatedPreviewCoverPath!)
+            : null);
+    final title = _titleCtrl.text.trim();
+    final caption = _captionCtrl.text.trim();
+    final category = _selectedCategory;
+    final duration = _videoDuration;
 
-      if (mounted) {
-        setState(() {
-          _uploadStage = 'Uploading Reel video...';
-          _uploadProgress = 0.05;
-        });
-      }
+    ZevBackgroundUploadService.instance.startFeedUpload(
+      type: 'reel',
+      title: title.isNotEmpty ? title : 'Reel',
+      caption: caption,
+      mediaFiles: [videoFile],
+      thumbnailFile: thumbFile,
+      category: category,
+      duration: duration,
+      onComplete: () {
+        callback();
+      },
+    );
 
-      final ext = _selectedVideo!.path.split('.').last;
-      final timestamp = DateTime.now().millisecondsSinceEpoch;
-      final fileName = 'reel_${user.id}_$timestamp.$ext';
-
-      // 1. Upload video to Cloudflare R2 with real progress & retry backoff
-      final videoUrl = await CloudflareStorageService.instance.upload(
-        bucket: 'reels',
-        path: fileName,
-        file: _selectedVideo,
-        onProgress: (p) {
-          if (mounted) {
-            setState(() {
-              _uploadProgress = (p * 0.85).clamp(0.0, 0.85);
-              _uploadStage = 'Uploading video (${(p * 100).round()}%)...';
-            });
-          }
-        },
-      );
-
-      // 2. Upload chosen cover image or extract frame at creator-selected cover timestamp
-      if (mounted) {
-        setState(() {
-          _uploadStage = 'Generating Reel thumbnail...';
-          _uploadProgress = 0.88;
-        });
-      }
-      String thumbnailUrl = '';
-      try {
-        Uint8List? thumbBytes;
-        if (_customCoverImage != null && await _customCoverImage!.exists()) {
-          thumbBytes = await _customCoverImage!.readAsBytes();
-        }
-        thumbBytes ??= await EasyCompressor().getThumbnail(
-          _selectedVideo!.path,
-          position: Duration(milliseconds: _coverPositionMs),
-          quality: 82,
-          maxHeight: 720,
-        );
-        if ((thumbBytes == null || thumbBytes.isEmpty) && _coverPositionMs != 0) {
-          thumbBytes = await EasyCompressor().getThumbnail(
-            _selectedVideo!.path,
-            position: Duration.zero,
-            quality: 82,
-            maxHeight: 720,
-          );
-        }
-        thumbBytes ??= _selectedCoverBytes;
-
-        if (thumbBytes != null && thumbBytes.isNotEmpty) {
-          thumbnailUrl = await CloudflareStorageService.instance.upload(
-            bucket: 'reels',
-            path: 'thumb_${user.id}_$timestamp.jpg',
-            bytes: thumbBytes,
-            contentType: 'image/jpeg',
-            compressImage: false,
-            onProgress: (p) {
-              if (mounted) {
-                setState(() => _uploadProgress = 0.88 + p * 0.1);
-              }
-            },
-          );
-        }
-      } catch (thumbErr) {
-        debugPrint("Reel thumbnail generation notice: $thumbErr");
-      }
-
-      if (mounted) {
-        setState(() {
-          _uploadStage = 'Publishing Reel...';
-          _uploadProgress = 0.99;
-        });
-      }
-
-      final caption = _captionCtrl.text.trim();
-      final title = _titleCtrl.text.trim().isNotEmpty
-          ? _titleCtrl.text.trim()
-          : (caption.isNotEmpty
-                ? (caption.length > 40 ? caption.substring(0, 40) : caption)
-                : "Reel by @$_authorUsername");
-
-      // 3. Insert into reels table
-      final reelInsertRes = await supabase.from('reels').insert({
-        'user_id': user.id,
-        'title': title,
-        'description': caption,
-        'video_url': videoUrl,
-        'thumbnail_url': thumbnailUrl,
-        'category': _selectedCategory,
-        'duration_seconds': _videoDuration.inSeconds > 0
-            ? _videoDuration.inSeconds
-            : 30,
-        'is_published': true,
-        'views_count': 0,
-        'likes_count': 0,
-        'comments_count': 0,
-        'created_at': DateTime.now().toIso8601String(),
-      }).select('id').maybeSingle();
-
-      // 4. Auto-feed Community Sounds Library
-      try {
-        final soundTitle = _audioCtrl.text.trim().isNotEmpty
-            ? _audioCtrl.text.trim()
-            : "Original Sound - $_authorUsername";
-        final audioUrl = widget.preselectedAudio?.audioUrl ?? videoUrl;
-        final coverUrl = thumbnailUrl.isNotEmpty ? thumbnailUrl : _authorAvatar;
-        final durSeconds = _videoDuration.inSeconds > 0 ? _videoDuration.inSeconds : 30;
-        final durationStr =
-            '${durSeconds ~/ 60}:${(durSeconds % 60).toString().padLeft(2, '0')}';
-
-        await supabase.rpc('register_community_sound', params: {
-          'p_title': soundTitle,
-          'p_artist': '@$_authorUsername',
-          'p_audio_url': audioUrl,
-          'p_cover_url': coverUrl,
-          'p_duration': durationStr,
-          'p_category': _selectedCategory,
-          'p_source_reel_id': reelInsertRes != null ? reelInsertRes['id'] : null,
-        });
-      } catch (soundErr) {
-        debugPrint('[CreateReel] Auto register community sound: $soundErr');
-      }
-
-      HapticFeedback.lightImpact();
-      widget.onReelCreated();
-
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: const Text("Reel published successfully!"),
-            behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
-          ),
-        );
-        Navigator.pop(context);
-      }
-    } catch (e) {
-      HapticFeedback.heavyImpact();
-      if (mounted) {
-        setState(() {
-          _isPublishing = false;
-          _uploadProgress = 0.0;
-          _uploadStage = '';
-          _errorMessage = e.toString().replaceFirst('Exception: ', '');
-        });
-      }
-    }
+    nav.pop(true);
+    messenger.showSnackBar(
+      SnackBar(
+        content: const Row(
+          children: [
+            Icon(Icons.movie_creation_rounded, color: Colors.white, size: 20),
+            SizedBox(width: 10),
+            Text("Posting reel in background..."),
+          ],
+        ),
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+        ),
+        backgroundColor: const Color(0xFF0284C7),
+        duration: const Duration(seconds: 3),
+      ),
+    );
   }
 
   bool get _isDark => Theme.of(context).brightness == Brightness.dark;
@@ -898,6 +791,42 @@ class _CreateReelScreenState extends State<CreateReelScreen> {
           ),
           const SizedBox(height: 10),
 
+          if (widget.duetVideoUrl != null && widget.duetAuthorUsername != null) ...[
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              margin: const EdgeInsets.only(bottom: 12),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [Color(0xFF0284C7), Color(0xFF2563EB)],
+                ),
+                borderRadius: BorderRadius.circular(14),
+                boxShadow: [
+                  BoxShadow(
+                    color: const Color(0xFF0284C7).withValues(alpha: 0.3),
+                    blurRadius: 8,
+                    offset: const Offset(0, 3),
+                  ),
+                ],
+              ),
+              child: Row(
+                children: [
+                  const Icon(Icons.people_alt_rounded, color: Colors.white, size: 20),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      "Duet with @${widget.duetAuthorUsername} • Record or select your reaction video",
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+
           if (_selectedVideo != null)
             Container(
               width: double.infinity,
@@ -921,14 +850,76 @@ class _CreateReelScreenState extends State<CreateReelScreen> {
                   children: [
                     if (_isVideoInitialized && _videoPreviewCtrl != null)
                       SizedBox.expand(
-                        child: FittedBox(
-                          fit: BoxFit.cover,
-                          child: SizedBox(
-                            width: _videoPreviewCtrl!.value.size.width,
-                            height: _videoPreviewCtrl!.value.size.height,
-                            child: VideoPlayer(_videoPreviewCtrl!),
-                          ),
-                        ),
+                        child: _duetPreviewCtrl != null && _isDuetInitialized
+                            ? Row(
+                                children: [
+                                  // Left side: original video
+                                  Expanded(
+                                    child: Stack(
+                                      children: [
+                                        SizedBox.expand(
+                                          child: FittedBox(
+                                            fit: BoxFit.cover,
+                                            child: SizedBox(
+                                              width: _duetPreviewCtrl!.value.size.width > 0
+                                                  ? _duetPreviewCtrl!.value.size.width
+                                                  : 1,
+                                              height: _duetPreviewCtrl!.value.size.height > 0
+                                                  ? _duetPreviewCtrl!.value.size.height
+                                                  : 1,
+                                              child: VideoPlayer(_duetPreviewCtrl!),
+                                            ),
+                                          ),
+                                        ),
+                                        Positioned(
+                                          bottom: 8,
+                                          left: 8,
+                                          child: Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 6,
+                                              vertical: 2,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: Colors.black54,
+                                              borderRadius: BorderRadius.circular(6),
+                                            ),
+                                            child: Text(
+                                              "@${widget.duetAuthorUsername ?? 'original'}",
+                                              style: const TextStyle(
+                                                color: Colors.white,
+                                                fontSize: 10,
+                                                fontWeight: FontWeight.w600,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  Container(width: 2, color: Colors.white38),
+                                  // Right side: user reaction video
+                                  Expanded(
+                                    child: SizedBox.expand(
+                                      child: FittedBox(
+                                        fit: BoxFit.cover,
+                                        child: SizedBox(
+                                          width: _videoPreviewCtrl!.value.size.width,
+                                          height: _videoPreviewCtrl!.value.size.height,
+                                          child: VideoPlayer(_videoPreviewCtrl!),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              )
+                            : FittedBox(
+                                fit: BoxFit.cover,
+                                child: SizedBox(
+                                  width: _videoPreviewCtrl!.value.size.width,
+                                  height: _videoPreviewCtrl!.value.size.height,
+                                  child: VideoPlayer(_videoPreviewCtrl!),
+                                ),
+                              ),
                       )
                     else
                       const Center(

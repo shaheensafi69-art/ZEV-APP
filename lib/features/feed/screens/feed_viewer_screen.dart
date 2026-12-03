@@ -8,6 +8,7 @@ import '../../../core/services/feed_algorithm_service.dart';
 import '../../../core/services/restriction_service.dart';
 import '../../../core/services/social_graph_service.dart';
 import '../../../core/services/zev_ads_service.dart';
+import '../../../core/services/zev_background_upload_service.dart';
 import '../../../core/services/zev_realtime_sync_service.dart';
 import '../../../core/theme/zev_theme.dart';
 import '../../../core/widgets/zev_cached_image.dart';
@@ -88,6 +89,8 @@ class _FeedViewerScreenState extends State<FeedViewerScreen> {
     _fetchFeedData();
     BadgeCounterService.instance.startListening();
 
+    ZevBackgroundUploadService.instance.storyUploadNotifier.addListener(_onStoryUploadChanged);
+
     _storySub = ZevRealtimeSyncService.instance.onStoryUpdate.listen((_) {
       if (mounted) unawaited(_fetchStories());
     });
@@ -104,8 +107,16 @@ class _FeedViewerScreenState extends State<FeedViewerScreen> {
     });
   }
 
+  void _onStoryUploadChanged() {
+    final task = ZevBackgroundUploadService.instance.storyUploadNotifier.value;
+    if (task?.status == UploadStatus.completed && mounted) {
+      unawaited(_fetchStories());
+    }
+  }
+
   @override
   void dispose() {
+    ZevBackgroundUploadService.instance.storyUploadNotifier.removeListener(_onStoryUploadChanged);
     _storySub?.cancel();
     _liveSub?.cancel();
     _postSub?.cancel();
@@ -2231,6 +2242,18 @@ class _FeedViewerScreenState extends State<FeedViewerScreen> {
             ),
           ),
 
+              // 2.05 Background Upload Banner (Instagram-style for Posts and Reels)
+              SliverToBoxAdapter(
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth: isDesktop ? 630 : double.infinity,
+                    ),
+                    child: _buildBackgroundUploadBanner(context, isDark),
+                  ),
+                ),
+              ),
+
               // 2.1 Live Streams Shelf (Dynamically rendered only when live broadcasts exist)
               SliverToBoxAdapter(
                 child: Center(
@@ -2616,6 +2639,187 @@ class _FeedViewerScreenState extends State<FeedViewerScreen> {
               )
             : feedBody,
       ),
+    );
+  }
+
+  Widget _buildBackgroundUploadBanner(BuildContext context, bool isDark) {
+    return ValueListenableBuilder<FeedUploadTask?>(
+      valueListenable: ZevBackgroundUploadService.instance.feedUploadNotifier,
+      builder: (context, task, _) {
+        if (task == null) return const SizedBox.shrink();
+
+        final isReel = task.type == 'reel';
+        String statusText;
+        switch (task.status) {
+          case UploadStatus.compressing:
+            statusText = 'Optimizing media...';
+            break;
+          case UploadStatus.safetyCheck:
+            statusText = 'Verifying content guidelines...';
+            break;
+          case UploadStatus.uploading:
+            final pct = (task.progress * 100).toInt().clamp(0, 99);
+            statusText = 'Uploading... $pct%';
+            break;
+          case UploadStatus.finalizing:
+            statusText = 'Finishing up...';
+            break;
+          case UploadStatus.completed:
+            statusText = 'Shared successfully!';
+            break;
+          case UploadStatus.failed:
+            statusText = 'Upload failed. Tap to dismiss.';
+            break;
+          default:
+            statusText = 'Preparing...';
+        }
+
+        Widget? thumbWidget;
+        if (task.thumbnailFile != null && task.thumbnailFile!.existsSync()) {
+          thumbWidget = Image.file(
+            task.thumbnailFile!,
+            width: 44,
+            height: 44,
+            fit: BoxFit.cover,
+          );
+        } else if (task.mediaFiles.isNotEmpty &&
+            task.mediaFiles.first.existsSync() &&
+            !task.mediaFiles.first.path.toLowerCase().endsWith('.mp4') &&
+            !task.mediaFiles.first.path.toLowerCase().endsWith('.mov')) {
+          thumbWidget = Image.file(
+            task.mediaFiles.first,
+            width: 44,
+            height: 44,
+            fit: BoxFit.cover,
+          );
+        } else {
+          thumbWidget = Container(
+            width: 44,
+            height: 44,
+            color: const Color(0xFF00D4FF).withValues(alpha: 0.15),
+            child: Icon(
+              isReel ? Icons.movie_creation_rounded : Icons.photo_rounded,
+              color: const Color(0xFF00D4FF),
+              size: 22,
+            ),
+          );
+        }
+
+        return Container(
+          margin: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          decoration: BoxDecoration(
+            color: isDark ? const Color(0xFF131927) : Colors.white,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: isDark
+                  ? const Color(0xFF1E293B)
+                  : const Color(0xFFE2E8F0),
+              width: 1.2,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.05),
+                blurRadius: 10,
+                offset: const Offset(0, 3),
+              ),
+            ],
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(10),
+                    child: thumbWidget,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          isReel ? 'Posting reel...' : 'Sharing post...',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w800,
+                            color: isDark
+                                ? const Color(0xFFF8FAFC)
+                                : const Color(0xFF0F172A),
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          statusText,
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                            color: task.status == UploadStatus.failed
+                                ? const Color(0xFFEF4444)
+                                : (task.status == UploadStatus.completed
+                                    ? const Color(0xFF10B981)
+                                    : (isDark
+                                        ? const Color(0xFF94A3B8)
+                                        : const Color(0xFF64748B))),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (task.status == UploadStatus.completed)
+                    const Icon(
+                      Icons.check_circle_rounded,
+                      color: Color(0xFF10B981),
+                      size: 22,
+                    )
+                  else if (task.status == UploadStatus.failed)
+                    IconButton(
+                      icon: const Icon(
+                        Icons.close_rounded,
+                        color: Color(0xFFEF4444),
+                        size: 20,
+                      ),
+                      onPressed: () {
+                        ZevBackgroundUploadService.instance.feedUploadNotifier.value = null;
+                      },
+                    )
+                  else
+                    const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        valueColor: AlwaysStoppedAnimation<Color>(
+                          Color(0xFF00D4FF),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              if (task.status != UploadStatus.completed &&
+                  task.status != UploadStatus.failed) ...[
+                const SizedBox(height: 8),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(99),
+                  child: LinearProgressIndicator(
+                    value: (task.progress > 0 && task.progress <= 1)
+                        ? task.progress
+                        : null,
+                    minHeight: 4,
+                    backgroundColor: isDark
+                        ? const Color(0xFF1E293B)
+                        : const Color(0xFFE2E8F0),
+                    valueColor: const AlwaysStoppedAnimation<Color>(
+                      Color(0xFF00D4FF),
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        );
+      },
     );
   }
 }

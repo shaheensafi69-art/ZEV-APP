@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -6,15 +7,14 @@ import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:video_player/video_player.dart';
 
-import '../../../core/services/cloudflare_storage_service.dart';
-import '../../../core/services/content_safety_service.dart';
 import '../../../core/services/restriction_service.dart';
-import '../../profile/screens/account_restriction_screen.dart';
+import '../../../core/services/zev_background_upload_service.dart';
 import '../../../core/theme/zev_theme.dart';
 import '../../../core/utils/text_direction_helper.dart';
 import '../widgets/close_friends_sheet.dart';
 import '../widgets/story_stickers_sheet.dart';
 import '../widgets/video_trimmer_sheet.dart';
+import '../widgets/voice_story_creator.dart';
 
 /// Flagship Instagram-Grade Story Creation Studio for ZEV.
 /// Fully designed in serene Light Mode matching official ZEV branding (#00D4FF / #080D1A).
@@ -72,8 +72,8 @@ class _CreateStoryScreenState extends State<CreateStoryScreen>
   VideoPlayerController? _videoCtrl;
   bool _isVideoInitialized = false;
   bool _isPublishing = false;
-  double _uploadProgress = 0.0;
-  String _uploadStage = '';
+  final double _uploadProgress = 0.0;
+  final String _uploadStage = '';
   String? _errorMessage;
 
   // Text overlay state
@@ -263,127 +263,63 @@ class _CreateStoryScreenState extends State<CreateStoryScreen>
       setState(() => _isPublishing = false);
       return;
     }
+    if (!mounted) return;
+
+    final selectedFile = _selectedImage;
+    if (selectedFile == null) return;
+
+    var finalCaption = _captionCtrl.text.trim();
+    if (_activeSticker != null) {
+      final stickerJson = jsonEncode(_activeSticker!.toJson());
+      finalCaption = '$finalCaption\n<!--STK:$stickerJson-->'.trim();
+    }
 
     HapticFeedback.mediumImpact();
-    setState(() {
-      _isPublishing = true;
-      _uploadProgress = 0.0;
-      _uploadStage = _isVideo ? 'Preparing story video...' : 'Checking story safety...';
-      _errorMessage = null;
-    });
 
-    try {
-      if (!_isVideo) {
-        // Pre-upload +18 and Violence Safety Check for photos
-        final safetyResult = await ContentSafetyService.instance.checkImageSafety(
-          file: _selectedImage,
-        );
-        if (!safetyResult.isSafe) {
-          if (mounted) {
-            setState(() {
-              _isPublishing = false;
-              _uploadProgress = 0.0;
-              _uploadStage = '';
-              _errorMessage = safetyResult.errorMessage ??
-                  "This story was flagged as inappropriate (+18) and cannot be posted.";
-            });
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(
-                  safetyResult.errorMessage ??
-                      "Content flagged as inappropriate (+18).",
-                ),
-                backgroundColor: Colors.redAccent,
+    final nav = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+
+    // Start background upload immediately - user never waits on upload screens!
+    ZevBackgroundUploadService.instance.startStoryUpload(
+      file: selectedFile,
+      isVideo: _isVideo,
+      caption: finalCaption,
+      sticker: _activeSticker?.toJson(),
+      filterIndex: _activeFilterIndex,
+      isCloseFriends: _isCloseFriends,
+      onComplete: () {
+        widget.onStoryCreated();
+      },
+      onError: (err) {
+        debugPrint('[StoryUpload] Background upload notice: $err');
+      },
+    );
+
+    // Immediately pop back so user can continue using the app
+    nav.pop();
+    messenger.showSnackBar(
+      SnackBar(
+        content: const Row(
+          children: [
+            SizedBox(
+              width: 16,
+              height: 16,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: Colors.white,
               ),
-            );
-            if (safetyResult.isRestricted) {
-              AccountRestrictionScreen.open(
-                context,
-                actionAttempted: 'sharing Stories',
-              );
-            }
-          }
-          return;
-        }
-      }
-
-      if (mounted) {
-        setState(() {
-          _uploadProgress = 0.05;
-          _uploadStage = _isVideo
-              ? 'Uploading story video...'
-              : 'Optimizing & uploading story...';
-        });
-      }
-
-      final ext = _selectedImage!.path.split('.').last.toLowerCase();
-      final fileName =
-          'story_${user.id}_${DateTime.now().millisecondsSinceEpoch}.$ext';
-
-      // 1. Upload to Cloudflare R2 bucket 'stories'
-      final mediaUrl = await CloudflareStorageService.instance.upload(
-        bucket: 'stories',
-        path: fileName,
-        file: _selectedImage,
-        compressImage: !_isVideo,
-        onProgress: (p) {
-          if (mounted) {
-            setState(() {
-              _uploadProgress = p;
-              _uploadStage =
-                  'Uploading ${_isVideo ? 'video' : 'photo'} (${(p * 100).round()}%)...';
-            });
-          }
-        },
-      );
-
-      if (mounted) {
-        setState(() {
-          _uploadProgress = 1.0;
-          _uploadStage = 'Publishing story...';
-        });
-      }
-
-      // 2. Insert into user_stories table with 24-hour expiration
-      final now = DateTime.now();
-      final expiresAt = now.add(const Duration(hours: 24)).toIso8601String();
-
-      await supabase.from('user_stories').insert({
-        'user_id': user.id,
-        'media_url': mediaUrl,
-        'media_type': _isVideo ? 'video' : 'image',
-        'caption': _captionCtrl.text.trim(),
-        'visibility': _isCloseFriends ? 'close_friends' : 'public',
-        'created_at': now.toIso8601String(),
-        'expires_at': expiresAt,
-      });
-
-      HapticFeedback.lightImpact();
-      widget.onStoryCreated();
-
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: const Text("Added to your story for 24 hours!"),
-            behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
             ),
-          ),
-        );
-        Navigator.pop(context);
-      }
-    } catch (e) {
-      HapticFeedback.heavyImpact();
-      if (mounted) {
-        setState(() {
-          _isPublishing = false;
-          _uploadProgress = 0.0;
-          _uploadStage = '';
-          _errorMessage = e.toString().replaceFirst('Exception: ', '');
-        });
-      }
-    }
+            SizedBox(width: 12),
+            Text("Sharing your story in background..."),
+          ],
+        ),
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+        ),
+        duration: const Duration(seconds: 2),
+      ),
+    );
   }
 
   void _showDiscardDialog() {
@@ -447,7 +383,14 @@ class _CreateStoryScreenState extends State<CreateStoryScreen>
                 duration: const Duration(milliseconds: 250),
                 child: _activeMode == 0
                     ? _buildStudioEditorView()
-                    : _buildLiveStoryPreviewView(),
+                    : (_activeMode == 2
+                        ? VoiceStoryCreator(
+                            authorUsername: _authorUsername,
+                            authorAvatar: _authorAvatar,
+                            isCloseFriends: _isCloseFriends,
+                            onStoryShared: widget.onStoryCreated,
+                          )
+                        : _buildLiveStoryPreviewView()),
               ),
             ),
 
@@ -461,7 +404,7 @@ class _CreateStoryScreenState extends State<CreateStoryScreen>
                 child: Stack(
                   alignment: Alignment.center,
                   children: [
-                    // Center Segmented Toggle: [ Studio | Preview ]
+                    // Center Segmented Toggle: [ Studio | Voice | Preview ]
                     Center(
                       child: Container(
                         padding: const EdgeInsets.all(3),
@@ -488,6 +431,11 @@ class _CreateStoryScreenState extends State<CreateStoryScreen>
                               index: 0,
                               label: "Studio",
                               icon: Icons.brush_rounded,
+                            ),
+                            _buildSegmentTab(
+                              index: 2,
+                              label: "Voice",
+                              icon: Icons.mic_rounded,
                             ),
                             _buildSegmentTab(
                               index: 1,

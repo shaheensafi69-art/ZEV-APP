@@ -10,6 +10,8 @@ enum ZevMediaAction {
   roundVideoNote,
   viewOnce,
   document,
+  location,
+  contact,
   coins,
 }
 
@@ -54,8 +56,8 @@ class ZevClearmorphicMediaPicker extends StatelessWidget {
         child: Container(
           decoration: BoxDecoration(
             color: isDark
-                ? const Color(0xFF0F172A).withValues(alpha: 0.88)
-                : Colors.white.withValues(alpha: 0.94),
+                ? const Color(0xFF0F172A).withValues(alpha: 0.90)
+                : Colors.white.withValues(alpha: 0.95),
             borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
             border: Border.all(
               color: isDark
@@ -72,7 +74,7 @@ class ZevClearmorphicMediaPicker extends StatelessWidget {
           ),
           child: SafeArea(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -88,7 +90,7 @@ class ZevClearmorphicMediaPicker extends StatelessWidget {
                     ),
                   ),
 
-                  const SizedBox(height: 18),
+                  const SizedBox(height: 16),
 
                   // Header Row
                   Row(
@@ -124,21 +126,21 @@ class ZevClearmorphicMediaPicker extends StatelessWidget {
                     ],
                   ),
 
-                  const SizedBox(height: 22),
+                  const SizedBox(height: 18),
 
-                  // Actions Grid
+                  // Actions Grid - 4 Columns for flawless fit
                   GridView.count(
-                    crossAxisCount: 3,
+                    crossAxisCount: 4,
                     shrinkWrap: true,
                     physics: const NeverScrollableScrollPhysics(),
-                    mainAxisSpacing: 18,
-                    crossAxisSpacing: 16,
-                    childAspectRatio: 0.9,
+                    mainAxisSpacing: 16,
+                    crossAxisSpacing: 10,
+                    childAspectRatio: 0.74,
                     children: [
                       _buildActionItem(
                         context,
                         title: 'Camera',
-                        subtitle: 'Photo & Video',
+                        subtitle: 'Photo/Video',
                         icon: Icons.camera_alt_rounded,
                         gradient: const [Color(0xFFF59E0B), Color(0xFFEF4444)],
                         action: ZevMediaAction.camera,
@@ -147,7 +149,7 @@ class ZevClearmorphicMediaPicker extends StatelessWidget {
                       _buildActionItem(
                         context,
                         title: 'Gallery',
-                        subtitle: 'Photos & Videos',
+                        subtitle: 'Media',
                         icon: Icons.photo_library_rounded,
                         gradient: const [Color(0xFF6366F1), Color(0xFF8B5CF6)],
                         action: ZevMediaAction.gallery,
@@ -155,8 +157,8 @@ class ZevClearmorphicMediaPicker extends StatelessWidget {
                       ),
                       _buildActionItem(
                         context,
-                        title: 'Round Video',
-                        subtitle: '60s Selfie Circle',
+                        title: 'Video Note',
+                        subtitle: '60s Selfie',
                         icon: Icons.radio_button_checked_rounded,
                         gradient: const [Color(0xFF00C6FF), Color(0xFF0072FF)],
                         action: ZevMediaAction.roundVideoNote,
@@ -165,7 +167,7 @@ class ZevClearmorphicMediaPicker extends StatelessWidget {
                       _buildActionItem(
                         context,
                         title: 'View-Once',
-                        subtitle: 'Self-Destruct',
+                        subtitle: 'Disappear',
                         icon: Icons.looks_one_rounded,
                         gradient: const [Color(0xFF10B981), Color(0xFF059669)],
                         action: ZevMediaAction.viewOnce,
@@ -174,7 +176,7 @@ class ZevClearmorphicMediaPicker extends StatelessWidget {
                       _buildActionItem(
                         context,
                         title: 'Document',
-                        subtitle: 'Files & PDFs',
+                        subtitle: 'Files/PDF',
                         icon: Icons.description_rounded,
                         gradient: const [Color(0xFF8B5CF6), Color(0xFFD946EF)],
                         action: ZevMediaAction.document,
@@ -182,8 +184,26 @@ class ZevClearmorphicMediaPicker extends StatelessWidget {
                       ),
                       _buildActionItem(
                         context,
+                        title: 'Location',
+                        subtitle: 'Map & Pin',
+                        icon: Icons.location_on_rounded,
+                        gradient: const [Color(0xFF06B6D4), Color(0xFF0284C7)],
+                        action: ZevMediaAction.location,
+                        isDark: isDark,
+                      ),
+                      _buildActionItem(
+                        context,
+                        title: 'Contact',
+                        subtitle: 'Share Card',
+                        icon: Icons.contact_phone_rounded,
+                        gradient: const [Color(0xFFEC4899), Color(0xFFBE185D)],
+                        action: ZevMediaAction.contact,
+                        isDark: isDark,
+                      ),
+                      _buildActionItem(
+                        context,
                         title: 'Send Coins',
-                        subtitle: 'Tip / Gift Coins',
+                        subtitle: 'Tip Creator',
                         icon: Icons.monetization_on_rounded,
                         gradient: const [Color(0xFFFBBF24), Color(0xFFD97706)],
                         action: ZevMediaAction.coins,
@@ -218,8 +238,8 @@ class ZevClearmorphicMediaPicker extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Container(
-            width: 58,
-            height: 58,
+            width: 52,
+            height: 52,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               gradient: LinearGradient(
@@ -230,24 +250,25 @@ class ZevClearmorphicMediaPicker extends StatelessWidget {
               boxShadow: [
                 BoxShadow(
                   color: gradient.first.withValues(alpha: 0.35),
-                  blurRadius: 14,
-                  offset: const Offset(0, 5),
+                  blurRadius: 12,
+                  offset: const Offset(0, 4),
                 ),
               ],
             ),
             child: Icon(
               icon,
               color: Colors.white,
-              size: 27,
+              size: 25,
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 7),
           Text(
             title,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
             style: TextStyle(
-              fontSize: 12.5,
+              fontSize: 11.5,
               fontWeight: FontWeight.w700,
               color: isDark ? Colors.white : const Color(0xFF1E293B),
             ),
@@ -257,8 +278,9 @@ class ZevClearmorphicMediaPicker extends StatelessWidget {
             subtitle,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
             style: TextStyle(
-              fontSize: 10,
+              fontSize: 9.5,
               fontWeight: FontWeight.w500,
               color: isDark ? Colors.white54 : const Color(0xFF64748B),
             ),

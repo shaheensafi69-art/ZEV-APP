@@ -7,6 +7,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/services/admob_service.dart';
 import '../../../core/services/social_graph_service.dart';
 import '../../../core/services/zev_ads_service.dart';
+import '../../../core/services/zev_background_upload_service.dart';
 import '../../../core/theme/zev_theme.dart';
 import '../../../core/widgets/zev_cached_image.dart';
 import '../../../core/widgets/zev_native_ad_story_unit.dart';
@@ -58,7 +59,7 @@ class FeedStoriesTray extends StatefulWidget {
 }
 
 class _FeedStoriesTrayState extends State<FeedStoriesTray>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   final _supabase = Supabase.instance.client;
 
   List<_TrayLiveRoom> _liveRooms = [];
@@ -68,6 +69,7 @@ class _FeedStoriesTrayState extends State<FeedStoriesTray>
 
   late final AnimationController _pulseController;
   late final Animation<double> _pulseAnimation;
+  late final AnimationController _uploadSpinController;
 
   @override
   void initState() {
@@ -79,6 +81,10 @@ class _FeedStoriesTrayState extends State<FeedStoriesTray>
     _pulseAnimation = Tween<double>(begin: 0.92, end: 1.08).animate(
       CurvedAnimation(parent: _pulseController, curve: Curves.easeInOut),
     );
+    _uploadSpinController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1200),
+    )..repeat();
 
     unawaited(_loadLiveRooms());
     unawaited(_loadSponsoredAd());
@@ -88,6 +94,7 @@ class _FeedStoriesTrayState extends State<FeedStoriesTray>
   @override
   void dispose() {
     _pulseController.dispose();
+    _uploadSpinController.dispose();
     _liveDebounceTimer?.cancel();
     final channel = _liveChannel;
     _liveChannel = null;
@@ -405,79 +412,201 @@ class _FeedStoriesTrayState extends State<FeedStoriesTray>
       );
     }
 
-    return GestureDetector(
-      onTap: () {
-        HapticFeedback.lightImpact();
-        if (hasActive && widget.onStoryTap != null) {
-          widget.onStoryTap!(activeStory);
-        } else {
-          handleAddStory();
-        }
-      },
-      child: SizedBox(
-        width: 68,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Stack(
-              clipBehavior: Clip.none,
-              children: [
-                avatarInner,
-                Positioned(
-                  bottom: -1,
-                  right: -1,
-                  child: GestureDetector(
-                    onTap: handleAddStory,
-                    child: Container(
-                      width: 22,
-                      height: 22,
-                      decoration: BoxDecoration(
-                        gradient: const LinearGradient(
-                          colors: [Color(0xFF00D4FF), Color(0xFF0095F6)],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
+    return ValueListenableBuilder<StoryUploadTask?>(
+      valueListenable: ZevBackgroundUploadService.instance.storyUploadNotifier,
+      builder: (context, uploadTask, _) {
+        final isUploading = uploadTask != null &&
+            uploadTask.status != UploadStatus.completed &&
+            uploadTask.status != UploadStatus.failed;
+
+        Widget finalAvatar = avatarInner;
+
+        if (isUploading) {
+          finalAvatar = AnimatedBuilder(
+            animation: _uploadSpinController,
+            builder: (context, child) {
+              return Container(
+                width: 62,
+                height: 62,
+                padding: const EdgeInsets.all(2.5),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: SweepGradient(
+                    transform: GradientRotation(
+                      _uploadSpinController.value * 2 * 3.1415926535,
+                    ),
+                    colors: const [
+                      Color(0xFF00D4FF),
+                      Color(0xFF536DFE),
+                      Color(0xFFA60F93),
+                      Color(0xFF00D4FF),
+                    ],
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: const Color(0xFF00D4FF).withValues(alpha: 0.4),
+                      blurRadius: 10,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
+                ),
+                child: Container(
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: isDark ? const Color(0xFF131927) : Colors.white,
+                  ),
+                  padding: const EdgeInsets.all(1.5),
+                  child: ClipOval(
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        widget.myAvatarUrl.isNotEmpty
+                            ? ZevCachedImage.avatar(
+                                imageUrl: widget.myAvatarUrl,
+                                size: 58,
+                              )
+                            : Container(
+                                color: isDark
+                                    ? const Color(0xFF1A2234)
+                                    : const Color(0xFFF1F5F9),
+                                child: const Icon(
+                                  Icons.person_rounded,
+                                  size: 28,
+                                  color: Color(0xFF64748B),
+                                ),
+                              ),
+                        Container(
+                          color: Colors.black.withValues(alpha: 0.38),
                         ),
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: isDark ? const Color(0xFF131927) : Colors.white,
-                          width: 2,
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: const Color(0xFF00D4FF).withValues(alpha: 0.45),
-                            blurRadius: 6,
-                            offset: const Offset(0, 2),
+                        SizedBox(
+                          width: 22,
+                          height: 22,
+                          child: CircularProgressIndicator(
+                            value: (uploadTask.progress > 0 &&
+                                    uploadTask.progress < 1)
+                                ? uploadTask.progress
+                                : null,
+                            strokeWidth: 2.4,
+                            valueColor: const AlwaysStoppedAnimation<Color>(
+                              Colors.white,
+                            ),
                           ),
-                        ],
-                      ),
-                      child: const Center(
-                        child: Icon(
-                          Icons.add,
-                          size: 14,
-                          color: Colors.white,
                         ),
-                      ),
+                      ],
                     ),
                   ),
                 ),
+              );
+            },
+          );
+        }
+
+        return GestureDetector(
+          onTap: () {
+            HapticFeedback.lightImpact();
+            if (isUploading) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(
+                    uploadTask.status == UploadStatus.compressing
+                        ? "Optimizing and compressing story..."
+                        : "Uploading story in background (${(uploadTask.progress * 100).toInt()}%)...",
+                  ),
+                  behavior: SnackBarBehavior.floating,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  duration: const Duration(seconds: 2),
+                ),
+              );
+            } else if (hasActive && widget.onStoryTap != null) {
+              widget.onStoryTap!(activeStory);
+            } else {
+              handleAddStory();
+            }
+          },
+          child: SizedBox(
+            width: 68,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    finalAvatar,
+                    if (!isUploading)
+                      Positioned(
+                        bottom: -1,
+                        right: -1,
+                        child: GestureDetector(
+                          onTap: handleAddStory,
+                          child: Container(
+                            width: 22,
+                            height: 22,
+                            decoration: BoxDecoration(
+                              gradient: const LinearGradient(
+                                colors: [Color(0xFF00D4FF), Color(0xFF0095F6)],
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                              ),
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: isDark
+                                    ? const Color(0xFF131927)
+                                    : Colors.white,
+                                width: 2,
+                              ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: const Color(0xFF00D4FF)
+                                      .withValues(alpha: 0.45),
+                                  blurRadius: 6,
+                                  offset: const Offset(0, 2),
+                                ),
+                              ],
+                            ),
+                            child: const Center(
+                              child: Icon(
+                                Icons.add,
+                                size: 14,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  isUploading
+                      ? (uploadTask.status == UploadStatus.compressing
+                          ? "Optimizing..."
+                          : "Uploading...")
+                      : "Your story",
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: (isUploading || hasActive)
+                        ? FontWeight.w800
+                        : FontWeight.w700,
+                    color: isUploading
+                        ? const Color(0xFF00D4FF)
+                        : (hasActive
+                            ? (isDark
+                                ? const Color(0xFFF8FAFC)
+                                : ZevColors.deepNavy)
+                            : (isDark
+                                ? const Color(0xFF94A3B8)
+                                : ZevColors.textSecondary)),
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ],
             ),
-            const SizedBox(height: 6),
-            Text(
-              "Your story",
-              style: TextStyle(
-                fontSize: 11.5,
-                fontWeight: hasActive ? FontWeight.w800 : FontWeight.w700,
-                color: hasActive
-                    ? (isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy)
-                    : (isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary),
-              ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
   }
 
@@ -621,11 +750,12 @@ class _FeedStoriesTrayState extends State<FeedStoriesTray>
     return GestureDetector(
       onTap: () {
         HapticFeedback.lightImpact();
-        unawaited(
-          ZevAdsService.instance.openAdDestination(
-            context: context,
-            slotKey: 'feed_stories_tray',
-            ad: ad,
+        Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (ctx) => _FullScreenStoryAdViewer(
+              slotKey: 'feed_stories_tray',
+              brandTitle: ad.businessName.isNotEmpty ? ad.businessName : 'Sponsored Story',
+            ),
           ),
         );
       },

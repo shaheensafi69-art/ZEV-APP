@@ -21,6 +21,8 @@ import '../../feed/widgets/feed_share_sheet.dart';
 import '../../profile/screens/profile_screen.dart';
 import '../../reels/models/reel_item.dart';
 import '../../reels/widgets/reel_player_item.dart';
+import '../../reels/screens/reels_viewer_screen.dart';
+import '../../../core/services/theme_service.dart';
 import '../../communities/screens/community_detail_screen.dart';
 import 'leaderboard_screen.dart';
 
@@ -574,35 +576,18 @@ class _ExploreScreenState extends State<ExploreScreen> {
     HapticFeedback.lightImpact();
     if (item.isReel && item.reel != null) {
       FeedAlgorithmService.instance.markReelSeen(item.reel!.id);
+      final exploreReels = _items
+          .where((i) => i.isReel && i.reel != null)
+          .map((i) => i.reel!)
+          .toList();
+      final initialIdx = exploreReels.indexWhere((r) => r.id == item.reel!.id);
+
       Navigator.of(context).push(
         MaterialPageRoute(
-          builder: (_) => Scaffold(
-            backgroundColor: Colors.black,
-            appBar: AppBar(
-              backgroundColor: Colors.black,
-              foregroundColor: Colors.white,
-              title: Text(
-                item.title.isNotEmpty ? item.title : "Reel",
-                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
-              ),
-              elevation: 0,
-            ),
-            body: ReelPlayerItem(
-              reel: item.reel!,
-              isActive: true,
-              isGlobalMuted: false,
-              onToggleMute: () {},
-              onHideOrMute: () {
-                if (Navigator.canPop(context)) Navigator.of(context).pop();
-                setState(() {
-                  _items.removeWhere((i) => i.id == item.id);
-                });
-              },
-              onReelDeleted: () {
-                if (Navigator.canPop(context)) Navigator.of(context).pop();
-                _fetchExploreFeed(refresh: true);
-              },
-            ),
+          builder: (_) => ReelsViewerScreen(
+            initialReels: exploreReels.isNotEmpty ? exploreReels : [item.reel!],
+            initialIndex: initialIdx >= 0 ? initialIdx : 0,
+            showBackButton: true,
           ),
         ),
       );
@@ -620,36 +605,19 @@ class _ExploreScreenState extends State<ExploreScreen> {
           }),
         );
       }
+
+      final explorePosts = _items
+          .where((i) => !i.isReel && i.post != null)
+          .map((i) => i.post!)
+          .toList();
+      final initialIdx = explorePosts.indexWhere((p) => p.id == item.post!.id);
+
       Navigator.of(context).push(
         MaterialPageRoute(
-          builder: (_) => Scaffold(
-            backgroundColor: const Color(0xFFF1F5F9),
-            appBar: AppBar(
-              backgroundColor: Colors.white,
-              foregroundColor: ZevColors.deepNavy,
-              title: const Text(
-                "Explore Post",
-                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17),
-              ),
-              elevation: 0.5,
-            ),
-            body: SingleChildScrollView(
-              padding: const EdgeInsets.only(bottom: 40),
-              child: FeedPostCard(
-                post: item.post!,
-                onCommentsUpdated: () => _fetchExploreFeed(refresh: true),
-                onHideOrMute: () {
-                  if (Navigator.canPop(context)) Navigator.of(context).pop();
-                  setState(() {
-                    _items.removeWhere((i) => i.id == item.id);
-                  });
-                },
-                onPostDeleted: () {
-                  if (Navigator.canPop(context)) Navigator.of(context).pop();
-                  _fetchExploreFeed(refresh: true);
-                },
-              ),
-            ),
+          builder: (_) => ExploreFeedViewerScreen(
+            posts: explorePosts.isNotEmpty ? explorePosts : [item.post!],
+            initialIndex: initialIdx >= 0 ? initialIdx : 0,
+            onRefreshNeeded: () => _fetchExploreFeed(refresh: true),
           ),
         ),
       );
@@ -2515,3 +2483,109 @@ class _ExploreScreenState extends State<ExploreScreen> {
     );
   }
 }
+
+/// Dedicated Continuous Feed Viewer for Explore Posts.
+/// Fully adapts to Dark Mode (#0B0F19) and Light Mode (#F1F5F9).
+/// Allows continuous vertical scrolling through all explore posts starting from the selected post.
+class ExploreFeedViewerScreen extends StatefulWidget {
+  final List<FeedPostItem> posts;
+  final int initialIndex;
+  final VoidCallback onRefreshNeeded;
+
+  const ExploreFeedViewerScreen({
+    super.key,
+    required this.posts,
+    required this.initialIndex,
+    required this.onRefreshNeeded,
+  });
+
+  @override
+  State<ExploreFeedViewerScreen> createState() => _ExploreFeedViewerScreenState();
+}
+
+class _ExploreFeedViewerScreenState extends State<ExploreFeedViewerScreen> {
+  late final ScrollController _scrollController;
+  late List<FeedPostItem> _posts;
+
+  @override
+  void initState() {
+    super.initState();
+    _posts = List<FeedPostItem>.from(widget.posts);
+    _scrollController = ScrollController();
+
+    if (widget.initialIndex > 0 && widget.initialIndex < _posts.length) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (_scrollController.hasClients) {
+          final targetOffset = widget.initialIndex * 540.0;
+          _scrollController.jumpTo(
+            targetOffset.clamp(0.0, _scrollController.position.maxScrollExtent),
+          );
+        }
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = ThemeService.instance.isDarkMode || Theme.of(context).brightness == Brightness.dark;
+
+    return Scaffold(
+      backgroundColor: isDark ? const Color(0xFF0B0F19) : const Color(0xFFF1F5F9),
+      appBar: AppBar(
+        backgroundColor: isDark ? const Color(0xFF0F172A) : Colors.white,
+        foregroundColor: isDark ? Colors.white : ZevColors.deepNavy,
+        elevation: 0.5,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 19),
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+        title: Text(
+          "Explore",
+          style: TextStyle(
+            fontWeight: FontWeight.w800,
+            fontSize: 18,
+            color: isDark ? Colors.white : ZevColors.deepNavy,
+          ),
+        ),
+      ),
+      body: ListView.builder(
+        controller: _scrollController,
+        physics: const BouncingScrollPhysics(),
+        padding: const EdgeInsets.only(bottom: 60),
+        itemCount: _posts.length,
+        itemBuilder: (context, index) {
+          final post = _posts[index];
+          return FeedPostCard(
+            key: ValueKey('explore_post_${post.id}'),
+            post: post,
+            onCommentsUpdated: widget.onRefreshNeeded,
+            onHideOrMute: () {
+              setState(() {
+                _posts.removeWhere((p) => p.id == post.id);
+              });
+              if (_posts.isEmpty && Navigator.canPop(context)) {
+                Navigator.of(context).pop();
+              }
+            },
+            onPostDeleted: () {
+              setState(() {
+                _posts.removeWhere((p) => p.id == post.id);
+              });
+              widget.onRefreshNeeded();
+              if (_posts.isEmpty && Navigator.canPop(context)) {
+                Navigator.of(context).pop();
+              }
+            },
+          );
+        },
+      ),
+    );
+  }
+}
+

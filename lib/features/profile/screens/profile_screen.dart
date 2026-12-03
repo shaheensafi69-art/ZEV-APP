@@ -41,6 +41,7 @@ import 'profile_settings_screen.dart';
 import 'share_profile_screen.dart';
 import 'profile_picture_viewer_screen.dart';
 import 'profile_views_screen.dart';
+import '../widgets/profile_anthem_capsule.dart';
 import '../../../core/services/profile_views_service.dart';
 import '../../main_navigation/screens/zev_main_layout.dart';
 import '../../main_navigation/widgets/zev_desktop_sidebar.dart';
@@ -2595,7 +2596,15 @@ class _ProfileScreenState extends State<ProfileScreen>
                     isCompact: isCompact,
                   ),
                 ),
-                SizedBox(height: isCompact ? 10 : 14),
+                const SizedBox(height: 14),
+                Padding(
+                  padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
+                  child: ProfileAnthemCapsule(
+                    userId: _targetUserId,
+                    isMyProfile: _isMyProfile,
+                  ),
+                ),
+                SizedBox(height: isCompact ? 14 : 18),
                 Padding(
                   padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
                   child: _buildActionRow(isCompact),
@@ -2865,7 +2874,17 @@ class _ProfileScreenState extends State<ProfileScreen>
                           isCompact: isCompact,
                         ),
                       ),
-                      SizedBox(height: isCompact ? 10 : 14),
+                      const SizedBox(height: 14),
+                      Padding(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: horizontalPadding,
+                        ),
+                        child: ProfileAnthemCapsule(
+                          userId: _targetUserId,
+                          isMyProfile: _isMyProfile,
+                        ),
+                      ),
+                      SizedBox(height: isCompact ? 14 : 18),
 
                       // 3. Tactile Clay Action Buttons Row
                       Padding(

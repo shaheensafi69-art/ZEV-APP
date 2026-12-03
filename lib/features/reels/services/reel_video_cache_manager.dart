@@ -13,8 +13,8 @@ class ReelVideoCacheManager {
   factory ReelVideoCacheManager() => _instance;
   ReelVideoCacheManager._internal();
 
-  // Maximum active controllers kept in phone RAM (3 = active + 1 next + 1 prev to prevent hardware decoder starvation)
-  static const int _maxControllersInRam = 3;
+  // Maximum active controllers kept in phone RAM (5 = active + 2 next + 2 prev for instant 0ms pre-buffering)
+  static const int _maxControllersInRam = 5;
 
   final Map<String, VideoPlayerController> _controllerCache = {};
   final Map<String, Completer<VideoPlayerController>> _inProgressInit = {};

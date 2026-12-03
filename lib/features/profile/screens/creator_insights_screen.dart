@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/theme/zev_theme.dart';
+import '../../../core/services/theme_service.dart';
 import '../../../core/widgets/zev_cached_image.dart';
 import '../../../core/widgets/zev_video_thumbnail.dart';
 import '../../ads/screens/ads_manager_screen.dart';
@@ -39,7 +40,9 @@ class CreatorInsightsScreen extends StatefulWidget {
 }
 
 class _CreatorInsightsScreenState extends State<CreatorInsightsScreen> {
-  bool get _isDark => mounted && Theme.of(context).brightness == Brightness.dark;
+  bool get _isDark =>
+      ThemeService.instance.isDarkMode ||
+      (mounted && Theme.of(context).brightness == Brightness.dark);
 
   final _supabase = Supabase.instance.client;
 
@@ -759,8 +762,8 @@ class _CreatorInsightsScreenState extends State<CreatorInsightsScreen> {
                                   ? FontWeight.w800
                                   : FontWeight.w600,
                               color: isSelected
-                                  ? ZevColors.deepNavy
-                                  : ZevColors.textMuted,
+                                  ? (_isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy)
+                                  : (_isDark ? const Color(0xFF94A3B8) : ZevColors.textMuted),
                             ),
                           ),
                         ],
@@ -828,9 +831,13 @@ class _CreatorInsightsScreenState extends State<CreatorInsightsScreen> {
             ],
           ),
           const SizedBox(height: 6),
-          const Text(
+          Text(
             'Your followers are most active during evening hours. Publishing reels during peak times maximizes discovery and virality.',
-            style: TextStyle(fontSize: 12, color: ZevColors.textSecondary, height: 1.35),
+            style: TextStyle(
+              fontSize: 12,
+              color: _isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary,
+              height: 1.35,
+            ),
           ),
           const SizedBox(height: 16),
           SizedBox(
@@ -876,7 +883,11 @@ class _CreatorInsightsScreenState extends State<CreatorInsightsScreen> {
                         const SizedBox(height: 4),
                         Text(
                           showLabel ? '${hourNum}h' : '',
-                          style: const TextStyle(fontSize: 8.5, color: ZevColors.textMuted, fontWeight: FontWeight.bold),
+                          style: TextStyle(
+                            fontSize: 8.5,
+                            color: _isDark ? const Color(0xFF64748B) : ZevColors.textMuted,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
                       ],
                     ),
@@ -1094,9 +1105,9 @@ class _CreatorInsightsScreenState extends State<CreatorInsightsScreen> {
                   const SizedBox(height: 2),
                   Text(
                     '$draftsCount drafts • $scheduledCount scheduled in queue',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
-                      color: ZevColors.textSecondary,
+                      color: _isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary,
                       fontWeight: FontWeight.w600,
                     ),
                   ),

@@ -9,6 +9,7 @@ import '../../../core/services/feed_algorithm_service.dart';
 import '../../../core/services/notification_service.dart';
 import '../../../core/services/restriction_service.dart';
 import '../../../core/services/social_graph_service.dart';
+import '../../../core/services/theme_service.dart';
 import '../../../core/theme/zev_theme.dart';
 import '../../../core/utils/rich_text_helper.dart';
 import '../../../core/utils/text_direction_helper.dart';
@@ -19,6 +20,7 @@ import '../../feed/widgets/feed_share_sheet.dart';
 import '../../feed/widgets/post_tip_sheet.dart';
 import '../../profile/screens/profile_screen.dart';
 import '../models/reel_item.dart';
+import '../screens/create_reel_screen.dart';
 import '../screens/sound_detail_screen.dart';
 import '../services/reel_video_cache_manager.dart';
 import 'audio_picker_sheet.dart';
@@ -738,7 +740,7 @@ class _ReelPlayerItemState extends State<ReelPlayerItem>
     FeedShareSheet.show(context, post: postItem, isReel: true);
   }
 
-  void _openSoundDetail() {
+  void _openSoundDetail() async {
     HapticFeedback.selectionClick();
     final soundItem = AudioTrackItem(
       id: widget.reel.id,
@@ -754,12 +756,35 @@ class _ReelPlayerItemState extends State<ReelPlayerItem>
       isTrending: _likesCount > 50,
     );
 
-    SoundDetailScreen.open(context, sound: soundItem);
+    _isRoutePaused = true;
+    final bool wasPlaying = _hasLiveController && _controller!.value.isPlaying;
+    if (_hasLiveController && _controller!.value.isPlaying) {
+      try {
+        _controller!.pause();
+      } catch (_) {}
+    }
+    _vinylAnimCtrl.stop();
+    ReelVideoCacheManager().pauseAll();
+
+    await SoundDetailScreen.open(context, sound: soundItem);
+    if (!mounted) return;
+    _isRoutePaused = false;
+    if (widget.isActive && wasPlaying) {
+      if (_hasLiveController && !_controller!.value.isPlaying) {
+        try {
+          _controller!.setVolume(widget.isGlobalMuted ? 0.0 : 1.0);
+          _controller!.play();
+          _vinylAnimCtrl.repeat();
+        } catch (_) {}
+      }
+    }
   }
 
   void _showReelOptions() {
     HapticFeedback.lightImpact();
     final bool canDelete = ContentDeletionService.canDeleteReel(widget.reel);
+    final isDark = ThemeService.instance.isDarkMode ||
+        Theme.of(context).brightness == Brightness.dark;
 
     showModalBottomSheet(
       context: context,
@@ -767,12 +792,15 @@ class _ReelPlayerItemState extends State<ReelPlayerItem>
       builder: (bottomSheetContext) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
         decoration: BoxDecoration(
-          color: const Color(0xFFF1F5F9),
+          color: isDark ? const Color(0xFF131927) : const Color(0xFFF1F5F9),
           borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-          border: Border.all(color: Colors.white, width: 1.5),
+          border: Border.all(
+            color: isDark ? const Color(0xFF1E293B) : Colors.white,
+            width: 1.5,
+          ),
           boxShadow: [
             BoxShadow(
-              color: const Color(0xFF0F172A).withValues(alpha: 0.12),
+              color: const Color(0xFF0F172A).withValues(alpha: isDark ? 0.4 : 0.12),
               blurRadius: 30,
               offset: const Offset(0, -6),
             ),
@@ -785,15 +813,54 @@ class _ReelPlayerItemState extends State<ReelPlayerItem>
               width: 38,
               height: 4.5,
               decoration: BoxDecoration(
-                color: const Color(0xFFCBD5E1),
+                color: isDark ? const Color(0xFF334155) : const Color(0xFFCBD5E1),
                 borderRadius: BorderRadius.circular(3),
               ),
             ),
             const SizedBox(height: 18),
             _buildReelOptionTile(
+              icon: Icons.people_alt_outlined,
+              title: "Duet with @${widget.reel.authorUsername}",
+              color: const Color(0xFF0284C7),
+              isDark: isDark,
+              onTap: () async {
+                Navigator.pop(bottomSheetContext);
+                final bool wasPlaying = _hasLiveController && _controller!.value.isPlaying;
+                _isRoutePaused = true;
+                if (_hasLiveController && wasPlaying) {
+                  try {
+                    _controller!.pause();
+                  } catch (_) {}
+                }
+                _vinylAnimCtrl.stop();
+                ReelVideoCacheManager().pauseAll();
+
+                await CreateReelScreen.open(
+                  context,
+                  onReelCreated: () {},
+                  duetVideoUrl: widget.reel.videoUrl,
+                  duetAuthorUsername: widget.reel.authorUsername,
+                );
+
+                if (!mounted) return;
+                _isRoutePaused = false;
+                if (widget.isActive && wasPlaying) {
+                  if (_hasLiveController) {
+                    try {
+                      _controller!.setVolume(widget.isGlobalMuted ? 0.0 : 1.0);
+                      _controller!.play();
+                      _vinylAnimCtrl.repeat();
+                    } catch (_) {}
+                  }
+                }
+              },
+            ),
+            const SizedBox(height: 10),
+            _buildReelOptionTile(
               icon: Icons.share_outlined,
               title: "Share Reel",
-              color: ZevColors.deepNavy,
+              color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
+              isDark: isDark,
               onTap: () {
                 Navigator.pop(bottomSheetContext);
                 if (mounted) _openShareSheet();
@@ -803,7 +870,8 @@ class _ReelPlayerItemState extends State<ReelPlayerItem>
             _buildReelOptionTile(
               icon: Icons.link_rounded,
               title: "Copy Link",
-              color: ZevColors.deepNavy,
+              color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
+              isDark: isDark,
               onTap: () {
                 Navigator.pop(bottomSheetContext);
                 Clipboard.setData(
@@ -820,6 +888,7 @@ class _ReelPlayerItemState extends State<ReelPlayerItem>
                 icon: Icons.delete_outline_rounded,
                 title: "Move to Trash",
                 color: const Color(0xFFDC2626),
+                isDark: isDark,
                 onTap: () async {
                   Navigator.pop(bottomSheetContext);
                   if (!mounted) return;
@@ -835,6 +904,7 @@ class _ReelPlayerItemState extends State<ReelPlayerItem>
                 icon: Icons.delete_forever_outlined,
                 title: "Delete Permanently",
                 color: const Color(0xFFDC2626),
+                isDark: isDark,
                 onTap: () async {
                   Navigator.pop(bottomSheetContext);
                   if (!mounted) return;
@@ -850,7 +920,8 @@ class _ReelPlayerItemState extends State<ReelPlayerItem>
               _buildReelOptionTile(
                 icon: Icons.visibility_off_outlined,
                 title: "Not Interested",
-                color: ZevColors.deepNavy,
+                color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
+                isDark: isDark,
                 onTap: () async {
                   Navigator.pop(bottomSheetContext);
                   final ok = await SocialGraphService.instance.hideContent(
@@ -870,7 +941,8 @@ class _ReelPlayerItemState extends State<ReelPlayerItem>
               _buildReelOptionTile(
                 icon: Icons.volume_off_outlined,
                 title: "Mute @${widget.reel.authorUsername}",
-                color: ZevColors.deepNavy,
+                color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
+                isDark: isDark,
                 onTap: () async {
                   Navigator.pop(bottomSheetContext);
                   final ok = await SocialGraphService.instance.muteUser(
@@ -890,6 +962,7 @@ class _ReelPlayerItemState extends State<ReelPlayerItem>
                 icon: Icons.block_rounded,
                 title: "Block @${widget.reel.authorUsername}",
                 color: const Color(0xFFDC2626),
+                isDark: isDark,
                 onTap: () async {
                   Navigator.pop(bottomSheetContext);
                   final ok = await SocialGraphService.instance.blockUser(
@@ -909,6 +982,7 @@ class _ReelPlayerItemState extends State<ReelPlayerItem>
                 icon: Icons.flag_outlined,
                 title: "Report Reel",
                 color: const Color(0xFFDC2626),
+                isDark: isDark,
                 onTap: () {
                   Navigator.pop(bottomSheetContext);
                   if (!mounted) return;
@@ -934,18 +1008,22 @@ class _ReelPlayerItemState extends State<ReelPlayerItem>
     required String title,
     required Color color,
     required VoidCallback onTap,
+    bool isDark = false,
   }) {
     return GestureDetector(
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: isDark ? const Color(0xFF1E293B) : Colors.white,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: Colors.white, width: 1.2),
+          border: Border.all(
+            color: isDark ? const Color(0xFF334155) : Colors.white,
+            width: 1.2,
+          ),
           boxShadow: [
             BoxShadow(
-              color: const Color(0xFF0F172A).withValues(alpha: 0.04),
+              color: const Color(0xFF0F172A).withValues(alpha: isDark ? 0.2 : 0.04),
               blurRadius: 10,
               offset: const Offset(0, 3),
             ),
@@ -964,9 +1042,9 @@ class _ReelPlayerItemState extends State<ReelPlayerItem>
               ),
             ),
             const Spacer(),
-            const Icon(
+            Icon(
               Icons.chevron_right_rounded,
-              color: ZevColors.textMuted,
+              color: isDark ? const Color(0xFF94A3B8) : ZevColors.textMuted,
               size: 20,
             ),
           ],

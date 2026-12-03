@@ -2,6 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../../core/services/theme_service.dart';
 import '../../../core/widgets/coin_firecracker_overlay.dart';
 import '../../profile/screens/zev_coins_screen.dart';
 import 'supporters_list_sheet.dart';
@@ -133,19 +134,41 @@ class _PostTipSheetState extends State<PostTipSheet>
 
     if (_myBalance < coins) {
       HapticFeedback.vibrate();
+      final isDark = ThemeService.instance.isDarkMode || Theme.of(context).brightness == Brightness.dark;
       final goRecharge = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
-          backgroundColor: Colors.white,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-          title: const Text("Insufficient Coins", style: TextStyle(fontWeight: FontWeight.w900)),
+          backgroundColor: isDark ? const Color(0xFF131927) : Colors.white,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(22),
+            side: BorderSide(
+              color: isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0),
+              width: 1.2,
+            ),
+          ),
+          title: Text(
+            "Insufficient Coins",
+            style: TextStyle(
+              fontWeight: FontWeight.w900,
+              color: isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A),
+            ),
+          ),
           content: Text(
             "You have $_myBalance Coins. You need $coins Coins to send this tip. Would you like to recharge now?",
+            style: TextStyle(
+              color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+            ),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text("Cancel"),
+              child: Text(
+                "Cancel",
+                style: TextStyle(
+                  color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
             ),
             ElevatedButton(
               onPressed: () => Navigator.pop(ctx, true),
@@ -255,6 +278,8 @@ class _PostTipSheetState extends State<PostTipSheet>
 
   @override
   Widget build(BuildContext context) {
+    final isDark = ThemeService.instance.isDarkMode || Theme.of(context).brightness == Brightness.dark;
+
     return Container(
       padding: EdgeInsets.fromLTRB(
         22,
@@ -262,10 +287,14 @@ class _PostTipSheetState extends State<PostTipSheet>
         22,
         MediaQuery.of(context).viewInsets.bottom + 24,
       ),
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
-        boxShadow: [
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF131927) : Colors.white,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
+        border: Border.all(
+          color: isDark ? const Color(0xFF1E293B) : Colors.white.withValues(alpha: 0.9),
+          width: 1.5,
+        ),
+        boxShadow: const [
           BoxShadow(color: Colors.black26, blurRadius: 30, offset: Offset(0, -6)),
         ],
       ),
@@ -278,7 +307,7 @@ class _PostTipSheetState extends State<PostTipSheet>
               width: 44,
               height: 5,
               decoration: BoxDecoration(
-                color: const Color(0xFFE2E8F0),
+                color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
                 borderRadius: BorderRadius.circular(10),
               ),
             ),
@@ -310,17 +339,20 @@ class _PostTipSheetState extends State<PostTipSheet>
                   children: [
                     Text(
                       "Tip @${widget.authorUsername}",
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 17,
                         fontWeight: FontWeight.w900,
-                        color: Color(0xFF0F172A),
+                        color: isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A),
                       ),
                       overflow: TextOverflow.ellipsis,
                     ),
                     const SizedBox(height: 2),
-                    const Text(
+                    Text(
                       "Support great creators directly with ZEV Coins",
-                      style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                      ),
                     ),
                   ],
                 ),
@@ -331,9 +363,11 @@ class _PostTipSheetState extends State<PostTipSheet>
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF8FAFC),
+                    color: isDark ? const Color(0xFF1A2234) : const Color(0xFFF8FAFC),
                     borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                    border: Border.all(
+                      color: isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0),
+                    ),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -342,7 +376,11 @@ class _PostTipSheetState extends State<PostTipSheet>
                       const SizedBox(width: 4),
                       Text(
                         _isLoadingBalance ? "..." : "$_myBalance",
-                        style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: Color(0xFF0F172A)),
+                        style: TextStyle(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 13,
+                          color: isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A),
+                        ),
                       ),
                       const SizedBox(width: 4),
                       const Icon(Icons.add_circle, color: Color(0xFF0284C7), size: 14),
@@ -370,25 +408,31 @@ class _PostTipSheetState extends State<PostTipSheet>
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
               decoration: BoxDecoration(
-                color: const Color(0xFFFEF3C7),
+                color: isDark ? const Color(0xFF261E10) : const Color(0xFFFEF3C7),
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: const Color(0xFFFDE68A)),
+                border: Border.all(
+                  color: isDark ? const Color(0xFF78350F) : const Color(0xFFFDE68A),
+                ),
               ),
-              child: const Row(
+              child: Row(
                 children: [
-                  Text("🏆", style: TextStyle(fontSize: 16)),
-                  SizedBox(width: 8),
+                  const Text("🏆", style: TextStyle(fontSize: 16)),
+                  const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       "View Content Supporters & Tippers",
                       style: TextStyle(
                         fontSize: 12.5,
                         fontWeight: FontWeight.w800,
-                        color: Color(0xFFB45309),
+                        color: isDark ? const Color(0xFFFBBF24) : const Color(0xFFB45309),
                       ),
                     ),
                   ),
-                  Icon(Icons.arrow_forward_ios_rounded, size: 12, color: Color(0xFFB45309)),
+                  Icon(
+                    Icons.arrow_forward_ios_rounded,
+                    size: 12,
+                    color: isDark ? const Color(0xFFFBBF24) : const Color(0xFFB45309),
+                  ),
                 ],
               ),
             ),
@@ -414,15 +458,19 @@ class _PostTipSheetState extends State<PostTipSheet>
                   ),
                   selected: isSelected,
                   selectedColor: const Color(0xFF0284C7),
-                  backgroundColor: const Color(0xFFF8FAFC),
+                  backgroundColor: isDark ? const Color(0xFF1A2234) : const Color(0xFFF8FAFC),
                   labelStyle: TextStyle(
-                    color: isSelected ? Colors.white : const Color(0xFF0F172A),
+                    color: isSelected
+                        ? Colors.white
+                        : (isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A)),
                     fontWeight: FontWeight.w800,
                     fontSize: 13,
                   ),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                   side: BorderSide(
-                    color: isSelected ? const Color(0xFF0284C7) : const Color(0xFFE2E8F0),
+                    color: isSelected
+                        ? const Color(0xFF0284C7)
+                        : (isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0)),
                     width: 1.5,
                   ),
                   onSelected: (_) {
@@ -438,15 +486,19 @@ class _PostTipSheetState extends State<PostTipSheet>
                 label: const Text("Custom"),
                 selected: _isCustom,
                 selectedColor: const Color(0xFF0284C7),
-                backgroundColor: const Color(0xFFF8FAFC),
+                backgroundColor: isDark ? const Color(0xFF1A2234) : const Color(0xFFF8FAFC),
                 labelStyle: TextStyle(
-                  color: _isCustom ? Colors.white : const Color(0xFF0F172A),
+                  color: _isCustom
+                      ? Colors.white
+                      : (isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A)),
                   fontWeight: FontWeight.w800,
                   fontSize: 13,
                 ),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                 side: BorderSide(
-                  color: _isCustom ? const Color(0xFF0284C7) : const Color(0xFFE2E8F0),
+                  color: _isCustom
+                      ? const Color(0xFF0284C7)
+                      : (isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0)),
                   width: 1.5,
                 ),
                 onSelected: (_) {
@@ -463,16 +515,36 @@ class _PostTipSheetState extends State<PostTipSheet>
               controller: _customCtrl,
               keyboardType: TextInputType.number,
               autofocus: true,
-              style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18, color: Color(0xFF0F172A)),
+              style: TextStyle(
+                fontWeight: FontWeight.w900,
+                fontSize: 18,
+                color: isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A),
+              ),
               decoration: InputDecoration(
                 prefixIcon: const Icon(Icons.stars_rounded, color: Color(0xFFEAB308)),
                 hintText: "Enter coin amount (e.g. 300)",
-                hintStyle: const TextStyle(color: Color(0xFF94A3B8), fontSize: 14),
+                hintStyle: TextStyle(
+                  color: isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8),
+                  fontSize: 14,
+                ),
                 filled: true,
-                fillColor: const Color(0xFFF8FAFC),
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: Color(0xFFE2E8F0))),
-                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: Color(0xFFE2E8F0))),
-                focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: Color(0xFF0284C7), width: 1.5)),
+                fillColor: isDark ? const Color(0xFF1A2234) : const Color(0xFFF8FAFC),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(16),
+                  borderSide: BorderSide(
+                    color: isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0),
+                  ),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(16),
+                  borderSide: BorderSide(
+                    color: isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0),
+                  ),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(16),
+                  borderSide: const BorderSide(color: Color(0xFF0284C7), width: 1.5),
+                ),
               ),
               onChanged: (_) => setState(() {}),
             ),
@@ -484,17 +556,26 @@ class _PostTipSheetState extends State<PostTipSheet>
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
             decoration: BoxDecoration(
-              color: const Color(0xFFF1F5F9),
+              color: isDark ? const Color(0xFF1A2234) : const Color(0xFFF1F5F9),
               borderRadius: BorderRadius.circular(12),
+              border: isDark ? Border.all(color: const Color(0xFF1E293B)) : null,
             ),
             child: Row(
               children: [
-                const Icon(Icons.verified_user_outlined, size: 14, color: Color(0xFF64748B)),
+                Icon(
+                  Icons.verified_user_outlined,
+                  size: 14,
+                  color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     "Creator receives 40% in withdrawable balance: +${(_tipAmount * 0.40).round()} Coins.",
-                    style: const TextStyle(fontSize: 11, color: Color(0xFF64748B), fontWeight: FontWeight.w600),
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
               ],
