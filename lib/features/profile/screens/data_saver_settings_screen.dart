@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../../../core/navigation/zev_web_router.dart';
+import '../../../core/widgets/zev_web_shell.dart';
 import '../../../core/services/zev_data_saver_service.dart';
 
 class DataSaverSettingsScreen extends StatefulWidget {
@@ -8,7 +10,10 @@ class DataSaverSettingsScreen extends StatefulWidget {
   static Future<void> open(BuildContext context) {
     return Navigator.push(
       context,
-      MaterialPageRoute(builder: (_) => const DataSaverSettingsScreen()),
+      MaterialPageRoute(
+        settings: const RouteSettings(name: '/data-saver'),
+        builder: (_) => const DataSaverSettingsScreen(),
+      ),
     );
   }
 
@@ -41,8 +46,10 @@ class _DataSaverSettingsScreenState extends State<DataSaverSettingsScreen> {
     final autoDl = _service.autoDownload;
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    return Scaffold(
-      backgroundColor: isDark ? const Color(0xFF0B0F19) : const Color(0xFFF8FAFC),
+    return ZevWebShell(
+      activeIndex: 11,
+      child: Scaffold(
+        backgroundColor: isDark ? const Color(0xFF0B0F19) : const Color(0xFFF8FAFC),
       appBar: AppBar(
         backgroundColor: isDark ? const Color(0xFF131927) : Colors.white,
         elevation: 0,
@@ -53,7 +60,13 @@ class _DataSaverSettingsScreenState extends State<DataSaverSettingsScreen> {
             color: isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A),
             size: 20,
           ),
-          onPressed: () => Navigator.pop(context),
+          onPressed: () {
+            if (Navigator.canPop(context)) {
+              Navigator.pop(context);
+            } else {
+              ZevWebRouter.navigateToTab(context, 11);
+            }
+          },
         ),
         title: Text(
           "Data Saver & Quality",
@@ -290,7 +303,8 @@ class _DataSaverSettingsScreenState extends State<DataSaverSettingsScreen> {
           const SizedBox(height: 30),
         ],
       ),
-    );
+    ),
+  );
   }
 
   Widget _buildHeroBanner(DataSaverMode mode) {

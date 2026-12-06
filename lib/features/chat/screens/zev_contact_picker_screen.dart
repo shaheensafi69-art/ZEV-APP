@@ -5,6 +5,7 @@ import 'package:permission_handler/permission_handler.dart';
 
 import '../../../core/services/theme_service.dart';
 import '../../../core/theme/zev_theme.dart';
+import '../../../core/widgets/zev_web_shell.dart';
 
 /// Next-Generation Device Contact Picker for ZEV.
 /// Reads real native contacts from device address book using `fast_contacts`.
@@ -15,7 +16,10 @@ class ZevContactPickerScreen extends StatefulWidget {
   static Future<Map<String, String>?> pickContact(BuildContext context) {
     HapticFeedback.lightImpact();
     return Navigator.of(context).push<Map<String, String>>(
-      MaterialPageRoute(builder: (_) => const ZevContactPickerScreen()),
+      MaterialPageRoute(
+        settings: const RouteSettings(name: '/select-contact'),
+        builder: (_) => const ZevContactPickerScreen(),
+      ),
     );
   }
 
@@ -239,8 +243,10 @@ class _ZevContactPickerScreenState extends State<ZevContactPickerScreen> {
     final isDark = ThemeService.instance.isDarkMode ||
         Theme.of(context).brightness == Brightness.dark;
 
-    return Scaffold(
-      backgroundColor: isDark ? const Color(0xFF0B0F19) : const Color(0xFFF8FAFC),
+    return ZevWebShell(
+      activeIndex: 5,
+      child: Scaffold(
+        backgroundColor: isDark ? const Color(0xFF0B0F19) : const Color(0xFFF8FAFC),
       appBar: AppBar(
         backgroundColor: isDark ? const Color(0xFF0B0F19) : Colors.white,
         elevation: 0.5,
@@ -344,6 +350,7 @@ class _ZevContactPickerScreenState extends State<ZevContactPickerScreen> {
           // Body Content
           Expanded(child: _buildBody(isDark)),
         ],
+      ),
       ),
     );
   }

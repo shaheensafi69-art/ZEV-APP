@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../../core/widgets/zev_web_shell.dart';
 import 'community_detail_screen.dart';
 import 'create_community_screen.dart';
 
@@ -11,7 +12,10 @@ class CommunitiesListScreen extends StatefulWidget {
   static Future<void> open(BuildContext context) {
     return Navigator.push(
       context,
-      MaterialPageRoute(builder: (_) => const CommunitiesListScreen()),
+      MaterialPageRoute(
+        settings: const RouteSettings(name: '/communities'),
+        builder: (_) => const CommunitiesListScreen(),
+      ),
     );
   }
 
@@ -111,7 +115,9 @@ class _CommunitiesListScreenState extends State<CommunitiesListScreen> {
   Widget build(BuildContext context) {
     final displayList = _filteredCommunities;
 
-    return Scaffold(
+    return ZevWebShell(
+      activeIndex: 16,
+      child: Scaffold(
       backgroundColor: _isDark ? const Color(0xFF0B0F19) : const Color(0xFFF8FAFC),
       appBar: AppBar(
         backgroundColor: _isDark ? const Color(0xFF0B0F19) : Colors.white,
@@ -332,6 +338,7 @@ class _CommunitiesListScreenState extends State<CommunitiesListScreen> {
           ],
         ),
       ),
+    ),
     );
   }
 

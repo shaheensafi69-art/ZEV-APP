@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 
 import '../../../core/services/zev_text_scale_service.dart';
 import '../../../core/theme/zev_theme.dart';
+import '../../../core/widgets/zev_web_shell.dart';
+import '../../../core/navigation/zev_web_router.dart';
 
 /// Flagship Text Size & Readability Settings Screen for ZEV.
 /// Provides dedicated text scaling specifically for:
@@ -17,7 +19,10 @@ class TextSizeSettingsScreen extends StatefulWidget {
   static Future<void> open(BuildContext context) {
     return Navigator.push(
       context,
-      MaterialPageRoute(builder: (_) => const TextSizeSettingsScreen()),
+      MaterialPageRoute(
+        settings: const RouteSettings(name: '/settings/text-size'),
+        builder: (_) => const TextSizeSettingsScreen(),
+      ),
     );
   }
 
@@ -49,20 +54,28 @@ class _TextSizeSettingsScreenState extends State<TextSizeSettingsScreen> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final currentMode = _scaleService.mode;
 
-    return Scaffold(
-      backgroundColor: isDark ? const Color(0xFF0B0F19) : const Color(0xFFF1F5F9),
-      appBar: AppBar(
-        backgroundColor: isDark ? const Color(0xFF0B0F19) : Colors.white,
-        elevation: 0,
-        surfaceTintColor: Colors.transparent,
-        leading: IconButton(
-          icon: Icon(
-            Icons.arrow_back_ios_new_rounded,
-            color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
-            size: 20,
+    return ZevWebShell(
+      activeIndex: 11,
+      child: Scaffold(
+        backgroundColor: isDark ? const Color(0xFF0B0F19) : const Color(0xFFF1F5F9),
+        appBar: AppBar(
+          backgroundColor: isDark ? const Color(0xFF0B0F19) : Colors.white,
+          elevation: 0,
+          surfaceTintColor: Colors.transparent,
+          leading: IconButton(
+            icon: Icon(
+              Icons.arrow_back_ios_new_rounded,
+              color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
+              size: 20,
+            ),
+            onPressed: () {
+              if (Navigator.canPop(context)) {
+                Navigator.pop(context);
+              } else {
+                ZevWebRouter.navigateToTab(context, 11);
+              }
+            },
           ),
-          onPressed: () => Navigator.pop(context),
-        ),
         title: Text(
           "Text Size & Readability",
           style: TextStyle(
@@ -144,7 +157,8 @@ class _TextSizeSettingsScreenState extends State<TextSizeSettingsScreen> {
           ),
         ),
       ),
-    );
+    ),
+  );
   }
 
   /// Interactive Live Preview Card showcasing Chat, Comment, and Caption

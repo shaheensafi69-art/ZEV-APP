@@ -6,6 +6,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/theme/zev_theme.dart';
+import '../../../core/widgets/zev_web_shell.dart';
+import '../../../core/navigation/zev_web_router.dart';
 import '../../feed/screens/post_detail_screen.dart';
 import '../../reels/models/reel_item.dart';
 import '../../reels/widgets/reel_player_item.dart';
@@ -31,6 +33,11 @@ class ChatSharedMediaScreen extends StatefulWidget {
   }) {
     return Navigator.of(context).push(
       MaterialPageRoute(
+        settings: RouteSettings(
+          name: conversationId.isNotEmpty
+              ? '/messages?id=$conversationId'
+              : '/messages',
+        ),
         builder: (_) => ChatSharedMediaScreen(
           conversationId: conversationId,
           peerName: peerName,
@@ -357,26 +364,34 @@ class _ChatSharedMediaScreenState extends State<ChatSharedMediaScreen>
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    return Scaffold(
-      backgroundColor: isDark ? const Color(0xFF0B0F19) : const Color(0xFFF8FAFC),
-      appBar: AppBar(
-        backgroundColor: isDark
-            ? const Color(0xFF0C1322).withValues(alpha: 0.75)
-            : const Color(0xFFF8FAFC).withValues(alpha: 0.82),
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        foregroundColor: isDark ? Colors.white : ZevColors.deepNavy,
-        centerTitle: false,
-        flexibleSpace: ClipRect(
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
-            child: Container(color: Colors.transparent),
+    return ZevWebShell(
+      activeIndex: 5,
+      child: Scaffold(
+        backgroundColor: isDark ? const Color(0xFF0B0F19) : const Color(0xFFF8FAFC),
+        appBar: AppBar(
+          backgroundColor: isDark
+              ? const Color(0xFF0C1322).withValues(alpha: 0.75)
+              : const Color(0xFFF8FAFC).withValues(alpha: 0.82),
+          elevation: 0,
+          scrolledUnderElevation: 0,
+          foregroundColor: isDark ? Colors.white : ZevColors.deepNavy,
+          centerTitle: false,
+          flexibleSpace: ClipRect(
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+              child: Container(color: Colors.transparent),
+            ),
           ),
-        ),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
-          onPressed: () => Navigator.of(context).pop(),
-        ),
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
+            onPressed: () {
+              if (Navigator.canPop(context)) {
+                Navigator.of(context).pop();
+              } else {
+                ZevWebRouter.navigateToTab(context, 5);
+              }
+            },
+          ),
         title: Text(
           widget.peerName.isNotEmpty ? widget.peerName : 'Shared Content',
           maxLines: 1,
@@ -480,7 +495,8 @@ class _ChatSharedMediaScreenState extends State<ChatSharedMediaScreen>
                 ],
               ),
       ),
-    );
+    ),
+  );
   }
 
   // ==================== 1. Media Tab (Photos & Videos) ====================

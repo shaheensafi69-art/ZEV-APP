@@ -7,6 +7,8 @@ import '../../../core/theme/zev_theme.dart';
 import '../../../core/utils/time_ago.dart';
 import '../../../core/widgets/zev_cached_image.dart';
 import '../../../core/widgets/zev_skeleton.dart';
+import '../../../core/widgets/zev_web_shell.dart';
+import '../../main_navigation/screens/zev_main_layout.dart';
 import '../models/feed_post_item.dart';
 import 'post_detail_screen.dart';
 
@@ -24,6 +26,7 @@ class DraftsScheduledScreen extends StatefulWidget {
   }) {
     return Navigator.of(context).push<bool>(
       MaterialPageRoute(
+        settings: const RouteSettings(name: '/drafts'),
         builder: (_) =>
             DraftsScheduledScreen(onPostPublished: onPostPublished),
       ),
@@ -235,23 +238,29 @@ class _DraftsScheduledScreenState extends State<DraftsScheduledScreen> {
     final visible = _filteredItems;
     final isDesktop = MediaQuery.of(context).size.width >= 720;
 
-    return Scaffold(
+    return ZevWebShell(
+      activeIndex: 0,
+      child: Scaffold(
       backgroundColor: _canvasColor,
       appBar: AppBar(
         backgroundColor: _cardColor,
         elevation: 0,
         surfaceTintColor: Colors.transparent,
         automaticallyImplyLeading: false,
-        leading: Navigator.canPop(context)
-            ? IconButton(
-                icon: Icon(
-                  Icons.arrow_back_ios_new_rounded,
-                  color: _textColor,
-                  size: 20,
-                ),
-                onPressed: () => Navigator.pop(context),
-              )
-            : null,
+        leading: IconButton(
+          icon: Icon(
+            Icons.arrow_back_ios_new_rounded,
+            color: _textColor,
+            size: 20,
+          ),
+          onPressed: () {
+            if (Navigator.canPop(context)) {
+              Navigator.pop(context);
+            } else {
+              ZevMainLayout.switchToTab(context, 0);
+            }
+          },
+        ),
         title: Text(
           'Drafts & Scheduled',
           style: TextStyle(
@@ -369,7 +378,8 @@ class _DraftsScheduledScreenState extends State<DraftsScheduledScreen> {
           ),
         ),
       ),
-    );
+    ),
+  );
   }
 
   Widget _buildFilterChip({required String keyId, required String label}) {

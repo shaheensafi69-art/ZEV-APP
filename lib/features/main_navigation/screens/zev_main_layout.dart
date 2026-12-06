@@ -44,7 +44,15 @@ import '../../stories/screens/create_story_screen.dart';
 /// - Tablets / iPads (>= 720px): Sleek Instagram-grade Adaptive Left Sidebar
 class ZevMainLayout extends StatefulWidget {
   final int initialIndex;
-  const ZevMainLayout({super.key, this.initialIndex = 0});
+  final String? initialReelId;
+  final String? initialConversationId;
+
+  const ZevMainLayout({
+    super.key,
+    this.initialIndex = 0,
+    this.initialReelId,
+    this.initialConversationId,
+  });
 
   /// Global notifier for user's active avatar URL so any screen (EditProfileSheet, etc.)
   /// can update the bottom bar in real-time.
@@ -70,6 +78,13 @@ class ZevMainLayout extends StatefulWidget {
       ReelsViewerScreen.jumpToReelId(targetReelId);
     }
     tabSwitchNotifier.value = index;
+  }
+
+  static void switchToTab(BuildContext context, int index, {String? targetReelId}) {
+    switchTab(index, targetReelId: targetReelId);
+    if (Navigator.canPop(context)) {
+      Navigator.pop(context);
+    }
   }
 
   @override
@@ -130,7 +145,9 @@ class _ZevMainLayoutState extends State<ZevMainLayout> {
     );
     _exploreTab = const ExploreScreen();
     _profileTab = const ProfileScreen();
-    _messagesTab = const ChatListScreen();
+    _messagesTab = ChatListScreen(
+      initialConversationId: widget.initialConversationId,
+    );
     _notificationsTab = const NotificationsScreen();
     _adsTab = const AdsManagerScreen();
     _draftsTab = const DraftsScheduledScreen();
@@ -138,6 +155,12 @@ class _ZevMainLayoutState extends State<ZevMainLayout> {
     // Listen to static notifier updates
     ZevMainLayout.userAvatarNotifier.addListener(_onAvatarNotifierChanged);
     ZevMainLayout.tabSwitchNotifier.addListener(_onTabSwitchRequested);
+
+    if (widget.initialReelId != null && widget.initialReelId!.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        ReelsViewerScreen.jumpToReelId(widget.initialReelId!);
+      });
+    }
 
     // Start centralized badge counter, real-time push & incoming call listeners
     BadgeCounterService.instance.startListening();

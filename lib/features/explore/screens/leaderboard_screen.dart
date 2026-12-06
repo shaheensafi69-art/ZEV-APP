@@ -4,6 +4,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:zev_app/core/theme/zev_theme.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 
+import '../../../core/widgets/zev_web_shell.dart';
+import '../../../core/navigation/zev_web_router.dart';
 import '../../main_navigation/screens/zev_main_layout.dart';
 
 enum LeaderboardCategory { topGifters, topStreamers, topReelsCreators }
@@ -21,7 +23,10 @@ class LeaderboardScreen extends StatefulWidget {
 
   static Future<void> open(BuildContext context) {
     return Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => const LeaderboardScreen()),
+      MaterialPageRoute(
+        settings: const RouteSettings(name: '/leaderboard'),
+        builder: (_) => const LeaderboardScreen(),
+      ),
     );
   }
 
@@ -261,21 +266,29 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> with SingleTicker
     final top3 = _rankings.length > 2 ? _rankings[2] : null;
     final rest = _rankings.length > 3 ? _rankings.sublist(3) : <Map<String, dynamic>>[];
 
-    return Scaffold(
-      backgroundColor: _isDark ? const Color(0xFF0B0F19) : ZevColors.white,
-      appBar: AppBar(
+    return ZevWebShell(
+      activeIndex: 1,
+      child: Scaffold(
         backgroundColor: _isDark ? const Color(0xFF0B0F19) : ZevColors.white,
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
-        centerTitle: true,
-        leading: IconButton(
-          icon: Icon(
-            Icons.arrow_back_ios_new_rounded,
-            color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
-            size: 20,
+        appBar: AppBar(
+          backgroundColor: _isDark ? const Color(0xFF0B0F19) : ZevColors.white,
+          surfaceTintColor: Colors.transparent,
+          elevation: 0,
+          centerTitle: true,
+          leading: IconButton(
+            icon: Icon(
+              Icons.arrow_back_ios_new_rounded,
+              color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
+              size: 20,
+            ),
+            onPressed: () {
+              if (Navigator.canPop(context)) {
+                Navigator.pop(context);
+              } else {
+                ZevWebRouter.navigateToTab(context, 1);
+              }
+            },
           ),
-          onPressed: () => Navigator.pop(context),
-        ),
         title: Text(
           'Hall of Fame & Coins',
           style: TextStyle(
@@ -540,7 +553,8 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> with SingleTicker
           ),
         ],
       ),
-    );
+    ),
+  );
   }
 
   void _handleBottomTab(int index) {

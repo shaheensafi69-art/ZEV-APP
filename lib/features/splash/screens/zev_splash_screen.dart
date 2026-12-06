@@ -1,7 +1,9 @@
 import 'dart:async';
-import 'package:flutter/foundation.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
 
 import '../../../core/services/auth_helper.dart';
 import '../../../core/services/auth_session_manager.dart';
@@ -152,13 +154,16 @@ class _ZevSplashScreenState extends State<ZevSplashScreen>
 
             final username = (prof?['username'] ?? '').toString().trim();
             final dob = (prof?['date_of_birth'] ?? '').toString().trim();
-            final status = (prof?['account_status'] ?? '').toString().trim().toLowerCase();
 
-            final bool isProfileIncomplete = prof == null ||
-                username.isEmpty ||
-                dob.isEmpty ||
-                username.startsWith('user_') ||
-                status == 'pending_profile';
+            final prefs = await SharedPreferences.getInstance();
+            final bool hasCompletedLocally =
+                prefs.getBool('profile_completed_${session.user.id}') ?? false;
+
+            // Incomplete ONLY if not completed locally AND (no profile, empty username, or raw temporary user_ with empty DOB)
+            final bool isProfileIncomplete = !hasCompletedLocally &&
+                (prof == null ||
+                    username.isEmpty ||
+                    (dob.isEmpty && username.startsWith('user_')));
 
             if (isProfileIncomplete) {
               targetScreen = GoogleProfileCompletionScreen(
@@ -166,43 +171,10 @@ class _ZevSplashScreenState extends State<ZevSplashScreen>
                 existingProfile: prof,
               );
             } else {
-              int initialTabIndex = 0;
-              if (kIsWeb) {
-                final path = Uri.base.path.toLowerCase();
-                final query = Uri.base.queryParameters;
-                if (path.contains('messages') ||
-                    path.contains('chat') ||
-                    path.contains('direct') ||
-                    query.containsKey('id') ||
-                    query.containsKey('conv') ||
-                    query.containsKey('user')) {
-                  initialTabIndex = 5;
-                } else if (path.contains('explore') || path.contains('search')) {
-                  initialTabIndex = 1;
-                } else if (path.contains('reels')) {
-                  initialTabIndex = 3;
-                } else if (path.contains('profile') || path.contains('@')) {
-                  initialTabIndex = 4;
-                } else if (path.contains('notifications')) {
-                  initialTabIndex = 6;
-                } else if (path.contains('ads') || path.contains('advertise')) {
-                  initialTabIndex = 7;
-                } else if (path.contains('creator') || path.contains('insights')) {
-                  initialTabIndex = 8;
-                } else if (path.contains('drafts') || path.contains('scheduled')) {
-                  initialTabIndex = 9;
-                } else if (path.contains('blue') || path.contains('verification')) {
-                  initialTabIndex = 10;
-                } else if (path.contains('settings') || path.contains('privacy')) {
-                  initialTabIndex = 11;
-                } else if (path.contains('activity') || path.contains('history')) {
-                  initialTabIndex = 12;
-                } else if (path.contains('security') || path.contains('2fa') || path.contains('mfa')) {
-                  initialTabIndex = 13;
-                } else if (path.contains('help') || path.contains('support')) {
-                  initialTabIndex = 14;
-                }
+              if (!hasCompletedLocally) {
+                await prefs.setBool('profile_completed_${session.user.id}', true);
               }
+              int initialTabIndex = 0;
               targetScreen = ZevMainLayout(initialIndex: initialTabIndex);
               unawaited(AuthHelper.syncZevFcmToken(session.user.id));
             }
@@ -216,6 +188,7 @@ class _ZevSplashScreenState extends State<ZevSplashScreen>
     if (!mounted) return;
     Navigator.of(context).pushReplacement(
       PageRouteBuilder(
+        settings: const RouteSettings(name: '/'),
         transitionDuration: const Duration(milliseconds: 650),
         pageBuilder: (context, anim, secAnim) => targetScreen,
         transitionsBuilder: (context, animation, secAnim, child) {

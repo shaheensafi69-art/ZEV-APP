@@ -6,6 +6,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/services/notification_service.dart';
 import '../../../core/theme/zev_theme.dart';
+import '../../../core/widgets/zev_web_shell.dart';
+import '../../../core/navigation/zev_web_router.dart';
 
 /// Light Clearmorphic Notification Preferences Screen synced directly with
 /// PostgreSQL `notification_preferences` (plus local SharedPreferences cache).
@@ -16,6 +18,7 @@ class NotificationSettingsScreen extends StatefulWidget {
     return Navigator.push(
       context,
       MaterialPageRoute(
+        settings: const RouteSettings(name: '/settings/notifications'),
         builder: (_) => const NotificationSettingsScreen(),
       ),
     );
@@ -291,20 +294,28 @@ class _NotificationSettingsScreenState
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final masterActive = _pushEnabled && !_pauseAll;
 
-    return Scaffold(
-      backgroundColor: isDark ? const Color(0xFF0B0F19) : ZevColors.softSurface,
-      appBar: AppBar(
-        backgroundColor: isDark ? const Color(0xFF131927) : Colors.white,
-        elevation: 0,
-        surfaceTintColor: Colors.transparent,
-        leading: IconButton(
-          icon: Icon(
-            Icons.arrow_back_ios_new_rounded,
-            color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
-            size: 20,
+    return ZevWebShell(
+      activeIndex: 11,
+      child: Scaffold(
+        backgroundColor: isDark ? const Color(0xFF0B0F19) : ZevColors.softSurface,
+        appBar: AppBar(
+          backgroundColor: isDark ? const Color(0xFF131927) : Colors.white,
+          elevation: 0,
+          surfaceTintColor: Colors.transparent,
+          leading: IconButton(
+            icon: Icon(
+              Icons.arrow_back_ios_new_rounded,
+              color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
+              size: 20,
+            ),
+            onPressed: () {
+              if (Navigator.canPop(context)) {
+                Navigator.pop(context);
+              } else {
+                ZevWebRouter.navigateToTab(context, 11);
+              }
+            },
           ),
-          onPressed: () => Navigator.pop(context),
-        ),
         title: Text(
           'Notification Settings',
           style: TextStyle(
@@ -515,7 +526,8 @@ class _NotificationSettingsScreenState
                 ],
               ),
       ),
-    );
+    ),
+  );
   }
 
   Widget _buildPermissionWarningCard() {

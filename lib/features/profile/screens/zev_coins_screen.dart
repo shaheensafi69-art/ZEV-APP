@@ -22,6 +22,7 @@ class ZevCoinsScreen extends StatefulWidget {
     return Navigator.push(
       context,
       MaterialPageRoute(
+        settings: const RouteSettings(name: '/coins'),
         builder: (_) => ZevCoinsScreen(
           userProfile: userProfile,
           initialTabIndex: initialTab,

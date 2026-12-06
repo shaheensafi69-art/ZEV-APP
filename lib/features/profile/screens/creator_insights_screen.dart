@@ -7,6 +7,8 @@ import '../../../core/theme/zev_theme.dart';
 import '../../../core/services/theme_service.dart';
 import '../../../core/widgets/zev_cached_image.dart';
 import '../../../core/widgets/zev_video_thumbnail.dart';
+import '../../../core/widgets/zev_web_shell.dart';
+import '../../main_navigation/screens/zev_main_layout.dart';
 import '../../ads/screens/ads_manager_screen.dart';
 import '../../feed/screens/drafts_scheduled_screen.dart';
 import '../../feed/screens/post_detail_screen.dart';
@@ -30,6 +32,7 @@ class CreatorInsightsScreen extends StatefulWidget {
   }) {
     return Navigator.of(context).push(
       MaterialPageRoute(
+        settings: const RouteSettings(name: '/insights'),
         builder: (_) => CreatorInsightsScreen(userProfile: userProfile),
       ),
     );
@@ -206,23 +209,29 @@ class _CreatorInsightsScreenState extends State<CreatorInsightsScreen> {
     final isDesktop = MediaQuery.of(context).size.width >= 720;
 
     final isDark = _isDark;
-    return Scaffold(
+    return ZevWebShell(
+      activeIndex: 11,
+      child: Scaffold(
       backgroundColor: isDark ? const Color(0xFF0B0F19) : ZevColors.softSurface,
       appBar: AppBar(
         backgroundColor: isDark ? const Color(0xFF0B0F19) : ZevColors.white,
         elevation: 0,
         surfaceTintColor: Colors.transparent,
         automaticallyImplyLeading: false,
-        leading: Navigator.canPop(context)
-            ? IconButton(
-                icon: Icon(
-                  Icons.arrow_back_ios_new_rounded,
-                  color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
-                  size: 20,
-                ),
-                onPressed: () => Navigator.pop(context),
-              )
-            : null,
+        leading: IconButton(
+          icon: Icon(
+            Icons.arrow_back_ios_new_rounded,
+            color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
+            size: 20,
+          ),
+          onPressed: () {
+            if (Navigator.canPop(context)) {
+              Navigator.pop(context);
+            } else {
+              ZevMainLayout.switchToTab(context, 4);
+            }
+          },
+        ),
         title: Column(
           children: [
             Text(
@@ -287,7 +296,8 @@ class _CreatorInsightsScreenState extends State<CreatorInsightsScreen> {
           ),
         ),
       ),
-    );
+    ),
+  );
   }
 
   Widget _buildRangeSelector() {

@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../core/navigation/zev_web_router.dart';
 import '../../../core/theme/zev_theme.dart';
+import '../../../core/widgets/zev_web_shell.dart';
 import '../models/chat_conversation_item.dart';
 import '../services/chat_service.dart';
 import 'chat_conversation_screen.dart';
@@ -9,22 +11,23 @@ import 'chat_conversation_screen.dart';
 /// Screen displaying all archived conversations with quick unarchive options.
 class ArchivedChatsScreen extends StatefulWidget {
   final List<ChatConversationItem> archivedItems;
-  final VoidCallback onRefreshNeeded;
+  final VoidCallback? onRefreshNeeded;
 
   const ArchivedChatsScreen({
     super.key,
-    required this.archivedItems,
-    required this.onRefreshNeeded,
+    this.archivedItems = const [],
+    this.onRefreshNeeded,
   });
 
   static Future<void> open(
     BuildContext context, {
-    required List<ChatConversationItem> archivedItems,
-    required VoidCallback onRefreshNeeded,
+    List<ChatConversationItem> archivedItems = const [],
+    VoidCallback? onRefreshNeeded,
   }) {
     return Navigator.push(
       context,
       MaterialPageRoute(
+        settings: const RouteSettings(name: '/archived-chats'),
         builder: (_) => ArchivedChatsScreen(
           archivedItems: archivedItems,
           onRefreshNeeded: onRefreshNeeded,
@@ -39,11 +42,30 @@ class ArchivedChatsScreen extends StatefulWidget {
 
 class _ArchivedChatsScreenState extends State<ArchivedChatsScreen> {
   late List<ChatConversationItem> _items;
+  bool _isLoading = false;
 
   @override
   void initState() {
     super.initState();
     _items = List.from(widget.archivedItems);
+    if (_items.isEmpty) {
+      _loadArchived();
+    }
+  }
+
+  Future<void> _loadArchived() async {
+    setState(() => _isLoading = true);
+    try {
+      final snapshot = await ChatService.instance.fetchInbox();
+      if (mounted) {
+        setState(() {
+          _items = snapshot.conversations.where((c) => c.isArchived).toList();
+          _isLoading = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) setState(() => _isLoading = false);
+    }
   }
 
   Future<void> _unarchive(ChatConversationItem item) async {
@@ -53,7 +75,7 @@ class _ArchivedChatsScreenState extends State<ArchivedChatsScreen> {
     });
     await ChatService.instance
         .toggleArchiveConversation(item.conversationId, false);
-    widget.onRefreshNeeded();
+    widget.onRefreshNeeded?.call();
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -69,16 +91,32 @@ class _ArchivedChatsScreenState extends State<ArchivedChatsScreen> {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    return Scaffold(
-      backgroundColor:
-          isDark ? const Color(0xFF0A0F1D) : const Color(0xFFF8FAFC),
-      appBar: AppBar(
-        backgroundColor: isDark
-            ? const Color(0xFF0F172A).withValues(alpha: 0.95)
-            : Colors.white.withValues(alpha: 0.95),
-        elevation: 0,
-        centerTitle: false,
-        title: Row(
+    return ZevWebShell(
+      activeIndex: 5,
+      child: Scaffold(
+        backgroundColor:
+            isDark ? const Color(0xFF0A0F1D) : const Color(0xFFF8FAFC),
+        appBar: AppBar(
+          leading: IconButton(
+            icon: Icon(
+              Icons.arrow_back_ios_new_rounded,
+              color: isDark ? Colors.white : ZevColors.deepNavy,
+              size: 20,
+            ),
+            onPressed: () {
+              if (Navigator.canPop(context)) {
+                Navigator.pop(context);
+              } else {
+                ZevWebRouter.navigateToTab(context, 5);
+              }
+            },
+          ),
+          backgroundColor: isDark
+              ? const Color(0xFF0F172A).withValues(alpha: 0.95)
+              : Colors.white.withValues(alpha: 0.95),
+          elevation: 0,
+          centerTitle: false,
+          title: Row(
           children: [
             Text(
               'Archived Chats',
@@ -109,8 +147,10 @@ class _ArchivedChatsScreenState extends State<ArchivedChatsScreen> {
           ],
         ),
       ),
-      body: _items.isEmpty
-          ? Center(
+      body: _isLoading
+          ? const Center(child: CircularProgressIndicator())
+          : _items.isEmpty
+              ? Center(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -238,12 +278,13 @@ class _ArchivedChatsScreenState extends State<ArchivedChatsScreen> {
                         groupTitle: item.groupTitle,
                         groupAvatar: item.groupAvatar,
                       );
-                      widget.onRefreshNeeded();
+                      widget.onRefreshNeeded?.call();
                     },
                   ),
                 );
               },
             ),
+      ),
     );
   }
 }

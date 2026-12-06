@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../../core/navigation/zev_web_router.dart';
+import '../../../core/widgets/zev_web_shell.dart';
 import 'qr_login_screen.dart';
 
 class ActiveSessionsScreen extends StatefulWidget {
@@ -9,7 +11,10 @@ class ActiveSessionsScreen extends StatefulWidget {
   static Future<void> open(BuildContext context) {
     return Navigator.push(
       context,
-      MaterialPageRoute(builder: (_) => const ActiveSessionsScreen()),
+      MaterialPageRoute(
+        settings: const RouteSettings(name: '/active-sessions'),
+        builder: (_) => const ActiveSessionsScreen(),
+      ),
     );
   }
 
@@ -158,15 +163,23 @@ class _ActiveSessionsScreenState extends State<ActiveSessionsScreen> {
     final otherSessions = _sessions.skip(1).toList();
     final currentSession = _sessions.isNotEmpty ? _sessions.first : null;
 
-    return Scaffold(
-      backgroundColor: isDark ? const Color(0xFF0B0F19) : const Color(0xFFF8FAFC),
+    return ZevWebShell(
+      activeIndex: 13,
+      child: Scaffold(
+        backgroundColor: isDark ? const Color(0xFF0B0F19) : const Color(0xFFF8FAFC),
       appBar: AppBar(
         backgroundColor: isDark ? const Color(0xFF0B0F19) : Colors.white,
         elevation: 0,
         surfaceTintColor: Colors.transparent,
         leading: IconButton(
           icon: Icon(Icons.arrow_back_ios_new_rounded, color: isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A), size: 20),
-          onPressed: () => Navigator.pop(context),
+          onPressed: () {
+            if (Navigator.canPop(context)) {
+              Navigator.pop(context);
+            } else {
+              ZevWebRouter.navigateToTab(context, 13);
+            }
+          },
         ),
         title: Text(
           "Active Sessions & Devices",
@@ -340,6 +353,7 @@ class _ActiveSessionsScreenState extends State<ActiveSessionsScreen> {
                 ],
               ],
             ),
+      ),
     );
   }
 

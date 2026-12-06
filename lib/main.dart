@@ -1,9 +1,12 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'core/config/app_config.dart';
 import 'core/navigation/navigation_observer.dart';
+import 'core/navigation/url_strategy_helper.dart';
+import 'core/navigation/zev_web_router.dart';
 import 'core/services/admob_service.dart';
 import 'core/services/app_session_tracker_service.dart';
 import 'core/services/auth_helper.dart';
@@ -29,6 +32,7 @@ final GlobalKey<NavigatorState> appNavigatorKey = GlobalKey<NavigatorState>();
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  configureWebUrlStrategy();
 
   // High-performance image cache tuning for silky smooth 120 FPS scrolling
   PaintingBinding.instance.imageCache.maximumSizeBytes = 250 << 20; // 250 MB
@@ -166,9 +170,8 @@ class _ZevAppState extends State<ZevApp> with WidgetsBindingObserver {
           themeMode: ThemeService.instance.themeMode,
           locale: const Locale('en', 'US'),
           supportedLocales: const [Locale('en', 'US')],
-          onGenerateRoute: (settings) {
-            return MaterialPageRoute(builder: (_) => const ZevSplashScreen());
-          },
+          onGenerateRoute: ZevWebRouter.onGenerateRoute,
+          home: kIsWeb ? null : widget.home,
           builder: (context, child) {
             return Directionality(
               textDirection: TextDirection.ltr,
@@ -185,7 +188,6 @@ class _ZevAppState extends State<ZevApp> with WidgetsBindingObserver {
               ),
             );
           },
-          home: widget.home,
         );
       },
     );

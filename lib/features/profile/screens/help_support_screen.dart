@@ -4,6 +4,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/services/telegram_notification_service.dart';
+import '../../../core/widgets/zev_web_shell.dart';
+import '../../../core/navigation/zev_web_router.dart';
 import '../widgets/appeal_restriction_sheet.dart';
 
 /// Flagship Instagram-Grade Help & Support Hub for ZEV.
@@ -20,7 +22,10 @@ class HelpSupportScreen extends StatefulWidget {
   static Future<void> open(BuildContext context) {
     return Navigator.push(
       context,
-      MaterialPageRoute(builder: (_) => const HelpSupportScreen()),
+      MaterialPageRoute(
+        settings: const RouteSettings(name: '/help'),
+        builder: (_) => const HelpSupportScreen(),
+      ),
     );
   }
 
@@ -728,23 +733,29 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
     final isDesktop = MediaQuery.of(context).size.width >= 720;
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    return Scaffold(
-      backgroundColor: isDark ? const Color(0xFF0B0F19) : const Color(0xFFF8FAFC),
-      appBar: AppBar(
-        backgroundColor: isDark ? const Color(0xFF131927) : Colors.white,
-        elevation: 0,
-        surfaceTintColor: Colors.transparent,
-        automaticallyImplyLeading: false,
-        leading: Navigator.canPop(context)
-            ? IconButton(
-                icon: Icon(
-                  Icons.arrow_back_ios_new_rounded,
-                  color: isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A),
-                  size: 20,
-                ),
-                onPressed: () => Navigator.pop(context),
-              )
-            : null,
+    return ZevWebShell(
+      activeIndex: 14,
+      child: Scaffold(
+        backgroundColor: isDark ? const Color(0xFF0B0F19) : const Color(0xFFF8FAFC),
+        appBar: AppBar(
+          backgroundColor: isDark ? const Color(0xFF131927) : Colors.white,
+          elevation: 0,
+          surfaceTintColor: Colors.transparent,
+          automaticallyImplyLeading: false,
+          leading: IconButton(
+            icon: Icon(
+              Icons.arrow_back_ios_new_rounded,
+              color: isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A),
+              size: 20,
+            ),
+            onPressed: () {
+              if (Navigator.canPop(context)) {
+                Navigator.pop(context);
+              } else {
+                ZevWebRouter.navigateToTab(context, 14);
+              }
+            },
+          ),
         title: Text(
           "Help & Support",
           style: TextStyle(
@@ -1208,7 +1219,8 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
           ),
         ),
       ),
-    );
+    ),
+  );
   }
 
   Widget _buildSectionHeader(String title) {

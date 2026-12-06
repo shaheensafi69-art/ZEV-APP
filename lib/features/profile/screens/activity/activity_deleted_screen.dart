@@ -6,6 +6,8 @@ import '../../../../core/services/content_deletion_service.dart';
 import '../../../../core/theme/zev_theme.dart';
 import '../../../../core/widgets/zev_cached_image.dart';
 import '../../../../core/widgets/zev_video_thumbnail.dart';
+import '../../../../core/widgets/zev_web_shell.dart';
+import '../../../../core/navigation/zev_web_router.dart';
 
 /// Instagram-Grade Recently Deleted Media Screen for ZEV.
 /// Displays soft-deleted posts, reels, and stories with 30-day recovery countdown,
@@ -17,6 +19,7 @@ class ActivityDeletedScreen extends StatefulWidget {
     return Navigator.push(
       context,
       MaterialPageRoute(
+        settings: const RouteSettings(name: '/activity/deleted'),
         builder: (_) => const ActivityDeletedScreen(),
       ),
     );
@@ -484,21 +487,29 @@ class _ActivityDeletedScreenState extends State<ActivityDeletedScreen>
         _deletedPosts.length + _deletedReels.length + _deletedStories.length;
     final items = _activeItems();
 
-    return Scaffold(
-      backgroundColor:
-          _isDark ? const Color(0xFF0B0F19) : ZevColors.softSurface,
-      appBar: AppBar(
-        backgroundColor: _isDark ? const Color(0xFF0B0F19) : ZevColors.white,
-        elevation: 0,
-        surfaceTintColor: Colors.transparent,
-        leading: IconButton(
-          icon: Icon(
-            Icons.arrow_back_ios_new_rounded,
-            color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
-            size: 20,
+    return ZevWebShell(
+      activeIndex: 12,
+      child: Scaffold(
+        backgroundColor:
+            _isDark ? const Color(0xFF0B0F19) : ZevColors.softSurface,
+        appBar: AppBar(
+          backgroundColor: _isDark ? const Color(0xFF0B0F19) : ZevColors.white,
+          elevation: 0,
+          surfaceTintColor: Colors.transparent,
+          leading: IconButton(
+            icon: Icon(
+              Icons.arrow_back_ios_new_rounded,
+              color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
+              size: 20,
+            ),
+            onPressed: () {
+              if (Navigator.canPop(context)) {
+                Navigator.pop(context);
+              } else {
+                ZevWebRouter.navigateToTab(context, 12);
+              }
+            },
           ),
-          onPressed: () => Navigator.pop(context),
-        ),
         title: Column(
           children: [
             Text(
@@ -622,7 +633,8 @@ class _ActivityDeletedScreenState extends State<ActivityDeletedScreen>
           ],
         ),
       ),
-    );
+    ),
+  );
   }
 
   Widget _buildTabPill(int index, String label) {

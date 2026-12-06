@@ -4,6 +4,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../../core/services/zev_text_scale_service.dart';
 import '../../../../core/theme/zev_theme.dart';
+import '../../../../core/widgets/zev_web_shell.dart';
+import '../../../../core/navigation/zev_web_router.dart';
 import '../../../feed/screens/post_detail_screen.dart';
 import '../../../reels/models/reel_item.dart';
 import '../../../reels/services/reel_video_cache_manager.dart';
@@ -19,6 +21,7 @@ class ActivityCommentsScreen extends StatefulWidget {
     return Navigator.push(
       context,
       MaterialPageRoute(
+        settings: const RouteSettings(name: '/activity/comments'),
         builder: (_) => const ActivityCommentsScreen(),
       ),
     );
@@ -319,9 +322,11 @@ class _ActivityCommentsScreenState extends State<ActivityCommentsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor:
-          _isDark ? const Color(0xFF0B0F19) : ZevColors.softSurface,
+    return ZevWebShell(
+      activeIndex: 12,
+      child: Scaffold(
+        backgroundColor:
+            _isDark ? const Color(0xFF0B0F19) : ZevColors.softSurface,
       appBar: AppBar(
         backgroundColor: _isDark ? const Color(0xFF0B0F19) : ZevColors.white,
         elevation: 0,
@@ -332,7 +337,13 @@ class _ActivityCommentsScreenState extends State<ActivityCommentsScreen> {
             color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
             size: 20,
           ),
-          onPressed: () => Navigator.pop(context),
+          onPressed: () {
+            if (Navigator.canPop(context)) {
+              Navigator.pop(context);
+            } else {
+              ZevWebRouter.navigateToTab(context, 12);
+            }
+          },
         ),
         title: Column(
           children: [
@@ -378,7 +389,8 @@ class _ActivityCommentsScreenState extends State<ActivityCommentsScreen> {
                     ),
                   ),
       ),
-    );
+    ),
+  );
   }
 
   Widget _buildCommentCard(Map<String, dynamic> item) {

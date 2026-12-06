@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/services/mfa_service.dart';
 import '../../../core/services/passkey_auth_service.dart';
+import '../../../core/widgets/zev_web_shell.dart';
+import '../../main_navigation/screens/zev_main_layout.dart';
 
 /// Full Dedicated Screen for Security & Two-Factor Authentication on ZEV.
 /// Allows users to enroll or unenroll TOTP Authenticator apps (Google Authenticator,
@@ -13,7 +15,10 @@ class MfaSettingsScreen extends StatefulWidget {
   static Future<void> open(BuildContext context) {
     return Navigator.push(
       context,
-      MaterialPageRoute(builder: (_) => const MfaSettingsScreen()),
+      MaterialPageRoute(
+        settings: const RouteSettings(name: '/security/2fa'),
+        builder: (_) => const MfaSettingsScreen(),
+      ),
     );
   }
 
@@ -332,35 +337,41 @@ class _MfaSettingsScreenState extends State<MfaSettingsScreen> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final isDesktop = MediaQuery.of(context).size.width >= 720;
 
-    return Scaffold(
-      backgroundColor: isDark ? const Color(0xFF0B0F19) : const Color(0xFFF8FAFC),
-      appBar: AppBar(
-        backgroundColor: isDark ? const Color(0xFF0B0F19) : Colors.white,
-        elevation: 0,
-        surfaceTintColor: Colors.transparent,
-        automaticallyImplyLeading: false,
-        leading: Navigator.canPop(context)
-            ? IconButton(
-                icon: Icon(
-                  Icons.arrow_back_ios_new_rounded,
-                  color: isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A),
-                  size: 20,
-                ),
-                onPressed: () => Navigator.pop(context),
-              )
-            : null,
-        title: Text(
-          "Two-Factor Authentication",
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.w900,
-            color: isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A),
-            letterSpacing: -0.3,
+    return ZevWebShell(
+      activeIndex: 13,
+      child: Scaffold(
+        backgroundColor: isDark ? const Color(0xFF0B0F19) : const Color(0xFFF8FAFC),
+        appBar: AppBar(
+          backgroundColor: isDark ? const Color(0xFF0B0F19) : Colors.white,
+          elevation: 0,
+          surfaceTintColor: Colors.transparent,
+          automaticallyImplyLeading: false,
+          leading: IconButton(
+            icon: Icon(
+              Icons.arrow_back_ios_new_rounded,
+              color: isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A),
+              size: 20,
+            ),
+            onPressed: () {
+              if (Navigator.canPop(context)) {
+                Navigator.pop(context);
+              } else {
+                ZevMainLayout.switchToTab(context, 13);
+              }
+            },
           ),
+          title: Text(
+            "Two-Factor Authentication",
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w900,
+              color: isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A),
+              letterSpacing: -0.3,
+            ),
+          ),
+          centerTitle: true,
         ),
-        centerTitle: true,
-      ),
-      body: SafeArea(
+        body: SafeArea(
         child: Center(
           child: ConstrainedBox(
             constraints: BoxConstraints(
@@ -1129,6 +1140,7 @@ class _MfaSettingsScreenState extends State<MfaSettingsScreen> {
                   ),
           ),
         ),
+      ),
       ),
     );
   }

@@ -12,8 +12,9 @@ import '../../../core/theme/zev_theme.dart';
 import '../../../core/utils/time_ago.dart';
 import '../../../core/widgets/zev_cached_image.dart';
 import '../../../core/widgets/zev_skeleton.dart';
-import '../../main_navigation/screens/zev_main_layout.dart';
-import '../../main_navigation/widgets/zev_desktop_sidebar.dart';
+import '../../../core/widgets/zev_web_shell.dart';
+import '../../../core/navigation/zev_web_router.dart';
+
 import '../../profile/screens/profile_screen.dart';
 import 'live_room_screen.dart';
 
@@ -25,7 +26,10 @@ class LiveRoomsScreen extends StatefulWidget {
 
   static Future<void> open(BuildContext context) {
     return Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => const LiveRoomsScreen()),
+      MaterialPageRoute(
+        settings: const RouteSettings(name: '/live'),
+        builder: (_) => const LiveRoomsScreen(),
+      ),
     );
   }
 
@@ -587,7 +591,13 @@ class _LiveRoomsScreenState extends State<LiveRoomsScreen> {
             color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
             size: 20,
           ),
-          onPressed: () => Navigator.pop(context),
+          onPressed: () {
+            if (Navigator.canPop(context)) {
+              Navigator.pop(context);
+            } else {
+              ZevWebRouter.navigateToTab(context, 0);
+            }
+          },
         ),
         title: Text(
           'ZEV Live Rooms',
@@ -860,34 +870,9 @@ class _LiveRoomsScreenState extends State<LiveRoomsScreen> {
   ),
 );
 
-    if (!isDesktop) {
-      return mainScaffold;
-    }
-
-    return Scaffold(
-      backgroundColor: _isDark ? const Color(0xFF0B0F19) : const Color(0xFFF1F5F9),
-      body: Row(
-        children: [
-          ZevDesktopSidebar(
-            activeIndex: 1,
-            isExpanded: screenWidth >= 960,
-            onTabSelected: (idx) {
-              if (Navigator.canPop(context)) {
-                Navigator.of(context).pop();
-                ZevMainLayout.switchTab(idx);
-              } else {
-                Navigator.of(context).pushAndRemoveUntil(
-                  MaterialPageRoute(
-                    builder: (_) => ZevMainLayout(initialIndex: idx),
-                  ),
-                  (route) => false,
-                );
-              }
-            },
-          ),
-          Expanded(child: mainScaffold),
-        ],
-      ),
+    return ZevWebShell(
+      activeIndex: 18,
+      child: mainScaffold,
     );
   }
 

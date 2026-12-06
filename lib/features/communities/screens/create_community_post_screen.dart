@@ -4,6 +4,8 @@ import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/services/cloudflare_storage_service.dart';
+import '../../../core/widgets/zev_web_shell.dart';
+import '../../main_navigation/screens/zev_main_layout.dart';
 
 class CreateCommunityPostScreen extends StatefulWidget {
   final String communityId;
@@ -26,6 +28,7 @@ class CreateCommunityPostScreen extends StatefulWidget {
     return Navigator.push<bool>(
       context,
       MaterialPageRoute(
+        settings: RouteSettings(name: '/communities/$communityId/create-post'),
         builder: (_) => CreateCommunityPostScreen(
           communityId: communityId,
           communityName: communityName,
@@ -144,7 +147,9 @@ class _CreateCommunityPostScreenState extends State<CreateCommunityPostScreen> {
     final isQ = _postType == 'question';
     final isReel = _postType == 'reel';
 
-    return Scaffold(
+    return ZevWebShell(
+      activeIndex: 16,
+      child: Scaffold(
       backgroundColor: _isDark ? const Color(0xFF0B0F19) : const Color(0xFFF8FAFC),
       appBar: AppBar(
         backgroundColor: _isDark ? const Color(0xFF0B0F19) : Colors.white,
@@ -152,7 +157,13 @@ class _CreateCommunityPostScreenState extends State<CreateCommunityPostScreen> {
         surfaceTintColor: Colors.transparent,
         leading: IconButton(
           icon: Icon(Icons.close_rounded, color: _isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A)),
-          onPressed: () => Navigator.pop(context),
+          onPressed: () {
+            if (Navigator.canPop(context)) {
+              Navigator.pop(context);
+            } else {
+              ZevMainLayout.switchToTab(context, 16);
+            }
+          },
         ),
         title: Text(
           isReel
@@ -311,7 +322,8 @@ class _CreateCommunityPostScreenState extends State<CreateCommunityPostScreen> {
           ),
         ],
       ),
-    );
+    ),
+  );
   }
 
   Widget _buildTypeChip(String type, String label, IconData icon) {

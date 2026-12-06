@@ -15,6 +15,8 @@ import '../../../core/services/user_presence_service.dart';
 import '../../../core/services/zev_security_lock_service.dart';
 import '../../../core/theme/zev_theme.dart';
 import '../../../core/widgets/zev_cached_image.dart';
+import '../../../core/widgets/zev_web_shell.dart';
+import '../../../core/navigation/zev_web_router.dart';
 import '../widgets/appeal_restriction_sheet.dart';
 import 'mfa_settings_screen.dart';
 
@@ -27,18 +29,19 @@ class PrivacySecurityScreen extends StatefulWidget {
 
   const PrivacySecurityScreen({
     super.key,
-    required this.profile,
+    this.profile = const {},
     this.onProfileUpdated,
   });
 
   static Future<void> open(
     BuildContext context, {
-    required Map<String, dynamic> profile,
+    Map<String, dynamic> profile = const {},
     ValueChanged<Map<String, dynamic>>? onProfileUpdated,
   }) {
     return Navigator.push(
       context,
       MaterialPageRoute(
+        settings: const RouteSettings(name: '/settings/privacy'),
         builder: (_) => PrivacySecurityScreen(
           profile: profile,
           onProfileUpdated: onProfileUpdated,
@@ -2375,20 +2378,28 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    return Scaffold(
-      backgroundColor: isDark ? const Color(0xFF0B0F19) : ZevColors.softSurface,
-      appBar: AppBar(
-        backgroundColor: isDark ? const Color(0xFF131927) : ZevColors.white,
-        elevation: 0,
-        surfaceTintColor: Colors.transparent,
-        leading: IconButton(
-          icon: Icon(
-            Icons.arrow_back_ios_new_rounded,
-            color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
-            size: 20,
+    return ZevWebShell(
+      activeIndex: 11,
+      child: Scaffold(
+        backgroundColor: isDark ? const Color(0xFF0B0F19) : ZevColors.softSurface,
+        appBar: AppBar(
+          backgroundColor: isDark ? const Color(0xFF131927) : ZevColors.white,
+          elevation: 0,
+          surfaceTintColor: Colors.transparent,
+          leading: IconButton(
+            icon: Icon(
+              Icons.arrow_back_ios_new_rounded,
+              color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
+              size: 20,
+            ),
+            onPressed: () {
+              if (Navigator.canPop(context)) {
+                Navigator.pop(context);
+              } else {
+                ZevWebRouter.navigateToTab(context, 11);
+              }
+            },
           ),
-          onPressed: () => Navigator.pop(context),
-        ),
         title: Text(
           "Account Privacy & Security",
           style: TextStyle(
@@ -2764,8 +2775,9 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
           ],
         ),
       ),
-    );
-  }
+    ),
+  );
+}
 
   Widget _buildSectionHeader(String title) {
     return Padding(

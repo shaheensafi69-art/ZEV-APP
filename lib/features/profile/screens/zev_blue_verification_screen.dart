@@ -9,6 +9,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/services/cloudflare_storage_service.dart';
 import '../../../core/services/telegram_notification_service.dart';
 import '../../../core/theme/zev_theme.dart';
+import '../../../core/widgets/zev_web_shell.dart';
+import '../../../core/navigation/zev_web_router.dart';
 import 'professional_account_setup_screen.dart';
 
 /// Flagship ZEV Verification & Notability Portal.
@@ -21,16 +23,17 @@ class ZevBlueVerificationScreen extends StatefulWidget {
 
   const ZevBlueVerificationScreen({
     super.key,
-    required this.userProfile,
+    this.userProfile = const {},
   });
 
   static Future<void> open(
     BuildContext context, {
-    required Map<String, dynamic> userProfile,
+    Map<String, dynamic> userProfile = const {},
   }) {
     return Navigator.push(
       context,
       MaterialPageRoute(
+        settings: const RouteSettings(name: '/settings/verification'),
         builder: (_) => ZevBlueVerificationScreen(userProfile: userProfile),
       ),
     );
@@ -521,20 +524,28 @@ class _ZevBlueVerificationScreenState extends State<ZevBlueVerificationScreen>
         "${widget.userProfile['first_name'] ?? ''} ${_profileLastName()}".trim();
     final isDesktop = MediaQuery.of(context).size.width >= 720;
 
-    return Scaffold(
-      backgroundColor: _isDark ? const Color(0xFF0B0F19) : ZevColors.softSurface,
-      appBar: AppBar(
-        backgroundColor: _isDark ? const Color(0xFF0B0F19) : Colors.white,
-        elevation: 0,
-        surfaceTintColor: Colors.transparent,
-        leading: IconButton(
-          icon: Icon(
-            Icons.arrow_back_ios_new_rounded,
-            color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
-            size: 20,
+    return ZevWebShell(
+      activeIndex: 11,
+      child: Scaffold(
+        backgroundColor: _isDark ? const Color(0xFF0B0F19) : ZevColors.softSurface,
+        appBar: AppBar(
+          backgroundColor: _isDark ? const Color(0xFF0B0F19) : Colors.white,
+          elevation: 0,
+          surfaceTintColor: Colors.transparent,
+          leading: IconButton(
+            icon: Icon(
+              Icons.arrow_back_ios_new_rounded,
+              color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
+              size: 20,
+            ),
+            onPressed: () {
+              if (Navigator.canPop(context)) {
+                Navigator.pop(context);
+              } else {
+                ZevWebRouter.navigateToTab(context, 11);
+              }
+            },
           ),
-          onPressed: () => Navigator.pop(context),
-        ),
         title: Text(
           "ZEV Verification Portal",
           style: TextStyle(
@@ -564,7 +575,8 @@ class _ZevBlueVerificationScreenState extends State<ZevBlueVerificationScreen>
           ),
         ),
       ),
-    );
+    ),
+  );
   }
 
   String _profileLastName() => (widget.userProfile['last_name'] ?? '').toString();

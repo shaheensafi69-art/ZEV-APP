@@ -24,6 +24,8 @@ class ZevTextField extends StatefulWidget {
   final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onSubmitted;
   final FocusNode? focusNode;
+  final Color? borderColor;
+  final Color? focusedBorderColor;
 
   const ZevTextField({
     super.key,
@@ -45,6 +47,8 @@ class ZevTextField extends StatefulWidget {
     this.onChanged,
     this.onSubmitted,
     this.focusNode,
+    this.borderColor,
+    this.focusedBorderColor,
   });
 
   @override
@@ -157,15 +161,17 @@ class _ZevTextFieldState extends State<ZevTextField> {
                 : (isDark ? const Color(0xFF1A2234) : ZevColors.softSurface),
             borderRadius: BorderRadius.circular(14),
             border: Border.all(
-              color: _isFocused
-                  ? ZevColors.primaryBlue
-                  : (isDark ? const Color(0xFF1E293B) : ZevColors.border),
-              width: _isFocused ? 1.8 : 1.2,
+              color: widget.borderColor ??
+                  (_isFocused
+                      ? (widget.focusedBorderColor ?? ZevColors.primaryBlue)
+                      : (isDark ? const Color(0xFF1E293B) : ZevColors.border)),
+              width: (_isFocused || widget.borderColor != null) ? 1.8 : 1.2,
             ),
-            boxShadow: _isFocused
+            boxShadow: (_isFocused || widget.borderColor != null)
                 ? [
                     BoxShadow(
-                      color: ZevColors.primaryBlue.withValues(alpha: isDark ? 0.30 : 0.20),
+                      color: (widget.borderColor ?? ZevColors.primaryBlue)
+                          .withValues(alpha: isDark ? 0.30 : 0.20),
                       blurRadius: 12,
                       offset: const Offset(0, 3),
                     ),

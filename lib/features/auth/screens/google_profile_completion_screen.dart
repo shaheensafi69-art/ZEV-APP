@@ -6,11 +6,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/services/auth_helper.dart';
 import '../../../core/services/auth_session_manager.dart';
 import '../../../core/services/cloudflare_storage_service.dart';
+import '../../../core/services/geo_ip_service.dart';
 import '../../../core/services/multi_account_service.dart';
 import '../../../core/theme/zev_theme.dart';
 import '../../../core/widgets/zev_country_picker.dart';
@@ -56,11 +58,15 @@ class _GoogleProfileCompletionScreenState
   Uint8List? _customAvatarBytes;
   DateTime? _dob;
   String _selectedCountry = 'United States';
+  bool _isDetectingCountry = false;
+  bool _isCountryAutoDetected = false;
 
   bool _isCheckingUsername = false;
   bool? _isUsernameAvailable;
   String? _usernameError;
   Timer? _usernameDebounce;
+  List<String> _suggestedUsernames = [];
+  bool _isLoadingSuggestions = false;
 
   bool _isLoading = false;
   String? _errorMsg;
@@ -134,9 +140,11 @@ class _GoogleProfileCompletionScreenState
 
     _usernameCtrl.addListener(_onUsernameChanged);
 
-    // Initial check for pre-filled username
+    // Initial check for pre-filled username, country IP detection & suggestions
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      _detectCountryFromIp();
       _checkUsernameAvailability(_usernameCtrl.text.trim());
+      _generateSuggestions();
     });
   }
 
@@ -179,6 +187,98 @@ class _GoogleProfileCompletionScreenState
     });
   }
 
+  Future<void> _detectCountryFromIp() async {
+    final existingCountry = widget.existingProfile?['country']?.toString() ?? '';
+    if (existingCountry.isNotEmpty) return;
+
+    setState(() => _isDetectingCountry = true);
+    try {
+      final detected = await GeoIpService.instance.detectCountry();
+      if (mounted) {
+        setState(() {
+          _selectedCountry = detected.name;
+          _isCountryAutoDetected = true;
+          _isDetectingCountry = false;
+          if (_phoneCtrl.text.trim().isEmpty && detected.dial.isNotEmpty) {
+            _phoneCtrl.text = '${detected.dial} ';
+          }
+        });
+      }
+    } catch (e) {
+      debugPrint("IP Country detection notice: $e");
+      if (mounted) {
+        setState(() => _isDetectingCountry = false);
+      }
+    }
+  }
+
+  Future<void> _generateSuggestions() async {
+    final first = _firstNameCtrl.text.trim().toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
+    final last = _lastNameCtrl.text.trim().toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
+    final emailPrefix = (widget.user.email ?? '')
+        .split('@')
+        .first
+        .replaceAll(RegExp(r'[^a-z0-9_]'), '_')
+        .toLowerCase();
+
+    final candidates = <String>{};
+    if (first.isNotEmpty && last.isNotEmpty) {
+      candidates.add('${first}_$last');
+      candidates.add('$first.$last');
+      candidates.add('$first$last');
+      candidates.add('${first}_${last[0]}');
+      candidates.add('${first[0]}_$last');
+    } else if (first.isNotEmpty) {
+      candidates.add('${first}_zev');
+      candidates.add('${first}99');
+    }
+
+    if (emailPrefix.isNotEmpty) {
+      candidates.add(emailPrefix);
+      candidates.add('${emailPrefix}_official');
+      candidates.add('${emailPrefix}1');
+    }
+
+    final current = _usernameCtrl.text.trim().toLowerCase();
+    final validCandidates = candidates
+        .where((c) => c.length >= 3 && c != current && RegExp(r'^[a-z0-9_.]+$').hasMatch(c))
+        .take(8)
+        .toList();
+
+    if (validCandidates.isEmpty) return;
+
+    setState(() => _isLoadingSuggestions = true);
+    try {
+      final res = await supabase
+          .from('profiles')
+          .select('username')
+          .inFilter('username', validCandidates);
+
+      final taken = (res as List)
+          .map((r) => r['username']?.toString().toLowerCase())
+          .toSet();
+
+      final available = validCandidates
+          .where((c) => !taken.contains(c.toLowerCase()))
+          .take(4)
+          .toList();
+
+      if (mounted) {
+        setState(() {
+          _suggestedUsernames = available;
+          _isLoadingSuggestions = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _suggestedUsernames = validCandidates.take(4).toList();
+          _isLoadingSuggestions = false;
+        });
+      }
+    }
+  }
+
   Future<void> _checkUsernameAvailability(String username) async {
     final clean = username.trim().toLowerCase();
     if (clean.length < 3) return;
@@ -197,11 +297,15 @@ class _GoogleProfileCompletionScreenState
           .maybeSingle();
 
       if (mounted) {
+        final isTaken = res != null;
         setState(() {
           _isCheckingUsername = false;
-          _isUsernameAvailable = res == null;
-          _usernameError = res != null ? "This @username is already taken" : null;
+          _isUsernameAvailable = !isTaken;
+          _usernameError = isTaken ? "This @username is already taken" : null;
         });
+        if (isTaken && _suggestedUsernames.isEmpty) {
+          _generateSuggestions();
+        }
       }
     } catch (_) {
       if (mounted) {
@@ -319,7 +423,7 @@ class _GoogleProfileCompletionScreenState
             path: fileName,
             bytes: _customAvatarBytes,
             file: kIsWeb ? null : _customAvatarFile,
-          );
+          ).timeout(const Duration(seconds: 15));
         } catch (uploadErr) {
           debugPrint("Custom avatar upload notice: $uploadErr");
         }
@@ -327,9 +431,7 @@ class _GoogleProfileCompletionScreenState
 
       final dobString = DateFormat('yyyy-MM-dd').format(_dob!);
 
-      // 2. Upsert completed profile
-      await supabase.from('profiles').upsert({
-        'id': widget.user.id,
+      final profilePayload = {
         'email': widget.user.email ?? '',
         'first_name': firstName,
         'last_name': lastName,
@@ -342,13 +444,40 @@ class _GoogleProfileCompletionScreenState
         'is_phone_hidden': false,
         'is_dob_hidden': false,
         'updated_at': DateTime.now().toIso8601String(),
-      });
+      };
 
-      // 3. Mark user logged in locally and sync FCM
+      // 2. Try direct update first (safe with Postgres column triggers), fallback to upsert
+      try {
+        await supabase
+            .from('profiles')
+            .update(profilePayload)
+            .eq('id', widget.user.id)
+            .timeout(const Duration(seconds: 10));
+      } catch (updateErr) {
+        debugPrint("Update attempt notice: $updateErr, trying upsert fallback");
+        await supabase
+            .from('profiles')
+            .upsert({
+              'id': widget.user.id,
+              ...profilePayload,
+            })
+            .timeout(const Duration(seconds: 10));
+      }
+
+      // 3. Mark profile completed locally to prevent any startup loops
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setBool('profile_completed_${widget.user.id}', true);
+      } catch (prefErr) {
+        debugPrint("Local preference save notice: $prefErr");
+      }
+
+      // 4. Mark user logged in locally and sync FCM
       await AuthHelper.markUserLoggedIn(
         userId: widget.user.id,
         role: 'user',
-      );
+      ).timeout(const Duration(seconds: 6));
+
       unawaited(
         AuthSessionManager.instance.recordSecurityEvent(
           userId: widget.user.id,
@@ -356,7 +485,7 @@ class _GoogleProfileCompletionScreenState
         ),
       );
 
-      // 4. Save into multi-account manager
+      // 5. Save into multi-account manager
       await MultiAccountService.saveCurrentAccount(
         overrideUsername: username,
         overrideFullName: '$firstName $lastName'.trim(),
@@ -383,11 +512,23 @@ class _GoogleProfileCompletionScreenState
         (route) => false,
       );
     } catch (e) {
+      debugPrint("Profile submit error: $e");
       if (mounted) {
         setState(() {
-          _isLoading = false;
           _errorMsg = e.toString().replaceFirst('Exception: ', '');
         });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(_errorMsg ?? "An error occurred. Please try again."),
+            backgroundColor: const Color(0xFFDC2626),
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
       }
     }
   }
@@ -609,66 +750,209 @@ class _GoogleProfileCompletionScreenState
                   const SizedBox(height: 18),
 
                   // 4. Unique Username
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      ZevTextField(
-                        label: "Choose Username (@)",
-                        hint: "username",
-                        controller: _usernameCtrl,
-                        prefixIcon: Icons.alternate_email_rounded,
-                        suffixIcon: _isCheckingUsername
-                            ? const Padding(
-                                padding: EdgeInsets.all(12.0),
-                                child: SizedBox(
-                                  width: 16,
-                                  height: 16,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    color: ZevColors.primaryBlue,
-                                  ),
-                                ),
-                              )
-                            : (_isUsernameAvailable != null
-                                ? Icon(
-                                    _isUsernameAvailable!
-                                        ? Icons.check_circle_rounded
-                                        : Icons.cancel_rounded,
-                                    color: _isUsernameAvailable!
-                                        ? const Color(0xFF10B981)
-                                        : const Color(0xFFDC2626),
-                                    size: 20,
+                  Builder(
+                    builder: (context) {
+                      Color? usernameBorderColor;
+                      Color? usernameFocusedBorderColor;
+                      if (_usernameError != null || _isUsernameAvailable == false) {
+                        usernameBorderColor = const Color(0xFFDC2626);
+                        usernameFocusedBorderColor = const Color(0xFFDC2626);
+                      } else if (_isUsernameAvailable == true && _usernameCtrl.text.trim().length >= 3) {
+                        usernameBorderColor = const Color(0xFF10B981);
+                        usernameFocusedBorderColor = const Color(0xFF10B981);
+                      }
+
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          ZevTextField(
+                            label: "Choose Username (@)",
+                            hint: "username",
+                            controller: _usernameCtrl,
+                            prefixIcon: Icons.alternate_email_rounded,
+                            borderColor: usernameBorderColor,
+                            focusedBorderColor: usernameFocusedBorderColor,
+                            suffixIcon: _isCheckingUsername
+                                ? const Padding(
+                                    padding: EdgeInsets.all(12.0),
+                                    child: SizedBox(
+                                      width: 16,
+                                      height: 16,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: ZevColors.primaryBlue,
+                                      ),
+                                    ),
                                   )
-                                : null),
-                      ),
-                      if (_usernameError != null) ...[
-                        const SizedBox(height: 4),
-                        Padding(
-                          padding: const EdgeInsets.only(left: 4),
-                          child: Text(
-                            _usernameError!,
-                            style: const TextStyle(
-                              color: Color(0xFFDC2626),
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w600,
-                            ),
+                                : (_isUsernameAvailable != null
+                                    ? Icon(
+                                        _isUsernameAvailable!
+                                            ? Icons.check_circle_rounded
+                                            : Icons.cancel_rounded,
+                                        color: _isUsernameAvailable!
+                                            ? const Color(0xFF10B981)
+                                            : const Color(0xFFDC2626),
+                                        size: 20,
+                                      )
+                                    : null),
                           ),
-                        ),
-                      ] else if (_isUsernameAvailable == true) ...[
-                        const SizedBox(height: 4),
-                        Padding(
-                          padding: const EdgeInsets.only(left: 4),
-                          child: const Text(
-                            "✓ Username is available!",
-                            style: TextStyle(
-                              color: Color(0xFF10B981),
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w700,
+                          if (_usernameError != null) ...[
+                            const SizedBox(height: 6),
+                            Padding(
+                              padding: const EdgeInsets.only(left: 4),
+                              child: Row(
+                                children: [
+                                  const Icon(
+                                    Icons.cancel_rounded,
+                                    size: 14,
+                                    color: Color(0xFFDC2626),
+                                  ),
+                                  const SizedBox(width: 5),
+                                  Expanded(
+                                    child: Text(
+                                      _usernameError!,
+                                      style: const TextStyle(
+                                        color: Color(0xFFDC2626),
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
-                          ),
-                        ),
-                      ],
-                    ],
+                          ] else if (_isUsernameAvailable == true && _usernameCtrl.text.trim().length >= 3) ...[
+                            const SizedBox(height: 6),
+                            const Padding(
+                              padding: EdgeInsets.only(left: 4),
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    Icons.check_circle_rounded,
+                                    size: 14,
+                                    color: Color(0xFF10B981),
+                                  ),
+                                  SizedBox(width: 5),
+                                  Text(
+                                    "Username is available!",
+                                    style: TextStyle(
+                                      color: Color(0xFF10B981),
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+
+                          // Suggested Usernames Chips
+                          if (_suggestedUsernames.isNotEmpty) ...[
+                            const SizedBox(height: 10),
+                            Padding(
+                              padding: const EdgeInsets.only(left: 4),
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    Icons.auto_awesome_rounded,
+                                    size: 13,
+                                    color: _isDark
+                                        ? ZevColors.darkSecondaryBlue
+                                        : ZevColors.secondaryBlue,
+                                  ),
+                                  const SizedBox(width: 5),
+                                  Text(
+                                    "Suggested Usernames:",
+                                    style: TextStyle(
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: _textSecColor,
+                                    ),
+                                  ),
+                                  if (_isLoadingSuggestions) ...[
+                                    const SizedBox(width: 6),
+                                    const SizedBox(
+                                      width: 10,
+                                      height: 10,
+                                      child: CircularProgressIndicator(strokeWidth: 1.5),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 7),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: _suggestedUsernames.map((suggested) {
+                                final isCurrent =
+                                    _usernameCtrl.text.trim().toLowerCase() == suggested;
+                                return Material(
+                                  color: Colors.transparent,
+                                  child: InkWell(
+                                    onTap: () {
+                                      HapticFeedback.selectionClick();
+                                      _usernameCtrl.text = suggested;
+                                      _checkUsernameAvailability(suggested);
+                                    },
+                                    borderRadius: BorderRadius.circular(20),
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 11,
+                                        vertical: 6,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: isCurrent
+                                            ? ZevColors.primaryBlue.withValues(alpha: 0.18)
+                                            : (_isDark
+                                                ? const Color(0xFF1E293B)
+                                                : const Color(0xFFF1F5F9)),
+                                        borderRadius: BorderRadius.circular(20),
+                                        border: Border.all(
+                                          color: isCurrent
+                                              ? ZevColors.primaryBlue
+                                              : (_isDark
+                                                  ? const Color(0xFF334155)
+                                                  : const Color(0xFFCBD5E1)),
+                                          width: 1,
+                                        ),
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Text(
+                                            "@$suggested",
+                                            style: TextStyle(
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w700,
+                                              color: isCurrent
+                                                  ? ZevColors.primaryBlue
+                                                  : (_isDark
+                                                      ? const Color(0xFFE2E8F0)
+                                                      : ZevColors.deepNavy),
+                                            ),
+                                          ),
+                                          const SizedBox(width: 5),
+                                          Icon(
+                                            isCurrent
+                                                ? Icons.check_circle_rounded
+                                                : Icons.add_rounded,
+                                            size: 14,
+                                            color: isCurrent
+                                                ? ZevColors.primaryBlue
+                                                : _textSecColor,
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              }).toList(),
+                            ),
+                          ],
+                        ],
+                      );
+                    },
                   ),
 
                   const SizedBox(height: 18),
@@ -745,13 +1029,68 @@ class _GoogleProfileCompletionScreenState
                     children: [
                       Padding(
                         padding: const EdgeInsets.only(left: 4, bottom: 6),
-                        child: Text(
-                          "Country",
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w700,
-                            color: _textColor,
-                          ),
+                        child: Row(
+                          children: [
+                            Text(
+                              "Country",
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                                color: _textColor,
+                              ),
+                            ),
+                            if (_isDetectingCountry) ...[
+                              const SizedBox(width: 8),
+                              const SizedBox(
+                                width: 11,
+                                height: 11,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 1.6,
+                                  color: ZevColors.primaryBlue,
+                                ),
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                "Detecting IP...",
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: _textMutedColor,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ] else if (_isCountryAutoDetected) ...[
+                              const SizedBox(width: 8),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFF10B981).withValues(alpha: 0.15),
+                                  borderRadius: BorderRadius.circular(8),
+                                  border: Border.all(
+                                    color: const Color(0xFF10B981).withValues(alpha: 0.3),
+                                  ),
+                                ),
+                                child: const Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      Icons.location_on_rounded,
+                                      size: 11,
+                                      color: Color(0xFF10B981),
+                                    ),
+                                    SizedBox(width: 3),
+                                    Text(
+                                      "Auto-detected",
+                                      style: TextStyle(
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.w700,
+                                        color: Color(0xFF10B981),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ],
                         ),
                       ),
                       GestureDetector(
@@ -761,6 +1100,7 @@ class _GoogleProfileCompletionScreenState
                           if (picked != null) {
                             setState(() {
                               _selectedCountry = picked.name;
+                              _isCountryAutoDetected = false;
                               if (_phoneCtrl.text.isEmpty && picked.dial.isNotEmpty) {
                                 _phoneCtrl.text = '${picked.dial} ';
                               }

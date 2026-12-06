@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../../core/widgets/zev_web_shell.dart';
+import '../../main_navigation/screens/zev_main_layout.dart';
 
 /// WhatsApp / Telegram style QR Code Web Scanner for linking ZEV Desktop & Web sessions.
 class QrLoginScreen extends StatefulWidget {
@@ -10,7 +12,10 @@ class QrLoginScreen extends StatefulWidget {
   static Future<void> open(BuildContext context) {
     return Navigator.push(
       context,
-      MaterialPageRoute(builder: (_) => const QrLoginScreen()),
+      MaterialPageRoute(
+        settings: const RouteSettings(name: '/qr-scan'),
+        builder: (_) => const QrLoginScreen(),
+      ),
     );
   }
 
@@ -206,7 +211,9 @@ class _QrLoginScreenState extends State<QrLoginScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return ZevWebShell(
+      activeIndex: 13,
+      child: Scaffold(
       backgroundColor: Colors.black,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
@@ -217,7 +224,13 @@ class _QrLoginScreenState extends State<QrLoginScreen> {
             color: Colors.white,
             size: 20,
           ),
-          onPressed: () => Navigator.pop(context),
+          onPressed: () {
+            if (Navigator.canPop(context)) {
+              Navigator.pop(context);
+            } else {
+              ZevMainLayout.switchToTab(context, 13);
+            }
+          },
         ),
         title: const Text(
           "Scan Web QR Code",
@@ -320,6 +333,7 @@ class _QrLoginScreenState extends State<QrLoginScreen> {
           ),
         ],
       ),
-    );
+    ),
+  );
   }
 }

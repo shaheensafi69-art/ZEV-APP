@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 
 import '../../../core/services/theme_service.dart';
 import '../../../core/theme/zev_theme.dart';
+import '../../../core/widgets/zev_web_shell.dart';
 
 /// WhatsApp-style Dedicated Location Picker Screen for ZEV.
 /// Features resilient fast GPS acquisition, reverse geocoding, and live OpenStreetMap
@@ -17,7 +18,10 @@ class ZevLocationPickerScreen extends StatefulWidget {
   static Future<Map<String, dynamic>?> pickLocation(BuildContext context) {
     HapticFeedback.lightImpact();
     return Navigator.of(context).push<Map<String, dynamic>>(
-      MaterialPageRoute(builder: (_) => const ZevLocationPickerScreen()),
+      MaterialPageRoute(
+        settings: const RouteSettings(name: '/send-location'),
+        builder: (_) => const ZevLocationPickerScreen(),
+      ),
     );
   }
 
@@ -810,8 +814,10 @@ class _ZevLocationPickerScreenState extends State<ZevLocationPickerScreen>
     final cardBg = isDark ? const Color(0xFF131B2E) : Colors.white;
     final borderColor = isDark ? Colors.white.withValues(alpha: 0.08) : const Color(0xFFE2E8F0);
 
-    return Scaffold(
-      backgroundColor: bg,
+    return ZevWebShell(
+      activeIndex: 5,
+      child: Scaffold(
+        backgroundColor: bg,
       appBar: AppBar(
         backgroundColor: isDark ? const Color(0xFF0F172A) : Colors.white,
         foregroundColor: isDark ? Colors.white : ZevColors.deepNavy,
@@ -1123,6 +1129,7 @@ class _ZevLocationPickerScreenState extends State<ZevLocationPickerScreen>
             ),
           ),
         ],
+      ),
       ),
     );
   }

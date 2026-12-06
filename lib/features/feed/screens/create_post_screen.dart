@@ -10,6 +10,8 @@ import '../../../core/services/content_safety_service.dart';
 import '../../../core/services/restriction_service.dart';
 import '../../../core/services/social_graph_service.dart';
 import '../../../core/services/zev_background_upload_service.dart';
+import '../../../core/widgets/zev_web_shell.dart';
+import '../../../core/navigation/zev_web_router.dart';
 import '../../profile/screens/account_restriction_screen.dart';
 import '../../../core/theme/zev_post_gradients.dart';
 import '../../../core/theme/zev_theme.dart';
@@ -24,13 +26,13 @@ import 'drafts_scheduled_screen.dart';
 /// tagged accounts (up to 5), locations, drafts, scheduled publishing,
 /// real-time Live Preview, Cloudflare R2 upload with rollback, and dynamic RTL/LTR.
 class CreatePostScreen extends StatefulWidget {
-  final VoidCallback onPostCreated;
+  final VoidCallback? onPostCreated;
 
-  const CreatePostScreen({super.key, required this.onPostCreated});
+  const CreatePostScreen({super.key, this.onPostCreated});
 
   static Future<void> open(
     BuildContext context, {
-    required VoidCallback onPostCreated,
+    VoidCallback? onPostCreated,
   }) async {
     final allowed = await RestrictionService.instance.checkAndEnforce(
       context,
@@ -41,6 +43,7 @@ class CreatePostScreen extends StatefulWidget {
     if (!context.mounted) return;
     await Navigator.of(context).push(
       PageRouteBuilder(
+        settings: const RouteSettings(name: '/create-post'),
         pageBuilder: (context, animation, secondaryAnimation) =>
             CreatePostScreen(onPostCreated: onPostCreated),
         transitionsBuilder: (context, animation, secondaryAnimation, child) {
@@ -823,7 +826,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
         mediaFiles: List<File>.from(_selectedImages),
         category: _selectedCategory,
         onComplete: () {
-          callback();
+          callback?.call();
         },
       );
 
@@ -998,7 +1001,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
       }
 
       HapticFeedback.lightImpact();
-      widget.onPostCreated();
+      widget.onPostCreated?.call();
 
       if (mounted) {
         _showSnack(
@@ -1135,7 +1138,9 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
   Widget build(BuildContext context) {
     final primaryCtaLabel = _scheduledAt != null ? "Schedule" : "Share";
 
-    return Scaffold(
+    return ZevWebShell(
+      activeIndex: 0,
+      child: Scaffold(
       backgroundColor: _canvasColor,
       appBar: AppBar(
         backgroundColor: _cardColor,
@@ -1156,7 +1161,11 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                 if (_canPublish) {
                   _showDiscardDialog();
                 } else {
-                  Navigator.pop(context);
+                  if (Navigator.canPop(context)) {
+                    Navigator.pop(context);
+                  } else {
+                    ZevWebRouter.navigateToTab(context, 0);
+                  }
                 }
               },
               child: Container(
@@ -1314,7 +1323,8 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
               : _buildLivePreviewView(),
         ),
       ),
-    );
+    ),
+  );
   }
 
   Widget _buildSegmentTab({

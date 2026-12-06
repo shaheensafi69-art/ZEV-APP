@@ -6,6 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/services/telegram_notification_service.dart';
 import '../../../core/services/zev_security_lock_service.dart';
 import '../../../core/theme/zev_theme.dart';
+import '../../../core/widgets/zev_web_shell.dart';
 
 class ZevPayoutScreen extends StatefulWidget {
   final double currentEarningsUsd;
@@ -43,6 +44,7 @@ class ZevPayoutScreen extends StatefulWidget {
     return Navigator.push<bool>(
       context,
       MaterialPageRoute(
+        settings: const RouteSettings(name: '/payout'),
         builder: (_) => ZevPayoutScreen(
           currentEarningsUsd: currentEarningsUsd,
           totalEarningsCoins: totalEarningsCoins,
@@ -826,7 +828,9 @@ class _ZevPayoutScreenState extends State<ZevPayoutScreen>
   Widget build(BuildContext context) {
     final isDesktop = MediaQuery.sizeOf(context).width >= 720;
 
-    return Scaffold(
+    return ZevWebShell(
+      activeIndex: 15,
+      child: Scaffold(
       backgroundColor: _isDark ? const Color(0xFF0B0F19) : const Color(0xFFF3F6FB),
       appBar: PreferredSize(
         preferredSize: const Size.fromHeight(114),
@@ -1048,6 +1052,7 @@ class _ZevPayoutScreenState extends State<ZevPayoutScreen>
           ),
         ],
       ),
+    ),
     );
   }
 

@@ -6,6 +6,8 @@ import '../../../core/services/restriction_service.dart';
 import '../../../core/services/social_graph_service.dart';
 import '../../../core/theme/zev_theme.dart';
 import '../../../core/widgets/zev_cached_image.dart';
+import '../../../core/widgets/zev_web_shell.dart';
+import '../../../core/navigation/zev_web_router.dart';
 import 'profile_screen.dart';
 
 /// Full Dedicated Screen for Followers, Following & Follow Requests on ZEV.
@@ -29,9 +31,11 @@ class UserFollowsScreen extends StatefulWidget {
     required String username,
     int initialTabIndex = 0,
   }) {
+    final routeName = username.isNotEmpty ? '/@$username' : '/profile/$userId';
     return Navigator.push(
       context,
       MaterialPageRoute(
+        settings: RouteSettings(name: routeName),
         builder: (_) => UserFollowsScreen(
           userId: userId,
           username: username,
@@ -508,20 +512,28 @@ class _UserFollowsScreenState extends State<UserFollowsScreen>
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    return Scaffold(
-      backgroundColor: isDark ? const Color(0xFF0B0F19) : ZevColors.softSurface,
-      appBar: AppBar(
-        backgroundColor: isDark ? const Color(0xFF0B0F19) : ZevColors.white,
-        elevation: 0,
-        surfaceTintColor: Colors.transparent,
-        leading: IconButton(
-          icon: Icon(
-            Icons.arrow_back_ios_new_rounded,
-            color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
-            size: 20,
+    return ZevWebShell(
+      activeIndex: 4,
+      child: Scaffold(
+        backgroundColor: isDark ? const Color(0xFF0B0F19) : ZevColors.softSurface,
+        appBar: AppBar(
+          backgroundColor: isDark ? const Color(0xFF0B0F19) : ZevColors.white,
+          elevation: 0,
+          surfaceTintColor: Colors.transparent,
+          leading: IconButton(
+            icon: Icon(
+              Icons.arrow_back_ios_new_rounded,
+              color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
+              size: 20,
+            ),
+            onPressed: () {
+              if (Navigator.canPop(context)) {
+                Navigator.pop(context);
+              } else {
+                ZevWebRouter.navigateToTab(context, 4);
+              }
+            },
           ),
-          onPressed: () => Navigator.pop(context),
-        ),
         title: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -783,7 +795,8 @@ class _UserFollowsScreenState extends State<UserFollowsScreen>
                     ],
                   ),
       ),
-    );
+    ),
+  );
   }
 
   Widget _buildClayTabItem({

@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/theme/zev_theme.dart';
+import '../../../core/widgets/zev_web_shell.dart';
+import '../../main_navigation/screens/zev_main_layout.dart';
 
 /// Instagram-grade Professional Account Setup & Conversion Flow.
 /// Supports Creator and Business account types with category selection,
@@ -22,6 +24,7 @@ class ProfessionalAccountSetupScreen extends StatefulWidget {
     return Navigator.push<Map<String, dynamic>>(
       context,
       MaterialPageRoute(
+        settings: const RouteSettings(name: '/professional-setup'),
         builder: (_) => ProfessionalAccountSetupScreen(
           currentProfile: currentProfile,
         ),
@@ -282,7 +285,9 @@ class _ProfessionalAccountSetupScreenState
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return ZevWebShell(
+      activeIndex: 11,
+      child: Scaffold(
       backgroundColor: _isDark ? const Color(0xFF0B0F19) : ZevColors.softSurface,
       appBar: AppBar(
         backgroundColor: _isDark ? const Color(0xFF0B0F19) : Colors.white,
@@ -297,8 +302,10 @@ class _ProfessionalAccountSetupScreenState
           onPressed: () {
             if (_currentStep > 0) {
               setState(() => _currentStep -= 1);
-            } else {
+            } else if (Navigator.canPop(context)) {
               Navigator.pop(context);
+            } else {
+              ZevMainLayout.switchToTab(context, 11);
             }
           },
         ),
@@ -336,7 +343,8 @@ class _ProfessionalAccountSetupScreenState
         ),
       ),
       bottomNavigationBar: _buildBottomActionBar(),
-    );
+    ),
+  );
   }
 
   String _getStepTitle() {

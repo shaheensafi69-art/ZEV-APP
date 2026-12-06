@@ -6,6 +6,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/services/auth_session_manager.dart';
 import '../../../core/services/restriction_service.dart';
 import '../../../core/theme/zev_theme.dart';
+import '../../../core/widgets/zev_web_shell.dart';
+import '../../main_navigation/screens/zev_main_layout.dart';
 import '../widgets/appeal_restriction_sheet.dart';
 
 /// Dedicated screen displaying full details about an active account restriction.
@@ -28,6 +30,7 @@ class AccountRestrictionScreen extends StatefulWidget {
   }) async {
     await Navigator.of(context).push(
       MaterialPageRoute(
+        settings: const RouteSettings(name: '/account-standing'),
         builder: (_) => AccountRestrictionScreen(
           actionAttempted: actionAttempted,
           initialStanding: standing,
@@ -163,7 +166,9 @@ class _AccountRestrictionScreenState extends State<AccountRestrictionScreen> {
     final textColor = isDark ? Colors.white : const Color(0xFF0F172A);
     final textSecondary = isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
 
-    return Scaffold(
+    return ZevWebShell(
+      activeIndex: 11,
+      child: Scaffold(
       backgroundColor: bgColor,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
@@ -171,7 +176,13 @@ class _AccountRestrictionScreenState extends State<AccountRestrictionScreen> {
         centerTitle: true,
         leading: IconButton(
           icon: Icon(Icons.arrow_back_ios_new_rounded, color: textColor, size: 20),
-          onPressed: () => Navigator.of(context).pop(),
+          onPressed: () {
+            if (Navigator.of(context).canPop()) {
+              Navigator.of(context).pop();
+            } else {
+              ZevMainLayout.switchToTab(context, 11);
+            }
+          },
         ),
         title: Text(
           'Account Standing',
@@ -222,7 +233,8 @@ class _AccountRestrictionScreenState extends State<AccountRestrictionScreen> {
                 ],
               ),
             ),
-    );
+    ),
+  );
   }
 
   Widget _buildHeroCard(
