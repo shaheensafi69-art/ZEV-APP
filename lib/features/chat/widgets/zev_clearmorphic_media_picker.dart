@@ -13,6 +13,7 @@ enum ZevMediaAction {
   location,
   contact,
   coins,
+  poll,
 }
 
 /// WhatsApp/Telegram-grade Clearmorphic Media Action Sheet.
@@ -198,6 +199,15 @@ class ZevClearmorphicMediaPicker extends StatelessWidget {
                         icon: Icons.contact_phone_rounded,
                         gradient: const [Color(0xFFEC4899), Color(0xFFBE185D)],
                         action: ZevMediaAction.contact,
+                        isDark: isDark,
+                      ),
+                      _buildActionItem(
+                        context,
+                        title: 'Poll',
+                        subtitle: 'Vote & Quiz',
+                        icon: Icons.poll_rounded,
+                        gradient: const [Color(0xFF8B5CF6), Color(0xFF6366F1)],
+                        action: ZevMediaAction.poll,
                         isDark: isDark,
                       ),
                       _buildActionItem(

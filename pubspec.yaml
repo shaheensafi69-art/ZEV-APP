@@ -2,7 +2,7 @@ name: zev_app
 description: "ZEV - The Next Generation Social Network (zevapp.com)"
 publish_to: 'none'
 
-version: 1.0.0+14
+version: 1.1.0+14
 
 environment:
   sdk: ^3.11.0
@@ -80,6 +80,7 @@ flutter:
     - assets/stikers/FunkyGoose/
     - assets/stikers/HotCherry/
     - assets/stikers/SweetyStrawberry/
+    - assets/wallpepar/
 
 flutter_launcher_icons:
   image_path: "assets/icon/icon-1024x1024.png"

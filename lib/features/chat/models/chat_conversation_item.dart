@@ -31,6 +31,7 @@ class ChatConversationItem {
   // Conversation state
   final int unreadCount;
   final bool isPinned;
+  final bool isArchived;
   final bool isMuted;
   final DateTime? mutedUntil;
   final bool isRequest;
@@ -61,6 +62,7 @@ class ChatConversationItem {
     required this.lastMessageAt,
     this.unreadCount = 0,
     this.isPinned = false,
+    this.isArchived = false,
     this.isMuted = false,
     this.mutedUntil,
     this.isRequest = false,
@@ -122,6 +124,7 @@ class ChatConversationItem {
     DateTime? lastMessageAt,
     int? unreadCount,
     bool? isPinned,
+    bool? isArchived,
     bool? isMuted,
     DateTime? mutedUntil,
     bool? isRequest,
@@ -153,6 +156,7 @@ class ChatConversationItem {
       lastMessageAt: lastMessageAt ?? this.lastMessageAt,
       unreadCount: unreadCount ?? this.unreadCount,
       isPinned: isPinned ?? this.isPinned,
+      isArchived: isArchived ?? this.isArchived,
       isMuted: isMuted ?? this.isMuted,
       mutedUntil: mutedUntil ?? this.mutedUntil,
       isRequest: isRequest ?? this.isRequest,

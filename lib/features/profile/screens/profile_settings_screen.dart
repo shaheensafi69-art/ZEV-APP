@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/services/auth_helper.dart';
 import '../../../core/services/multi_account_service.dart';
 import '../../../core/services/theme_service.dart';
+import '../../../core/services/zev_text_scale_service.dart';
 import '../../../core/theme/zev_theme.dart';
 import '../../ads/screens/ads_manager_screen.dart';
 import '../../feed/screens/drafts_scheduled_screen.dart';
@@ -19,6 +20,7 @@ import 'privacy_security_screen.dart';
 import 'professional_account_setup_screen.dart';
 import 'share_profile_screen.dart';
 import 'theme_settings_screen.dart';
+import 'text_size_settings_screen.dart';
 import 'user_activity_screen.dart';
 import 'zev_blue_verification_screen.dart';
 import 'data_saver_settings_screen.dart';
@@ -519,6 +521,17 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
                     iconColor: const Color(0xFF8B5CF6),
                     onTap: () async {
                       await ThemeSettingsScreen.open(context);
+                      if (mounted) setState(() {});
+                    },
+                  ),
+                  _buildSettingsTile(
+                    icon: Icons.format_size_rounded,
+                    title: "Text Size & Readability",
+                    subtitle:
+                        "Size: ${ZevTextScaleService.instance.modeTitle} (Chat, Comments, Captions)",
+                    iconColor: const Color(0xFF0284C7),
+                    onTap: () async {
+                      await TextSizeSettingsScreen.open(context);
                       if (mounted) setState(() {});
                     },
                   ),

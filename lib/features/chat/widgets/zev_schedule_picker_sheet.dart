@@ -3,18 +3,21 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../core/theme/zev_theme.dart';
+import 'zev_custom_date_time_picker_sheet.dart';
 
 /// Modal bottom sheet allowing user to choose between Send Now, Silent Send, or Scheduling a message.
 class ZevSchedulePickerSheet extends StatelessWidget {
   final VoidCallback onSendNow;
   final VoidCallback onSendSilently;
   final ValueChanged<DateTime> onSchedule;
+  final VoidCallback? onSendWhenOnline;
 
   const ZevSchedulePickerSheet({
     super.key,
     required this.onSendNow,
     required this.onSendSilently,
     required this.onSchedule,
+    this.onSendWhenOnline,
   });
 
   static Future<void> show(
@@ -22,6 +25,7 @@ class ZevSchedulePickerSheet extends StatelessWidget {
     required VoidCallback onSendNow,
     required VoidCallback onSendSilently,
     required ValueChanged<DateTime> onSchedule,
+    VoidCallback? onSendWhenOnline,
   }) {
     return showModalBottomSheet(
       context: context,
@@ -32,46 +36,17 @@ class ZevSchedulePickerSheet extends StatelessWidget {
         onSendNow: onSendNow,
         onSendSilently: onSendSilently,
         onSchedule: onSchedule,
+        onSendWhenOnline: onSendWhenOnline,
       ),
     );
   }
 
-  void _pickCustomDateTime(BuildContext context) async {
-    final now = DateTime.now();
-    final pickedDate = await showDatePicker(
-      context: context,
-      initialDate: now.add(const Duration(minutes: 30)),
-      firstDate: now,
-      lastDate: now.add(const Duration(days: 365)),
-    );
-    if (pickedDate == null || !context.mounted) return;
-
-    final pickedTime = await showTimePicker(
-      context: context,
-      initialTime: TimeOfDay.fromDateTime(now.add(const Duration(minutes: 30))),
-    );
-    if (pickedTime == null || !context.mounted) return;
-
-    final scheduled = DateTime(
-      pickedDate.year,
-      pickedDate.month,
-      pickedDate.day,
-      pickedTime.hour,
-      pickedTime.minute,
-    );
-
-    if (scheduled.isBefore(DateTime.now())) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Scheduled time must be in the future.'),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-      return;
-    }
-
+  void _pickCustomDateTime(BuildContext context) {
     Navigator.pop(context);
-    onSchedule(scheduled);
+    ZevCustomDateTimePickerSheet.show(
+      context,
+      onConfirmed: onSchedule,
+    );
   }
 
   @override
@@ -162,13 +137,28 @@ class ZevSchedulePickerSheet extends StatelessWidget {
                   icon: Icons.notifications_off_rounded,
                   iconColor: const Color(0xFF38BDF8),
                   title: 'Send Without Sound (Silent)',
-                  subtitle: 'Delivers without ringing or vibrating recipient device',
+                  subtitle: 'Delivers quietly without ringing or vibrating',
                   onTap: () {
                     Navigator.pop(context);
                     onSendSilently();
                   },
                 ),
                 const SizedBox(height: 8),
+
+                if (onSendWhenOnline != null) ...[
+                  _buildOptionTile(
+                    context,
+                    icon: Icons.wifi_tethering_rounded,
+                    iconColor: const Color(0xFF10B981),
+                    title: 'Send When Online',
+                    subtitle: 'Deliver as soon as the recipient comes online',
+                    onTap: () {
+                      Navigator.pop(context);
+                      onSendWhenOnline!();
+                    },
+                  ),
+                  const SizedBox(height: 8),
+                ],
 
                 // Option 3: Schedule Presets
                 Container(

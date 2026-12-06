@@ -7,6 +7,7 @@ import '../../features/profile/screens/profile_screen.dart';
 import '../services/notification_service.dart';
 import '../services/social_graph_service.dart';
 import '../services/zev_realtime_sync_service.dart';
+import '../services/zev_text_scale_service.dart';
 import '../theme/zev_theme.dart';
 import '../utils/rich_text_helper.dart';
 import '../utils/text_direction_helper.dart';
@@ -133,6 +134,7 @@ class _CommentsThreadSheetState extends State<CommentsThreadSheet> {
   @override
   void initState() {
     super.initState();
+    ZevTextScaleService.instance.addListener(_onScaleChanged);
     _ownerId = widget.targetAuthorId;
     _initData();
     _commentSub = ZevRealtimeSyncService.instance.onCommentUpdate.listen((event) {
@@ -142,8 +144,13 @@ class _CommentsThreadSheetState extends State<CommentsThreadSheet> {
     });
   }
 
+  void _onScaleChanged() {
+    if (mounted) setState(() {});
+  }
+
   @override
   void dispose() {
+    ZevTextScaleService.instance.removeListener(_onScaleChanged);
     _commentSub?.cancel();
     _commentCtrl.dispose();
     _inputFocus.dispose();
@@ -1159,7 +1166,7 @@ class _CommentsThreadSheetState extends State<CommentsThreadSheet> {
                       minLines: 1,
                       maxLines: 3,
                       style: TextStyle(
-                        fontSize: 13.5,
+                        fontSize: ZevTextScaleService.instance.scale(13.5),
                         color: isDark ? Colors.white : ZevColors.deepNavy,
                       ),
                       textInputAction: TextInputAction.send,
@@ -1405,7 +1412,8 @@ class _CommentsThreadSheetState extends State<CommentsThreadSheet> {
                           isRtl ? TextDirection.rtl : TextDirection.ltr,
                       textAlign: isRtl ? TextAlign.right : TextAlign.left,
                       style: TextStyle(
-                        fontSize: isReply ? 12.8 : 13.5,
+                        fontSize: ZevTextScaleService.instance
+                            .scale(isReply ? 12.8 : 13.5),
                         color: isDark
                             ? Colors.white.withValues(alpha: 0.95)
                             : ZevColors.deepNavy,

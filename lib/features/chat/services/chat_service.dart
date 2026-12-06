@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/services/api_client.dart';
@@ -213,6 +214,10 @@ class ChatService {
           .from('user_notes')
           .select('user_id, content, expires_at')
           .gt('expires_at', DateTime.now().toUtc().toIso8601String()),
+      _supabase
+          .from('conversation_archives')
+          .select('conversation_id')
+          .eq('user_id', myId),
     ]);
 
     final safety = initialResults[0] as UserSafetyFilters;
@@ -229,11 +234,27 @@ class ChatService {
       initialResults[6] as List,
     );
     final noteRows = List<Map<String, dynamic>>.from(initialResults[7] as List);
+    final archiveRows = initialResults.length > 8
+        ? List<Map<String, dynamic>>.from(initialResults[8] as List)
+        : <Map<String, dynamic>>[];
 
     final pinnedIds = pinRows
         .map((r) => r['conversation_id']?.toString() ?? '')
         .where((id) => id.isNotEmpty)
         .toSet();
+
+    final archivedIds = archiveRows
+        .map((r) => r['conversation_id']?.toString() ?? '')
+        .where((id) => id.isNotEmpty)
+        .toSet();
+
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final localArchived = prefs.getStringList('zev_archived_conversations_$myId');
+      if (localArchived != null) {
+        archivedIds.addAll(localArchived);
+      }
+    } catch (_) {}
 
     final nowUtc = DateTime.now().toUtc();
     final Map<String, DateTime?> mutedMap = {};
@@ -507,6 +528,7 @@ class ChatService {
               DateTime.now(),
           unreadCount: unreadCount,
           isPinned: pinnedIds.contains(cid),
+          isArchived: archivedIds.contains(cid),
           isMuted: mutedMap.containsKey(cid),
           mutedUntil: mutedMap[cid],
           isRequest: !isGroup && pendingReqConvIds.contains(cid),
@@ -1133,6 +1155,46 @@ class ChatService {
           .delete()
           .eq('conversation_id', conversationId)
           .eq('user_id', myId);
+    }
+  }
+
+  Future<void> toggleArchiveConversation(String conversationId, bool archive) async {
+    final myId = currentUserId;
+    if (myId == null || conversationId.isEmpty) return;
+
+    // 1. Update local cache immediately
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final key = 'zev_archived_conversations_$myId';
+      final currentList = prefs.getStringList(key) ?? [];
+      final currentSet = currentList.toSet();
+      if (archive) {
+        currentSet.add(conversationId);
+      } else {
+        currentSet.remove(conversationId);
+      }
+      await prefs.setStringList(key, currentSet.toList());
+    } catch (_) {}
+
+    // 2. Sync to Supabase table `conversation_archives`
+    try {
+      if (archive) {
+        await _supabase.from('conversation_archives').upsert(
+          {
+            'conversation_id': conversationId,
+            'user_id': myId,
+          },
+          onConflict: 'conversation_id,user_id',
+        );
+      } else {
+        await _supabase
+            .from('conversation_archives')
+            .delete()
+            .eq('conversation_id', conversationId)
+            .eq('user_id', myId);
+      }
+    } catch (e) {
+      debugPrint('[ChatService] toggleArchiveConversation remote sync notice: $e');
     }
   }
 

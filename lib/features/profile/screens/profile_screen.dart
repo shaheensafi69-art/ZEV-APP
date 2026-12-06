@@ -43,6 +43,7 @@ import 'profile_picture_viewer_screen.dart';
 import 'profile_views_screen.dart';
 import '../widgets/profile_anthem_capsule.dart';
 import '../../../core/services/profile_views_service.dart';
+import '../../../core/services/zev_saved_collection_service.dart';
 import '../../main_navigation/screens/zev_main_layout.dart';
 import '../../main_navigation/widgets/zev_desktop_sidebar.dart';
 
@@ -149,10 +150,13 @@ class _ProfileScreenState extends State<ProfileScreen>
 
   StreamSubscription<ZevFollowUpdate>? _followSub;
   StreamSubscription<ZevPostLifecycleUpdate>? _postSub;
+  String _selectedSavedCollection = 'all';
 
   @override
   void initState() {
     super.initState();
+    ZevSavedCollectionService.instance.init();
+    ZevSavedCollectionService.instance.changeNotifier.addListener(_onSavedCollectionsChanged);
     _tabCtrl = TabController(length: _isMyProfile ? 4 : 3, vsync: this);
     _loadAllProfileData();
 
@@ -169,8 +173,13 @@ class _ProfileScreenState extends State<ProfileScreen>
     });
   }
 
+  void _onSavedCollectionsChanged() {
+    if (mounted) setState(() {});
+  }
+
   @override
   void dispose() {
+    ZevSavedCollectionService.instance.changeNotifier.removeListener(_onSavedCollectionsChanged);
     ProfileAnthemCapsule.stopActiveAnthem();
     _followSub?.cancel();
     _postSub?.cancel();
@@ -1934,6 +1943,16 @@ class _ProfileScreenState extends State<ProfileScreen>
                     _openPostDetail(post);
                   },
                 ),
+                const SizedBox(height: 10),
+                _buildProfileManageTile(
+                  icon: Icons.folder_special_rounded,
+                  title: "Add to Collection",
+                  color: const Color(0xFF8B5CF6),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    _showAddToCollectionSheet(post.id);
+                  },
+                ),
                 if (canDelete) ...[
                   const SizedBox(height: 10),
                   _buildProfileManageTile(
@@ -2288,6 +2307,25 @@ class _ProfileScreenState extends State<ProfileScreen>
                               "Watch Full Reel",
                               style: TextStyle(
                                 color: ZevColors.deepNavy,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          TextButton.icon(
+                            onPressed: () {
+                              Navigator.pop(context);
+                              _showAddToCollectionSheet(reel.id);
+                            },
+                            icon: const Icon(
+                              Icons.folder_special_rounded,
+                              color: Color(0xFF8B5CF6),
+                              size: 19,
+                            ),
+                            label: const Text(
+                              "Collection",
+                              style: TextStyle(
+                                color: Color(0xFF8B5CF6),
                                 fontWeight: FontWeight.w800,
                               ),
                             ),
@@ -5189,6 +5227,385 @@ class _ProfileScreenState extends State<ProfileScreen>
     );
   }
 
+  void _showAddToCollectionSheet(String itemId) {
+    HapticFeedback.lightImpact();
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final collections = ZevSavedCollectionService.instance.collections;
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheetState) {
+          return ClipRRect(
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(20, 14, 20, 28),
+              decoration: BoxDecoration(
+                color: isDark ? const Color(0xFF131927) : Colors.white,
+                borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+                border: Border.all(
+                  color: isDark ? Colors.white12 : Colors.black12,
+                ),
+              ),
+              child: SafeArea(
+                top: false,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 38,
+                        height: 4.5,
+                        decoration: BoxDecoration(
+                          color: isDark ? Colors.white24 : Colors.black12,
+                          borderRadius: BorderRadius.circular(3),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          'Save to Collection',
+                          style: TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w800,
+                            color: isDark ? Colors.white : const Color(0xFF0F172A),
+                          ),
+                        ),
+                        TextButton.icon(
+                          onPressed: () {
+                            Navigator.pop(ctx);
+                            _showCreateCollectionDialog(initialItemId: itemId);
+                          },
+                          icon: const Icon(Icons.add_rounded, size: 18),
+                          label: const Text('New'),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    if (collections.isEmpty) ...[
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 24),
+                        child: Center(
+                          child: Text(
+                            'No collections yet. Tap "New" to create one!',
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              color: isDark ? Colors.white54 : Colors.black54,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ] else ...[
+                      ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxHeight: MediaQuery.of(context).size.height * 0.4,
+                        ),
+                        child: ListView.separated(
+                          shrinkWrap: true,
+                          itemCount: collections.length,
+                          separatorBuilder: (context, index) => const SizedBox(height: 6),
+                          itemBuilder: (context, idx) {
+                            final col = collections[idx];
+                            final isIn = col.itemIds.contains(itemId);
+                            return ListTile(
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                              tileColor: isDark
+                                  ? const Color(0xFF1E293B).withValues(alpha: 0.5)
+                                  : const Color(0xFFF8FAFC),
+                              leading: Container(
+                                padding: const EdgeInsets.all(8),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFF8B5CF6).withValues(alpha: 0.15),
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: const Icon(
+                                  Icons.folder_rounded,
+                                  color: Color(0xFF8B5CF6),
+                                  size: 20,
+                                ),
+                              ),
+                              title: Text(
+                                col.name,
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  color: isDark ? Colors.white : Colors.black87,
+                                ),
+                              ),
+                              subtitle: Text(
+                                '${col.itemIds.length} items',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: isDark ? Colors.white54 : Colors.black45,
+                                ),
+                              ),
+                              trailing: Icon(
+                                isIn ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
+                                color: isIn ? const Color(0xFF8B5CF6) : (isDark ? Colors.white30 : Colors.black26),
+                              ),
+                              onTap: () async {
+                                HapticFeedback.selectionClick();
+                                await ZevSavedCollectionService.instance.toggleItemInCollection(col.id, itemId);
+                                setSheetState(() {});
+                                if (mounted) setState(() {});
+                              },
+                            );
+                          },
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  void _showCreateCollectionDialog({String? initialItemId}) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final ctrl = TextEditingController();
+
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: isDark ? const Color(0xFF131927) : Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text(
+          'New Collection',
+          style: TextStyle(
+            fontWeight: FontWeight.w800,
+            color: isDark ? Colors.white : const Color(0xFF0F172A),
+          ),
+        ),
+        content: TextField(
+          controller: ctrl,
+          autofocus: true,
+          style: TextStyle(
+            color: isDark ? Colors.white : Colors.black87,
+          ),
+          decoration: InputDecoration(
+            hintText: 'Collection name (e.g. Ideas, Memes)',
+            hintStyle: TextStyle(
+              fontSize: 13,
+              color: isDark ? Colors.white38 : Colors.black38,
+            ),
+            filled: true,
+            fillColor: isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide.none,
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () async {
+              final name = ctrl.text.trim();
+              if (name.isEmpty) return;
+              HapticFeedback.lightImpact();
+              Navigator.pop(ctx);
+              final col = await ZevSavedCollectionService.instance.createCollection(name);
+              if (initialItemId != null && initialItemId.isNotEmpty) {
+                await ZevSavedCollectionService.instance.toggleItemInCollection(col.id, initialItemId);
+              }
+              if (mounted) {
+                setState(() => _selectedSavedCollection = col.id);
+              }
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF8B5CF6),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            ),
+            child: const Text('Create', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSavedCollectionsBar(int totalCount) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final collections = ZevSavedCollectionService.instance.collections;
+
+    return Container(
+      height: 44,
+      margin: const EdgeInsets.symmetric(vertical: 6),
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(right: 6),
+            child: ActionChip(
+              avatar: const Icon(Icons.add_rounded, size: 16, color: Color(0xFF8B5CF6)),
+              label: const Text('New', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF8B5CF6))),
+              backgroundColor: const Color(0xFF8B5CF6).withValues(alpha: 0.12),
+              side: BorderSide(color: const Color(0xFF8B5CF6).withValues(alpha: 0.25)),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              onPressed: () => _showCreateCollectionDialog(),
+            ),
+          ),
+          _buildCollectionChip(
+            id: 'all',
+            label: 'All',
+            count: totalCount,
+            isSelected: _selectedSavedCollection == 'all',
+            isDark: isDark,
+          ),
+          _buildCollectionChip(
+            id: 'posts',
+            label: 'Posts',
+            count: _userSavedPosts.length,
+            isSelected: _selectedSavedCollection == 'posts',
+            isDark: isDark,
+          ),
+          _buildCollectionChip(
+            id: 'reels',
+            label: 'Reels',
+            count: _userSavedReels.length,
+            isSelected: _selectedSavedCollection == 'reels',
+            isDark: isDark,
+          ),
+          for (final col in collections)
+            _buildCollectionChip(
+              id: col.id,
+              label: col.name,
+              count: col.itemIds.length,
+              isSelected: _selectedSavedCollection == col.id,
+              isDark: isDark,
+              onLongPress: () => _showManageCollectionDialog(col),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCollectionChip({
+    required String id,
+    required String label,
+    required int count,
+    required bool isSelected,
+    required bool isDark,
+    VoidCallback? onLongPress,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.only(right: 6),
+      child: GestureDetector(
+        onLongPress: onLongPress,
+        child: ChoiceChip(
+          label: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+                  color: isSelected
+                      ? Colors.white
+                      : (isDark ? Colors.white70 : Colors.black87),
+                ),
+              ),
+              const SizedBox(width: 4),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                decoration: BoxDecoration(
+                  color: isSelected
+                      ? Colors.white.withValues(alpha: 0.25)
+                      : (isDark ? Colors.white12 : Colors.black.withValues(alpha: 0.08)),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  '$count',
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                    color: isSelected
+                        ? Colors.white
+                        : (isDark ? Colors.white60 : Colors.black54),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          selected: isSelected,
+          selectedColor: const Color(0xFF8B5CF6),
+          backgroundColor: isDark
+              ? const Color(0xFF1E293B).withValues(alpha: 0.6)
+              : const Color(0xFFF1F5F9),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          side: BorderSide(
+            color: isSelected
+                ? const Color(0xFF8B5CF6)
+                : (isDark ? Colors.white.withValues(alpha: 0.08) : Colors.black.withValues(alpha: 0.06)),
+          ),
+          onSelected: (_) {
+            HapticFeedback.selectionClick();
+            setState(() => _selectedSavedCollection = id);
+          },
+        ),
+      ),
+    );
+  }
+
+  void _showManageCollectionDialog(SavedCollection col) {
+    HapticFeedback.lightImpact();
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+        decoration: BoxDecoration(
+          color: isDark ? const Color(0xFF131927) : Colors.white,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+        child: SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                col.name,
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800,
+                  color: isDark ? Colors.white : Colors.black87,
+                ),
+              ),
+              const SizedBox(height: 14),
+              ListTile(
+                leading: const Icon(Icons.delete_outline_rounded, color: ZevColors.errorRed),
+                title: const Text('Delete Collection', style: TextStyle(color: ZevColors.errorRed, fontWeight: FontWeight.w700)),
+                onTap: () async {
+                  Navigator.pop(ctx);
+                  await ZevSavedCollectionService.instance.deleteCollection(col.id);
+                  if (_selectedSavedCollection == col.id) {
+                    setState(() => _selectedSavedCollection = 'all');
+                  }
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildSavedGrid() {
     if (_userSavedPosts.isEmpty && _userSavedReels.isEmpty) {
       return _buildEmptyState(
@@ -5199,121 +5616,149 @@ class _ProfileScreenState extends State<ProfileScreen>
       );
     }
 
-    final savedItems = <({DateTime createdAt, FeedPostItem? post, ReelItem? reel})>[
+    final allSavedItems = <({DateTime createdAt, FeedPostItem? post, ReelItem? reel})>[
       for (final p in _userSavedPosts)
         (createdAt: p.createdAt, post: p, reel: null),
       for (final r in _userSavedReels)
         (createdAt: r.createdAt, post: null, reel: r),
     ]..sort((a, b) => b.createdAt.compareTo(a.createdAt));
 
-    return GridView.builder(
-      physics: const AlwaysScrollableScrollPhysics(
-        parent: BouncingScrollPhysics(),
-      ),
-      padding: const EdgeInsets.fromLTRB(10, 4, 10, 100),
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 3,
-        crossAxisSpacing: 6,
-        mainAxisSpacing: 6,
-        childAspectRatio: 1.0,
-      ),
-      itemCount: savedItems.length,
-      itemBuilder: (context, index) {
-        final item = savedItems[index];
-        final reel = item.reel;
-        if (reel != null) {
-          return GestureDetector(
-            onTap: () => _openReelDetail(reel),
-            onLongPress:
-                _isMyProfile ? () => _showQuickReelPreview(reel) : null,
-            child: _buildClayCard(
-              borderRadius: 12,
-              depth: 2.5,
-              padding: EdgeInsets.zero,
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(12),
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    ZevVideoThumbnail(
-                      videoUrl: reel.videoUrl,
-                      thumbnailUrl: reel.thumbnailUrl,
-                      viewsCount: reel.viewsCount,
-                      showPlayBadge: true,
-                      showViews: false,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    Positioned(
-                      top: 6,
-                      right: 6,
-                      child: Container(
-                        padding: const EdgeInsets.all(4),
-                        decoration: BoxDecoration(
-                          color: ZevColors.deepNavy.withValues(alpha: 0.55),
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Icon(
-                          Icons.play_arrow_rounded,
-                          color: Colors.white,
-                          size: 13,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          );
-        }
+    final List<({DateTime createdAt, FeedPostItem? post, ReelItem? reel})> filteredItems;
+    if (_selectedSavedCollection == 'all') {
+      filteredItems = allSavedItems;
+    } else if (_selectedSavedCollection == 'posts') {
+      filteredItems = allSavedItems.where((i) => i.post != null).toList();
+    } else if (_selectedSavedCollection == 'reels') {
+      filteredItems = allSavedItems.where((i) => i.reel != null).toList();
+    } else {
+      final itemIds = ZevSavedCollectionService.instance.getCollectionItemIds(_selectedSavedCollection);
+      filteredItems = allSavedItems.where((i) {
+        final id = i.post?.id ?? i.reel?.id ?? '';
+        return itemIds.contains(id);
+      }).toList();
+    }
 
-        final post = item.post!;
-        final isVideo =
-            ZevVideoThumbnail.isVideoUrl(post.imageUrl) ||
-            (post.mediaItems.isNotEmpty &&
-                post.mediaItems.first.mediaType.toLowerCase() == 'video');
-        return GestureDetector(
-          onTap: () => _openPostDetail(post),
-          onLongPress: _isMyProfile ? () => _showPostManageSheet(post) : null,
-          child: _buildClayCard(
-            borderRadius: 12,
-            depth: 2.5,
-            padding: EdgeInsets.zero,
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(12),
-              child: post.imageUrl.isNotEmpty
-                  ? (isVideo
-                        ? ZevVideoThumbnail(
-                            videoUrl: post.imageUrl,
-                            thumbnailUrl: post.mediaItems.isNotEmpty
-                                ? post.mediaItems.first.thumbnailUrl
-                                : null,
-                            durationSeconds: post.mediaItems.isNotEmpty
-                                ? post.mediaItems.first.durationSeconds
-                                : null,
+    return Column(
+      children: [
+        _buildSavedCollectionsBar(allSavedItems.length),
+        Expanded(
+          child: filteredItems.isEmpty
+              ? _buildEmptyState(
+                  icon: Icons.folder_open_rounded,
+                  title: "Empty Collection",
+                  subtitle: "No items in this collection yet. Long-press any saved post or reel to add it here.",
+                )
+              : GridView.builder(
+                  physics: const AlwaysScrollableScrollPhysics(
+                    parent: BouncingScrollPhysics(),
+                  ),
+                  padding: const EdgeInsets.fromLTRB(10, 4, 10, 100),
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 3,
+                    crossAxisSpacing: 6,
+                    mainAxisSpacing: 6,
+                    childAspectRatio: 1.0,
+                  ),
+                  itemCount: filteredItems.length,
+                  itemBuilder: (context, index) {
+                    final item = filteredItems[index];
+                    final reel = item.reel;
+                    if (reel != null) {
+                      return GestureDetector(
+                        onTap: () => _openReelDetail(reel),
+                        onLongPress:
+                            _isMyProfile ? () => _showQuickReelPreview(reel) : null,
+                        child: _buildClayCard(
+                          borderRadius: 12,
+                          depth: 2.5,
+                          padding: EdgeInsets.zero,
+                          child: ClipRRect(
                             borderRadius: BorderRadius.circular(12),
-                          )
-                        : ZevCachedImage.grid(imageUrl: post.imageUrl))
-                  : Container(
-                      padding: const EdgeInsets.all(8),
-                      color: ZevColors.softSurface,
-                      child: Center(
-                        child: Text(
-                          post.content.isNotEmpty ? post.content : post.title,
-                          maxLines: 3,
-                          overflow: TextOverflow.ellipsis,
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                            color: ZevColors.deepNavy,
+                            child: Stack(
+                              fit: StackFit.expand,
+                              children: [
+                                ZevVideoThumbnail(
+                                  videoUrl: reel.videoUrl,
+                                  thumbnailUrl: reel.thumbnailUrl,
+                                  viewsCount: reel.viewsCount,
+                                  showPlayBadge: true,
+                                  showViews: false,
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                Positioned(
+                                  top: 6,
+                                  right: 6,
+                                  child: Container(
+                                    padding: const EdgeInsets.all(4),
+                                    decoration: BoxDecoration(
+                                      color: ZevColors.deepNavy.withValues(alpha: 0.55),
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: const Icon(
+                                      Icons.play_arrow_rounded,
+                                      color: Colors.white,
+                                      size: 13,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
+                      );
+                    }
+
+                    final post = item.post!;
+                    final isVideo =
+                        ZevVideoThumbnail.isVideoUrl(post.imageUrl) ||
+                        (post.mediaItems.isNotEmpty &&
+                            post.mediaItems.first.mediaType.toLowerCase() == 'video');
+                    return GestureDetector(
+                      onTap: () => _openPostDetail(post),
+                      onLongPress: _isMyProfile ? () => _showPostManageSheet(post) : null,
+                      child: _buildClayCard(
+                        borderRadius: 12,
+                        depth: 2.5,
+                        padding: EdgeInsets.zero,
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(12),
+                          child: post.imageUrl.isNotEmpty
+                              ? (isVideo
+                                    ? ZevVideoThumbnail(
+                                        videoUrl: post.imageUrl,
+                                        thumbnailUrl: post.mediaItems.isNotEmpty
+                                            ? post.mediaItems.first.thumbnailUrl
+                                            : null,
+                                        durationSeconds: post.mediaItems.isNotEmpty
+                                            ? post.mediaItems.first.durationSeconds
+                                            : null,
+                                        borderRadius: BorderRadius.circular(12),
+                                      )
+                                    : ZevCachedImage.grid(imageUrl: post.imageUrl))
+                              : Container(
+                                  padding: const EdgeInsets.all(8),
+                                  color: ZevColors.softSurface,
+                                  child: Center(
+                                    child: Text(
+                                      post.content.isNotEmpty ? post.content : post.title,
+                                      maxLines: 3,
+                                      overflow: TextOverflow.ellipsis,
+                                      textAlign: TextAlign.center,
+                                      style: const TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w600,
+                                        color: ZevColors.deepNavy,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                        ),
                       ),
-                    ),
-            ),
-          ),
-        );
-      },
+                    );
+                  },
+                ),
+        ),
+      ],
     );
   }
 

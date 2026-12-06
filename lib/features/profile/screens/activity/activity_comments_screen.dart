@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../../core/services/zev_text_scale_service.dart';
 import '../../../../core/theme/zev_theme.dart';
 import '../../../feed/screens/post_detail_screen.dart';
 import '../../../reels/models/reel_item.dart';
@@ -497,7 +498,7 @@ class _ActivityCommentsScreenState extends State<ActivityCommentsScreen> {
                       Text(
                         content,
                         style: TextStyle(
-                          fontSize: 13.5,
+                          fontSize: ZevTextScaleService.instance.scale(13.5),
                           fontWeight: FontWeight.w600,
                           color: _isDark
                               ? const Color(0xFFF8FAFC)

@@ -7,6 +7,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/services/feed_algorithm_service.dart';
 import '../../../core/services/restriction_service.dart';
 import '../../../core/services/social_graph_service.dart';
+import '../../../core/services/zev_text_scale_service.dart';
 import '../../../core/theme/zev_theme.dart';
 import '../../../core/widgets/comments_thread_sheet.dart';
 import '../../../core/widgets/zev_cached_image.dart';
@@ -1352,9 +1353,9 @@ class _DesktopReelSidebarState extends State<DesktopReelSidebar> {
                     ),
                     child: Text(
                       captionText,
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: Colors.white,
-                        fontSize: 13,
+                        fontSize: ZevTextScaleService.instance.scale(13),
                         height: 1.35,
                       ),
                       maxLines: _isCaptionExpanded ? 8 : 2,

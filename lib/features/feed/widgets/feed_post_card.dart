@@ -11,6 +11,7 @@ import '../../../core/services/restriction_service.dart';
 import '../../../core/services/social_graph_service.dart';
 import '../../../core/services/theme_service.dart';
 import '../../../core/services/zev_realtime_sync_service.dart';
+import '../../../core/services/zev_text_scale_service.dart';
 import '../../../core/theme/zev_post_gradients.dart';
 import '../../../core/theme/zev_theme.dart';
 import '../../../core/utils/rich_text_helper.dart';
@@ -79,6 +80,7 @@ class _FeedPostCardState extends State<FeedPostCard>
   @override
   void initState() {
     super.initState();
+    ZevTextScaleService.instance.addListener(_onScaleChanged);
     _post = widget.post;
     _mediaPageCtrl = PageController();
     _isLiked = _post.isLikedByMe;
@@ -232,8 +234,13 @@ class _FeedPostCardState extends State<FeedPostCard>
     });
   }
 
+  void _onScaleChanged() {
+    if (mounted) setState(() {});
+  }
+
   @override
   void dispose() {
+    ZevTextScaleService.instance.removeListener(_onScaleChanged);
     _likeSub?.cancel();
     _commentSub?.cancel();
     _followSub?.cancel();
@@ -1292,9 +1299,12 @@ class _FeedPostCardState extends State<FeedPostCard>
                           final isRtl = TextDirectionHelper.isRtl(textContent);
                           final isLong =
                               textContent.length > 80 || textContent.contains('\n');
-                          final double fontSize = textContent.length > 160
-                              ? 15.5
-                              : (textContent.length > 80 ? 17.5 : 21.0);
+                          final double fontSize =
+                              ZevTextScaleService.instance.scale(
+                            textContent.length > 160
+                                ? 15.5
+                                : (textContent.length > 80 ? 17.5 : 21.0),
+                          );
                           final textAlign = isLong
                               ? (isRtl ? TextAlign.right : TextAlign.left)
                               : TextAlign.center;
@@ -1809,7 +1819,7 @@ class _FeedPostCardState extends State<FeedPostCard>
                             ? TextOverflow.visible
                             : TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontSize: 13.5,
+                          fontSize: ZevTextScaleService.instance.scale(13.5),
                           color: isDark
                               ? const Color(0xFFF8FAFC)
                               : ZevColors.deepNavy,

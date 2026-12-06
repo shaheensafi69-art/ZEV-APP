@@ -12,6 +12,7 @@ import 'core/services/deep_link_service.dart';
 import 'core/services/notification_service.dart';
 import 'core/services/secure_local_storage.dart';
 import 'core/services/theme_service.dart';
+import 'core/services/zev_text_scale_service.dart';
 import 'core/services/user_presence_service.dart';
 import 'core/services/zev_pip_service.dart';
 import 'core/services/zev_realtime_sync_service.dart';
@@ -33,8 +34,9 @@ Future<void> main() async {
   PaintingBinding.instance.imageCache.maximumSizeBytes = 250 << 20; // 250 MB
   PaintingBinding.instance.imageCache.maximumSize = 500;
 
-  // 1. Initialize High-Performance Theme Service (Auto-detects phone system sensor)
+  // 1. Initialize High-Performance Theme Service & Text Scaling (Auto-detects sensor and scales)
   await ThemeService.instance.init();
+  await ZevTextScaleService.instance.init();
 
   // 2. Enable Full-Screen Immersive Mode & Hide System Navigation Bar
   await SystemUiHelper.enableFullScreen(

@@ -1,9 +1,12 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:ui';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:ffmpeg_kit_flutter_new/ffmpeg_kit.dart';
+import 'package:ffmpeg_kit_flutter_new/return_code.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -20,6 +23,7 @@ import '../../../core/services/notification_service.dart';
 import '../../../core/services/social_graph_service.dart';
 import '../../../core/services/user_presence_service.dart';
 import '../../../core/services/zev_rtc_service.dart';
+import '../../../core/services/zev_text_scale_service.dart';
 import '../../../core/theme/zev_theme.dart';
 import '../../calls/screens/call_screen.dart';
 import '../../feed/widgets/post_tip_sheet.dart';
@@ -53,10 +57,17 @@ import 'package:url_launcher/url_launcher.dart';
 import '../widgets/zev_phone_action_buttons.dart';
 import 'zev_contact_picker_screen.dart';
 import 'zev_location_picker_screen.dart';
+import 'chat_details_screen.dart';
+import '../widgets/chat_media_preview_sheet.dart';
+import '../services/chat_wallpaper_service.dart';
+import '../widgets/chat_wallpaper_sheet.dart';
+import '../../../core/services/zev_contact_nickname_service.dart';
 import '../../../core/services/zev_ghost_mode_service.dart';
 import '../../../core/services/zev_voice_player_service.dart';
 import '../services/zev_pinned_messages_service.dart';
 import '../services/zev_scheduled_message_service.dart';
+import '../widgets/create_poll_sheet.dart';
+import '../widgets/poll_message_bubble.dart';
 import '../widgets/zev_pinned_message_banner.dart';
 import '../widgets/zev_schedule_picker_sheet.dart';
 import '../widgets/zev_scheduled_messages_sheet.dart';
@@ -140,6 +151,16 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
 
   final AudioRecorder _audioRecorder = AudioRecorder();
   bool _isRecording = false;
+  bool _isRecordingPaused = false;
+  final List<String> _recordedVoiceParts = [];
+  String? _currentVoicePartPath;
+  String? _recordedVoiceFilePath;
+  bool _isVoiceViewOnce = false;
+  AudioPlayer? _voicePreviewPlayer;
+  bool _isPlayingVoicePreview = false;
+  Duration _previewPlaybackPosition = Duration.zero;
+  StreamSubscription? _previewPosSub;
+  StreamSubscription? _previewStateSub;
   bool _isVideoNoteMode = false;
   bool _isMuted = false;
   Duration _recordingDuration = Duration.zero;
@@ -224,6 +245,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
   String _listenUrl = '';
   String? _listenYoutubeId;
   String? _listenThumbnailUrl;
+  String? _customNickname;
   Duration _listenPos = Duration.zero;
   Duration _listenDur = Duration.zero;
   StreamSubscription? _listenPlayerStateSub;
@@ -231,10 +253,12 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
   StreamSubscription? _listenDurSub;
   StreamSubscription? _ytVideoStateSub;
   StreamSubscription? _ytPlayerStateSub;
+  RealtimeChannel? _wallpaperSub;
 
   @override
   void initState() {
     super.initState();
+    ZevTextScaleService.instance.addListener(_onTextScaleChanged);
     unawaited(ZevRtcService.instance.ensureCallPermissionsUpfront(isVideo: true));
     _conversationId = widget.conversationId.trim();
     _isGroup = widget.isGroup;
@@ -245,6 +269,8 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
     _peerFullName = widget.peerFullName;
     _peerAvatar = widget.peerAvatar;
     _isPeerVerified = widget.isPeerVerified;
+    _customNickname = ZevContactNicknameService.instance.getNickname(_peerId);
+    ZevContactNicknameService.instance.changeNotifier.addListener(_onNicknameChanged);
 
     if (_conversationId.isNotEmpty) {
       NotificationService.activeChatConversationId = _conversationId;
@@ -291,8 +317,21 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
     _bootstrapConversation();
   }
 
+  void _onTextScaleChanged() {
+    if (mounted) setState(() {});
+  }
+
+  void _onNicknameChanged() {
+    if (!mounted) return;
+    setState(() {
+      _customNickname = ZevContactNicknameService.instance.getNickname(_peerId);
+    });
+  }
+
   @override
   void dispose() {
+    ZevContactNicknameService.instance.changeNotifier.removeListener(_onNicknameChanged);
+    ZevTextScaleService.instance.removeListener(_onTextScaleChanged);
     _incomingMessageSub?.cancel();
     if (_conversationId.isNotEmpty &&
         NotificationService.activeChatConversationId == _conversationId) {
@@ -321,7 +360,11 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
     _ytListenCtrl?.close();
     _videoListenCtrl?.dispose();
     _listenPlayer?.dispose();
+    _previewPosSub?.cancel();
+    _previewStateSub?.cancel();
+    _voicePreviewPlayer?.dispose();
     _audioRecorder.dispose();
+    _wallpaperSub?.unsubscribe();
     super.dispose();
   }
 
@@ -444,6 +487,17 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
 
     await _markIncomingMessagesAsRead();
     await _flushPendingOutbox();
+
+    if (_conversationId.isNotEmpty) {
+      unawaited(ChatWallpaperService.instance.loadWallpaper(_conversationId));
+      _wallpaperSub?.unsubscribe();
+      _wallpaperSub = ChatWallpaperService.instance.subscribeToUpdates(
+        _conversationId,
+        (wp) {
+          if (mounted) setState(() {});
+        },
+      );
+    }
 
     if (!_isGroup && _peerId.isNotEmpty) {
       _statusTimer?.cancel();
@@ -746,6 +800,24 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
               ? Map<String, dynamic>.from(raw['payload'] as Map)
               : raw;
           _handleListenTogetherSync(inner);
+        },
+      ).onBroadcast(
+        event: 'poll_vote_sync',
+        callback: (raw) {
+          final inner = raw['payload'] is Map
+              ? Map<String, dynamic>.from(raw['payload'] as Map)
+              : raw;
+          final messageId = inner['message_id']?.toString() ?? '';
+          final pollDataStr = inner['poll_data']?.toString() ?? '';
+          if (messageId.isEmpty || pollDataStr.isEmpty) return;
+          if (!mounted) return;
+          final idx = _messages.indexWhere((m) => m.id == messageId);
+          if (idx != -1) {
+            setState(() {
+              _messages[idx] = _messages[idx].copyWith(attachmentUrl: pollDataStr);
+            });
+            ChatCacheService.instance.addMessage(_conversationId, _messages[idx]);
+          }
         },
       );
 
@@ -2016,12 +2088,25 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
       final file = File(picked.path);
       final processed = await _processAndCompressChatFile(file, isImage: true);
       if (processed == null) return;
+
+      if (!mounted) return;
+      final options = await ChatMediaPreviewSheet.show(
+        context,
+        file: processed,
+        isVideo: false,
+        recipientName: _isGroup ? _groupTitle : (_peerFullName.isNotEmpty ? _peerFullName : _peerUsername),
+      );
+      if (options == null) return;
+
       final size = await processed.length();
 
       await _sendAttachmentOrText(
-        messageType: 'image',
-        attachmentType: 'image',
-        fileName: 'chat_${DateTime.now().millisecondsSinceEpoch}.jpg',
+        messageText: options.caption,
+        messageType: options.isViewOnce ? 'view_once' : 'image',
+        attachmentType: options.isViewOnce ? 'view_once' : 'image',
+        fileName: options.isViewOnce
+            ? 'view_once_${DateTime.now().millisecondsSinceEpoch}.jpg'
+            : 'chat_${DateTime.now().millisecondsSinceEpoch}.jpg',
         fileSize: size,
         mimeType: 'image/jpeg',
         localFilePath: processed.path,
@@ -2047,22 +2132,38 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
         isImage: !isVideo,
       );
       if (processed == null) return;
+
+      if (!mounted) return;
+      final options = await ChatMediaPreviewSheet.show(
+        context,
+        file: processed,
+        isVideo: isVideo,
+        recipientName: _isGroup ? _groupTitle : (_peerFullName.isNotEmpty ? _peerFullName : _peerUsername),
+      );
+      if (options == null) return;
+
       final size = await processed.length();
 
       if (isVideo) {
         await _sendAttachmentOrText(
-          messageType: 'video',
-          attachmentType: 'video',
-          fileName: 'video_${DateTime.now().millisecondsSinceEpoch}.mp4',
+          messageText: options.caption,
+          messageType: options.isViewOnce ? 'view_once' : 'video',
+          attachmentType: options.isViewOnce ? 'view_once' : 'video',
+          fileName: options.isViewOnce
+              ? 'view_once_${DateTime.now().millisecondsSinceEpoch}.mp4'
+              : 'video_${DateTime.now().millisecondsSinceEpoch}.mp4',
           fileSize: size,
           mimeType: 'video/mp4',
           localFilePath: processed.path,
         );
       } else {
         await _sendAttachmentOrText(
-          messageType: 'image',
-          attachmentType: 'image',
-          fileName: 'chat_${DateTime.now().millisecondsSinceEpoch}.jpg',
+          messageText: options.caption,
+          messageType: options.isViewOnce ? 'view_once' : 'image',
+          attachmentType: options.isViewOnce ? 'view_once' : 'image',
+          fileName: options.isViewOnce
+              ? 'view_once_${DateTime.now().millisecondsSinceEpoch}.jpg'
+              : 'chat_${DateTime.now().millisecondsSinceEpoch}.jpg',
           fileSize: size,
           mimeType: 'image/jpeg',
           localFilePath: processed.path,
@@ -2543,9 +2644,11 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
         return;
       }
 
+      await _cancelVoiceRecording();
+
       final tempDir = await getTemporaryDirectory();
       final filePath =
-          '${tempDir.path}/zev_voice_${DateTime.now().millisecondsSinceEpoch}.m4a';
+          '${tempDir.path}/zev_voice_part_${DateTime.now().millisecondsSinceEpoch}.m4a';
 
       HapticFeedback.heavyImpact();
       await _audioRecorder.start(
@@ -2557,9 +2660,16 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
         path: filePath,
       );
 
+      _currentVoicePartPath = filePath;
+
       setState(() {
         _isRecording = true;
+        _isRecordingPaused = false;
+        _isVoiceViewOnce = false;
+        _recordedVoiceParts.clear();
+        _recordedVoiceFilePath = null;
         _recordingDuration = Duration.zero;
+        _previewPlaybackPosition = Duration.zero;
       });
 
       _broadcastPeerAction('recording_audio');
@@ -2578,10 +2688,26 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
   Future<void> _cancelVoiceRecording() async {
     _recordingTimer?.cancel();
     HapticFeedback.mediumImpact();
+    await _cleanupVoicePreviewPlayer();
+
     try {
-      final path = await _audioRecorder.stop();
-      if (path != null) {
-        final f = File(path);
+      if (!_isRecordingPaused) {
+        final path = await _audioRecorder.stop();
+        if (path != null) {
+          final f = File(path);
+          if (await f.exists()) await f.delete();
+        }
+      }
+      if (_currentVoicePartPath != null) {
+        final f = File(_currentVoicePartPath!);
+        if (await f.exists()) await f.delete();
+      }
+      for (final p in _recordedVoiceParts) {
+        final f = File(p);
+        if (await f.exists()) await f.delete();
+      }
+      if (_recordedVoiceFilePath != null) {
+        final f = File(_recordedVoiceFilePath!);
         if (await f.exists()) await f.delete();
       }
     } catch (_) {}
@@ -2589,49 +2715,286 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
     if (mounted) {
       setState(() {
         _isRecording = false;
+        _isRecordingPaused = false;
+        _isVoiceViewOnce = false;
+        _recordedVoiceParts.clear();
+        _currentVoicePartPath = null;
+        _recordedVoiceFilePath = null;
         _recordingDuration = Duration.zero;
+        _previewPlaybackPosition = Duration.zero;
       });
-      _broadcastPeerAction('idle');
       _broadcastPeerAction('idle');
     }
   }
 
-  Future<void> _stopAndSendVoiceRecording() async {
+  Future<void> _pauseVoiceRecording() async {
+    if (!_isRecording || _isRecordingPaused) return;
     _recordingTimer?.cancel();
     HapticFeedback.mediumImpact();
 
     try {
       final path = await _audioRecorder.stop();
+      if (path != null && File(path).existsSync()) {
+        _recordedVoiceParts.add(path);
+      } else if (_currentVoicePartPath != null &&
+          File(_currentVoicePartPath!).existsSync()) {
+        _recordedVoiceParts.add(_currentVoicePartPath!);
+      }
+      _currentVoicePartPath = null;
+
+      // Prepare preview file immediately
+      if (_recordedVoiceParts.isNotEmpty) {
+        final previewFile = await _mergeVoiceParts(_recordedVoiceParts);
+        _recordedVoiceFilePath = previewFile;
+        await _initVoicePreviewPlayer(previewFile);
+      }
+
+      if (mounted) {
+        setState(() {
+          _isRecordingPaused = true;
+          _isPlayingVoicePreview = false;
+          _previewPlaybackPosition = Duration.zero;
+        });
+      }
+      _broadcastPeerAction('idle');
+    } catch (e) {
+      debugPrint('[ChatConversationScreen] Voice pause error: $e');
+    }
+  }
+
+  Future<void> _resumeVoiceRecording() async {
+    if (!_isRecording || !_isRecordingPaused) return;
+    HapticFeedback.mediumImpact();
+    await _cleanupVoicePreviewPlayer();
+
+    try {
+      final tempDir = await getTemporaryDirectory();
+      final filePath =
+          '${tempDir.path}/zev_voice_part_${DateTime.now().millisecondsSinceEpoch}.m4a';
+
+      await _audioRecorder.start(
+        const RecordConfig(
+          encoder: AudioEncoder.aacLc,
+          bitRate: 128000,
+          sampleRate: 44100,
+        ),
+        path: filePath,
+      );
+
+      _currentVoicePartPath = filePath;
+
+      if (mounted) {
+        setState(() {
+          _isRecordingPaused = false;
+          _isPlayingVoicePreview = false;
+          _previewPlaybackPosition = Duration.zero;
+        });
+      }
+
+      _broadcastPeerAction('recording_audio');
+
+      _recordingTimer?.cancel();
+      _recordingTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+        if (mounted) {
+          setState(() => _recordingDuration += const Duration(seconds: 1));
+        }
+      });
+    } catch (e) {
+      debugPrint('[ChatConversationScreen] Voice resume error: $e');
+    }
+  }
+
+  Future<String> _mergeVoiceParts(List<String> parts) async {
+    final validParts = parts.where((p) => File(p).existsSync()).toList();
+    if (validParts.isEmpty) return '';
+    if (validParts.length == 1) return validParts.first;
+
+    try {
+      final tempDir = await getTemporaryDirectory();
+      final outputPath =
+          '${tempDir.path}/zev_voice_merged_${DateTime.now().millisecondsSinceEpoch}.m4a';
+
+      final inputArgs = validParts.map((p) => '-i "$p"').join(' ');
+      final filterInputs =
+          List.generate(validParts.length, (i) => '[$i:a]').join('');
+      final filter =
+          '$filterInputs concat=n=${validParts.length}:v=0:a=1 [outa]';
+      final cmd =
+          '-y $inputArgs -filter_complex "$filter" -map "[outa]" -c:a aac -b:a 128k "$outputPath"';
+
+      final session = await FFmpegKit.execute(cmd);
+      final returnCode = await session.getReturnCode();
+      if (ReturnCode.isSuccess(returnCode) && File(outputPath).existsSync()) {
+        return outputPath;
+      }
+    } catch (e) {
+      debugPrint('[ChatConversationScreen] Voice parts merge error: $e');
+    }
+
+    return validParts.first;
+  }
+
+  Future<void> _initVoicePreviewPlayer(String path) async {
+    await _cleanupVoicePreviewPlayer();
+    _voicePreviewPlayer = AudioPlayer();
+    _previewPosSub = _voicePreviewPlayer!.onPositionChanged.listen((pos) {
+      if (mounted) setState(() => _previewPlaybackPosition = pos);
+    });
+    _previewStateSub = _voicePreviewPlayer!.onPlayerStateChanged.listen((st) {
+      if (mounted) {
+        setState(() {
+          _isPlayingVoicePreview = st == PlayerState.playing;
+          if (st == PlayerState.completed) {
+            _isPlayingVoicePreview = false;
+            _previewPlaybackPosition = Duration.zero;
+          }
+        });
+      }
+    });
+  }
+
+  Future<void> _cleanupVoicePreviewPlayer() async {
+    _previewPosSub?.cancel();
+    _previewPosSub = null;
+    _previewStateSub?.cancel();
+    _previewStateSub = null;
+    if (_voicePreviewPlayer != null) {
+      try {
+        await _voicePreviewPlayer!.stop();
+        await _voicePreviewPlayer!.dispose();
+      } catch (_) {}
+      _voicePreviewPlayer = null;
+    }
+    _isPlayingVoicePreview = false;
+  }
+
+  Future<void> _togglePreviewPlayPause() async {
+    if (_recordedVoiceParts.isEmpty && _recordedVoiceFilePath == null) return;
+    HapticFeedback.selectionClick();
+
+    if (_isPlayingVoicePreview) {
+      await _voicePreviewPlayer?.pause();
+      return;
+    }
+
+    if (_recordedVoiceFilePath == null ||
+        !File(_recordedVoiceFilePath!).existsSync()) {
+      _recordedVoiceFilePath = await _mergeVoiceParts(_recordedVoiceParts);
+    }
+
+    if (_recordedVoiceFilePath == null ||
+        !File(_recordedVoiceFilePath!).existsSync()) {
+      return;
+    }
+
+    if (_voicePreviewPlayer == null) {
+      await _initVoicePreviewPlayer(_recordedVoiceFilePath!);
+    }
+
+    if (_previewPlaybackPosition >= _recordingDuration &&
+        _recordingDuration > Duration.zero) {
+      await _voicePreviewPlayer!.seek(Duration.zero);
+    }
+
+    await _voicePreviewPlayer!.play(DeviceFileSource(_recordedVoiceFilePath!));
+  }
+
+  Future<void> _seekVoicePreview(double progress) async {
+    if (_recordedVoiceParts.isEmpty && _recordedVoiceFilePath == null) return;
+    if (_recordingDuration <= Duration.zero) return;
+
+    if (_recordedVoiceFilePath == null ||
+        !File(_recordedVoiceFilePath!).existsSync()) {
+      _recordedVoiceFilePath = await _mergeVoiceParts(_recordedVoiceParts);
+    }
+
+    if (_voicePreviewPlayer == null && _recordedVoiceFilePath != null) {
+      await _initVoicePreviewPlayer(_recordedVoiceFilePath!);
+    }
+
+    final totalMs = _recordingDuration.inMilliseconds;
+    final targetMs = (progress * totalMs).round();
+    final newPos = Duration(milliseconds: targetMs);
+    setState(() => _previewPlaybackPosition = newPos);
+    await _voicePreviewPlayer?.seek(newPos);
+  }
+
+  Future<void> _stopAndSendVoiceRecording() async {
+    _recordingTimer?.cancel();
+    HapticFeedback.mediumImpact();
+    await _cleanupVoicePreviewPlayer();
+
+    try {
+      if (!_isRecordingPaused) {
+        final path = await _audioRecorder.stop();
+        if (path != null && File(path).existsSync()) {
+          _recordedVoiceParts.add(path);
+        } else if (_currentVoicePartPath != null &&
+            File(_currentVoicePartPath!).existsSync()) {
+          _recordedVoiceParts.add(_currentVoicePartPath!);
+        }
+      }
+      _currentVoicePartPath = null;
+
       final recordedSeconds = _recordingDuration.inSeconds;
+      final isViewOnce = _isVoiceViewOnce;
+
+      final finalParts = List<String>.from(_recordedVoiceParts);
+      final finalFilePath = _recordedVoiceFilePath;
 
       setState(() {
         _isRecording = false;
+        _isRecordingPaused = false;
+        _isVoiceViewOnce = false;
+        _recordedVoiceParts.clear();
+        _currentVoicePartPath = null;
+        _recordedVoiceFilePath = null;
         _recordingDuration = Duration.zero;
+        _previewPlaybackPosition = Duration.zero;
       });
       _broadcastPeerAction('idle');
 
-      if (path == null || recordedSeconds < 1) {
-        if (path != null) {
-          final f = File(path);
+      if (finalParts.isEmpty || recordedSeconds < 1) {
+        for (final p in finalParts) {
+          final f = File(p);
           if (await f.exists()) await f.delete();
         }
         return;
       }
 
-      final file = File(path);
+      String? pathToSend = finalFilePath;
+      if (pathToSend == null || !File(pathToSend).existsSync()) {
+        pathToSend = await _mergeVoiceParts(finalParts);
+      }
+
+      if (pathToSend.isEmpty || !File(pathToSend).existsSync()) {
+        return;
+      }
+
+      final file = File(pathToSend);
       final size = await file.length();
       final durationText =
           '${recordedSeconds ~/ 60}:${(recordedSeconds % 60).toString().padLeft(2, '0')}';
 
       await _sendAttachmentOrText(
         messageText: durationText,
-        messageType: 'audio',
-        attachmentType: 'audio',
-        fileName: 'voice_${DateTime.now().millisecondsSinceEpoch}.m4a',
+        messageType: isViewOnce ? 'view_once' : 'audio',
+        attachmentType: isViewOnce ? 'view_once' : 'audio',
+        fileName: isViewOnce
+            ? 'voice_once_${DateTime.now().millisecondsSinceEpoch}.m4a'
+            : 'voice_${DateTime.now().millisecondsSinceEpoch}.m4a',
         fileSize: size,
         mimeType: 'audio/m4a',
-        localFilePath: path,
+        localFilePath: pathToSend,
       );
+
+      // Clean up part files
+      for (final p in finalParts) {
+        if (p != pathToSend) {
+          final f = File(p);
+          if (await f.exists()) await f.delete();
+        }
+      }
     } catch (e) {
       debugPrint('[ChatConversationScreen] Voice send error: $e');
     }
@@ -2732,6 +3095,9 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                 authorAvatar: widget.peerAvatar,
               );
             }
+            break;
+          case ZevMediaAction.poll:
+            _showCreatePollSheet();
             break;
         }
       },
@@ -4009,9 +4375,37 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
       child: Scaffold(
         backgroundColor: isDark ? const Color(0xFF0B0F19) : ZevColors.softSurface,
         appBar: _buildChatAppBar(),
-      body: ZevReactionExplosionOverlay(
-        key: _explosionKey,
-        child: Column(
+        body: ValueListenableBuilder<Map<String, String?>>(
+          valueListenable: ChatWallpaperService.instance.wallpapersNotifier,
+          builder: (context, wallpapers, _) {
+            final activeWp = wallpapers[_conversationId];
+            final hasWallpaper = activeWp != null && activeWp.isNotEmpty;
+            return Stack(
+              children: [
+                if (hasWallpaper) ...[
+                  Positioned.fill(
+                    child: activeWp.startsWith('assets/')
+                        ? Image.asset(
+                            activeWp,
+                            fit: BoxFit.cover,
+                          )
+                        : CachedNetworkImage(
+                            imageUrl: activeWp,
+                            fit: BoxFit.cover,
+                          ),
+                  ),
+                  Positioned.fill(
+                    child: Container(
+                      color: Colors.black.withValues(
+                        alpha: isDark ? 0.38 : 0.08,
+                      ),
+                    ),
+                  ),
+                ],
+                Positioned.fill(
+                  child: ZevReactionExplosionOverlay(
+                    key: _explosionKey,
+                    child: Column(
           children: [
             if (_showSearchBar) _buildInChatSearchBar(),
             if (_hasPendingRequest) _buildMessageRequestBanner(),
@@ -4087,8 +4481,8 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                           controller: _scrollCtrl,
                           reverse: true,
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 12,
+                            horizontal: 10,
+                            vertical: 8,
                           ),
                           itemCount:
                               _messages.length + (_isLoadingMore ? 1 : 0),
@@ -4122,6 +4516,12 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                                   _messages[index + 1].createdAt,
                                 );
 
+                            final isSameSenderBelow = index > 0 &&
+                                index - 1 < _messages.length &&
+                                _messages[index - 1].senderId == msg.senderId &&
+                                !_messages[index - 1].isCallLog &&
+                                !showDate;
+
                             return Column(
                               key: ValueKey(msg.id),
                               mainAxisSize: MainAxisSize.min,
@@ -4136,6 +4536,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                                     isMine,
                                     reactions,
                                     parentMsg,
+                                    isSameSenderBelow: isSameSenderBelow,
                                   ),
                                 ),
                               ],
@@ -4160,7 +4561,12 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
         ),
       ),
     ),
-    );
+  ],
+);
+},
+),
+),
+);
   }
 
   void _enterSelectionMode({String? initialMessageId}) {
@@ -4483,9 +4889,16 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
     DirectMessageModel msg,
     bool isMine,
     List<MessageReactionSummary> reactions,
-    DirectMessageModel? parentMsg,
-  ) {
-    final bubble = _buildMessageBubble(msg, isMine, reactions, parentMsg);
+    DirectMessageModel? parentMsg, {
+    bool isSameSenderBelow = false,
+  }) {
+    final bubble = _buildMessageBubble(
+      msg,
+      isMine,
+      reactions,
+      parentMsg,
+      isSameSenderBelow: isSameSenderBelow,
+    );
     if (!_isSelectionMode) {
       return bubble;
     }
@@ -4547,9 +4960,11 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
     final isDark = ZevColors.isThemeDark(context);
     final titleText = _isGroup
         ? (_groupTitle.isNotEmpty ? _groupTitle : 'Group Chat')
-        : (_peerFullName.isNotEmpty
-            ? _peerFullName
-            : '@$_peerUsername');
+        : (_customNickname != null && _customNickname!.trim().isNotEmpty
+            ? _customNickname!.trim()
+            : (_peerFullName.isNotEmpty
+                ? _peerFullName
+                : '@$_peerUsername'));
     final subtitleText = _peerIsRecordingAudio
         ? (_isGroup && _typingUsername.isNotEmpty
             ? '@$_typingUsername is recording audio...'
@@ -4583,7 +4998,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
               onPressed: () => Navigator.of(context).pop(),
             ),
       title: GestureDetector(
-        onTap: () {
+        onTap: () async {
           if (_isGroup && _conversationId.isNotEmpty) {
             GroupInfoSheet.show(
               context,
@@ -4597,8 +5012,25 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                 }
               },
             );
-          } else if (_peerId.isNotEmpty) {
-            ProfileScreen.open(context, userId: _peerId);
+          } else if (_peerId.isNotEmpty || _conversationId.isNotEmpty) {
+            final res = await ChatDetailsScreen.open(
+              context,
+              conversationId: _conversationId,
+              peerId: _peerId,
+              peerUsername: _peerUsername,
+              peerFullName: _peerFullName,
+              peerAvatar: _peerAvatar,
+              isPeerVerified: _isPeerVerified,
+              isGroup: _isGroup,
+            );
+            if (res == 'search') {
+              if (mounted) setState(() => _showSearchBar = true);
+            } else if (res == 'cleared') {
+              if (mounted) {
+                setState(() => _messages.clear());
+                _fetchMessages();
+              }
+            }
           }
         },
         child: Row(
@@ -4925,6 +5357,27 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                       await _refreshScheduledCount();
                     },
                   );
+                } else if (val == 'details') {
+                  final res = await ChatDetailsScreen.open(
+                    context,
+                    conversationId: _conversationId,
+                    peerId: _peerId,
+                    peerUsername: _peerUsername,
+                    peerFullName: _peerFullName,
+                    peerAvatar: _peerAvatar,
+                    isPeerVerified: _isPeerVerified,
+                    isGroup: _isGroup,
+                  );
+                  if (res == 'search') {
+                    if (mounted) setState(() => _showSearchBar = true);
+                  } else if (res == 'cleared') {
+                    if (mounted) {
+                      setState(() => _messages.clear());
+                      _fetchMessages();
+                    }
+                  }
+                } else if (val == 'wallpaper') {
+                  ChatWallpaperSheet.show(context, conversationId: _conversationId);
                 } else if (val == 'profile') {
                   ProfileScreen.open(context, userId: widget.peerId);
                 } else if (val == 'block') {
@@ -4948,6 +5401,26 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                 final threadKey = widget.conversationId.isNotEmpty ? widget.conversationId : 'direct_${widget.peerId}';
                 final isLocked = ChatLockService.instance.isChatLocked(threadKey);
                 return [
+                  const PopupMenuItem(
+                    value: 'details',
+                    child: Row(
+                      children: [
+                        Icon(Icons.info_outline_rounded, size: 18),
+                        SizedBox(width: 8),
+                        Text('Chat Details & Settings'),
+                      ],
+                    ),
+                  ),
+                  const PopupMenuItem(
+                    value: 'wallpaper',
+                    child: Row(
+                      children: [
+                        Icon(Icons.wallpaper_rounded, size: 18),
+                        SizedBox(width: 8),
+                        Text('Chat Wallpaper'),
+                      ],
+                    ),
+                  ),
                   PopupMenuItem(
                     value: 'ghost_mode',
                     child: Row(
@@ -5684,14 +6157,281 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
     );
   }
 
+  Widget _buildReactionChips(
+    DirectMessageModel msg,
+    List<MessageReactionSummary> reactions,
+    bool isDark,
+  ) {
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: 7,
+        vertical: 2.5,
+      ),
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF1A2234) : Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: isDark ? const Color(0xFF1E293B) : ZevColors.border,
+          width: 1.2,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.1),
+            blurRadius: 6,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: reactions.map((r) {
+          return GestureDetector(
+            onTap: () => _toggleReaction(msg, r.emoji),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 2.5),
+              child: Text(
+                r.count > 1 ? '${r.emoji} ${r.count}' : r.emoji,
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight:
+                      r.reactedByMe ? FontWeight.w800 : FontWeight.w600,
+                  color: r.reactedByMe
+                      ? (isDark ? const Color(0xFF38BDF8) : ZevColors.secondaryBlue)
+                      : (isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy),
+                ),
+              ),
+            ),
+          );
+        }).toList(),
+      ),
+    );
+  }
+
+  void _showCreatePollSheet() {
+    CreatePollSheet.show(
+      context,
+      onPollCreated: (pollData) => _sendPoll(pollData),
+    );
+  }
+
+  Future<void> _sendPoll(Map<String, dynamic> pollData) async {
+    final myId = ChatService.instance.currentUserId;
+    if (myId == null) return;
+
+    final question = pollData['question']?.toString() ?? 'Poll';
+    final pollJson = jsonEncode(pollData);
+
+    final replyId = _replyingTo?.id;
+    if (_replyingTo != null) {
+      setState(() => _replyingTo = null);
+    }
+
+    final tempId = 'temp_${DateTime.now().microsecondsSinceEpoch}';
+    final effectivePeer = _isGroup ? '' : _peerId;
+
+    final optimistic = DirectMessageModel(
+      id: tempId,
+      conversationId: _conversationId,
+      senderId: myId,
+      receiverId: effectivePeer,
+      messageText: '📊 $question',
+      messageType: 'poll',
+      attachmentType: 'poll',
+      attachmentUrl: pollJson,
+      replyToMessageId: replyId,
+      createdAt: DateTime.now().toUtc(),
+      localSendState: 'sending',
+    );
+
+    setState(() => _messages.insert(0, optimistic));
+    _scrollToBottom();
+    HapticFeedback.lightImpact();
+
+    try {
+      final result = await ChatService.instance.sendMessage(
+        conversationId: _conversationId,
+        isGroup: _isGroup,
+        peerId: effectivePeer,
+        messageText: '📊 $question',
+        messageType: 'poll',
+        attachmentType: 'poll',
+        attachmentUrl: pollJson,
+        replyToMessageId: replyId,
+        existingTempId: tempId,
+        isPeerOnline: _isPeerOnline,
+      );
+
+      if (mounted) {
+        setState(() {
+          _messages.removeWhere((m) => m.id == tempId || m.id == result.id);
+          _messages.insert(0, result);
+        });
+      }
+    } catch (e) {
+      debugPrint('[Chat] Error sending poll: $e');
+      if (mounted) {
+        setState(() {
+          final idx = _messages.indexWhere((m) => m.id == tempId);
+          if (idx != -1) {
+            _messages[idx] = optimistic.copyWith(localSendState: 'failed');
+          }
+        });
+      }
+    }
+  }
+
+  Future<void> _votePoll(DirectMessageModel msg, int optionIndex) async {
+    final myId = ChatService.instance.currentUserId;
+    if (myId == null) return;
+
+    final pollData = msg.pollData;
+    if (pollData == null) return;
+
+    final allowMultiple = pollData['allow_multiple'] == true;
+    final options = List<Map<String, dynamic>>.from(
+      (pollData['options'] as List).map((o) => Map<String, dynamic>.from(o as Map)),
+    );
+
+    if (optionIndex < 0 || optionIndex >= options.length) return;
+
+    final targetOption = options[optionIndex];
+    final voters = List<String>.from(targetOption['voter_ids'] ?? []);
+
+    if (voters.contains(myId)) {
+      voters.remove(myId);
+    } else {
+      if (!allowMultiple) {
+        for (final opt in options) {
+          final optVoters = List<String>.from(opt['voter_ids'] ?? []);
+          optVoters.remove(myId);
+          opt['voter_ids'] = optVoters;
+        }
+      }
+      voters.add(myId);
+    }
+    targetOption['voter_ids'] = voters;
+    pollData['options'] = options;
+
+    final updatedJson = jsonEncode(pollData);
+
+    // Update locally immediately
+    final idx = _messages.indexWhere((m) => m.id == msg.id);
+    if (idx != -1) {
+      setState(() {
+        _messages[idx] = _messages[idx].copyWith(attachmentUrl: updatedJson);
+      });
+      ChatCacheService.instance.addMessage(_conversationId, _messages[idx]);
+    }
+
+    // Broadcast in realtime
+    try {
+      _chatChannel?.sendBroadcastMessage(
+        event: 'poll_vote_sync',
+        payload: {
+          'message_id': msg.id,
+          'poll_data': updatedJson,
+        },
+      );
+    } catch (_) {}
+
+    // Persist to Supabase
+    try {
+      await Supabase.instance.client
+          .from('direct_messages')
+          .update({'attachment_url': updatedJson})
+          .eq('id', msg.id);
+    } catch (e) {
+      debugPrint('[Poll] Supabase vote persist notice: $e');
+    }
+  }
+
+  Widget _buildPollBubble(
+    DirectMessageModel msg,
+    bool isMine,
+    List<MessageReactionSummary> reactions,
+    bool isSameSenderBelow,
+  ) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final senderInfo = _isGroup ? _memberById[msg.senderId] : null;
+    final senderAvatar =
+        _isGroup ? (senderInfo?.avatarUrl ?? '') : widget.peerAvatar;
+
+    return Padding(
+      padding: EdgeInsets.only(
+          bottom: reactions.isNotEmpty ? 22 : (isSameSenderBelow ? 3 : 7)),
+      child: GestureDetector(
+        onLongPress: () => _showMessageActionMenu(msg, isMine),
+        onDoubleTap: () => _toggleReaction(msg, '❤️'),
+        child: Row(
+          mainAxisAlignment:
+              isMine ? MainAxisAlignment.end : MainAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            if (_isGroup && !isMine) ...[
+              GestureDetector(
+                onTap: () {
+                  if (msg.senderId.isNotEmpty) {
+                    ProfileScreen.open(context, userId: msg.senderId);
+                  }
+                },
+                child: CircleAvatar(
+                  radius: 14,
+                  backgroundColor:
+                      isDark ? const Color(0xFF1E293B) : ZevColors.border,
+                  backgroundImage: senderAvatar.isNotEmpty
+                      ? CachedNetworkImageProvider(senderAvatar)
+                      : null,
+                  child: senderAvatar.isEmpty
+                      ? Icon(
+                          Icons.person,
+                          size: 14,
+                          color: isDark
+                              ? const Color(0xFF64748B)
+                              : ZevColors.textMuted,
+                        )
+                      : null,
+                ),
+              ),
+              const SizedBox(width: 6),
+            ],
+            Stack(
+              clipBehavior: Clip.none,
+              children: [
+                PollMessageBubble(
+                  pollData: msg.pollData!,
+                  currentUserId: ChatService.instance.currentUserId ?? '',
+                  isMe: isMine,
+                  timeText: _formatTime(msg.createdAt),
+                  statusIcon: isMine ? _buildTickStatus(msg) : null,
+                  onVote: (optIdx) => _votePoll(msg, optIdx),
+                ),
+                if (reactions.isNotEmpty)
+                  Positioned(
+                    bottom: -10,
+                    right: isMine ? 8 : null,
+                    left: isMine ? null : 8,
+                    child: _buildReactionChips(msg, reactions, isDark),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildMessageBubble(
     DirectMessageModel msg,
     bool isMine,
     List<MessageReactionSummary> reactions,
-    DirectMessageModel? parentMsg,
-  ) {
+    DirectMessageModel? parentMsg, {
+    bool isSameSenderBelow = false,
+  }) {
     if (msg.isCallLog) {
       return _buildCallLogBubble(msg, isMine);
+    }
+    if (msg.isPoll && msg.pollData != null) {
+      return _buildPollBubble(msg, isMine, reactions, isSameSenderBelow);
     }
 
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -5711,7 +6451,20 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
             msg.fileName!.toLowerCase().startsWith('videonote'));
     final isViewOnce = msg.attachmentType == 'view_once' ||
         (msg.fileName != null && msg.fileName!.startsWith('view_once'));
-    final isTransparentMedia = isSticker || isVideoNote || isViewOnce;
+    final bool isMediaOnly = (type == 'image' || type == 'video') &&
+        ((msg.attachmentUrl ?? '').isNotEmpty || (msg.localFilePath ?? '').isNotEmpty) &&
+        msg.messageText.trim().isEmpty &&
+        !msg.isDeletedForEveryone;
+    final bool isShortTextInline = (msg.attachmentUrl == null || msg.attachmentUrl!.isEmpty) &&
+        (msg.localFilePath == null || msg.localFilePath!.isEmpty) &&
+        !msg.isDeletedForEveryone &&
+        parentMsg == null &&
+        !msg.isForwarded &&
+        (type == 'text' || type.isEmpty) &&
+        !msg.messageText.contains('\n') &&
+        msg.messageText.length <= 40 &&
+        _extractPhoneNumbers(msg.messageText).isEmpty;
+    final isTransparentMedia = isSticker || isVideoNote || isViewOnce || isMediaOnly;
     final isAudio = type == 'audio';
     final isHighlighted = _highlightedMsgId == msg.id;
     final senderInfo = _isGroup ? _memberById[msg.senderId] : null;
@@ -5721,7 +6474,8 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
     // Dedicated clean layout for live animated stickers without container constraints
     if (isSticker) {
       return Padding(
-        padding: EdgeInsets.only(bottom: reactions.isNotEmpty ? 22 : 6),
+        padding: EdgeInsets.only(
+            bottom: reactions.isNotEmpty ? 22 : (isSameSenderBelow ? 3 : 7)),
         child: GestureDetector(
           onLongPress: () => _showMessageActionMenu(msg, isMine),
           onDoubleTap: () => _toggleReaction(msg, '❤️'),
@@ -5730,7 +6484,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                 isMine ? MainAxisAlignment.end : MainAxisAlignment.start,
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              if (!isMine) ...[
+              if (_isGroup && !isMine) ...[
                 GestureDetector(
                   onTap: () {
                     if (msg.senderId.isNotEmpty) {
@@ -5834,7 +6588,8 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
     // Dedicated clean layout for circular video notes (Telegram style)
     if (isVideoNote) {
       return Padding(
-        padding: EdgeInsets.only(bottom: reactions.isNotEmpty ? 22 : 6),
+        padding: EdgeInsets.only(
+            bottom: reactions.isNotEmpty ? 22 : (isSameSenderBelow ? 3 : 7)),
         child: GestureDetector(
           onLongPress: () => _showMessageActionMenu(msg, isMine),
           onDoubleTap: () => _toggleReaction(msg, '❤️'),
@@ -5843,7 +6598,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                 isMine ? MainAxisAlignment.end : MainAxisAlignment.start,
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              if (!isMine) ...[
+              if (_isGroup && !isMine) ...[
                 GestureDetector(
                   onTap: () {
                     if (msg.senderId.isNotEmpty) {
@@ -5910,7 +6665,8 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
     }
 
     return Padding(
-      padding: EdgeInsets.only(bottom: reactions.isNotEmpty ? 16 : 7),
+      padding: EdgeInsets.only(
+          bottom: reactions.isNotEmpty ? 16 : (isSameSenderBelow ? 2.5 : 7)),
       child: GestureDetector(
         onLongPress: () => _showMessageActionMenu(msg, isMine),
         onDoubleTap: () => _toggleReaction(msg, '❤️'),
@@ -5919,7 +6675,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
               isMine ? MainAxisAlignment.end : MainAxisAlignment.start,
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
-            if (!isMine) ...[
+            if (_isGroup && !isMine) ...[
               GestureDetector(
                 onTap: () {
                   if (msg.senderId.isNotEmpty) {
@@ -5952,54 +6708,78 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                       ? BoxConstraints(
                           maxWidth: isSticker
                               ? (kIsWeb ? 190.0 : 175.0)
-                              : (isViewOnce ? 250.0 : 230.0),
+                              : (isViewOnce ? 250.0 : (kIsWeb ? 340.0 : 280.0)),
                         )
-                      : BoxConstraints(
-                          maxWidth: kIsWeb
-                              ? 360.0
-                              : (MediaQuery.of(context).size.width * 0.76).clamp(240.0, 340.0),
-                          minWidth: isAudio ? 240 : 68,
-                        ),
+                      : (isShortTextInline
+                          ? BoxConstraints(
+                              maxWidth: kIsWeb
+                                  ? 360.0
+                                  : MediaQuery.of(context).size.width * 0.78,
+                              minWidth: 0,
+                            )
+                          : BoxConstraints(
+                              maxWidth: kIsWeb
+                                  ? 360.0
+                                  : (MediaQuery.of(context).size.width * 0.76).clamp(200.0, 340.0),
+                              minWidth: isAudio ? 240 : 0,
+                            )),
                   padding: isTransparentMedia
                       ? EdgeInsets.zero
                       : (isAudio
                           ? const EdgeInsets.fromLTRB(10, 8, 10, 8)
-                          : (msg.attachmentUrl != null && !msg.isDeletedForEveryone
-                              ? const EdgeInsets.all(6)
-                              : const EdgeInsets.symmetric(
-                                  horizontal: 14,
-                                  vertical: 10,
-                                ))),
+                          : (isShortTextInline
+                              ? const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 6,
+                                )
+                              : (msg.attachmentUrl != null && !msg.isDeletedForEveryone
+                                  ? const EdgeInsets.all(5)
+                                  : const EdgeInsets.symmetric(
+                                      horizontal: 11,
+                                      vertical: 7,
+                                    )))),
                   decoration: isTransparentMedia
                       ? const BoxDecoration(color: Colors.transparent)
                       : (isMine
                           ? BoxDecoration(
                               gradient: msg.isDeletedForEveryone
                                   ? null
-                                  : ZevColors.brandGradient,
+                                  : (isDark
+                                      ? const LinearGradient(
+                                          begin: Alignment.topLeft,
+                                          end: Alignment.bottomRight,
+                                          colors: [
+                                            Color(0xFF214A6B),
+                                            Color(0xFF17354D),
+                                          ],
+                                        )
+                                      : ZevColors.brandGradient),
                               color: msg.isDeletedForEveryone
                                   ? (isDark
                                       ? const Color(0xFF1A2234)
                                       : Colors.white.withValues(alpha: 0.75))
                                   : null,
-                              borderRadius: const BorderRadius.only(
-                                topLeft: Radius.circular(22),
-                                topRight: Radius.circular(22),
-                                bottomLeft: Radius.circular(22),
-                                bottomRight: Radius.circular(5),
+                              borderRadius: BorderRadius.only(
+                                topLeft: const Radius.circular(18),
+                                topRight: const Radius.circular(18),
+                                bottomLeft: const Radius.circular(18),
+                                bottomRight: Radius.circular(isSameSenderBelow ? 18 : 4),
                               ),
                               border: Border.all(
                                 color: isHighlighted
                                     ? ZevColors.warningAmber
-                                    : Colors.white.withValues(alpha: 0.4),
-                                width: isHighlighted ? 2.2 : 1.5,
+                                    : (isDark
+                                        ? Colors.white.withValues(alpha: 0.08)
+                                        : Colors.white.withValues(alpha: 0.35)),
+                                width: isHighlighted ? 2.0 : 1.0,
                               ),
                               boxShadow: [
                                 BoxShadow(
-                                  color: ZevColors.secondaryBlue
-                                      .withValues(alpha: 0.2),
-                                  blurRadius: 10,
-                                  offset: const Offset(0, 3),
+                                  color: isDark
+                                      ? Colors.black.withValues(alpha: 0.25)
+                                      : ZevColors.secondaryBlue.withValues(alpha: 0.18),
+                                  blurRadius: 8,
+                                  offset: const Offset(0, 2),
                                 ),
                               ],
                             )
@@ -6007,26 +6787,26 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                               color: isDark
                                   ? const Color(0xFF131927)
                                   : Colors.white.withValues(alpha: 0.96),
-                              borderRadius: const BorderRadius.only(
-                                topLeft: Radius.circular(22),
-                                topRight: Radius.circular(22),
-                                bottomLeft: Radius.circular(5),
-                                bottomRight: Radius.circular(22),
+                              borderRadius: BorderRadius.only(
+                                topLeft: const Radius.circular(18),
+                                topRight: const Radius.circular(18),
+                                bottomLeft: Radius.circular(isSameSenderBelow ? 18 : 4),
+                                bottomRight: const Radius.circular(18),
                               ),
                               border: Border.all(
                                 color: isHighlighted
                                     ? ZevColors.warningAmber
                                     : (isDark
-                                        ? const Color(0xFF1E293B)
+                                        ? Colors.white.withValues(alpha: 0.06)
                                         : Colors.white),
-                                width: isHighlighted ? 2.2 : 1.5,
+                                width: isHighlighted ? 2.0 : 1.0,
                               ),
                               boxShadow: [
                                 BoxShadow(
                                   color: Colors.black.withValues(
                                       alpha: isDark ? 0.3 : 0.04),
-                                  blurRadius: 10,
-                                  offset: const Offset(0, 3),
+                                  blurRadius: 8,
+                                  offset: const Offset(0, 2),
                                 ),
                               ],
                             )),
@@ -6113,7 +6893,8 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                fontSize: 11.5,
+                                fontSize:
+                                    ZevTextScaleService.instance.scale(11.5),
                                 color: isMine
                                     ? Colors.white.withValues(alpha: 0.92)
                                     : (isDark
@@ -6237,7 +7018,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                                       Container(
                                         width: kIsWeb ? 340.0 : 280.0,
                                         height: 180,
-                                        color: ZevColors.border,
+                                        color: isDark ? const Color(0xFF1E293B) : ZevColors.border,
                                       ),
                                     if (msg.localSendState == 'sending')
                                       Container(
@@ -6255,6 +7036,39 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                                           ),
                                         ),
                                       ),
+                                    if (isMediaOnly)
+                                      Positioned(
+                                        bottom: 7,
+                                        right: isMine ? 7 : null,
+                                        left: isMine ? null : 7,
+                                        child: Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 7,
+                                            vertical: 3,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: Colors.black.withValues(alpha: 0.54),
+                                            borderRadius: BorderRadius.circular(10),
+                                          ),
+                                          child: Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              Text(
+                                                _formatTime(msg.createdAt),
+                                                style: const TextStyle(
+                                                  fontSize: 10,
+                                                  fontWeight: FontWeight.w600,
+                                                  color: Colors.white,
+                                                ),
+                                              ),
+                                              if (isMine && !msg.isDeletedForEveryone) ...[
+                                                const SizedBox(width: 4),
+                                                _buildTickStatus(msg, forceWhite: true),
+                                              ],
+                                            ],
+                                          ),
+                                        ),
+                                      ),
                                   ],
                                 ),
                               ),
@@ -6265,19 +7079,61 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                         ] else if (type == 'video' &&
                             ((msg.attachmentUrl ?? '').isNotEmpty ||
                              (msg.localFilePath ?? '').isNotEmpty)) ...[
-                          ConstrainedBox(
-                            constraints: BoxConstraints(
-                              maxWidth: kIsWeb ? 340.0 : 280.0,
-                              maxHeight: 260.0,
-                            ),
-                            child: VideoMessageBubblePlayer(
-                              videoUrl: msg.attachmentUrl ?? '',
-                              localFilePath: msg.localFilePath,
-                              isMine: isMine,
-                              isUploading: msg.localSendState == 'sending',
-                              fileSize: msg.fileSize,
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(16),
+                            child: Stack(
+                              children: [
+                                ConstrainedBox(
+                                  constraints: BoxConstraints(
+                                    maxWidth: kIsWeb ? 340.0 : 280.0,
+                                    maxHeight: 260.0,
+                                  ),
+                                  child: VideoMessageBubblePlayer(
+                                    videoUrl: msg.attachmentUrl ?? '',
+                                    localFilePath: msg.localFilePath,
+                                    isMine: isMine,
+                                    isUploading: msg.localSendState == 'sending',
+                                    fileSize: msg.fileSize,
+                                  ),
+                                ),
+                                if (isMediaOnly)
+                                  Positioned(
+                                    bottom: 7,
+                                    right: isMine ? 7 : null,
+                                    left: isMine ? null : 7,
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 7,
+                                        vertical: 3,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: Colors.black.withValues(alpha: 0.54),
+                                        borderRadius: BorderRadius.circular(10),
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Text(
+                                            _formatTime(msg.createdAt),
+                                            style: const TextStyle(
+                                              fontSize: 10,
+                                              fontWeight: FontWeight.w600,
+                                              color: Colors.white,
+                                            ),
+                                          ),
+                                          if (isMine && !msg.isDeletedForEveryone) ...[
+                                            const SizedBox(width: 4),
+                                            _buildTickStatus(msg, forceWhite: true),
+                                          ],
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                              ],
                             ),
                           ),
+                          if (msg.messageText.isNotEmpty)
+                            const SizedBox(height: 6),
                         ] else if (type == 'audio' &&
                             (msg.attachmentUrl ?? '').isNotEmpty) ...[
                           VoiceMessageBubblePlayer(
@@ -6323,25 +7179,91 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                             type != 'reel_share' &&
                             type != 'location' &&
                             type != 'contact')
-                          Padding(
-                            padding: EdgeInsets.symmetric(
-                              horizontal: msg.attachmentUrl != null ? 6 : 0,
-                              vertical: msg.attachmentUrl != null ? 4 : 0,
-                            ),
-                            child: Text(
-                              msg.messageText,
-                              style: TextStyle(
-                                fontSize: 14.5,
-                                fontWeight: FontWeight.w600,
-                                color: isMine
-                                    ? Colors.white
-                                    : (isDark
-                                        ? const Color(0xFFF8FAFC)
-                                        : ZevColors.deepNavy),
-                                height: 1.35,
+                          if (isShortTextInline)
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    msg.messageText,
+                                    style: TextStyle(
+                                      fontSize: ZevTextScaleService.instance
+                                          .scale(14.5),
+                                      fontWeight: FontWeight.w600,
+                                      color: isMine
+                                          ? Colors.white
+                                          : (isDark
+                                              ? const Color(0xFFF8FAFC)
+                                              : ZevColors.deepNavy),
+                                      height: 1.25,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Padding(
+                                  padding: const EdgeInsets.only(bottom: 1.5),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      if (msg.isEdited) ...[
+                                        Text(
+                                          'Edited • ',
+                                          style: TextStyle(
+                                            fontSize: 9.5,
+                                            fontWeight: FontWeight.w600,
+                                            color: isMine
+                                                ? Colors.white.withValues(alpha: 0.75)
+                                                : (isDark
+                                                    ? const Color(0xFF64748B)
+                                                    : ZevColors.textMuted),
+                                          ),
+                                        ),
+                                      ],
+                                      Text(
+                                        isMine && msg.isRead && msg.readAt != null
+                                            ? '${_formatTime(msg.createdAt)} • Seen ${_formatTime(msg.readAt!)}'
+                                            : _formatTime(msg.createdAt),
+                                        style: TextStyle(
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.w600,
+                                          color: isMine
+                                              ? Colors.white.withValues(alpha: 0.8)
+                                              : (isDark
+                                                  ? const Color(0xFF64748B)
+                                                  : ZevColors.textMuted),
+                                        ),
+                                      ),
+                                      if (isMine) ...[
+                                        const SizedBox(width: 3.5),
+                                        _buildTickStatus(msg),
+                                      ],
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            )
+                          else
+                            Padding(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: msg.attachmentUrl != null ? 6 : 0,
+                                vertical: msg.attachmentUrl != null ? 4 : 0,
+                              ),
+                              child: Text(
+                                msg.messageText,
+                                style: TextStyle(
+                                  fontSize:
+                                      ZevTextScaleService.instance.scale(14.5),
+                                  fontWeight: FontWeight.w600,
+                                  color: isMine
+                                      ? Colors.white
+                                      : (isDark
+                                          ? const Color(0xFFF8FAFC)
+                                          : ZevColors.deepNavy),
+                                  height: 1.35,
+                                ),
                               ),
                             ),
-                          ),
 
                         if (msg.messageText.isNotEmpty &&
                             (type == 'text' || type == 'image' || type == 'video') &&
@@ -6391,7 +7313,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                         ),
                       ],
 
-                      if (!isSticker && !isViewOnce) ...[
+                      if (!isSticker && !isViewOnce && !isMediaOnly && !isShortTextInline) ...[
                         const SizedBox(height: 3),
                         Row(
                           mainAxisSize: MainAxisSize.min,
@@ -6767,7 +7689,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
     );
   }
 
-  Widget _buildTickStatus(DirectMessageModel msg) {
+  Widget _buildTickStatus(DirectMessageModel msg, {bool forceWhite = false}) {
     Widget icon;
     if (msg.isFailed) {
       icon = const Icon(
@@ -6788,16 +7710,20 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
         color: Color(0xFF38BDF8),
       );
     } else if (msg.isDelivered || _isPeerOnline) {
-      icon = const Icon(
+      icon = Icon(
         Icons.done_all_rounded,
         size: 16,
-        color: Color(0xFF94A3B8),
+        color: forceWhite
+            ? Colors.white.withValues(alpha: 0.88)
+            : const Color(0xFF94A3B8),
       );
     } else {
-      icon = const Icon(
+      icon = Icon(
         Icons.done_rounded,
         size: 16,
-        color: Color(0xFF94A3B8),
+        color: forceWhite
+            ? Colors.white.withValues(alpha: 0.88)
+            : const Color(0xFF94A3B8),
       );
     }
 
@@ -6895,73 +7821,242 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
     );
   }
 
+  Widget _buildViewOnceButton(bool isDark) {
+    final active = _isVoiceViewOnce;
+    return GestureDetector(
+      onTap: () {
+        HapticFeedback.selectionClick();
+        setState(() => _isVoiceViewOnce = !_isVoiceViewOnce);
+      },
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        width: 32,
+        height: 32,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: active
+              ? const Color(0xFF00A884)
+              : (isDark
+                  ? Colors.white.withValues(alpha: 0.1)
+                  : Colors.black.withValues(alpha: 0.05)),
+          border: Border.all(
+            color: active
+                ? const Color(0xFF00A884)
+                : (isDark ? Colors.white38 : Colors.black26),
+            width: 1.5,
+          ),
+        ),
+        alignment: Alignment.center,
+        child: Text(
+          '1',
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w800,
+            color: active
+                ? Colors.white
+                : (isDark ? Colors.white70 : const Color(0xFF475569)),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildRecordingInputBar() {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final durationStr =
-        '${_recordingDuration.inMinutes}:${(_recordingDuration.inSeconds % 60).toString().padLeft(2, '0')}';
+    final totalSeconds = _recordingDuration.inSeconds;
+    final totalDurationStr =
+        '${_recordingDuration.inMinutes}:${(totalSeconds % 60).toString().padLeft(2, '0')}';
+    final previewSeconds = _previewPlaybackPosition.inSeconds;
+    final previewDurationStr =
+        '${_previewPlaybackPosition.inMinutes}:${(previewSeconds % 60).toString().padLeft(2, '0')}';
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      color: isDark ? const Color(0xFF131927) : Colors.white,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF0B141A) : const Color(0xFFF0F2F5),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: isDark ? 0.4 : 0.08),
+            blurRadius: 10,
+            offset: const Offset(0, -2),
+          ),
+        ],
+      ),
       child: SafeArea(
         top: false,
-        child: Row(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            IconButton(
-              icon: const Icon(
-                Icons.delete_outline_rounded,
-                color: ZevColors.errorRed,
-                size: 24,
+            // --- TOP ROW: Waveform & Details (WhatsApp Style) ---
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              decoration: BoxDecoration(
+                color: isDark ? const Color(0xFF1F2C34) : Colors.white,
+                borderRadius: BorderRadius.circular(24),
+                border: Border.all(
+                  color: isDark
+                      ? const Color(0xFF2A3942)
+                      : const Color(0xFFE2E8F0),
+                ),
               ),
-              tooltip: 'Cancel Recording',
-              onPressed: _cancelVoiceRecording,
+              child: _isRecordingPaused
+                  ? Row(
+                      children: [
+                        // Play / Pause preview toggle
+                        GestureDetector(
+                          onTap: _togglePreviewPlayPause,
+                          child: Container(
+                            width: 32,
+                            height: 32,
+                            decoration: const BoxDecoration(
+                              shape: BoxShape.circle,
+                            ),
+                            child: Icon(
+                              _isPlayingVoicePreview
+                                  ? Icons.pause_rounded
+                                  : Icons.play_arrow_rounded,
+                              color: isDark ? Colors.white : const Color(0xFF0F172A),
+                              size: 28,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        // Scrubber waveform with green dot
+                        Expanded(
+                          child: _VoicePreviewScrubberWaveform(
+                            playbackPosition: _previewPlaybackPosition,
+                            totalDuration: _recordingDuration,
+                            onSeek: _seekVoicePreview,
+                            isDark: isDark,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        // Duration text
+                        Text(
+                          _isPlayingVoicePreview
+                              ? previewDurationStr
+                              : totalDurationStr,
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: isDark ? Colors.white70 : const Color(0xFF475569),
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        // View once (1)
+                        _buildViewOnceButton(isDark),
+                      ],
+                    )
+                  : Row(
+                      children: [
+                        // Duration text
+                        Text(
+                          totalDurationStr,
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            color: isDark ? Colors.white : const Color(0xFF0F172A),
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        // Live animated waveform
+                        const Expanded(child: _LiveRecordingWaveform()),
+                        const SizedBox(width: 12),
+                        // View once (1)
+                        _buildViewOnceButton(isDark),
+                      ],
+                    ),
             ),
-            Expanded(
-              child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                decoration: BoxDecoration(
-                  color: isDark ? const Color(0xFF451A1A) : const Color(0xFFFFF1F2),
-                  borderRadius: BorderRadius.circular(24),
-                  border: Border.all(
-                    color: isDark ? const Color(0xFF7F1D1D) : const Color(0xFFFFE4E6),
+            const SizedBox(height: 10),
+
+            // --- BOTTOM ROW: Trash, Pause/Resume Pill, Send (WhatsApp Style) ---
+            Row(
+              children: [
+                // Trash Button
+                GestureDetector(
+                  onTap: _cancelVoiceRecording,
+                  child: Container(
+                    width: 48,
+                    height: 48,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: isDark
+                          ? const Color(0xFF1F2C34)
+                          : const Color(0xFFE2E8F0),
+                    ),
+                    child: const Icon(
+                      Icons.delete_outline_rounded,
+                      color: Color(0xFFEF4444),
+                      size: 24,
+                    ),
                   ),
                 ),
-                child: Row(
-                  children: [
-                    const _PulsingRedDot(),
-                    const SizedBox(width: 8),
-                    Text(
-                      durationStr,
-                      style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w800,
-                        color: Color(0xFFE11D48),
-                        fontFeatures: [FontFeature.tabularFigures()],
+                const SizedBox(width: 12),
+
+                // Middle: Wide Pause or Resume Pill
+                Expanded(
+                  child: GestureDetector(
+                    onTap: _isRecordingPaused
+                        ? _resumeVoiceRecording
+                        : _pauseVoiceRecording,
+                    child: Container(
+                      height: 48,
+                      decoration: BoxDecoration(
+                        color: isDark
+                            ? const Color(0xFF1F2C34)
+                            : const Color(0xFFE2E8F0),
+                        borderRadius: BorderRadius.circular(24),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            _isRecordingPaused
+                                ? Icons.mic_rounded
+                                : Icons.pause_rounded,
+                            color: _isRecordingPaused
+                                ? const Color(0xFF00A884)
+                                : (isDark ? Colors.white : const Color(0xFF0F172A)),
+                            size: 22,
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            _isRecordingPaused ? 'Resume' : 'Pause',
+                            style: TextStyle(
+                              fontSize: 14.5,
+                              fontWeight: FontWeight.w700,
+                              color: isDark
+                                  ? Colors.white
+                                  : const Color(0xFF0F172A),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                    const SizedBox(width: 10),
-                    const Expanded(child: _LiveRecordingWaveform()),
-                  ],
+                  ),
                 ),
-              ),
-            ),
-            const SizedBox(width: 8),
-            GestureDetector(
-              onTap: _stopAndSendVoiceRecording,
-              child: Container(
-                width: 44,
-                height: 44,
-                decoration: const BoxDecoration(
-                  gradient: ZevColors.brandGradient,
-                  shape: BoxShape.circle,
+                const SizedBox(width: 12),
+
+                // Right: WhatsApp Green Send Button
+                GestureDetector(
+                  onTap: _stopAndSendVoiceRecording,
+                  child: Container(
+                    width: 48,
+                    height: 48,
+                    decoration: const BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: Color(0xFF00A884),
+                    ),
+                    child: const Icon(
+                      Icons.send_rounded,
+                      color: Colors.white,
+                      size: 22,
+                    ),
+                  ),
                 ),
-                child: const Icon(
-                  Icons.arrow_upward_rounded,
-                  color: Colors.white,
-                  size: 22,
-                ),
-              ),
+              ],
             ),
           ],
         ),
@@ -7114,7 +8209,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                   maxLines: 4,
                   minLines: 1,
                   style: TextStyle(
-                    fontSize: 14.5,
+                    fontSize: ZevTextScaleService.instance.scale(14.5),
                     fontWeight: FontWeight.w600,
                     color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                   ),
@@ -7210,6 +8305,51 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                             behavior: SnackBarBehavior.floating,
                           ),
                         );
+                      }
+                    },
+                    onSendWhenOnline: () async {
+                      Navigator.pop(context);
+                      final text = _textCtrl.text.trim();
+                      if (text.isEmpty) return;
+                      _textCtrl.clear();
+                      setState(() {});
+                      final replyId = _replyingTo?.id;
+                      setState(() => _replyingTo = null);
+                      if (_isPeerOnline) {
+                        await ChatService.instance.sendMessage(
+                          conversationId: _conversationId,
+                          peerId: widget.peerId,
+                          isGroup: widget.isGroup,
+                          messageText: text,
+                          replyToMessageId: replyId,
+                        );
+                        if (mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('Recipient is online — message sent!'),
+                              behavior: SnackBarBehavior.floating,
+                            ),
+                          );
+                        }
+                      } else {
+                        await ZevScheduledMessageService.instance.scheduleMessage(
+                          conversationId: _conversationId,
+                          peerId: widget.peerId,
+                          isGroup: widget.isGroup,
+                          messageText: text,
+                          scheduledAt: DateTime.now().add(const Duration(days: 2)),
+                          messageType: 'when_online',
+                          replyToId: replyId,
+                        );
+                        await _refreshScheduledCount();
+                        if (mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('Will send automatically when recipient comes online ⚡'),
+                              behavior: SnackBarBehavior.floating,
+                            ),
+                          );
+                        }
                       }
                     },
                   );
@@ -7334,9 +8474,11 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
     final avatar = _isGroup ? _groupAvatar : _peerAvatar;
     final title = _isGroup
         ? (_groupTitle.isNotEmpty ? _groupTitle : 'Group Chat')
-        : (_peerFullName.isNotEmpty
-            ? _peerFullName
-            : '@$_peerUsername');
+        : (_customNickname != null && _customNickname!.trim().isNotEmpty
+            ? _customNickname!.trim()
+            : (_peerFullName.isNotEmpty
+                ? _peerFullName
+                : '@$_peerUsername'));
 
     return Center(
       child: Padding(
@@ -7405,8 +8547,13 @@ class _PulsingRedDotState extends State<_PulsingRedDot>
     )..repeat(reverse: true);
   }
 
+  void _onTextScaleChanged() {
+    if (mounted) setState(() {});
+  }
+
   @override
   void dispose() {
+    ZevTextScaleService.instance.removeListener(_onTextScaleChanged);
     _ctrl.dispose();
     super.dispose();
   }
@@ -7441,12 +8588,19 @@ class _LiveRecordingWaveformState extends State<_LiveRecordingWaveform>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
 
+  static const List<double> _baseHeights = [
+    6, 12, 18, 10, 16, 24, 14, 8,
+    20, 26, 12, 16, 22, 14, 8, 18,
+    24, 16, 20, 12, 16, 10, 14, 8,
+    12, 20, 16, 10,
+  ];
+
   @override
   void initState() {
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 800),
+      duration: const Duration(milliseconds: 900),
     )..repeat();
   }
 
@@ -7458,28 +8612,140 @@ class _LiveRecordingWaveformState extends State<_LiveRecordingWaveform>
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final baseColor = isDark ? Colors.white70 : const Color(0xFF64748B);
+
     return AnimatedBuilder(
       animation: _controller,
       builder: (context, child) {
-        return Row(
-          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-          children: List.generate(14, (i) {
-            final t = (_controller.value + (i * 0.15)) % 1.0;
-            final height = 4.0 + (16.0 * (0.5 - (t - 0.5).abs()) * 2.0);
-            return Container(
-              width: 2.5,
-              height: height,
-              decoration: BoxDecoration(
-                color: const Color(0xFFE11D48),
-                borderRadius: BorderRadius.circular(2),
-              ),
-            );
-          }),
+        return SizedBox(
+          height: 32,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            children: List.generate(_baseHeights.length, (i) {
+              final t = (_controller.value + (i * 0.08)) % 1.0;
+              final factor = 0.4 + (0.6 * (0.5 - (t - 0.5).abs()) * 2.0);
+              final height = (_baseHeights[i] * factor).clamp(4.0, 28.0);
+              return Container(
+                width: 2.2,
+                height: height,
+                decoration: BoxDecoration(
+                  color: baseColor.withValues(alpha: 0.5 + (0.5 * factor)),
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              );
+            }),
+          ),
         );
       },
     );
   }
 }
+
+/// WhatsApp-style Scrubber Waveform for Paused Voice Note Preview
+class _VoicePreviewScrubberWaveform extends StatelessWidget {
+  final Duration playbackPosition;
+  final Duration totalDuration;
+  final ValueChanged<double> onSeek;
+  final bool isDark;
+
+  const _VoicePreviewScrubberWaveform({
+    required this.playbackPosition,
+    required this.totalDuration,
+    required this.onSeek,
+    required this.isDark,
+  });
+
+  static const List<double> _waveformHeights = [
+    6, 12, 18, 10, 16, 24, 14, 8,
+    20, 26, 12, 16, 22, 14, 8, 18,
+    24, 16, 20, 12, 16, 10, 14, 8,
+    12, 20, 16, 10,
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final totalMs = totalDuration.inMilliseconds;
+    final posMs = playbackPosition.inMilliseconds;
+    final progress = totalMs > 0 ? (posMs / totalMs).clamp(0.0, 1.0) : 0.0;
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final availableWidth = constraints.maxWidth;
+        final scrubberX = (availableWidth * progress).clamp(0.0, availableWidth);
+
+        return GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onHorizontalDragUpdate: (details) {
+            final box = context.findRenderObject() as RenderBox?;
+            if (box != null && box.hasSize && box.size.width > 0) {
+              final local = box.globalToLocal(details.globalPosition);
+              final frac = (local.dx / box.size.width).clamp(0.0, 1.0);
+              onSeek(frac);
+            }
+          },
+          onTapDown: (details) {
+            final box = context.findRenderObject() as RenderBox?;
+            if (box != null && box.hasSize && box.size.width > 0) {
+              final local = box.globalToLocal(details.globalPosition);
+              final frac = (local.dx / box.size.width).clamp(0.0, 1.0);
+              onSeek(frac);
+            }
+          },
+          child: SizedBox(
+            height: 36,
+            child: Stack(
+              alignment: Alignment.centerLeft,
+              children: [
+                // Waveform Bars
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  children: List.generate(_waveformHeights.length, (i) {
+                    final barProgress = (i + 0.5) / _waveformHeights.length;
+                    final isPlayed = barProgress <= progress;
+                    final barColor = isPlayed
+                        ? (isDark ? Colors.white : const Color(0xFF1F2937))
+                        : (isDark ? Colors.white24 : const Color(0xFFCBD5E1));
+
+                    return Container(
+                      width: 2.2,
+                      height: _waveformHeights[i],
+                      decoration: BoxDecoration(
+                        color: barColor,
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    );
+                  }),
+                ),
+
+                // Green Scrubber Dot (WhatsApp style)
+                Positioned(
+                  left: (scrubberX - 6).clamp(0.0, (availableWidth - 12).clamp(0.0, double.infinity)),
+                  child: Container(
+                    width: 12,
+                    height: 12,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF00A884), // WhatsApp green
+                      shape: BoxShape.circle,
+                      boxShadow: [
+                        BoxShadow(
+                          color: const Color(0xFF00A884).withValues(alpha: 0.4),
+                          blurRadius: 4,
+                          spreadRadius: 1,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
 
 /// In-Bubble Voice Message Player
 /// In-Bubble Voice Message Player with Global Mini-Player sync & Speech-to-Text Transcription.

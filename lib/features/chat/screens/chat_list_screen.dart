@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/services/chat_lock_service.dart';
+import '../../../core/services/zev_contact_nickname_service.dart';
 import '../../../core/services/multi_account_service.dart';
 import '../../../core/theme/zev_theme.dart';
 import '../../../core/utils/time_ago.dart';
@@ -20,6 +21,7 @@ import '../services/zev_streak_service.dart';
 import '../widgets/chat_modals.dart';
 import '../widgets/new_chat_sheet.dart';
 import '../widgets/zev_streak_sheet.dart';
+import 'archived_chats_screen.dart';
 import 'chat_conversation_screen.dart';
 import 'saved_messages_screen.dart';
 
@@ -93,6 +95,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
   @override
   void initState() {
     super.initState();
+    ZevContactNicknameService.instance.changeNotifier.addListener(_onNicknameChanged);
     ChatLockService.instance.init().then((_) {
       if (mounted) setState(() {});
     });
@@ -283,8 +286,13 @@ class _ChatListScreenState extends State<ChatListScreen> {
     }
   }
 
+  void _onNicknameChanged() {
+    if (mounted) setState(() {});
+  }
+
   @override
   void dispose() {
+    ZevContactNicknameService.instance.changeNotifier.removeListener(_onNicknameChanged);
     _searchCtrl.dispose();
     _realtimeDebounce?.cancel();
     _searchDebounce?.cancel();
@@ -503,21 +511,31 @@ class _ChatListScreenState extends State<ChatListScreen> {
     });
   }
 
+  List<ChatConversationItem> get _archivedConversations =>
+      _conversations.where((c) => c.isArchived).toList();
+
   List<ChatConversationItem> get _filteredConversations {
     List<ChatConversationItem> list;
     if (_selectedTab == 'Requests') {
       list = _conversations.where((c) => c.isRequest).toList();
     } else if (_selectedTab == 'Groups') {
-      list = _conversations.where((c) => c.isGroup && !c.isRequest).toList();
+      list = _conversations
+          .where((c) => c.isGroup && !c.isRequest && !c.isArchived)
+          .toList();
     } else {
-      list = _conversations.where((c) => !c.isRequest).toList();
+      list = _conversations
+          .where((c) => !c.isRequest && !c.isArchived)
+          .toList();
     }
 
     final q = _searchQuery.toLowerCase().trim();
     if (q.isNotEmpty) {
       list = list.where((c) {
+        final nick = (ZevContactNicknameService.instance.getNickname(c.peerId) ?? '').toLowerCase();
         return c.displayTitle.toLowerCase().contains(q) ||
             c.peerUsername.toLowerCase().contains(q) ||
+            c.peerFullName.toLowerCase().contains(q) ||
+            nick.contains(q) ||
             c.lastMessageText.toLowerCase().contains(q);
       }).toList();
     }
@@ -840,6 +858,40 @@ class _ChatListScreenState extends State<ChatListScreen> {
                               !item.isPinned,
                             );
                             await _fetchInbox(isBackgroundUpdate: true);
+                          },
+                        ),
+                        const SizedBox(height: 8),
+                        _buildOptionTile(
+                          icon: item.isArchived
+                              ? Icons.unarchive_outlined
+                              : Icons.archive_outlined,
+                          title: item.isArchived
+                              ? 'Unarchive Chat'
+                              : 'Archive Chat',
+                          subtitle: item.isArchived
+                              ? 'Move back to main chats list'
+                              : 'Hide from main chats list and keep archived',
+                          onTap: () async {
+                            Navigator.pop(ctx);
+                            await ChatService.instance.toggleArchiveConversation(
+                              item.conversationId,
+                              !item.isArchived,
+                            );
+                            await _fetchInbox(isBackgroundUpdate: true);
+                            if (mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    !item.isArchived
+                                        ? 'Chat archived'
+                                        : 'Chat unarchived',
+                                    style: const TextStyle(fontWeight: FontWeight.w700),
+                                  ),
+                                  behavior: SnackBarBehavior.floating,
+                                  duration: const Duration(seconds: 2),
+                                ),
+                              );
+                            }
                           },
                         ),
                         const SizedBox(height: 8),
@@ -1278,6 +1330,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
                             ),
                             SliverToBoxAdapter(child: _buildFilterTabs()),
                             SliverToBoxAdapter(child: _buildSavedMessagesTile()),
+                            SliverToBoxAdapter(child: _buildArchivedTile()),
                             if (_isLoading && _conversations.isEmpty)
                               SliverFillRemaining(child: _buildShimmerLoading())
                             else if (filtered.isEmpty && _messageHits.isEmpty)
@@ -1479,6 +1532,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
               SliverToBoxAdapter(child: _buildNotesAndActiveFriendsTray()),
               SliverToBoxAdapter(child: _buildFilterTabs()),
               SliverToBoxAdapter(child: _buildSavedMessagesTile()),
+              SliverToBoxAdapter(child: _buildArchivedTile()),
 
               if (_isLoading && _conversations.isEmpty)
                 SliverFillRemaining(child: _buildShimmerLoading())
@@ -1598,6 +1652,110 @@ class _ChatListScreenState extends State<ChatListScreen> {
                   Icons.arrow_forward_ios_rounded,
                   size: 14,
                   color: isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildArchivedTile() {
+    final archived = _archivedConversations;
+    if (archived.isEmpty) return const SizedBox.shrink();
+
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: () async {
+            HapticFeedback.lightImpact();
+            await ArchivedChatsScreen.open(
+              context,
+              archivedItems: _archivedConversations,
+              onRefreshNeeded: () => _fetchInbox(isBackgroundUpdate: false),
+            );
+            if (mounted) {
+              _fetchInbox(isBackgroundUpdate: false);
+            }
+          },
+          borderRadius: BorderRadius.circular(20),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            decoration: BoxDecoration(
+              color: isDark
+                  ? const Color(0xFF131927).withValues(alpha: 0.8)
+                  : Colors.white.withValues(alpha: 0.9),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(
+                color: isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0),
+                width: 1.2,
+              ),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: isDark
+                        ? const Color(0xFF1E293B)
+                        : ZevColors.primaryBlue.withValues(alpha: 0.1),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Center(
+                    child: Icon(
+                      Icons.archive_outlined,
+                      color: isDark ? const Color(0xFF38BDF8) : ZevColors.primaryBlue,
+                      size: 22,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Archived Chats',
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
+                          color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        'Chats remain archived when new messages arrive',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: isDark ? const Color(0xFF94A3B8) : ZevColors.textMuted,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: isDark
+                        ? const Color(0xFF1E293B)
+                        : ZevColors.primaryBlue.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(
+                    '${archived.length}',
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w800,
+                      color: isDark ? const Color(0xFF38BDF8) : ZevColors.primaryBlue,
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -2561,18 +2719,28 @@ class _ChatListScreenState extends State<ChatListScreen> {
                           Row(
                             children: [
                               Flexible(
-                                child: Text(
-                                  item.isGroup
-                                      ? item.displayTitle
-                                      : '@${item.peerUsername}',
-                                  style: TextStyle(
-                                    fontSize: 14.5,
-                                    fontWeight: hasUnread
-                                        ? FontWeight.w900
-                                        : FontWeight.w700,
-                                    color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
-                                  ),
-                                  overflow: TextOverflow.ellipsis,
+                                child: Builder(
+                                  builder: (context) {
+                                    final customNick = ZevContactNicknameService.instance.getNickname(item.peerId);
+                                    final displayName = item.isGroup
+                                        ? item.displayTitle
+                                        : ((customNick != null && customNick.trim().isNotEmpty)
+                                            ? customNick.trim()
+                                            : (item.peerFullName.trim().isNotEmpty
+                                                ? item.peerFullName.trim()
+                                                : '@${item.peerUsername}'));
+                                    return Text(
+                                      displayName,
+                                      style: TextStyle(
+                                        fontSize: 14.5,
+                                        fontWeight: hasUnread
+                                            ? FontWeight.w900
+                                            : FontWeight.w700,
+                                        color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
+                                      ),
+                                      overflow: TextOverflow.ellipsis,
+                                    );
+                                  },
                                 ),
                               ),
                               if (!item.isGroup && item.isPeerVerified) ...[

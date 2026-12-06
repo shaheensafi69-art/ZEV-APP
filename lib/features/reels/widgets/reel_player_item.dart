@@ -10,6 +10,7 @@ import '../../../core/services/notification_service.dart';
 import '../../../core/services/restriction_service.dart';
 import '../../../core/services/social_graph_service.dart';
 import '../../../core/services/theme_service.dart';
+import '../../../core/services/zev_text_scale_service.dart';
 import '../../../core/theme/zev_theme.dart';
 import '../../../core/utils/rich_text_helper.dart';
 import '../../../core/utils/text_direction_helper.dart';
@@ -110,6 +111,7 @@ class _ReelPlayerItemState extends State<ReelPlayerItem>
   @override
   void initState() {
     super.initState();
+    ZevTextScaleService.instance.addListener(_onScaleChanged);
     _syncStateFromReel();
 
     // Heart pop animation
@@ -387,8 +389,13 @@ class _ReelPlayerItemState extends State<ReelPlayerItem>
     }
   }
 
+  void _onScaleChanged() {
+    if (mounted) setState(() {});
+  }
+
   @override
   void dispose() {
+    ZevTextScaleService.instance.removeListener(_onScaleChanged);
     _initEpoch++;
     _scrubSampleDebounce?.cancel();
     _detachController(pauseIfLive: true);
@@ -1744,11 +1751,11 @@ class _ReelPlayerItemState extends State<ReelPlayerItem>
                       mentionColor: ZevColors.primaryBlue,
                       hashtagColor: ZevColors.primaryBlue,
                       linkColor: ZevColors.primaryBlue,
-                      style: const TextStyle(
-                        fontSize: 13.5,
+                      style: TextStyle(
+                        fontSize: ZevTextScaleService.instance.scale(13.5),
                         color: Colors.white,
                         height: 1.35,
-                        shadows: [
+                        shadows: const [
                           Shadow(
                             color: Colors.black87,
                             blurRadius: 6,
