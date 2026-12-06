@@ -71,6 +71,7 @@ import '../widgets/poll_message_bubble.dart';
 import '../widgets/zev_pinned_message_banner.dart';
 import '../widgets/zev_schedule_picker_sheet.dart';
 import '../widgets/zev_scheduled_messages_sheet.dart';
+import '../widgets/zev_swipe_to_reply.dart';
 
 /// Light Clearmorphic Direct & Group Chat Conversation Screen for ZEV.
 class ChatConversationScreen extends StatefulWidget {
@@ -146,6 +147,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
   final _supabase = Supabase.instance.client;
   final TextEditingController _textCtrl = TextEditingController();
   final TextEditingController _searchCtrl = TextEditingController();
+  final FocusNode _textFocusNode = FocusNode();
   final ScrollController _scrollCtrl = ScrollController();
   final ImagePicker _imagePicker = ImagePicker();
 
@@ -343,6 +345,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
     }
     _textCtrl.dispose();
     _searchCtrl.dispose();
+    _textFocusNode.dispose();
     _scrollCtrl.removeListener(_onScrollPagination);
     _scrollCtrl.dispose();
     _chatChannel?.unsubscribe();
@@ -3892,6 +3895,18 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
     );
   }
 
+  void _onSwipeReply(DirectMessageModel msg) {
+    if (msg.isCallLog || msg.isDeletedForEveryone) return;
+    HapticFeedback.mediumImpact();
+    setState(() {
+      _editingMessage = null;
+      _replyingTo = msg;
+    });
+    if (!_textFocusNode.hasFocus) {
+      _textFocusNode.requestFocus();
+    }
+  }
+
   void _showMessageActionMenu(DirectMessageModel msg, bool isMine) {
     HapticFeedback.selectionClick();
     final canEdit = isMine &&
@@ -4900,7 +4915,14 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
       isSameSenderBelow: isSameSenderBelow,
     );
     if (!_isSelectionMode) {
-      return bubble;
+      final canReply = !msg.isCallLog && !msg.isDeletedForEveryone;
+      if (!canReply) return bubble;
+      return ZevSwipeToReply(
+        key: ValueKey('swipe_${msg.id}'),
+        onReply: () => _onSwipeReply(msg),
+        isMine: isMine,
+        child: bubble,
+      );
     }
 
     final isSelected = _selectedMessageIds.contains(msg.id);
@@ -6641,9 +6663,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        isMine && msg.isRead && msg.readAt != null
-                            ? '${_formatTime(msg.createdAt)} • Seen ${_formatTime(msg.readAt!)}'
-                            : _formatTime(msg.createdAt),
+                        _formatTime(msg.createdAt),
                         style: TextStyle(
                           fontSize: 10.5,
                           fontWeight: FontWeight.w600,
@@ -7221,9 +7241,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                                         ),
                                       ],
                                       Text(
-                                        isMine && msg.isRead && msg.readAt != null
-                                            ? '${_formatTime(msg.createdAt)} • Seen ${_formatTime(msg.readAt!)}'
-                                            : _formatTime(msg.createdAt),
+                                        _formatTime(msg.createdAt),
                                         style: TextStyle(
                                           fontSize: 10,
                                           fontWeight: FontWeight.w600,
@@ -7333,9 +7351,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                               ),
                             ],
                             Text(
-                              isMine && msg.isRead && msg.readAt != null
-                                  ? '${_formatTime(msg.createdAt)} • Seen ${_formatTime(msg.readAt!)}'
-                                  : _formatTime(msg.createdAt),
+                              _formatTime(msg.createdAt),
                               style: TextStyle(
                                 fontSize: 10.5,
                                 fontWeight: FontWeight.w600,
@@ -8200,6 +8216,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                   ),
                 ),
                 child: TextField(
+                  focusNode: _textFocusNode,
                   controller: _textCtrl,
                   onChanged: (val) {
                     setState(() {});
