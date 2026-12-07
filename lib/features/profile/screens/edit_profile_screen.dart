@@ -9,8 +9,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/services/cloudflare_storage_service.dart';
-import '../../../core/widgets/zev_web_shell.dart';
-import '../../../core/navigation/zev_web_router.dart';
 import '../../../core/theme/zev_theme.dart';
 import '../../../core/widgets/social_platform_badge.dart';
 import '../../../core/widgets/zev_cached_image.dart';
@@ -962,10 +960,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     final horizontalPad = isSmall ? 14.0 : 18.0;
     final avatarSize = isSmall ? 84.0 : 98.0;
 
-    return ZevWebShell(
-      activeIndex: 4,
-      child: Scaffold(
-        backgroundColor: isDark ? const Color(0xFF0B0F19) : const Color(0xFFF1F5F9), // Clay Canvas
+    return Scaffold(
+      backgroundColor: isDark ? const Color(0xFF0B0F19) : const Color(0xFFF1F5F9), // Clay Canvas
       body: SafeArea(
         child: Column(
           children: [
@@ -986,11 +982,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   GestureDetector(
                     onTap: () {
                       HapticFeedback.lightImpact();
-                      if (Navigator.canPop(context)) {
-                        Navigator.pop(context);
-                      } else {
-                        ZevWebRouter.navigateToTab(context, 4);
-                      }
+                      Navigator.pop(context);
                     },
                     child: _buildClayCard(
                       borderRadius: 14,
@@ -1862,8 +1854,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           ],
         ),
       ),
-    ),
-  );
+    );
   }
 
   // ---------------------------------------------------------------------------

@@ -7,8 +7,6 @@ import '../../../core/theme/zev_theme.dart';
 import '../../../core/utils/time_ago.dart';
 import '../../../core/widgets/zev_cached_image.dart';
 import '../../../core/widgets/zev_skeleton.dart';
-import '../../../core/widgets/zev_web_shell.dart';
-import '../../main_navigation/screens/zev_main_layout.dart';
 import 'profile_screen.dart';
 
 /// TikTok-Grade Profile Views Screen for ZEV.
@@ -19,10 +17,7 @@ class ProfileViewsScreen extends StatefulWidget {
 
   static Future<void> open(BuildContext context) {
     return Navigator.of(context).push(
-      MaterialPageRoute(
-        settings: const RouteSettings(name: '/profile-views'),
-        builder: (_) => const ProfileViewsScreen(),
-      ),
+      MaterialPageRoute(builder: (_) => const ProfileViewsScreen()),
     );
   }
 
@@ -144,9 +139,7 @@ class _ProfileViewsScreenState extends State<ProfileViewsScreen> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final isDesktop = MediaQuery.of(context).size.width >= 720;
 
-    return ZevWebShell(
-      activeIndex: 4,
-      child: Scaffold(
+    return Scaffold(
       backgroundColor: isDark ? const Color(0xFF0B0F19) : ZevColors.softSurface,
       appBar: AppBar(
         backgroundColor: isDark ? const Color(0xFF0B0F19) : Colors.white,
@@ -158,13 +151,7 @@ class _ProfileViewsScreenState extends State<ProfileViewsScreen> {
             color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
             size: 20,
           ),
-          onPressed: () {
-            if (Navigator.canPop(context)) {
-              Navigator.pop(context);
-            } else {
-              ZevMainLayout.switchToTab(context, 4);
-            }
-          },
+          onPressed: () => Navigator.pop(context),
         ),
         title: Text(
           'Profile Views',
@@ -223,8 +210,7 @@ class _ProfileViewsScreenState extends State<ProfileViewsScreen> {
           ),
         ),
       ),
-    ),
-  );
+    );
   }
 
   Widget _buildTopNoticeCard(bool isDark) {

@@ -5,8 +5,6 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/services/app_session_tracker_service.dart';
 import '../../../core/theme/zev_theme.dart';
-import '../../../core/widgets/zev_web_shell.dart';
-import '../../../core/navigation/zev_web_router.dart';
 import '../../feed/screens/drafts_scheduled_screen.dart';
 import 'activity/activity_archive_screen.dart';
 import 'activity/activity_comments_screen.dart';
@@ -22,18 +20,15 @@ import 'privacy_security_screen.dart';
 class UserActivityScreen extends StatefulWidget {
   final Map<String, dynamic> profile;
 
-  const UserActivityScreen({super.key, this.profile = const {}});
+  const UserActivityScreen({super.key, required this.profile});
 
   static Future<void> open(
     BuildContext context, {
-    Map<String, dynamic> profile = const {},
+    required Map<String, dynamic> profile,
   }) {
     return Navigator.push(
       context,
-      MaterialPageRoute(
-        settings: const RouteSettings(name: '/activity'),
-        builder: (_) => UserActivityScreen(profile: profile),
-      ),
+      MaterialPageRoute(builder: (_) => UserActivityScreen(profile: profile)),
     );
   }
 
@@ -824,29 +819,23 @@ class _UserActivityScreenState extends State<UserActivityScreen>
     final selectedDay = _weeklyUsage[safeIdx];
     final isDesktop = MediaQuery.of(context).size.width >= 720;
 
-    return ZevWebShell(
-      activeIndex: 12,
-      child: Scaffold(
-        backgroundColor: _isDark ? const Color(0xFF0B0F19) : ZevColors.softSurface,
-        appBar: AppBar(
-          backgroundColor: _isDark ? const Color(0xFF0B0F19) : ZevColors.white,
-          elevation: 0,
-          surfaceTintColor: Colors.transparent,
-          automaticallyImplyLeading: false,
-          leading: IconButton(
-            icon: Icon(
-              Icons.arrow_back_ios_new_rounded,
-              color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
-              size: 20,
-            ),
-            onPressed: () {
-              if (Navigator.canPop(context)) {
-                Navigator.pop(context);
-              } else {
-                ZevWebRouter.navigateToTab(context, 4);
-              }
-            },
-          ),
+    return Scaffold(
+      backgroundColor: _isDark ? const Color(0xFF0B0F19) : ZevColors.softSurface,
+      appBar: AppBar(
+        backgroundColor: _isDark ? const Color(0xFF0B0F19) : ZevColors.white,
+        elevation: 0,
+        surfaceTintColor: Colors.transparent,
+        automaticallyImplyLeading: false,
+        leading: Navigator.canPop(context)
+            ? IconButton(
+                icon: Icon(
+                  Icons.arrow_back_ios_new_rounded,
+                  color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
+                  size: 20,
+                ),
+                onPressed: () => Navigator.pop(context),
+              )
+            : null,
         title: Text(
           "Your activity",
           style: TextStyle(
@@ -1299,8 +1288,7 @@ class _UserActivityScreenState extends State<UserActivityScreen>
           ),
         ),
       ),
-    ),
-  );
+    );
   }
 
   Widget _buildSectionTitle(String title) {

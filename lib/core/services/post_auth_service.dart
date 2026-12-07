@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../features/auth/screens/account_standing_screen.dart';
@@ -94,16 +93,26 @@ class PostAuthService {
 
         final username = res?['username']?.toString().trim() ?? '';
         final dob = res?['date_of_birth']?.toString().trim() ?? '';
+        final status = (res?['account_status'] ?? '').toString().trim().toLowerCase();
 
-        final prefs = await SharedPreferences.getInstance();
-        final bool hasCompletedLocally =
-            prefs.getBool('profile_completed_${user.id}') ?? false;
+        final bool hasCompletedProfileData = username.isNotEmpty &&
+            !username.startsWith('user_') &&
+            dob.isNotEmpty;
 
-        // Incomplete ONLY if not completed locally AND (no profile, empty username, or raw temporary user_ with empty DOB)
-        final bool isProfileIncomplete = !hasCompletedLocally &&
-            (res == null ||
-                username.isEmpty ||
-                (dob.isEmpty && username.startsWith('user_')));
+        if (hasCompletedProfileData && status == 'pending_profile') {
+          unawaited(
+            supabase
+                .from('profiles')
+                .update({'account_status': 'active'})
+                .eq('id', user.id),
+          );
+        }
+
+        final bool isProfileIncomplete = res == null ||
+            username.isEmpty ||
+            dob.isEmpty ||
+            username.startsWith('user_') ||
+            (status == 'pending_profile' && !hasCompletedProfileData);
 
         if (isProfileIncomplete) {
           nav.pushAndRemoveUntil(
@@ -116,9 +125,6 @@ class PostAuthService {
             (route) => false,
           );
         } else {
-          if (!hasCompletedLocally) {
-            await prefs.setBool('profile_completed_${user.id}', true);
-          }
           await AuthHelper.markUserLoggedIn(userId: user.id, role: 'user');
           unawaited(
             AuthSessionManager.instance.recordSecurityEvent(
@@ -128,14 +134,14 @@ class PostAuthService {
           );
 
           try {
-            final first = res?['first_name']?.toString() ?? '';
-            final last = res?['last_name']?.toString() ?? '';
+            final first = res['first_name']?.toString() ?? '';
+            final last = res['last_name']?.toString() ?? '';
             final fullName = '$first $last'.trim();
             await MultiAccountService.saveCurrentAccount(
               overrideUsername: username,
               overrideFullName: fullName,
-              overrideAvatar: res?['avatar_url']?.toString() ?? '',
-              overrideIsVerified: res?['is_verified'] == true,
+              overrideAvatar: res['avatar_url']?.toString() ?? '',
+              overrideIsVerified: res['is_verified'] == true,
             );
           } catch (_) {}
 
@@ -146,19 +152,6 @@ class PostAuthService {
         }
       } catch (e) {
         debugPrint('Post-Auth verification notice: $e');
-        try {
-          final prefs = await SharedPreferences.getInstance();
-          final hasCompleted =
-              prefs.getBool('profile_completed_${user.id}') ?? false;
-          if (hasCompleted) {
-            nav.pushAndRemoveUntil(
-              MaterialPageRoute(builder: (_) => const ZevMainLayout()),
-              (route) => false,
-            );
-            return;
-          }
-        } catch (_) {}
-
         nav.pushAndRemoveUntil(
           MaterialPageRoute(
             builder: (_) => GoogleProfileCompletionScreen(user: user),

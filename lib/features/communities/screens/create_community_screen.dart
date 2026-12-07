@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import '../../../core/widgets/zev_web_shell.dart';
-import '../../main_navigation/screens/zev_main_layout.dart';
 
 class CreateCommunityScreen extends StatefulWidget {
   const CreateCommunityScreen({super.key});
@@ -9,10 +7,7 @@ class CreateCommunityScreen extends StatefulWidget {
   static Future<bool?> open(BuildContext context) {
     return Navigator.push<bool>(
       context,
-      MaterialPageRoute(
-        settings: const RouteSettings(name: '/communities/create'),
-        builder: (_) => const CreateCommunityScreen(),
-      ),
+      MaterialPageRoute(builder: (_) => const CreateCommunityScreen()),
     );
   }
 
@@ -98,9 +93,7 @@ class _CreateCommunityScreenState extends State<CreateCommunityScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return ZevWebShell(
-      activeIndex: 16,
-      child: Scaffold(
+    return Scaffold(
       backgroundColor: _isDark ? const Color(0xFF0B0F19) : const Color(0xFFF8FAFC),
       appBar: AppBar(
         backgroundColor: _isDark ? const Color(0xFF0B0F19) : Colors.white,
@@ -108,13 +101,7 @@ class _CreateCommunityScreenState extends State<CreateCommunityScreen> {
         surfaceTintColor: Colors.transparent,
         leading: IconButton(
           icon: Icon(Icons.arrow_back_ios_new_rounded, color: _isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A), size: 20),
-          onPressed: () {
-            if (Navigator.canPop(context)) {
-              Navigator.pop(context);
-            } else {
-              ZevMainLayout.switchToTab(context, 16);
-            }
-          },
+          onPressed: () => Navigator.pop(context),
         ),
         title: Text(
           "Create Community",
@@ -262,7 +249,6 @@ class _CreateCommunityScreenState extends State<CreateCommunityScreen> {
           ),
         ],
       ),
-    ),
-  );
+    );
   }
 }

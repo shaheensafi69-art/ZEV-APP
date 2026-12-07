@@ -6,12 +6,10 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/services/feed_algorithm_service.dart';
 import '../../../core/services/social_graph_service.dart';
 import '../../../core/theme/zev_theme.dart';
-import '../../../core/widgets/zev_web_shell.dart';
 import '../models/feed_post_item.dart';
 import '../widgets/feed_post_card.dart';
 import '../widgets/feed_share_sheet.dart';
-import '../../main_navigation/screens/zev_main_layout.dart';
-
+import '../../splash/screens/zev_splash_screen.dart';
 
 /// Flagship Instagram-Grade Single Post Detail Screen for ZEV.
 /// Handles Deep Links (https://zevapp.com/post/:id), push notification clicks,
@@ -33,7 +31,6 @@ class PostDetailScreen extends StatefulWidget {
   }) async {
     await Navigator.of(context).push(
       MaterialPageRoute(
-        settings: RouteSettings(name: '/p/$postId'),
         builder: (_) => PostDetailScreen(
           postId: postId,
           initialPost: initialPost,
@@ -325,60 +322,54 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    return ZevWebShell(
-      activeIndex: 0,
-      child: Scaffold(
-        backgroundColor: isDark ? const Color(0xFF0B0F19) : const Color(0xFFF1F5F9),
-        appBar: AppBar(
-          backgroundColor: isDark ? const Color(0xFF0B0F19) : Colors.white,
-          elevation: 0,
-          surfaceTintColor: Colors.transparent,
-          leading: IconButton(
-            icon: Icon(
-              Icons.arrow_back_ios_new_rounded,
-              color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
-              size: 20,
-            ),
-            onPressed: () {
-              HapticFeedback.lightImpact();
-              if (Navigator.canPop(context)) {
-                Navigator.pop(context);
-              } else {
-                Navigator.of(context).pushReplacement(
-                  MaterialPageRoute(
-                    settings: const RouteSettings(name: '/'),
-                    builder: (_) => const ZevMainLayout(initialIndex: 0),
-                  ),
-                );
-              }
-            },
+    return Scaffold(
+      backgroundColor: isDark ? const Color(0xFF0B0F19) : const Color(0xFFF1F5F9),
+      appBar: AppBar(
+        backgroundColor: isDark ? const Color(0xFF0B0F19) : Colors.white,
+        elevation: 0,
+        surfaceTintColor: Colors.transparent,
+        leading: IconButton(
+          icon: Icon(
+            Icons.arrow_back_ios_new_rounded,
+            color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
+            size: 20,
           ),
-          title: Text(
-            "Post",
-            style: TextStyle(
-              color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
-              fontSize: 18,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 0.2,
-            ),
-          ),
-          centerTitle: true,
-          actions: [
-            if (_post != null)
-              IconButton(
-                icon: Icon(
-                  Icons.share_outlined,
-                  color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
-                  size: 22,
-                ),
-                onPressed: () {
-                  FeedShareSheet.show(context, post: _post!);
-                },
-              ),
-          ],
+          onPressed: () {
+            HapticFeedback.lightImpact();
+            if (Navigator.canPop(context)) {
+              Navigator.pop(context);
+            } else {
+              Navigator.of(context).pushReplacement(
+                MaterialPageRoute(builder: (_) => const ZevSplashScreen()),
+              );
+            }
+          },
         ),
-        body: _buildBody(),
+        title: Text(
+          "Post",
+          style: TextStyle(
+            color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
+            fontSize: 18,
+            fontWeight: FontWeight.w800,
+            letterSpacing: 0.2,
+          ),
+        ),
+        centerTitle: true,
+        actions: [
+          if (_post != null)
+            IconButton(
+              icon: Icon(
+                Icons.share_outlined,
+                color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
+                size: 22,
+              ),
+              onPressed: () {
+                FeedShareSheet.show(context, post: _post!);
+              },
+            ),
+        ],
       ),
+      body: _buildBody(),
     );
   }
 

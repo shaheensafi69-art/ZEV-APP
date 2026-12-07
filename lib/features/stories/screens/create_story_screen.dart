@@ -9,8 +9,6 @@ import 'package:video_player/video_player.dart';
 
 import '../../../core/services/restriction_service.dart';
 import '../../../core/services/zev_background_upload_service.dart';
-import '../../../core/widgets/zev_web_shell.dart';
-import '../../../core/navigation/zev_web_router.dart';
 import '../../../core/theme/zev_theme.dart';
 import '../../../core/utils/text_direction_helper.dart';
 import '../widgets/close_friends_sheet.dart';
@@ -24,13 +22,13 @@ import '../widgets/zev_dual_camera_studio.dart';
 /// Features 9:16 canvas, dual-mode [Studio | Live Preview], draggable text overlay,
 /// color filters, Cloudflare R2 upload, and 24h expiration.
 class CreateStoryScreen extends StatefulWidget {
-  final VoidCallback? onStoryCreated;
+  final VoidCallback onStoryCreated;
 
-  const CreateStoryScreen({super.key, this.onStoryCreated});
+  const CreateStoryScreen({super.key, required this.onStoryCreated});
 
   static Future<void> open(
     BuildContext context, {
-    VoidCallback? onStoryCreated,
+    required VoidCallback onStoryCreated,
   }) async {
     final allowed = await RestrictionService.instance.checkAndEnforce(
       context,
@@ -41,7 +39,6 @@ class CreateStoryScreen extends StatefulWidget {
     if (!context.mounted) return;
     await Navigator.of(context).push(
       PageRouteBuilder(
-        settings: const RouteSettings(name: '/create-story'),
         pageBuilder: (context, animation, secondaryAnimation) =>
             CreateStoryScreen(onStoryCreated: onStoryCreated),
         transitionsBuilder: (context, animation, secondaryAnimation, child) {
@@ -307,7 +304,7 @@ class _CreateStoryScreenState extends State<CreateStoryScreen>
       filterIndex: _activeFilterIndex,
       isCloseFriends: _isCloseFriends,
       onComplete: () {
-        widget.onStoryCreated?.call();
+        widget.onStoryCreated();
       },
       onError: (err) {
         debugPrint('[StoryUpload] Background upload notice: $err');
@@ -343,11 +340,7 @@ class _CreateStoryScreenState extends State<CreateStoryScreen>
 
   void _showDiscardDialog() {
     if (_selectedImage == null && _captionCtrl.text.isEmpty) {
-      if (Navigator.canPop(context)) {
-        Navigator.pop(context);
-      } else {
-        ZevWebRouter.navigateToTab(context, 0);
-      }
+      Navigator.pop(context);
       return;
     }
 
@@ -378,11 +371,7 @@ class _CreateStoryScreenState extends State<CreateStoryScreen>
           TextButton(
             onPressed: () {
               Navigator.pop(ctx);
-              if (Navigator.canPop(context)) {
-                Navigator.pop(context);
-              } else {
-                ZevWebRouter.navigateToTab(context, 0);
-              }
+              Navigator.pop(context);
             },
             child: const Text(
               "Discard",
@@ -399,10 +388,8 @@ class _CreateStoryScreenState extends State<CreateStoryScreen>
 
   @override
   Widget build(BuildContext context) {
-    return ZevWebShell(
-      activeIndex: 0,
-      child: Scaffold(
-        backgroundColor: _canvasColor,
+    return Scaffold(
+      backgroundColor: _canvasColor,
       body: SafeArea(
         child: Stack(
           children: [
@@ -417,7 +404,7 @@ class _CreateStoryScreenState extends State<CreateStoryScreen>
                             authorUsername: _authorUsername,
                             authorAvatar: _authorAvatar,
                             isCloseFriends: _isCloseFriends,
-                            onStoryShared: widget.onStoryCreated ?? () {},
+                            onStoryShared: widget.onStoryCreated,
                           )
                         : _buildLiveStoryPreviewView()),
               ),
@@ -672,8 +659,7 @@ class _CreateStoryScreenState extends State<CreateStoryScreen>
           ],
         ),
       ),
-    ),
-  );
+    );
   }
 
   Widget _buildSegmentTab({

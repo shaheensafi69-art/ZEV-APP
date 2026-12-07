@@ -10,8 +10,6 @@ import '../../../core/services/user_presence_service.dart';
 import '../../../core/services/zev_contact_nickname_service.dart';
 import '../../../core/services/zev_ghost_mode_service.dart';
 import '../../../core/theme/zev_theme.dart';
-import '../../../core/widgets/zev_web_shell.dart';
-import '../../../core/navigation/zev_web_router.dart';
 import '../../profile/screens/profile_screen.dart';
 import '../services/chat_service.dart';
 import '../services/chat_wallpaper_service.dart';
@@ -54,11 +52,6 @@ class ChatDetailsScreen extends StatefulWidget {
   }) {
     return Navigator.of(context).push<T>(
       MaterialPageRoute(
-        settings: RouteSettings(
-          name: conversationId.isNotEmpty
-              ? '/messages?id=$conversationId'
-              : '/messages',
-        ),
         builder: (_) => ChatDetailsScreen(
           conversationId: conversationId,
           peerId: peerId,
@@ -632,34 +625,26 @@ class _ChatDetailsScreenState extends State<ChatDetailsScreen> {
     final bio = (_profile?['bio']?.toString() ?? '').trim();
     final category = (_profile?['category']?.toString() ?? '').trim();
 
-    return ZevWebShell(
-      activeIndex: 5,
-      child: Scaffold(
-        backgroundColor: isDark ? const Color(0xFF0B0F19) : const Color(0xFFF8FAFC),
-        extendBodyBehindAppBar: false,
-        appBar: AppBar(
-          backgroundColor: isDark
-              ? const Color(0xFF0B0F19).withValues(alpha: 0.72)
-              : const Color(0xFFF8FAFC).withValues(alpha: 0.82),
-          foregroundColor: isDark ? Colors.white : ZevColors.deepNavy,
-          elevation: 0,
-          scrolledUnderElevation: 0,
-          flexibleSpace: ClipRect(
-            child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
-              child: Container(color: Colors.transparent),
-            ),
+    return Scaffold(
+      backgroundColor: isDark ? const Color(0xFF0B0F19) : const Color(0xFFF8FAFC),
+      extendBodyBehindAppBar: false,
+      appBar: AppBar(
+        backgroundColor: isDark
+            ? const Color(0xFF0B0F19).withValues(alpha: 0.72)
+            : const Color(0xFFF8FAFC).withValues(alpha: 0.82),
+        foregroundColor: isDark ? Colors.white : ZevColors.deepNavy,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        flexibleSpace: ClipRect(
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+            child: Container(color: Colors.transparent),
           ),
-          leading: IconButton(
-            icon: const Icon(Icons.arrow_back_rounded),
-            onPressed: () {
-              if (Navigator.canPop(context)) {
-                Navigator.pop(context);
-              } else {
-                ZevWebRouter.navigateToTab(context, 5);
-              }
-            },
-          ),
+        ),
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_rounded),
+          onPressed: () => Navigator.of(context).pop(),
+        ),
         actions: [
           PopupMenuButton<String>(
             icon: const Icon(Icons.more_vert_rounded),
@@ -1283,8 +1268,7 @@ class _ChatDetailsScreenState extends State<ChatDetailsScreen> {
         ),
       ),
     ),
-  ),
-);
+  );
 }
 
   Widget _buildGlassCard({

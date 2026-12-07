@@ -29,3 +29,11 @@ void forceReleaseWebMediaHardware() {
   platform.forceReleaseWebMediaHardware();
 }
 
+void listenToPopState(void Function(String url) callback) {
+  platform.listenToPopState(callback);
+}
+
+void removePopStateListener() {
+  platform.removePopStateListener();
+}
+

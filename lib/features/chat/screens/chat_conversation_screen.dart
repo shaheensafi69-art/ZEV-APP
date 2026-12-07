@@ -25,8 +25,6 @@ import '../../../core/services/user_presence_service.dart';
 import '../../../core/services/zev_rtc_service.dart';
 import '../../../core/services/zev_text_scale_service.dart';
 import '../../../core/theme/zev_theme.dart';
-import '../../../core/widgets/zev_web_shell.dart';
-import '../../../core/navigation/zev_web_router.dart';
 import '../../calls/screens/call_screen.dart';
 import '../../feed/widgets/post_tip_sheet.dart';
 import '../../profile/screens/profile_screen.dart';
@@ -122,13 +120,10 @@ class ChatConversationScreen extends StatefulWidget {
     String peerAvatar = '',
     bool isPeerVerified = false,
   }) {
-    final cid = conversationId.trim();
-    final routeName = cid.isNotEmpty ? '/messages?id=$cid' : '/messages';
     return Navigator.of(context).push(
       MaterialPageRoute(
-        settings: RouteSettings(name: routeName),
         builder: (_) => ChatConversationScreen(
-          conversationId: cid,
+          conversationId: conversationId.trim(),
           isGroup: isGroup,
           isChannel: isChannel,
           isChannelAdmin: isChannelAdmin,
@@ -4392,9 +4387,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
           _exitSelectionMode();
         }
       },
-      child: ZevWebShell(
-        activeIndex: 5,
-        child: Scaffold(
+      child: Scaffold(
         backgroundColor: isDark ? const Color(0xFF0B0F19) : ZevColors.softSurface,
         appBar: _buildChatAppBar(),
         body: ValueListenableBuilder<Map<String, String?>>(
@@ -4586,7 +4579,6 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
   ],
 );
 },
-),
 ),
 ),
 );
@@ -5025,13 +5017,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                 color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                 size: 20,
               ),
-              onPressed: () {
-                if (Navigator.of(context).canPop()) {
-                  Navigator.of(context).pop();
-                } else {
-                  ZevWebRouter.navigateToTab(context, 5);
-                }
-              },
+              onPressed: () => Navigator.of(context).pop(),
             ),
       title: GestureDetector(
         onTap: () async {

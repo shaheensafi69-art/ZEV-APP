@@ -7,8 +7,6 @@ import 'package:share_plus/share_plus.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/services/cloudflare_storage_service.dart';
-import '../../../core/widgets/zev_web_shell.dart';
-import '../../../core/navigation/zev_web_router.dart';
 import '../../profile/screens/profile_screen.dart';
 import 'community_post_detail_screen.dart';
 import 'create_community_post_screen.dart';
@@ -32,7 +30,6 @@ class CommunityDetailScreen extends StatefulWidget {
     return Navigator.push(
       context,
       MaterialPageRoute(
-        settings: RouteSettings(name: '/communities/$communityId'),
         builder: (_) => CommunityDetailScreen(
           communityId: communityId,
           initialData: initialData,
@@ -923,12 +920,9 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
   @override
   Widget build(BuildContext context) {
     if (_community == null && _isLoading) {
-      return ZevWebShell(
-        activeIndex: 16,
-        child: Scaffold(
-          backgroundColor: _isDark ? const Color(0xFF0B0F19) : const Color(0xFFF8FAFC),
-          body: Center(child: CircularProgressIndicator(color: _isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7))),
-        ),
+      return Scaffold(
+        backgroundColor: _isDark ? const Color(0xFF0B0F19) : const Color(0xFFF8FAFC),
+        body: Center(child: CircularProgressIndicator(color: _isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7))),
       );
     }
 
@@ -943,10 +937,8 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
     final isVerified = c['is_verified'] == true;
     final rules = (c['rules'] as List?)?.cast<String>() ?? [];
 
-    return ZevWebShell(
-      activeIndex: 16,
-      child: Scaffold(
-        backgroundColor: _isDark ? const Color(0xFF0B0F19) : const Color(0xFFF8FAFC),
+    return Scaffold(
+      backgroundColor: _isDark ? const Color(0xFF0B0F19) : const Color(0xFFF8FAFC),
       body: NestedScrollView(
         headerSliverBuilder: (ctx, innerBoxScrolled) => [
           SliverAppBar(
@@ -967,13 +959,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                 ),
                 child: Icon(Icons.arrow_back_ios_new_rounded, color: _isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A), size: 16),
               ),
-              onPressed: () {
-                if (Navigator.canPop(context)) {
-                  Navigator.pop(context);
-                } else {
-                  ZevWebRouter.navigateToTab(context, 16);
-                }
-              },
+              onPressed: () => Navigator.pop(context),
             ),
             actions: [
               // Invite / Share Button
@@ -1299,7 +1285,6 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
               label: const Text("Post / Reel", style: TextStyle(fontWeight: FontWeight.w800)),
             )
           : null,
-      ),
     );
   }
 

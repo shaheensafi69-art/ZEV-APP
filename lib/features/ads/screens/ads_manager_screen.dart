@@ -12,8 +12,6 @@ import '../../../core/services/zev_ads_service.dart';
 import '../../../core/theme/zev_theme.dart';
 import '../../../core/widgets/zev_cached_image.dart';
 import '../../../core/widgets/zev_skeleton.dart';
-import '../../../core/widgets/zev_web_shell.dart';
-import '../../main_navigation/screens/zev_main_layout.dart';
 import '../../feed/models/feed_post_item.dart';
 
 /// 100% Light Clearmorphic ZEV Ads Manager & Monetization Console.
@@ -33,10 +31,7 @@ class AdsManagerScreen extends StatefulWidget {
   static Future<void> open(BuildContext context) {
     return Navigator.push(
       context,
-      MaterialPageRoute(
-        settings: const RouteSettings(name: '/ads'),
-        builder: (_) => const AdsManagerScreen(),
-      ),
+      MaterialPageRoute(builder: (_) => const AdsManagerScreen()),
     );
   }
 
@@ -47,7 +42,6 @@ class AdsManagerScreen extends StatefulWidget {
     return Navigator.push(
       context,
       MaterialPageRoute(
-        settings: const RouteSettings(name: '/ads'),
         builder: (_) => AdsManagerScreen(
           initialBoostPost: post,
           initialTabIndex: 1,
@@ -875,29 +869,23 @@ class _AdsManagerScreenState extends State<AdsManagerScreen>
   Widget build(BuildContext context) {
     final isDesktop = MediaQuery.of(context).size.width >= 720;
 
-    return ZevWebShell(
-      activeIndex: 11,
-      child: Scaffold(
+    return Scaffold(
       backgroundColor: _canvasColor,
       appBar: AppBar(
         backgroundColor: _cardColor,
         elevation: 0,
         surfaceTintColor: Colors.transparent,
         automaticallyImplyLeading: false,
-        leading: IconButton(
-          icon: Icon(
-            Icons.arrow_back_ios_new_rounded,
-            color: _textColor,
-            size: 20,
-          ),
-          onPressed: () {
-            if (Navigator.canPop(context)) {
-              Navigator.pop(context);
-            } else {
-              ZevMainLayout.switchToTab(context, 4);
-            }
-          },
-        ),
+        leading: Navigator.canPop(context)
+            ? IconButton(
+                icon: Icon(
+                  Icons.arrow_back_ios_new_rounded,
+                  color: _textColor,
+                  size: 20,
+                ),
+                onPressed: () => Navigator.pop(context),
+              )
+            : null,
         title: Text(
           'ZEV Ads Manager',
           style: TextStyle(
@@ -984,8 +972,7 @@ class _AdsManagerScreenState extends State<AdsManagerScreen>
           ),
         ),
       ),
-    ),
-  );
+    );
   }
 
   Widget _buildTabPill(int index, String label) {

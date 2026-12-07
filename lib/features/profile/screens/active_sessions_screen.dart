@@ -1,18 +1,28 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import '../../../core/navigation/zev_web_router.dart';
-import '../../../core/widgets/zev_web_shell.dart';
+import '../../../core/utils/web_url_helper.dart';
+import '../../main_navigation/screens/zev_main_layout.dart';
 import 'qr_login_screen.dart';
 
 class ActiveSessionsScreen extends StatefulWidget {
   const ActiveSessionsScreen({super.key});
 
   static Future<void> open(BuildContext context) {
+    if (kIsWeb) setBrowserUrl('/settings/sessions');
+    if (ZevMainLayout.desktopContentNavKey.currentState != null) {
+      return ZevMainLayout.desktopContentNavKey.currentState!.push(
+        MaterialPageRoute(
+          settings: const RouteSettings(name: '/settings/sessions'),
+          builder: (_) => const ActiveSessionsScreen(),
+        ),
+      );
+    }
     return Navigator.push(
       context,
       MaterialPageRoute(
-        settings: const RouteSettings(name: '/active-sessions'),
+        settings: const RouteSettings(name: '/settings/sessions'),
         builder: (_) => const ActiveSessionsScreen(),
       ),
     );
@@ -163,23 +173,15 @@ class _ActiveSessionsScreenState extends State<ActiveSessionsScreen> {
     final otherSessions = _sessions.skip(1).toList();
     final currentSession = _sessions.isNotEmpty ? _sessions.first : null;
 
-    return ZevWebShell(
-      activeIndex: 13,
-      child: Scaffold(
-        backgroundColor: isDark ? const Color(0xFF0B0F19) : const Color(0xFFF8FAFC),
+    return Scaffold(
+      backgroundColor: isDark ? const Color(0xFF0B0F19) : const Color(0xFFF8FAFC),
       appBar: AppBar(
         backgroundColor: isDark ? const Color(0xFF0B0F19) : Colors.white,
         elevation: 0,
         surfaceTintColor: Colors.transparent,
         leading: IconButton(
           icon: Icon(Icons.arrow_back_ios_new_rounded, color: isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A), size: 20),
-          onPressed: () {
-            if (Navigator.canPop(context)) {
-              Navigator.pop(context);
-            } else {
-              ZevWebRouter.navigateToTab(context, 13);
-            }
-          },
+          onPressed: () => Navigator.pop(context),
         ),
         title: Text(
           "Active Sessions & Devices",
@@ -353,7 +355,6 @@ class _ActiveSessionsScreenState extends State<ActiveSessionsScreen> {
                 ],
               ],
             ),
-      ),
     );
   }
 

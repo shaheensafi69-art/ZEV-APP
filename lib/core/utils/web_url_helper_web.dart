@@ -1,6 +1,27 @@
 // ignore_for_file: deprecated_member_use, avoid_web_libraries_in_flutter
+import 'dart:async';
 import 'dart:html' as html;
 import 'dart:js' as js;
+
+StreamSubscription? _popStateSub;
+
+void listenToPopState(void Function(String url) callback) {
+  try {
+    _popStateSub?.cancel();
+    _popStateSub = html.window.onPopState.listen((event) {
+      final path = html.window.location.pathname ?? '/';
+      final search = html.window.location.search ?? '';
+      callback('$path$search');
+    });
+  } catch (_) {}
+}
+
+void removePopStateListener() {
+  try {
+    _popStateSub?.cancel();
+    _popStateSub = null;
+  } catch (_) {}
+}
 
 void setBrowserUrl(String url) {
   try {

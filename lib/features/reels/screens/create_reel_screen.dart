@@ -10,8 +10,6 @@ import 'package:video_player/video_player.dart';
 
 import '../../../core/services/restriction_service.dart';
 import '../../../core/services/zev_background_upload_service.dart';
-import '../../../core/widgets/zev_web_shell.dart';
-import '../../../core/navigation/zev_web_router.dart';
 import '../../../core/theme/zev_theme.dart';
 import '../../../core/utils/text_direction_helper.dart';
 import '../models/reel_item.dart';
@@ -24,14 +22,14 @@ import '../widgets/reel_player_item.dart';
 /// Features dual-mode [Editor | Live Preview], local video playback preview,
 /// custom audio track selector, topic taxonomy, Cloudflare R2 upload, and Supabase integration.
 class CreateReelScreen extends StatefulWidget {
-  final VoidCallback? onReelCreated;
+  final VoidCallback onReelCreated;
   final AudioTrackItem? preselectedAudio;
   final String? duetVideoUrl;
   final String? duetAuthorUsername;
 
   const CreateReelScreen({
     super.key,
-    this.onReelCreated,
+    required this.onReelCreated,
     this.preselectedAudio,
     this.duetVideoUrl,
     this.duetAuthorUsername,
@@ -39,7 +37,7 @@ class CreateReelScreen extends StatefulWidget {
 
   static Future<void> open(
     BuildContext context, {
-    VoidCallback? onReelCreated,
+    required VoidCallback onReelCreated,
     AudioTrackItem? preselectedAudio,
     String? duetVideoUrl,
     String? duetAuthorUsername,
@@ -54,7 +52,6 @@ class CreateReelScreen extends StatefulWidget {
     ReelVideoCacheManager().pauseAll();
     await Navigator.of(context).push(
       PageRouteBuilder(
-        settings: const RouteSettings(name: '/create-reel'),
         pageBuilder: (context, animation, secondaryAnimation) =>
             CreateReelScreen(
           onReelCreated: onReelCreated,
@@ -466,7 +463,7 @@ class _CreateReelScreenState extends State<CreateReelScreen> {
       category: category,
       duration: duration,
       onComplete: () {
-        callback?.call();
+        callback();
       },
     );
 
@@ -532,11 +529,7 @@ class _CreateReelScreenState extends State<CreateReelScreen> {
           TextButton(
             onPressed: () {
               Navigator.pop(ctx);
-              if (Navigator.canPop(context)) {
-                Navigator.pop(context);
-              } else {
-                ZevWebRouter.navigateToTab(context, 3);
-              }
+              Navigator.pop(context);
             },
             child: const Text(
               "Discard",
@@ -555,11 +548,8 @@ class _CreateReelScreenState extends State<CreateReelScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return ZevWebShell(
-      activeIndex: 3,
-      isReels: true,
-      child: Scaffold(
-        backgroundColor: _canvasColor,
+    return Scaffold(
+      backgroundColor: _canvasColor,
       appBar: AppBar(
         backgroundColor: _canvasColor,
         surfaceTintColor: Colors.transparent,
@@ -651,8 +641,7 @@ class _CreateReelScreenState extends State<CreateReelScreen> {
               : _buildLiveReelPreviewView(),
         ),
       ),
-    ),
-  );
+    );
   }
 
   Widget _buildSegmentTab({

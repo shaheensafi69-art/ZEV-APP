@@ -9,9 +9,8 @@ import '../../../core/services/zev_text_scale_service.dart';
 import '../../../core/theme/zev_theme.dart';
 import '../../ads/screens/ads_manager_screen.dart';
 import '../../feed/screens/drafts_scheduled_screen.dart';
-
-import '../../../core/widgets/zev_web_shell.dart';
-import '../../../core/navigation/zev_web_router.dart';
+import '../../main_navigation/screens/zev_main_layout.dart';
+import '../../main_navigation/widgets/zev_desktop_sidebar.dart';
 import 'creator_insights_screen.dart';
 import 'edit_profile_screen.dart';
 import 'help_support_screen.dart';
@@ -357,7 +356,13 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
         "${_profile['first_name'] ?? ''} ${_profile['last_name'] ?? ''}".trim();
     final username = _profile['username'] ?? 'user';
     final avatarUrl = _profile['avatar_url'] ?? '';
-    final isDesktop = MediaQuery.sizeOf(context).width >= 720;
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final isDesktop = screenWidth >= 720;
+    final isInsideMainLayout =
+        ZevMainLayout.desktopContentNavKey.currentContext != null;
+    final isPushedStandalone = Navigator.canPop(context);
+    final showDesktopSidebar =
+        isDesktop && isPushedStandalone && !isInsideMainLayout;
     final accountType = (_profile['account_type'] ?? 'personal')
         .toString()
         .toLowerCase();
@@ -372,20 +377,16 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
         elevation: 0,
         surfaceTintColor: Colors.transparent,
         automaticallyImplyLeading: false,
-        leading: IconButton(
-          icon: Icon(
-            Icons.arrow_back_ios_new_rounded,
-            color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
-            size: 20,
-          ),
-          onPressed: () {
-            if (Navigator.canPop(context)) {
-              Navigator.pop(context);
-            } else {
-              ZevWebRouter.navigateToTab(context, 4);
-            }
-          },
-        ),
+        leading: Navigator.canPop(context)
+            ? IconButton(
+                icon: Icon(
+                  Icons.arrow_back_ios_new_rounded,
+                  color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
+                  size: 20,
+                ),
+                onPressed: () => Navigator.pop(context),
+              )
+            : null,
         title: Text(
           "Settings and activity",
           style: TextStyle(
@@ -640,7 +641,6 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
                           await Navigator.push<Map<String, dynamic>>(
                             context,
                             MaterialPageRoute(
-                              settings: const RouteSettings(name: '/edit-profile'),
                               builder: (_) =>
                                   EditProfileScreen(initialProfile: _profile),
                             ),
@@ -890,9 +890,25 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
       ),
     );
 
-    return ZevWebShell(
-      activeIndex: 11,
-      child: mainScaffold,
+    if (!showDesktopSidebar) {
+      return mainScaffold;
+    }
+
+    return Scaffold(
+      backgroundColor: isDark ? const Color(0xFF0B0F19) : const Color(0xFFF1F5F9),
+      body: Row(
+        children: [
+          ZevDesktopSidebar(
+            activeIndex: 11,
+            isExpanded: screenWidth >= 960,
+            onTabSelected: (idx) {
+              Navigator.of(context).pop();
+              ZevMainLayout.switchTab(idx);
+            },
+          ),
+          Expanded(child: mainScaffold),
+        ],
+      ),
     );
   }
 

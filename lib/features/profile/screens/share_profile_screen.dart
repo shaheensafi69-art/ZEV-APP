@@ -6,8 +6,6 @@ import 'package:share_plus/share_plus.dart';
 import '../../../core/services/theme_service.dart';
 import '../../../core/theme/zev_theme.dart';
 import '../../../core/widgets/zev_cached_image.dart';
-import '../../../core/widgets/zev_web_shell.dart';
-import '../../main_navigation/screens/zev_main_layout.dart';
 
 /// Ultra-Modern, Instagram-Style "Share Profile & QR Code" Hub for ZEV.
 /// Features authentic dual-shadow 3D clay elevation, fully functional and
@@ -184,9 +182,7 @@ class _ShareProfileScreenState extends State<ShareProfileScreen> {
     final avatarSize = isSmall ? 68.0 : 80.0;
     final qrSize = (isSmall ? 150.0 : 185.0).clamp(130.0, 200.0);
 
-    return ZevWebShell(
-      activeIndex: 4,
-      child: Scaffold(
+    return Scaffold(
       body: AnimatedContainer(
         duration: const Duration(milliseconds: 350),
         decoration: BoxDecoration(
@@ -212,11 +208,7 @@ class _ShareProfileScreenState extends State<ShareProfileScreen> {
                     GestureDetector(
                       onTap: () {
                         HapticFeedback.lightImpact();
-                        if (Navigator.of(context).canPop()) {
-                          Navigator.pop(context);
-                        } else {
-                          ZevMainLayout.switchToTab(context, 4);
-                        }
+                        Navigator.pop(context);
                       },
                       child: _buildClayCard(
                         borderRadius: 14,
@@ -686,7 +678,6 @@ class _ShareProfileScreenState extends State<ShareProfileScreen> {
           ),
         ),
       ),
-    ),
-  );
+    );
   }
 }

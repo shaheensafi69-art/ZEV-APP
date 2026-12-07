@@ -1,13 +1,12 @@
 import 'dart:async';
-
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-
 
 import '../../../core/services/auth_helper.dart';
 import '../../../core/services/auth_session_manager.dart';
 import '../../../core/services/deep_link_service.dart';
+import '../../../core/navigation/zev_web_router.dart';
 import '../../../core/theme/zev_theme.dart';
 import '../../../main.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -154,16 +153,28 @@ class _ZevSplashScreenState extends State<ZevSplashScreen>
 
             final username = (prof?['username'] ?? '').toString().trim();
             final dob = (prof?['date_of_birth'] ?? '').toString().trim();
+            final status = (prof?['account_status'] ?? '').toString().trim().toLowerCase();
 
-            final prefs = await SharedPreferences.getInstance();
-            final bool hasCompletedLocally =
-                prefs.getBool('profile_completed_${session.user.id}') ?? false;
+            // Self-healing: if the user has already specified a valid username and DOB,
+            // their profile is complete! Heal 'account_status' to 'active' so they never loop.
+            final bool hasCompletedProfileData = username.isNotEmpty &&
+                !username.startsWith('user_') &&
+                dob.isNotEmpty;
 
-            // Incomplete ONLY if not completed locally AND (no profile, empty username, or raw temporary user_ with empty DOB)
-            final bool isProfileIncomplete = !hasCompletedLocally &&
-                (prof == null ||
-                    username.isEmpty ||
-                    (dob.isEmpty && username.startsWith('user_')));
+            if (hasCompletedProfileData && status == 'pending_profile') {
+              unawaited(
+                Supabase.instance.client
+                    .from('profiles')
+                    .update({'account_status': 'active'})
+                    .eq('id', session.user.id),
+              );
+            }
+
+            final bool isProfileIncomplete = prof == null ||
+                username.isEmpty ||
+                dob.isEmpty ||
+                username.startsWith('user_') ||
+                (status == 'pending_profile' && !hasCompletedProfileData);
 
             if (isProfileIncomplete) {
               targetScreen = GoogleProfileCompletionScreen(
@@ -171,11 +182,19 @@ class _ZevSplashScreenState extends State<ZevSplashScreen>
                 existingProfile: prof,
               );
             } else {
-              if (!hasCompletedLocally) {
-                await prefs.setBool('profile_completed_${session.user.id}', true);
+              ZevRouteInfo? routeInfo;
+              if (kIsWeb) {
+                routeInfo = ZevWebRouter.parseUrl(Uri.base.toString());
               }
-              int initialTabIndex = 0;
-              targetScreen = ZevMainLayout(initialIndex: initialTabIndex);
+              final tabIndex = routeInfo?.tabIndex ?? 0;
+              targetScreen = ZevMainLayout(
+                initialIndex: tabIndex,
+                initialSubScreenBuilder: routeInfo?.subScreenBuilder,
+                initialSubRoute: routeInfo?.path,
+                initialConversationId: routeInfo?.conversationId,
+                initialTargetUsername: routeInfo?.targetUsername,
+                initialReelId: routeInfo?.reelId,
+              );
               unawaited(AuthHelper.syncZevFcmToken(session.user.id));
             }
           }
@@ -188,7 +207,6 @@ class _ZevSplashScreenState extends State<ZevSplashScreen>
     if (!mounted) return;
     Navigator.of(context).pushReplacement(
       PageRouteBuilder(
-        settings: const RouteSettings(name: '/'),
         transitionDuration: const Duration(milliseconds: 650),
         pageBuilder: (context, anim, secAnim) => targetScreen,
         transitionsBuilder: (context, animation, secAnim, child) {

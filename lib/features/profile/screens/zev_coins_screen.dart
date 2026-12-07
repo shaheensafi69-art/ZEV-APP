@@ -1,9 +1,11 @@
 import 'dart:ui';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher_string.dart';
 import '../../../core/theme/zev_theme.dart';
+import '../../../core/utils/web_url_helper.dart';
 import '../../main_navigation/screens/zev_main_layout.dart';
 import '../../main_navigation/widgets/zev_desktop_sidebar.dart';
 import 'zev_payout_screen.dart';
@@ -19,6 +21,18 @@ class ZevCoinsScreen extends StatefulWidget {
     Map<String, dynamic>? userProfile,
     int initialTab = 0,
   }) {
+    if (kIsWeb) setBrowserUrl('/coins');
+    if (ZevMainLayout.desktopContentNavKey.currentState != null) {
+      return ZevMainLayout.desktopContentNavKey.currentState!.push(
+        MaterialPageRoute(
+          settings: const RouteSettings(name: '/coins'),
+          builder: (_) => ZevCoinsScreen(
+            userProfile: userProfile,
+            initialTabIndex: initialTab,
+          ),
+        ),
+      );
+    }
     return Navigator.push(
       context,
       MaterialPageRoute(
@@ -402,7 +416,9 @@ class _ZevCoinsScreenState extends State<ZevCoinsScreen>
       ),
     );
 
-    if (!isDesktop) {
+    final isInsideMainLayout =
+        ZevMainLayout.desktopContentNavKey.currentContext != null;
+    if (!isDesktop || isInsideMainLayout) {
       return mainScaffold;
     }
 

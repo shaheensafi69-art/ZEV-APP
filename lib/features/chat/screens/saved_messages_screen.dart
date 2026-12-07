@@ -1,19 +1,30 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../core/services/cloudflare_storage_service.dart';
-import '../../../core/widgets/zev_web_shell.dart';
+import '../../../core/utils/web_url_helper.dart';
+import '../../main_navigation/screens/zev_main_layout.dart';
 
 class SavedMessagesScreen extends StatefulWidget {
   const SavedMessagesScreen({super.key});
 
   static Future<void> open(BuildContext context) {
+    if (kIsWeb) setBrowserUrl('/messages/saved');
+    if (ZevMainLayout.desktopContentNavKey.currentState != null) {
+      return ZevMainLayout.desktopContentNavKey.currentState!.push(
+        MaterialPageRoute(
+          settings: const RouteSettings(name: '/messages/saved'),
+          builder: (_) => const SavedMessagesScreen(),
+        ),
+      );
+    }
     return Navigator.push(
       context,
       MaterialPageRoute(
-        settings: const RouteSettings(name: '/saved'),
+        settings: const RouteSettings(name: '/messages/saved'),
         builder: (_) => const SavedMessagesScreen(),
       ),
     );
@@ -292,9 +303,7 @@ class _SavedMessagesScreenState extends State<SavedMessagesScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return ZevWebShell(
-      activeIndex: 17,
-      child: Scaffold(
+    return Scaffold(
       backgroundColor: _canvasColor,
       appBar: AppBar(
         backgroundColor: _cardColor,
@@ -365,7 +374,6 @@ class _SavedMessagesScreenState extends State<SavedMessagesScreen> {
           _buildBottomInputBar(),
         ],
       ),
-    ),
     );
   }
 

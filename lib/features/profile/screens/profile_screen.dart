@@ -44,8 +44,8 @@ import 'profile_views_screen.dart';
 import '../widgets/profile_anthem_capsule.dart';
 import '../../../core/services/profile_views_service.dart';
 import '../../../core/services/zev_saved_collection_service.dart';
-import '../../../core/widgets/zev_web_shell.dart';
-
+import '../../main_navigation/screens/zev_main_layout.dart';
+import '../../main_navigation/widgets/zev_desktop_sidebar.dart';
 
 /// Next-Generation Claymorphic Profile Screen for ZEV Social Network.
 /// Engineered with tactile 3D elevated clay surfaces, multi-layer shadows,
@@ -57,15 +57,11 @@ class ProfileScreen extends StatefulWidget {
 
   const ProfileScreen({super.key, this.userId, this.username, this.onExit});
 
-  static Future<void> open(BuildContext context, {required String userId, String? username}) {
-    final routeName = (username != null && username.isNotEmpty)
-        ? '/@$username'
-        : '/profile/$userId';
+  static Future<void> open(BuildContext context, {required String userId}) {
     return Navigator.of(context).push(
       PageRouteBuilder(
-        settings: RouteSettings(name: routeName),
         pageBuilder: (context, animation, secondaryAnimation) =>
-            ProfileScreen(userId: userId, username: username),
+            ProfileScreen(userId: userId),
         transitionsBuilder: (context, animation, secondaryAnimation, child) {
           const begin = Offset(1.0, 0.0);
           const end = Offset.zero;
@@ -135,8 +131,9 @@ class _ProfileScreenState extends State<ProfileScreen>
   late final TabController _tabCtrl;
 
   String? _resolvedUserId;
+
   String get _targetUserId =>
-      widget.userId ?? _resolvedUserId ?? supabase.auth.currentUser?.id ?? '';
+      _resolvedUserId ?? widget.userId ?? supabase.auth.currentUser?.id ?? '';
   bool get _isMyProfile {
     final currentId = supabase.auth.currentUser?.id;
     return currentId != null && currentId == _targetUserId;
@@ -194,22 +191,21 @@ class _ProfileScreenState extends State<ProfileScreen>
   }
 
   Future<void> _loadAllProfileData() async {
-    if (widget.userId == null &&
+    if (_resolvedUserId == null &&
+        widget.userId == null &&
         widget.username != null &&
-        widget.username!.isNotEmpty &&
-        _resolvedUserId == null) {
+        widget.username!.isNotEmpty) {
       try {
-        final clean = widget.username!.replaceAll('@', '').trim();
-        final row = await supabase
+        final lookup = await supabase
             .from('profiles')
             .select('id')
-            .eq('username', clean)
+            .ilike('username', widget.username!)
             .maybeSingle();
-        if (row != null && row['id'] != null) {
-          _resolvedUserId = row['id'].toString();
+        if (lookup != null && lookup['id'] != null) {
+          _resolvedUserId = lookup['id'].toString();
         }
       } catch (e) {
-        debugPrint('[ProfileScreen] Username resolve error: $e');
+        debugPrint('Username lookup in ProfileScreen error: $e');
       }
     }
 
@@ -1440,7 +1436,6 @@ class _ProfileScreenState extends State<ProfileScreen>
     final updated = await Navigator.push<Map<String, dynamic>>(
       context,
       MaterialPageRoute(
-        settings: const RouteSettings(name: '/edit-profile'),
         builder: (_) => EditProfileScreen(
           initialProfile: _profile,
         ),
@@ -2476,9 +2471,42 @@ class _ProfileScreenState extends State<ProfileScreen>
     required Widget child,
     required bool isDesktop,
   }) {
-    return ZevWebShell(
-      activeIndex: _isMyProfile ? 4 : 1,
-      child: child,
+    final isInsideMainLayout =
+        ZevMainLayout.desktopContentNavKey.currentContext != null;
+    final isPushedStandalone =
+        widget.userId != null || widget.username != null || Navigator.canPop(context);
+    final showDesktopSidebar = isDesktop && isPushedStandalone && !isInsideMainLayout;
+
+    if (!showDesktopSidebar) {
+      return child;
+    }
+
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    return Scaffold(
+      backgroundColor: isDark ? const Color(0xFF0B0F19) : const Color(0xFFF1F5F9),
+      body: Row(
+        children: [
+          ZevDesktopSidebar(
+            activeIndex: _isMyProfile ? 4 : 1,
+            isExpanded: screenWidth >= 960,
+            onTabSelected: (idx) {
+              if (Navigator.canPop(context)) {
+                Navigator.of(context).pop();
+                ZevMainLayout.switchTab(idx);
+              } else {
+                Navigator.of(context).pushAndRemoveUntil(
+                  MaterialPageRoute(
+                    builder: (_) => ZevMainLayout(initialIndex: idx),
+                  ),
+                  (route) => false,
+                );
+              }
+            },
+          ),
+          Expanded(child: child),
+        ],
+      ),
     );
   }
 

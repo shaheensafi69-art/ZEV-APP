@@ -6,8 +6,6 @@ import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/theme/zev_theme.dart';
-import '../../../core/widgets/zev_web_shell.dart';
-import '../../main_navigation/screens/zev_main_layout.dart';
 import '../models/reel_item.dart';
 import '../services/reel_video_cache_manager.dart';
 import '../widgets/audio_picker_sheet.dart';
@@ -29,10 +27,8 @@ class SoundDetailScreen extends StatefulWidget {
     BuildContext context, {
     required AudioTrackItem sound,
   }) {
-    final soundId = sound.id;
     return Navigator.of(context).push(
       MaterialPageRoute(
-        settings: RouteSettings(name: '/sound/$soundId'),
         builder: (_) => SoundDetailScreen(sound: sound),
       ),
     );
@@ -204,10 +200,7 @@ class _SoundDetailScreenState extends State<SoundDetailScreen>
   Widget build(BuildContext context) {
     final isPlaying = _playerState == PlayerState.playing;
 
-    return ZevWebShell(
-      activeIndex: 3,
-      isReels: true,
-      child: Scaffold(
+    return Scaffold(
       backgroundColor: _canvasColor,
       appBar: AppBar(
         backgroundColor: _canvasColor,
@@ -216,13 +209,7 @@ class _SoundDetailScreenState extends State<SoundDetailScreen>
         leading: IconButton(
           icon: Icon(Icons.arrow_back_ios_new_rounded,
               color: _textColor, size: 20),
-          onPressed: () {
-            if (Navigator.of(context).canPop()) {
-              Navigator.of(context).pop();
-            } else {
-              ZevMainLayout.switchToTab(context, 3);
-            }
-          },
+          onPressed: () => Navigator.pop(context),
         ),
         title: Text(
           'Sound',
@@ -556,8 +543,7 @@ class _SoundDetailScreenState extends State<SoundDetailScreen>
           ),
         ],
       ),
-    ),
-  );
+    );
   }
 
   Widget _buildReelThumbnail(ReelItem reel, int index) {

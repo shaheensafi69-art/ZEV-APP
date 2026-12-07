@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../../core/widgets/zev_web_shell.dart';
-import '../../main_navigation/screens/zev_main_layout.dart';
 import '../models/reel_item.dart';
 import '../services/reel_video_cache_manager.dart';
 import '../widgets/reel_player_item.dart';
@@ -27,10 +25,8 @@ class ReelPlaybackModalScreen extends StatefulWidget {
     required int initialIndex,
   }) {
     HapticFeedback.selectionClick();
-    final reelId = reels.isNotEmpty && initialIndex < reels.length ? reels[initialIndex].id : '';
     return Navigator.of(context).push(
       MaterialPageRoute(
-        settings: RouteSettings(name: reelId.isNotEmpty ? '/reel/$reelId' : '/reels'),
         builder: (_) => ReelPlaybackModalScreen(
           reels: reels,
           initialIndex: initialIndex,
@@ -78,11 +74,8 @@ class _ReelPlaybackModalScreenState extends State<ReelPlaybackModalScreen> {
   Widget build(BuildContext context) {
     final topPadding = MediaQuery.of(context).padding.top;
 
-    return ZevWebShell(
-      activeIndex: 3,
-      isReels: true,
-      child: Scaffold(
-        backgroundColor: Colors.black,
+    return Scaffold(
+      backgroundColor: Colors.black,
       body: Stack(
         children: [
           if (_reels.isEmpty)
@@ -138,11 +131,7 @@ class _ReelPlaybackModalScreenState extends State<ReelPlaybackModalScreen> {
                 GestureDetector(
                   onTap: () {
                     HapticFeedback.lightImpact();
-                    if (Navigator.canPop(context)) {
-                      Navigator.pop(context);
-                    } else {
-                      ZevMainLayout.switchToTab(context, 3);
-                    }
+                    Navigator.pop(context);
                   },
                   child: Container(
                     width: 38,
@@ -196,7 +185,6 @@ class _ReelPlaybackModalScreenState extends State<ReelPlaybackModalScreen> {
             ),
           ),
         ],
-      ),
       ),
     );
   }

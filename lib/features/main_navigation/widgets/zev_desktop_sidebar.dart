@@ -90,13 +90,10 @@ class _ZevDesktopSidebarState extends State<ZevDesktopSidebar> {
     final screenWidth = MediaQuery.sizeOf(context).width;
     final isExpanded = widget.isExpanded ?? (screenWidth >= 960);
     final isReels = widget.isReels;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    final sidebarBg = isReels
-        ? const Color(0xFF0F172A)
-        : (isDark ? const Color(0xFF101726) : Colors.white);
+    final sidebarBg = isReels ? const Color(0xFF0F172A) : Colors.white;
     final borderColor =
-        isReels || isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0);
+        isReels ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0);
 
     return AnimatedContainer(
       duration: const Duration(milliseconds: 250),
@@ -136,7 +133,7 @@ class _ZevDesktopSidebarState extends State<ZevDesktopSidebar> {
                 child: ZevLogo(
                   height: 36,
                   showText: isExpanded,
-                  textColor: isReels || isDark ? Colors.white : ZevColors.deepNavy,
+                  textColor: isReels ? Colors.white : ZevColors.deepNavy,
                 ),
               ),
               const SizedBox(height: 28),
@@ -210,7 +207,7 @@ class _ZevDesktopSidebarState extends State<ZevDesktopSidebar> {
                       padding: const EdgeInsets.symmetric(horizontal: 4),
                       child: Divider(
                         height: 1,
-                        color: isReels || isDark
+                        color: isReels
                             ? const Color(0xFF1E293B)
                             : const Color(0xFFE2E8F0),
                       ),
@@ -297,12 +294,11 @@ class _ZevDesktopSidebarState extends State<ZevDesktopSidebar> {
     Color? accentColor,
     VoidCallback? onTap,
   }) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final isSelected = widget.activeIndex == index;
-    final inactiveColor = accentColor ??
-        (isReels ? Colors.white60 : (isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B)));
-    final activeColor = accentColor ??
-        (isReels ? Colors.white : (isDark ? Colors.white : ZevColors.deepNavy));
+    final inactiveColor =
+        accentColor ?? (isReels ? Colors.white60 : const Color(0xFF64748B));
+    final activeColor =
+        accentColor ?? (isReels ? Colors.white : ZevColors.deepNavy);
 
     return Tooltip(
       message: isExpanded ? '' : label,
@@ -487,11 +483,10 @@ class _ZevDesktopSidebarState extends State<ZevDesktopSidebar> {
     required bool isExpanded,
     required bool isReels,
   }) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final isSelected = widget.activeIndex == index;
-    final inactiveBorder = isReels || isDark ? Colors.white24 : const Color(0xFFCBD5E1);
-    final activeColor = isReels || isDark ? Colors.white : ZevColors.deepNavy;
-    final inactiveColor = isReels ? Colors.white60 : (isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B));
+    final inactiveBorder = isReels ? Colors.white24 : const Color(0xFFCBD5E1);
+    final activeColor = isReels ? Colors.white : ZevColors.deepNavy;
+    final inactiveColor = isReels ? Colors.white60 : const Color(0xFF64748B);
 
     return ValueListenableBuilder<String>(
       valueListenable: ZevMainLayout.userAvatarNotifier,
@@ -641,7 +636,6 @@ class _ZevDesktopSidebarState extends State<ZevDesktopSidebar> {
     required bool isExpanded,
     required bool isReels,
   }) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Tooltip(
       message: isExpanded ? '' : 'More Settings',
       preferBelow: false,
@@ -665,7 +659,7 @@ class _ZevDesktopSidebarState extends State<ZevDesktopSidebar> {
                 Icon(
                   Icons.menu_rounded,
                   size: 26,
-                  color: isReels || isDark ? Colors.white : ZevColors.deepNavy,
+                  color: isReels ? Colors.white : ZevColors.deepNavy,
                 ),
                 if (isExpanded) ...[
                   const SizedBox(width: 14),
@@ -675,7 +669,7 @@ class _ZevDesktopSidebarState extends State<ZevDesktopSidebar> {
                       style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w700,
-                        color: isReels || isDark ? Colors.white : ZevColors.deepNavy,
+                        color: isReels ? Colors.white : ZevColors.deepNavy,
                         letterSpacing: -0.2,
                       ),
                     ),
@@ -727,12 +721,10 @@ class _ZevDesktopSidebarState extends State<ZevDesktopSidebar> {
                           decoration: BoxDecoration(
                             color: isReels
                                 ? const Color(0xFF0F172A).withValues(alpha: 0.85)
-                                : (Theme.of(context).brightness == Brightness.dark
-                                    ? const Color(0xFF131927).withValues(alpha: 0.95)
-                                    : Colors.white.withValues(alpha: 0.88)),
+                                : Colors.white.withValues(alpha: 0.88),
                             borderRadius: BorderRadius.circular(24),
                             border: Border.all(
-                              color: isReels || Theme.of(context).brightness == Brightness.dark
+                              color: isReels
                                   ? Colors.white.withValues(alpha: 0.15)
                                   : Colors.white.withValues(alpha: 0.92),
                               width: 1.5,
@@ -913,10 +905,9 @@ class _ZevDesktopSidebarState extends State<ZevDesktopSidebar> {
     required bool isReels,
     bool isDestructive = false,
   }) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final color = isDestructive
         ? const Color(0xFFEF4444)
-        : (isReels || isDark ? Colors.white : ZevColors.deepNavy);
+        : (isReels ? Colors.white : ZevColors.deepNavy);
 
     return Material(
       color: Colors.transparent,

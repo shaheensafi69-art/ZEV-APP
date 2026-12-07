@@ -10,6 +10,7 @@ import '../../../core/services/badge_counter_service.dart';
 import '../../../core/services/multi_account_service.dart';
 import '../../../core/services/notification_service.dart';
 import '../../../core/services/zev_rtc_service.dart';
+import '../../../core/navigation/zev_web_router.dart';
 import '../../../core/theme/zev_theme.dart';
 import '../../../core/utils/web_url_helper.dart';
 import '../../../core/widgets/zev_cached_image.dart';
@@ -44,15 +45,56 @@ import '../../stories/screens/create_story_screen.dart';
 /// - Tablets / iPads (>= 720px): Sleek Instagram-grade Adaptive Left Sidebar
 class ZevMainLayout extends StatefulWidget {
   final int initialIndex;
-  final String? initialReelId;
+  final Widget Function(BuildContext)? initialSubScreenBuilder;
+  final String? initialSubRoute;
   final String? initialConversationId;
+  final String? initialTargetUsername;
+  final String? initialReelId;
 
   const ZevMainLayout({
     super.key,
     this.initialIndex = 0,
-    this.initialReelId,
+    this.initialSubScreenBuilder,
+    this.initialSubRoute,
     this.initialConversationId,
+    this.initialTargetUsername,
+    this.initialReelId,
   });
+
+  /// Global navigator key for the desktop/tablet right content pane beside the fixed sidebar
+  static final GlobalKey<NavigatorState> desktopContentNavKey =
+      GlobalKey<NavigatorState>();
+
+  /// Helper to push a screen into the desktop right content pane beside the fixed sidebar,
+  /// or fallback to standard Navigator.of(context).push on mobile.
+  static Future<T?> pushContent<T>(
+    BuildContext context,
+    Widget screen, {
+    String? webUrl,
+  }) {
+    if (webUrl != null && webUrl.isNotEmpty) {
+      setBrowserUrl(webUrl);
+    }
+    final nav = desktopContentNavKey.currentState;
+    if (nav != null) {
+      return nav.push<T>(
+        PageRouteBuilder<T>(
+          pageBuilder: (ctx, anim, secAnim) => screen,
+          transitionsBuilder: (ctx, anim, secAnim, child) {
+            return FadeTransition(opacity: anim, child: child);
+          },
+          transitionDuration: const Duration(milliseconds: 180),
+          settings: webUrl != null ? RouteSettings(name: webUrl) : null,
+        ),
+      );
+    }
+    return Navigator.of(context).push<T>(
+      MaterialPageRoute(
+        builder: (_) => screen,
+        settings: webUrl != null ? RouteSettings(name: webUrl) : null,
+      ),
+    );
+  }
 
   /// Global notifier for user's active avatar URL so any screen (EditProfileSheet, etc.)
   /// can update the bottom bar in real-time.
@@ -78,13 +120,6 @@ class ZevMainLayout extends StatefulWidget {
       ReelsViewerScreen.jumpToReelId(targetReelId);
     }
     tabSwitchNotifier.value = index;
-  }
-
-  static void switchToTab(BuildContext context, int index, {String? targetReelId}) {
-    switchTab(index, targetReelId: targetReelId);
-    if (Navigator.canPop(context)) {
-      Navigator.pop(context);
-    }
   }
 
   @override
@@ -114,11 +149,22 @@ class _ZevMainLayoutState extends State<ZevMainLayout> {
   late final Widget _adsTab;
   late final Widget _draftsTab;
 
+  late final _DesktopContentNavObserver _desktopNavObserver;
+
   @override
   void initState() {
     super.initState();
     _currentIndex = widget.initialIndex;
     ZevMainLayout.currentTabNotifier.value = widget.initialIndex;
+
+    _desktopNavObserver = _DesktopContentNavObserver(
+      onPopped: _syncUrlAfterPop,
+    );
+
+    if (kIsWeb) {
+      listenToPopState(_onBrowserPopState);
+    }
+
     _feedTab = FeedViewerScreen(
       onOpenNotifications: () async {
         if (MediaQuery.sizeOf(context).width >= 720) {
@@ -144,23 +190,42 @@ class _ZevMainLayoutState extends State<ZevMainLayout> {
       },
     );
     _exploreTab = const ExploreScreen();
-    _profileTab = const ProfileScreen();
-    _messagesTab = ChatListScreen(
-      initialConversationId: widget.initialConversationId,
-    );
+    _profileTab = (widget.initialTargetUsername != null &&
+            widget.initialTargetUsername!.isNotEmpty)
+        ? ProfileScreen(username: widget.initialTargetUsername)
+        : const ProfileScreen();
+    _messagesTab = (widget.initialConversationId != null &&
+            widget.initialConversationId!.isNotEmpty)
+        ? ChatListScreen(initialConversationId: widget.initialConversationId)
+        : const ChatListScreen();
     _notificationsTab = const NotificationsScreen();
     _adsTab = const AdsManagerScreen();
     _draftsTab = const DraftsScheduledScreen();
 
-    // Listen to static notifier updates
-    ZevMainLayout.userAvatarNotifier.addListener(_onAvatarNotifierChanged);
-    ZevMainLayout.tabSwitchNotifier.addListener(_onTabSwitchRequested);
-
+    // Deep-link jump to reel
     if (widget.initialReelId != null && widget.initialReelId!.isNotEmpty) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         ReelsViewerScreen.jumpToReelId(widget.initialReelId!);
       });
     }
+
+    // Deep-link subscreen in mobile layout
+    if (widget.initialSubScreenBuilder != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && MediaQuery.sizeOf(context).width < 720) {
+          Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: widget.initialSubScreenBuilder!,
+              settings: RouteSettings(name: widget.initialSubRoute ?? '/sub'),
+            ),
+          );
+        }
+      });
+    }
+
+    // Listen to static notifier updates
+    ZevMainLayout.userAvatarNotifier.addListener(_onAvatarNotifierChanged);
+    ZevMainLayout.tabSwitchNotifier.addListener(_onTabSwitchRequested);
 
     // Start centralized badge counter, real-time push & incoming call listeners
     BadgeCounterService.instance.startListening();
@@ -203,6 +268,9 @@ class _ZevMainLayoutState extends State<ZevMainLayout> {
 
   @override
   void dispose() {
+    if (kIsWeb) {
+      removePopStateListener();
+    }
     ZevMainLayout.userAvatarNotifier.removeListener(_onAvatarNotifierChanged);
     ZevMainLayout.tabSwitchNotifier.removeListener(_onTabSwitchRequested);
     _authSubscription?.cancel();
@@ -261,7 +329,7 @@ class _ZevMainLayoutState extends State<ZevMainLayout> {
     }
   }
 
-  void _onTabTapped(int index) {
+  void _onTabTapped(int index, {bool updateUrl = true}) {
     HapticFeedback.selectionClick();
     FocusScope.of(context).unfocus();
 
@@ -316,57 +384,46 @@ class _ZevMainLayoutState extends State<ZevMainLayout> {
     if (_currentIndex == 4 && index != 4) {
       ProfileAnthemCapsule.stopActiveAnthem();
     }
+    // Return inner desktop navigator to root tab content when switching tabs
+    ZevMainLayout.desktopContentNavKey.currentState?.popUntil((r) => r.isFirst);
+
     ZevMainLayout.currentTabNotifier.value = index;
 
     setState(() => _currentIndex = index);
-    if (kIsWeb) {
-      switch (index) {
-        case 0:
-          setBrowserUrl('/');
-          break;
-        case 1:
-          setBrowserUrl('/explore');
-          break;
-        case 3:
-          setBrowserUrl('/reels');
-          break;
-        case 4:
-          setBrowserUrl(_myUsername.isNotEmpty ? '/@$_myUsername' : '/profile');
-          break;
-        case 5:
-          setBrowserUrl('/messages');
-          break;
-        case 6:
-          setBrowserUrl('/notifications');
-          break;
-        case 7:
-          setBrowserUrl('/ads');
-          break;
-        case 8:
-          setBrowserUrl('/creator-insights');
-          break;
-        case 9:
-          setBrowserUrl('/drafts');
-          break;
-        case 10:
-          setBrowserUrl('/zev-blue');
-          break;
-        case 11:
-          setBrowserUrl('/settings');
-          break;
-        case 12:
-          setBrowserUrl('/activity');
-          break;
-        case 13:
-          setBrowserUrl('/security');
-          break;
-        case 14:
-          setBrowserUrl('/help');
-          break;
-      }
+    if (kIsWeb && updateUrl) {
+      final url = ZevWebRouter.getUrlForTab(index, username: _myUsername);
+      setBrowserUrl(url);
     }
     if (index == 4 || _myAvatarUrl.isEmpty) {
       _loadUserProfile();
+    }
+  }
+
+  void _syncUrlAfterPop() {
+    if (!kIsWeb) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final nav = ZevMainLayout.desktopContentNavKey.currentState;
+      if (nav != null && !nav.canPop()) {
+        final url = ZevWebRouter.getUrlForTab(
+          _currentIndex,
+          username: _myUsername,
+        );
+        setBrowserUrl(url);
+      }
+    });
+  }
+
+  void _onBrowserPopState(String path) {
+    if (!mounted) return;
+    final nav = ZevMainLayout.desktopContentNavKey.currentState;
+    if (nav != null && nav.canPop()) {
+      nav.pop();
+      return;
+    }
+    final routeInfo = ZevWebRouter.parseUrl(path);
+    if (routeInfo.tabIndex != _currentIndex) {
+      _onTabTapped(routeInfo.tabIndex, updateUrl: false);
     }
   }
 
@@ -451,33 +508,62 @@ class _ZevMainLayoutState extends State<ZevMainLayout> {
     // 1. Tablet / iPad Mode: Adaptive Left Navigation Sidebar
     // ========================================================
     if (isTablet) {
-      return Scaffold(
-        resizeToAvoidBottomInset: false,
-        backgroundColor: isReels
-            ? Colors.black
-            : (isDark ? const Color(0xFF0B0F19) : const Color(0xFFF1F5F9)),
-        body: Row(
-          children: [
-            // Left Adaptive Sidebar
-            _buildTabletSidebar(
-              isExpanded: isExpandedSidebar,
-              isReels: isReels,
-            ),
-            // Right Screen Area
-            Expanded(
-              child: Stack(
-                children: [
-                  IndexedStack(index: _currentIndex, children: tabChildren),
-                  const Positioned(
-                    top: 0,
-                    left: 0,
-                    right: 0,
-                    child: ZevGlobalVoiceMiniPlayer(),
-                  ),
-                ],
+      return _ZevMainLayoutScope(
+        activeIndex: _currentIndex,
+        tabChildren: tabChildren,
+        child: Scaffold(
+          resizeToAvoidBottomInset: false,
+          backgroundColor: isReels
+              ? Colors.black
+              : (isDark ? const Color(0xFF0B0F19) : const Color(0xFFF1F5F9)),
+          body: Row(
+            children: [
+              // Left Adaptive Sidebar (Fixed permanently on the left)
+              _buildTabletSidebar(
+                isExpanded: isExpandedSidebar,
+                isReels: isReels,
               ),
-            ),
-          ],
+              // Right Screen Area: Nested Navigator hosting tabs & sub-screens
+              Expanded(
+                child: Navigator(
+                  key: ZevMainLayout.desktopContentNavKey,
+                  observers: [_desktopNavObserver],
+                  onGenerateInitialRoutes: (navigator, initialRoute) {
+                    final routes = <Route<dynamic>>[
+                      PageRouteBuilder(
+                        pageBuilder: (context, anim, secAnim) =>
+                            const _ZevDesktopRootContent(),
+                        settings: RouteSettings(
+                          name: ZevWebRouter.getUrlForTab(
+                            _currentIndex,
+                            username: _myUsername,
+                          ),
+                        ),
+                      ),
+                    ];
+                    if (widget.initialSubScreenBuilder != null) {
+                      routes.add(
+                        PageRouteBuilder(
+                          pageBuilder: (context, anim, secAnim) =>
+                              widget.initialSubScreenBuilder!(context),
+                          settings: RouteSettings(
+                            name: widget.initialSubRoute ?? '/sub',
+                          ),
+                        ),
+                      );
+                    }
+                    return routes;
+                  },
+                  onGenerateRoute: (settings) {
+                    return PageRouteBuilder(
+                      pageBuilder: (context, anim, secAnim) =>
+                          const _ZevDesktopRootContent(),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
         ),
       );
     }
@@ -2020,6 +2106,67 @@ class _ZevMainLayoutState extends State<ZevMainLayout> {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _DesktopContentNavObserver extends NavigatorObserver {
+  final VoidCallback onPopped;
+  _DesktopContentNavObserver({required this.onPopped});
+
+  @override
+  void didPop(Route route, Route? previousRoute) {
+    super.didPop(route, previousRoute);
+    onPopped();
+  }
+}
+
+class _ZevMainLayoutScope extends InheritedWidget {
+  final int activeIndex;
+  final List<Widget> tabChildren;
+
+  const _ZevMainLayoutScope({
+    required this.activeIndex,
+    required this.tabChildren,
+    required super.child,
+  });
+
+  static _ZevMainLayoutScope? of(BuildContext context) {
+    return context.dependOnInheritedWidgetOfExactType<_ZevMainLayoutScope>();
+  }
+
+  @override
+  bool updateShouldNotify(_ZevMainLayoutScope oldWidget) {
+    return activeIndex != oldWidget.activeIndex ||
+        tabChildren != oldWidget.tabChildren;
+  }
+}
+
+class _ZevDesktopRootContent extends StatelessWidget {
+  const _ZevDesktopRootContent();
+
+  @override
+  Widget build(BuildContext context) {
+    final scope = _ZevMainLayoutScope.of(context);
+    final activeIndex = scope?.activeIndex ?? 0;
+    final tabChildren = scope?.tabChildren ?? const <Widget>[];
+
+    return Stack(
+      children: [
+        IndexedStack(
+          index: activeIndex.clamp(
+            0,
+            tabChildren.isEmpty ? 0 : tabChildren.length - 1,
+          ),
+          children: tabChildren,
+        ),
+        const Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          child: ZevGlobalVoiceMiniPlayer(),
+        ),
+      ],
     );
   }
 }

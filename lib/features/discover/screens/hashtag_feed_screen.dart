@@ -5,8 +5,6 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/theme/zev_theme.dart';
 import '../../../core/widgets/zev_skeleton.dart';
 import '../../../core/widgets/zev_video_thumbnail.dart';
-import '../../../core/widgets/zev_web_shell.dart';
-import '../../main_navigation/screens/zev_main_layout.dart';
 import '../../feed/models/feed_post_item.dart';
 import '../../feed/widgets/feed_post_card.dart';
 import '../../reels/models/reel_item.dart';
@@ -27,10 +25,7 @@ class HashtagFeedScreen extends StatefulWidget {
     final clean = tag.trim().replaceFirst(RegExp(r'^#+'), '');
     if (clean.isEmpty) return;
     await Navigator.of(context).push(
-      MaterialPageRoute(
-        settings: RouteSettings(name: '/hashtag/$clean'),
-        builder: (_) => HashtagFeedScreen(tag: clean),
-      ),
+      MaterialPageRoute(builder: (_) => HashtagFeedScreen(tag: clean)),
     );
   }
 
@@ -154,9 +149,7 @@ class _HashtagFeedScreenState extends State<HashtagFeedScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return ZevWebShell(
-      activeIndex: 1,
-      child: Scaffold(
+    return Scaffold(
       backgroundColor: _isDark ? const Color(0xFF0B0F19) : ZevColors.softSurface,
       appBar: AppBar(
         backgroundColor: _isDark ? const Color(0xFF0B0F19) : ZevColors.white,
@@ -168,13 +161,7 @@ class _HashtagFeedScreenState extends State<HashtagFeedScreen> {
             color: _isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
             size: 20,
           ),
-          onPressed: () {
-            if (Navigator.of(context).canPop()) {
-              Navigator.of(context).pop();
-            } else {
-              ZevMainLayout.switchToTab(context, 1);
-            }
-          },
+          onPressed: () => Navigator.of(context).pop(),
         ),
         title: Text(
           '#$_resolvedTag',
@@ -237,8 +224,7 @@ class _HashtagFeedScreenState extends State<HashtagFeedScreen> {
           ],
         ),
       ),
-    ),
-  );
+    );
   }
 
   Widget _buildHeaderCard() {

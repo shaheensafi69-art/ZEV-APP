@@ -6,8 +6,6 @@ import 'package:image_picker/image_picker.dart';
 import '../../chat/models/zev_sticker_model.dart';
 import '../../chat/services/zev_dynamic_sticker_service.dart';
 import '../../chat/widgets/zev_telegram_animated_sticker.dart';
-import '../../../core/widgets/zev_web_shell.dart';
-import '../../main_navigation/screens/zev_main_layout.dart';
 
 /// Ultra-Luxury Clearmorphic Personal Sticker Studio & Library for ZEV users.
 ///
@@ -19,10 +17,7 @@ class PersonalStickersScreen extends StatefulWidget {
 
   static Future<void> open(BuildContext context) {
     return Navigator.of(context).push(
-      MaterialPageRoute(
-        settings: const RouteSettings(name: '/stickers'),
-        builder: (_) => const PersonalStickersScreen(),
-      ),
+      MaterialPageRoute(builder: (_) => const PersonalStickersScreen()),
     );
   }
 
@@ -661,9 +656,7 @@ class _PersonalStickersScreenState extends State<PersonalStickersScreen>
     final savedStickers = ZevDynamicStickerService.instance.savedStickers;
     final personalPacks = ZevDynamicStickerService.instance.personalPacks;
 
-    return ZevWebShell(
-      activeIndex: 4,
-      child: Scaffold(
+    return Scaffold(
       backgroundColor: isDark ? const Color(0xFF0B0F19) : Colors.white,
       body: Stack(
         children: [
@@ -745,8 +738,7 @@ class _PersonalStickersScreenState extends State<PersonalStickersScreen>
 
       // Clearmorphic Floating Action Button
       floatingActionButton: _buildClearmorphicFAB(),
-    ),
-  );
+    );
   }
 
   /// Frosted Clearmorphic Top Header
@@ -768,11 +760,7 @@ class _PersonalStickersScreenState extends State<PersonalStickersScreen>
           GestureDetector(
             onTap: () {
               HapticFeedback.lightImpact();
-              if (Navigator.of(context).canPop()) {
-                Navigator.of(context).pop();
-              } else {
-                ZevMainLayout.switchToTab(context, 4);
-              }
+              Navigator.of(context).pop();
             },
             child: Container(
               width: 40,

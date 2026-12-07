@@ -1,17 +1,27 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import '../../../core/navigation/zev_web_router.dart';
-import '../../../core/widgets/zev_web_shell.dart';
 import '../../../core/services/zev_data_saver_service.dart';
+import '../../../core/utils/web_url_helper.dart';
+import '../../main_navigation/screens/zev_main_layout.dart';
 
 class DataSaverSettingsScreen extends StatefulWidget {
   const DataSaverSettingsScreen({super.key});
 
   static Future<void> open(BuildContext context) {
+    if (kIsWeb) setBrowserUrl('/settings/data-saver');
+    if (ZevMainLayout.desktopContentNavKey.currentState != null) {
+      return ZevMainLayout.desktopContentNavKey.currentState!.push(
+        MaterialPageRoute(
+          settings: const RouteSettings(name: '/settings/data-saver'),
+          builder: (_) => const DataSaverSettingsScreen(),
+        ),
+      );
+    }
     return Navigator.push(
       context,
       MaterialPageRoute(
-        settings: const RouteSettings(name: '/data-saver'),
+        settings: const RouteSettings(name: '/settings/data-saver'),
         builder: (_) => const DataSaverSettingsScreen(),
       ),
     );
@@ -46,10 +56,8 @@ class _DataSaverSettingsScreenState extends State<DataSaverSettingsScreen> {
     final autoDl = _service.autoDownload;
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    return ZevWebShell(
-      activeIndex: 11,
-      child: Scaffold(
-        backgroundColor: isDark ? const Color(0xFF0B0F19) : const Color(0xFFF8FAFC),
+    return Scaffold(
+      backgroundColor: isDark ? const Color(0xFF0B0F19) : const Color(0xFFF8FAFC),
       appBar: AppBar(
         backgroundColor: isDark ? const Color(0xFF131927) : Colors.white,
         elevation: 0,
@@ -60,13 +68,7 @@ class _DataSaverSettingsScreenState extends State<DataSaverSettingsScreen> {
             color: isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A),
             size: 20,
           ),
-          onPressed: () {
-            if (Navigator.canPop(context)) {
-              Navigator.pop(context);
-            } else {
-              ZevWebRouter.navigateToTab(context, 11);
-            }
-          },
+          onPressed: () => Navigator.pop(context),
         ),
         title: Text(
           "Data Saver & Quality",
@@ -303,8 +305,7 @@ class _DataSaverSettingsScreenState extends State<DataSaverSettingsScreen> {
           const SizedBox(height: 30),
         ],
       ),
-    ),
-  );
+    );
   }
 
   Widget _buildHeroBanner(DataSaverMode mode) {

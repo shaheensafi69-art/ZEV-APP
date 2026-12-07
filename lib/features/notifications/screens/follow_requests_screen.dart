@@ -10,8 +10,6 @@ import '../../../core/theme/zev_theme.dart';
 import '../../../core/utils/time_ago.dart';
 import '../../../core/widgets/zev_cached_image.dart';
 import '../../../core/widgets/zev_skeleton.dart';
-import '../../../core/widgets/zev_web_shell.dart';
-import '../../main_navigation/screens/zev_main_layout.dart';
 import '../../profile/screens/profile_screen.dart';
 
 /// Dedicated Instagram-Grade Follow Requests Screen for Private Accounts.
@@ -22,10 +20,7 @@ class FollowRequestsScreen extends StatefulWidget {
 
   static Future<bool?> open(BuildContext context) {
     return Navigator.of(context).push<bool>(
-      MaterialPageRoute(
-        settings: const RouteSettings(name: '/follow-requests'),
-        builder: (_) => const FollowRequestsScreen(),
-      ),
+      MaterialPageRoute(builder: (_) => const FollowRequestsScreen()),
     );
   }
 
@@ -172,9 +167,7 @@ class _FollowRequestsScreenState extends State<FollowRequestsScreen> {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    return ZevWebShell(
-      activeIndex: 6,
-      child: PopScope(
+    return PopScope(
       canPop: true,
       onPopInvokedWithResult: (_, _) {
         // Return changes flag if needed
@@ -191,13 +184,7 @@ class _FollowRequestsScreenState extends State<FollowRequestsScreen> {
               color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
               size: 20,
             ),
-            onPressed: () {
-              if (Navigator.of(context).canPop()) {
-                Navigator.of(context).pop(_hasChanges);
-              } else {
-                ZevMainLayout.switchToTab(context, 6);
-              }
-            },
+            onPressed: () => Navigator.of(context).pop(_hasChanges),
           ),
           title: Text(
             'Follow requests',
@@ -231,8 +218,7 @@ class _FollowRequestsScreenState extends State<FollowRequestsScreen> {
                     ),
                   ),
       ),
-    ),
-  );
+    );
   }
 
   Widget _buildRequestCard(Map<String, dynamic> req, bool isDark) {
