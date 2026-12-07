@@ -126,6 +126,46 @@
 -dontwarn io.agora.**
 -dontwarn com.google.devtools.build.android.desugar.runtime.ThrowableExtension
 
+# Kotlin Companion objects
+-keepclassmembers class * {
+    *** Companion;
+}
+
+# AndroidX Core, Lifecycle, ViewModel, Activity, Fragment, SavedState
+-keep class androidx.lifecycle.** { *; }
+-keep interface androidx.lifecycle.** { *; }
+-keepclassmembers class androidx.lifecycle.** { *; }
+-keepclassmembers interface androidx.lifecycle.** { *; }
+-dontwarn androidx.lifecycle.**
+
+-keep class androidx.activity.** { *; }
+-keep interface androidx.activity.** { *; }
+-keepclassmembers class androidx.activity.** { *; }
+-dontwarn androidx.activity.**
+
+-keep class androidx.fragment.** { *; }
+-keep interface androidx.fragment.** { *; }
+-keepclassmembers class androidx.fragment.** { *; }
+-dontwarn androidx.fragment.**
+
+-keep class androidx.savedstate.** { *; }
+-keep interface androidx.savedstate.** { *; }
+-keepclassmembers class androidx.savedstate.** { *; }
+-dontwarn androidx.savedstate.**
+
+-keep class androidx.core.** { *; }
+-keep interface androidx.core.** { *; }
+-keepclassmembers class androidx.core.** { *; }
+-dontwarn androidx.core.**
+
+-keep class androidx.arch.core.** { *; }
+-keep interface androidx.arch.core.** { *; }
+-keepclassmembers class androidx.arch.core.** { *; }
+-dontwarn androidx.arch.core.**
+
+# Main Application & Activities
+-keep class com.zevapp.app.** { *; }
+
 # Keep all method channels & event channels intact
 -keepclassmembers class * {
     @androidx.annotation.Keep <fields>;
