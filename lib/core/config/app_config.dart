@@ -65,6 +65,17 @@ class AppConfig {
     defaultValue: 'ca-app-pub-6551903544426492/3940495638',
   );
 
+  /// Playgama HTML5 Partner CLID loaded strictly via environment configuration.
+  static const String playgamaPartnerClid = String.fromEnvironment(
+    'PLAYGAMA_PARTNER_CLID',
+    defaultValue: 'p_c2ad1b52-0eec-4431-9e14-7ae7c9ed8ab8',
+  );
+
+  static String _overridePlaygamaClid = '';
+  static void setPlaygamaClid(String clid) => _overridePlaygamaClid = clid;
+  static String get effectivePlaygamaClid =>
+      _overridePlaygamaClid.isNotEmpty ? _overridePlaygamaClid : playgamaPartnerClid;
+
   /// Derives Supabase's standard `persistSessionKey` (`sb-<ref>-auth-token`).
   static String get supabasePersistSessionKey {
     final host = Uri.tryParse(supabaseUrl)?.host ?? '';

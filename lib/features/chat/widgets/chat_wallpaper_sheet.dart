@@ -6,6 +6,8 @@ import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../core/theme/zev_theme.dart';
+import '../models/chat_theme_model.dart';
+import '../services/chat_theme_service.dart';
 import '../services/chat_wallpaper_service.dart';
 
 /// Modal bottom sheet allowing users to pick a wallpaper for the chat conversation.
@@ -45,12 +47,38 @@ class _ChatWallpaperSheetState extends State<ChatWallpaperSheet> {
   final ImagePicker _picker = ImagePicker();
   bool _isUploading = false;
   String? _activeWallpaper;
+  String? _activeThemeId;
+  int _selectedTab = 0; // 0: Themes (21), 1: Wallpapers (21)
 
   @override
   void initState() {
     super.initState();
     _activeWallpaper =
         ChatWallpaperService.instance.getWallpaper(widget.conversationId);
+    _activeThemeId =
+        ChatThemeService.instance.getTheme(widget.conversationId).id;
+  }
+
+  Future<void> _selectTheme(ChatThemeModel theme) async {
+    HapticFeedback.mediumImpact();
+    setState(() {
+      _activeThemeId = theme.id;
+      _activeWallpaper = theme.wallpaperPath;
+    });
+    await ChatThemeService.instance.setTheme(
+      conversationId: widget.conversationId,
+      themeId: theme.id,
+      syncMatchingWallpaper: true,
+    );
+    widget.onWallpaperSelected?.call(theme.wallpaperPath);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Applied theme: ${theme.name} (${theme.nameFa})'),
+        duration: const Duration(seconds: 2),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
   }
 
   Future<void> _pickFromGallery() async {
@@ -212,7 +240,7 @@ class _ChatWallpaperSheetState extends State<ChatWallpaperSheet> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Chat Wallpaper',
+                            'Chat Appearance & Themes',
                             style: TextStyle(
                               fontSize: 17,
                               fontWeight: FontWeight.w800,
@@ -220,7 +248,7 @@ class _ChatWallpaperSheetState extends State<ChatWallpaperSheet> {
                             ),
                           ),
                           Text(
-                            'Shared background for both of you',
+                            '21 Custom Themes, Bubbles & Wallpapers',
                             style: TextStyle(
                               fontSize: 11.5,
                               color: isDark
@@ -244,127 +272,170 @@ class _ChatWallpaperSheetState extends State<ChatWallpaperSheet> {
                     ),
                 ],
               ),
-              const SizedBox(height: 18),
+              const SizedBox(height: 14),
 
-              // Action Options (Gallery & Default)
+              // Dual Tabs: Themes (21) vs Wallpapers (21)
               Row(
                 children: [
                   Expanded(
-                    child: _buildActionCard(
-                      icon: Icons.photo_library_rounded,
-                      label: 'Choose from Gallery',
-                      gradient: const LinearGradient(
-                        colors: [Color(0xFF38BDF8), Color(0xFF0284C7)],
-                      ),
-                      isLoading: _isUploading,
-                      onTap: _pickFromGallery,
+                    child: _buildTabPill(
+                      label: '🎨 Themes & Bubbles (21)',
+                      index: 0,
+                      isDark: isDark,
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: 8),
                   Expanded(
-                    child: _buildActionCard(
-                      icon: Icons.palette_outlined,
-                      label: 'Default Theme',
-                      gradient: isDark
-                          ? const LinearGradient(
-                              colors: [Color(0xFF1E293B), Color(0xFF334155)],
-                            )
-                          : const LinearGradient(
-                              colors: [Color(0xFFE2E8F0), Color(0xFFCBD5E1)],
-                            ),
-                      textColor: isDark ? Colors.white : ZevColors.deepNavy,
-                      iconColor: isDark ? Colors.white : ZevColors.deepNavy,
-                      onTap: _removeWallpaper,
+                    child: _buildTabPill(
+                      label: '🖼 Wallpapers (21)',
+                      index: 1,
+                      isDark: isDark,
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 18),
+              const SizedBox(height: 14),
 
-              Text(
-                'COLLECTION (${builtin.length})',
-                style: TextStyle(
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 1.1,
-                  color: isDark
-                      ? const Color(0xFF94A3B8)
-                      : ZevColors.textSecondary,
-                ),
-              ),
-              const SizedBox(height: 10),
-
-              // Wallpapers Grid
-              Expanded(
-                child: GridView.builder(
-                  physics: const BouncingScrollPhysics(),
-                  itemCount: builtin.length,
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 3,
-                    childAspectRatio: 0.62,
-                    crossAxisSpacing: 10,
-                    mainAxisSpacing: 10,
+              if (_selectedTab == 0) ...[
+                // Themes Grid (21 themes with live bubble previews)
+                Expanded(
+                  child: GridView.builder(
+                    physics: const BouncingScrollPhysics(),
+                    itemCount: ChatThemeModel.allThemes.length,
+                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 2,
+                      childAspectRatio: 0.85,
+                      crossAxisSpacing: 10,
+                      mainAxisSpacing: 10,
+                    ),
+                    itemBuilder: (context, index) {
+                      final theme = ChatThemeModel.allThemes[index];
+                      final isSelected = _activeThemeId == theme.id;
+                      return _buildThemeCard(theme, isSelected, isDark);
+                    },
                   ),
-                  itemBuilder: (context, index) {
-                    final path = builtin[index];
-                    final isSelected = _activeWallpaper == path;
-
-                    return GestureDetector(
-                      onTap: () => _selectBuiltin(path),
-                      child: Container(
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(
-                            color: isSelected
-                                ? ZevColors.secondaryBlue
-                                : (isDark
-                                    ? Colors.white.withValues(alpha: 0.12)
-                                    : const Color(0xFFE2E8F0)),
-                            width: isSelected ? 2.5 : 1,
-                          ),
-                          boxShadow: isSelected
-                              ? [
-                                  BoxShadow(
-                                    color: ZevColors.secondaryBlue
-                                        .withValues(alpha: 0.35),
-                                    blurRadius: 10,
-                                    offset: const Offset(0, 3),
-                                  ),
-                                ]
-                              : null,
+                ),
+              ] else ...[
+                // Action Options (Gallery & Default)
+                Row(
+                  children: [
+                    Expanded(
+                      child: _buildActionCard(
+                        icon: Icons.photo_library_rounded,
+                        label: 'Choose from Gallery',
+                        gradient: const LinearGradient(
+                          colors: [Color(0xFF38BDF8), Color(0xFF0284C7)],
                         ),
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(14),
-                          child: Stack(
-                            fit: StackFit.expand,
-                            children: [
-                              Image.asset(
-                                path,
-                                fit: BoxFit.cover,
+                        isLoading: _isUploading,
+                        onTap: _pickFromGallery,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: _buildActionCard(
+                        icon: Icons.palette_outlined,
+                        label: 'Default Theme',
+                        gradient: isDark
+                            ? const LinearGradient(
+                                colors: [Color(0xFF1E293B), Color(0xFF334155)],
+                              )
+                            : const LinearGradient(
+                                colors: [Color(0xFFE2E8F0), Color(0xFFCBD5E1)],
                               ),
-                              if (isSelected)
-                                Container(
-                                  color: Colors.black.withValues(alpha: 0.3),
-                                  child: const Center(
-                                    child: CircleAvatar(
-                                      radius: 14,
-                                      backgroundColor: ZevColors.secondaryBlue,
-                                      child: Icon(
-                                        Icons.check_rounded,
-                                        color: Colors.white,
-                                        size: 18,
+                        textColor: isDark ? Colors.white : ZevColors.deepNavy,
+                        iconColor: isDark ? Colors.white : ZevColors.deepNavy,
+                        onTap: _removeWallpaper,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+
+                Text(
+                  'WALLPAPER COLLECTION (${builtin.length})',
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 1.1,
+                    color: isDark
+                        ? const Color(0xFF94A3B8)
+                        : ZevColors.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: 10),
+
+                // Wallpapers Grid
+                Expanded(
+                  child: GridView.builder(
+                    physics: const BouncingScrollPhysics(),
+                    itemCount: builtin.length,
+                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 3,
+                      childAspectRatio: 0.62,
+                      crossAxisSpacing: 10,
+                      mainAxisSpacing: 10,
+                    ),
+                    itemBuilder: (context, index) {
+                      final path = builtin[index];
+                      final isSelected = _activeWallpaper == path;
+
+                      return GestureDetector(
+                        onTap: () => _selectBuiltin(path),
+                        child: Container(
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(
+                              color: isSelected
+                                  ? ZevColors.secondaryBlue
+                                  : (isDark
+                                      ? Colors.white.withValues(alpha: 0.12)
+                                      : const Color(0xFFE2E8F0)),
+                              width: isSelected ? 2.5 : 1,
+                            ),
+                            boxShadow: isSelected
+                                ? [
+                                    BoxShadow(
+                                      color: ZevColors.secondaryBlue
+                                          .withValues(alpha: 0.35),
+                                      blurRadius: 10,
+                                      offset: const Offset(0, 3),
+                                    ),
+                                  ]
+                                : null,
+                          ),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(14),
+                            child: Stack(
+                              fit: StackFit.expand,
+                              children: [
+                                Image.asset(
+                                  path,
+                                  fit: BoxFit.cover,
+                                ),
+                                if (isSelected)
+                                  Container(
+                                    color: Colors.black.withValues(alpha: 0.3),
+                                    child: const Center(
+                                      child: CircleAvatar(
+                                        radius: 14,
+                                        backgroundColor: ZevColors.secondaryBlue,
+                                        child: Icon(
+                                          Icons.check_rounded,
+                                          color: Colors.white,
+                                          size: 18,
+                                        ),
                                       ),
                                     ),
                                   ),
-                                ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
-                      ),
-                    );
-                  },
+                      );
+                    },
+                  ),
                 ),
-              ),
+              ],
             ],
           ),
         ),
@@ -425,6 +496,244 @@ class _ChatWallpaperSheetState extends State<ChatWallpaperSheet> {
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
                   ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTabPill({
+    required String label,
+    required int index,
+    required bool isDark,
+  }) {
+    final isSelected = _selectedTab == index;
+    return GestureDetector(
+      onTap: () {
+        HapticFeedback.selectionClick();
+        setState(() => _selectedTab = index);
+      },
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+        decoration: BoxDecoration(
+          color: isSelected
+              ? ZevColors.primaryBlue
+              : (isDark
+                  ? Colors.white.withValues(alpha: 0.05)
+                  : Colors.black.withValues(alpha: 0.04)),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: isSelected
+                ? ZevColors.primaryBlue
+                : (isDark
+                    ? Colors.white.withValues(alpha: 0.1)
+                    : const Color(0xFFE2E8F0)),
+            width: 1.2,
+          ),
+          boxShadow: isSelected
+              ? [
+                  BoxShadow(
+                    color: ZevColors.primaryBlue.withValues(alpha: 0.3),
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
+                  ),
+                ]
+              : null,
+        ),
+        child: Center(
+          child: Text(
+            label,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: isSelected
+                  ? Colors.white
+                  : (isDark
+                      ? const Color(0xFF94A3B8)
+                      : const Color(0xFF64748B)),
+              fontSize: 12.5,
+              fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildThemeCard(ChatThemeModel theme, bool isSelected, bool isDark) {
+    return GestureDetector(
+      onTap: () => _selectTheme(theme),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: isSelected
+                ? theme.primaryAccent
+                : (isDark
+                    ? Colors.white.withValues(alpha: 0.12)
+                    : const Color(0xFFE2E8F0)),
+            width: isSelected ? 2.5 : 1,
+          ),
+          boxShadow: isSelected
+              ? [
+                  BoxShadow(
+                    color: theme.primaryAccent.withValues(alpha: 0.4),
+                    blurRadius: 10,
+                    offset: const Offset(0, 3),
+                  ),
+                ]
+              : null,
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(14),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              // Wallpaper preview image
+              Image.asset(
+                theme.wallpaperPath,
+                fit: BoxFit.cover,
+                errorBuilder: (_, _, _) => Container(
+                  color: isDark
+                      ? const Color(0xFF1E293B)
+                      : const Color(0xFFE2E8F0),
+                ),
+              ),
+
+              // Overlay gradient for card contrast
+              Container(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Colors.black.withValues(alpha: 0.25),
+                      Colors.black.withValues(alpha: 0.75),
+                    ],
+                  ),
+                ),
+              ),
+
+              // Mini Chat Bubble Previews inside the card
+              Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // Incoming preview bubble
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 8, vertical: 5),
+                        decoration: BoxDecoration(
+                          color: isDark
+                              ? theme.incomingBgDark
+                              : theme.incomingBgLight,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(
+                            color: isDark
+                                ? theme.bubbleBorderDark
+                                : theme.bubbleBorderLight,
+                            width: 0.8,
+                          ),
+                        ),
+                        child: Text(
+                          'Salam! ✨',
+                          style: TextStyle(
+                            color: isDark
+                                ? theme.incomingTextColorDark
+                                : theme.incomingTextColorLight,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+
+                    // Outgoing preview bubble
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 8, vertical: 5),
+                        decoration: BoxDecoration(
+                          gradient: isDark
+                              ? theme.outgoingGradientDark
+                              : theme.outgoingGradientLight,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(
+                            color: isDark
+                                ? theme.bubbleBorderDark
+                                : theme.bubbleBorderLight,
+                            width: 0.8,
+                          ),
+                        ),
+                        child: Text(
+                          'Ready to play? 🎮',
+                          style: TextStyle(
+                            color: isDark
+                                ? theme.outgoingTextColorDark
+                                : theme.outgoingTextColorLight,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ),
+
+                    const Spacer(),
+
+                    // Theme Name and Subtitle
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                theme.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              Text(
+                                theme.nameFa,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: Colors.white.withValues(alpha: 0.8),
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        if (isSelected)
+                          CircleAvatar(
+                            radius: 12,
+                            backgroundColor: theme.primaryAccent,
+                            child: const Icon(
+                              Icons.check_rounded,
+                              color: Colors.white,
+                              size: 16,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ],
                 ),
               ),
             ],

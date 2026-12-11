@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
+import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -789,10 +791,6 @@ class ChatService {
       if ((finalUrl == null || finalUrl.isEmpty) &&
           localFilePath != null &&
           localFilePath.isNotEmpty) {
-        final localFile = File(localFilePath);
-        if (!await localFile.exists()) {
-          throw Exception('Original attachment file is no longer on device.');
-        }
         final resolvedMime =
             mimeType ?? CloudflareStorageService.inferMimeType(localFilePath);
         final resolvedName =
@@ -805,12 +803,32 @@ class ChatService {
                     ? 'files/$resolvedName'
                     : resolvedName));
 
-        finalUrl = await CloudflareStorageService.instance.upload(
-          bucket: 'direct_messages',
-          path: 'zev/chat/$subFolder',
-          file: localFile,
-          contentType: resolvedMime,
-        );
+        if (kIsWeb) {
+          Uint8List? uploadBytes;
+          if (localFilePath.startsWith('blob:') || localFilePath.startsWith('http')) {
+            final res = await http.get(Uri.parse(localFilePath));
+            uploadBytes = res.bodyBytes;
+          } else {
+            uploadBytes = await XFile(localFilePath).readAsBytes();
+          }
+          finalUrl = await CloudflareStorageService.instance.upload(
+            bucket: 'direct_messages',
+            path: 'zev/chat/$subFolder',
+            bytes: uploadBytes,
+            contentType: resolvedMime,
+          );
+        } else {
+          final localFile = File(localFilePath);
+          if (!await localFile.exists()) {
+            throw Exception('Original attachment file is no longer on device.');
+          }
+          finalUrl = await CloudflareStorageService.instance.upload(
+            bucket: 'direct_messages',
+            path: 'zev/chat/$subFolder',
+            file: localFile,
+            contentType: resolvedMime,
+          );
+        }
       }
 
       String? effectiveReceiverId = isGroup
@@ -1491,6 +1509,9 @@ class ChatService {
         break;
       case 'reel_share':
         bodyText = 'Shared a reel with you';
+        break;
+      case 'game_invite':
+        bodyText = '🎮 Invited you to play a game';
         break;
       default:
         bodyText = message.messageText.isNotEmpty

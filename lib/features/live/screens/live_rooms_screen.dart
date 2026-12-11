@@ -15,7 +15,9 @@ import '../../../core/widgets/zev_skeleton.dart';
 import '../../main_navigation/screens/zev_main_layout.dart';
 import '../../main_navigation/widgets/zev_desktop_sidebar.dart';
 import '../../profile/screens/profile_screen.dart';
+import '../models/voice_stage_model.dart';
 import 'live_room_screen.dart';
+import 'voice_stage_room_screen.dart';
 
 /// Interactive ZEV Live Chat & Presence Rooms Lobby (Supabase Realtime).
 /// 100% Light Clearmorphic UI with live room discovery, category filtering,
@@ -39,6 +41,7 @@ class _LiveRoomsScreenState extends State<LiveRoomsScreen> {
 
   static const List<String> _categories = [
     'All',
+    'Voice Stage',
     'General',
     'Q&A',
     'Tech',
@@ -488,12 +491,32 @@ class _LiveRoomsScreenState extends State<LiveRoomsScreen> {
 
                                 if (ctx.mounted) Navigator.pop(ctx);
                                 if (!mounted) return;
-                                await LiveRoomScreen.open(
-                                  context,
-                                  stream: streamMap,
-                                  hostProfile: myProf,
-                                  isHost: true,
-                                );
+                                if (selectedCategory == 'Voice Stage') {
+                                  final voiceRoom = VoiceStageRoom(
+                                    id: streamMap['id'].toString(),
+                                    title: title,
+                                    topic: selectedCategory,
+                                    hostId: user.id,
+                                    hostName: myProf['username']?.toString() ?? 'Host',
+                                    hostAvatar: myProf['avatar_url']?.toString(),
+                                    channelName: streamMap['channel_name']?.toString() ?? streamMap['id'].toString(),
+                                    status: 'live',
+                                    startedAt: DateTime.now(),
+                                    totalParticipants: 1,
+                                  );
+                                  await VoiceStageRoomScreen.open(
+                                    context,
+                                    room: voiceRoom,
+                                    isHost: true,
+                                  );
+                                } else {
+                                  await LiveRoomScreen.open(
+                                    context,
+                                    stream: streamMap,
+                                    hostProfile: myProf,
+                                    isHost: true,
+                                  );
+                                }
                                 await _loadRooms(silent: true);
                               } catch (e) {
                                 if (uploadedThumb != null) {
@@ -908,15 +931,39 @@ class _LiveRoomsScreenState extends State<LiveRoomsScreen> {
     final startedAt = room['started_at']?.toString();
     final isHost = me != null && me == hostId;
 
+    final isVoiceStage = category == 'Voice Stage' || (room['is_voice_stage'] == true);
+
     return GestureDetector(
       onTap: () async {
         HapticFeedback.lightImpact();
-        await LiveRoomScreen.open(
-          context,
-          stream: room,
-          hostProfile: host,
-          isHost: isHost,
-        );
+        if (isVoiceStage) {
+          final voiceRoom = VoiceStageRoom(
+            id: room['id'].toString(),
+            title: title,
+            topic: room['description']?.toString(),
+            hostId: hostId,
+            hostName: full.isNotEmpty ? full : uname,
+            hostAvatar: avatar.isNotEmpty ? avatar : null,
+            channelName: room['channel_name']?.toString() ?? room['id'].toString(),
+            status: room['status']?.toString() ?? 'live',
+            startedAt: room['started_at'] != null
+                ? (DateTime.tryParse(room['started_at'].toString()) ?? DateTime.now())
+                : DateTime.now(),
+            totalParticipants: viewers > 0 ? viewers : 1,
+          );
+          await VoiceStageRoomScreen.open(
+            context,
+            room: voiceRoom,
+            isHost: isHost,
+          );
+        } else {
+          await LiveRoomScreen.open(
+            context,
+            stream: room,
+            hostProfile: host,
+            isHost: isHost,
+          );
+        }
         await _loadRooms(silent: true);
       },
       child: Container(

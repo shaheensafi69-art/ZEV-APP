@@ -147,7 +147,11 @@ class ZevVoicePlayerService {
       playbackSpeed: speed,
     );
 
-    await _player.play(UrlSource(audioUrl));
+    if (!kIsWeb && !audioUrl.startsWith('http://') && !audioUrl.startsWith('https://') && !audioUrl.startsWith('blob:')) {
+      await _player.play(DeviceFileSource(audioUrl));
+    } else {
+      await _player.play(UrlSource(audioUrl));
+    }
     if (speed != 1.0) {
       await _player.setPlaybackRate(speed);
     }

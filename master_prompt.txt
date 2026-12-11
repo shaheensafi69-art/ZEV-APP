@@ -1,0 +1,694 @@
+<USER_REQUEST>
+فایل‌ها و مستندات را بررسی کردم. یک نکته بسیار مهم پیدا کردم که باید در دستور Antigravity رعایت شود.
+نتیجه بررسی فایل‌های ارسالی
+1,226
+بازی موجود در فایل games.json
+فایل دانلودشده از Playgama
+190
+بازی دارای برچسب Multiplayer یا Two-player در ژانرها
+57
+بازی دارای اشاره مرتبط به دوستان، بازی آنلاین یا اتاق در توضیحات
+این اعداد به معنی ۱۹۰ بازی دارای Multiplayer تأییدشده یا ۵۷ بازی دارای دعوت خصوصی قطعی نیستند. باید قابلیت هر بازی جداگانه آزمایش شود.
+چند بازی بسیار جالب در فایل شما پیدا کردم:
+بازی
+قابلیت اعلام‌شده
+Hatch or Steal: Online
+اتاق خصوصی با لینک، تا ۶ نفر
+Reversi Classic
+بازی با دوست از طریق Room Code
+Racing: Online!
+ساخت Lobby و دعوت دوست
+Zomboblox 2: Real Online
+همکاری آنلاین با کد اتاق
+Slime Heroes
+همکاری آنلاین تا ۴ نفر
+Draw and Guess Online
+اتاق خصوصی، حداقل ۳ نفر
+BOMB PONG: ONLINE
+اتاق خصوصی آنلاین
+LetterHold
+دعوت دوست یا Room Code
+Domino Online Multiplayer
+دعوت دوست با لینک
+Chess Online Playing
+اتاق خصوصی آنلاین
+این‌ها از توضیحات خود فایل انتخاب شده‌اند، نه صرفاً از نام بازی‌ها.
+منبع داده: فایل games.json ارسالی شما. games.json
+مهم‌ترین نکته فنی
+Playgama دو قابلیت متفاوت دارد:
+Partner Game Embed: بازی‌های آماده را از سرور Playgama داخل iframe اجرا می‌کند.
+Playgama Bridge Multiplayer: سیستم اتاق، کد دعوت، اتصال بازیکنان و هماهنگ‌سازی بازی است، اما برای بازی‌هایی که خودشان با Bridge و قابلیت Multiplayer آن توسعه و یکپارچه شده‌اند.
+بنابراین نمی‌توانیم فرض کنیم Bridge Multiplayer به‌صورت خودکار تمام ۱٬۲۲۶ بازی را به بازی دونفره تبدیل می‌کند.
+wiki.playgama.com+2
+این تفاوت باید در معماری ZEV حفظ شود تا سیستم دعوت واقعی باشد و به کاربران وعده اشتباه ندهد.
+۱. دستور اجرایی اصلی برای Antigravity
+این دستور را به Antigravity بده و فایل games.json را نیز در دسترس Workspace قرار بده. هدف این است که ابتدا پروژه فعلی ZEV را بررسی کند و بعد سیستم را واقعاً پیاده‌سازی کند، نه اینکه فقط یک طرح ظاهری تحویل دهد.
+ZEV GAMES — MASTER IMPLEMENTATION ROADMAP
+Playgama Integration | Flutter + Web | Multiplayer-First Architecture
+You are the senior software architect and lead implementation engineer for ZEV, a cross-platform social networking and messaging platform.
+Your task is to implement a complete, production-oriented gaming system called ZEV GAMES, powered by the Playgama Partner Game Catalog.
+This is an implementation task, not a prototype or UI-only task.
+The primary objective is to allow ZEV users to discover, launch and play externally hosted HTML5 games, with a particularly strong emphasis on REAL ONLINE MULTIPLAYER, private rooms, friend invitations and seamless integration into ZEV Messenger.
+1. NON-NEGOTIABLE PROJECT RULES
+Before changing anything:
+Inspect the complete existing ZEV repository.
+Identify the existing Flutter app, web application, routing, authentication, Supabase configuration, database schema, messaging system, notification service and design system.
+Reuse existing architecture and components wherever possible.
+Do not rewrite or replace existing messaging, authentication, calls, Agora, user profiles or other ZEV functionality.
+Do not create duplicate authentication or user systems.
+Do not introduce unnecessary backend services.
+Do not host Playgama game binaries on ZEV servers.
+Do not download or mirror copyrighted game builds.
+Never fabricate multiplayer capabilities.
+Do not replace real integrations with fake buttons, mock data or simulated success states.
+Implement in small, testable phases.
+Preserve existing project functionality after every phase.
+Existing ZEV branding must remain consistent.
+Design direction:
+Premium, modern, clean ZEV interface.
+White/light interface with ZEV blue identity.
+Use existing ZEV logo, typography, spacing and components.
+Responsive layouts for mobile, tablet and desktop.
+Smooth transitions and professional game-loading animations.
+No unnecessary redesign of unrelated application sections.
+2. PLAYGAMA SOURCE FILES
+The supplied file is:
+games.json
+It contains:
+1,226 game records.
+Game IDs and slugs.
+Game titles.
+Descriptions and instructions.
+Genres and tags.
+Thumbnail and icon URLs.
+Game URLs.
+Playgama URLs.
+Mobile compatibility metadata.
+Supported languages.
+Screen orientation metadata.
+Iframe embed information.
+In-app purchase metadata.
+The JSON includes a partner CLID in its game URLs.
+IMPORTANT:
+Preserve the original gameURL and its CLID exactly.
+Do not remove, replace, regenerate or accidentally lose the existing partner tracking parameter.
+The original game URL is the primary integration source.
+Playgama documentation:
+https://wiki.playgama.com/playgama/for-partners/getting-started
+Game catalog:
+https://wiki.playgama.com/playgama/for-partners/import-the-game-catalog
+Widget documentation:
+https://wiki.playgama.com/playgama/for-partners/embed-the-widget
+3. GAME CATALOG IMPORT
+Create a dedicated catalog ingestion module.
+Suggested project structure:
+assets/playgama/games.json
+If the actual file is located elsewhere, detect and use its real location.
+Parse the JSON structure:
+input
+sort
+segments
+segments[].hits[]
+Do not assume the JSON is a flat array.
+Create a normalized game model with:
+id
+slug
+title
+description
+instructions
+gameURL
+playgamaGameUrl
+genres
+tags
+images
+videos
+mobileReady
+supportedLanguages
+inGamePurchases
+screenOrientation
+embed
+Handle optional or missing fields safely.
+Create search and category filtering.
+Required categories:
+Multiplayer
+Two Player
+Racing
+Sports
+Chess & Board Games
+Action
+Adventure
+Puzzle
+Casual
+Simulation
+Shooting
+Popular
+Recently Added
+Do not rely only on genre names.
+Use genres, tags, descriptions and game instructions to generate searchable metadata.
+Build a game capability classification system:
+A. VERIFIED_PRIVATE_ROOM
+B. VERIFIED_FRIEND_INVITE
+C. VERIFIED_ONLINE_MULTIPLAYER
+D. PUBLIC_MATCHMAKING_ONLY
+E. LOCAL_TWO_PLAYER
+F. SINGLE_PLAYER
+G. UNKNOWN
+A game must never be classified as verified merely because its name contains "multiplayer".
+Keep source metadata and verification status separate.
+4. MULTIPLAYER IS THE HIGHEST PRIORITY
+This is the most important feature of ZEV GAMES.
+Do not treat multiplayer as an ordinary game category.
+The main differentiator of ZEV GAMES must be the ability to play with friends directly from ZEV Messenger.
+The system must distinguish between:
+Local two-player games played on one device.
+Online multiplayer games with random opponents.
+Online games supporting private rooms.
+Online games supporting friend invitations.
+Online cooperative games.
+Games with leaderboards only.
+These are not interchangeable.
+Do not advertise local multiplayer as online multiplayer.
+Do not claim that a ZEV invitation automatically creates a shared game session.
+A shared session must be supported by the actual game.
+Multiplayer game verification
+Create a dedicated verification workflow.
+For each candidate game:
+Open its original Playgama game URL.
+Check whether online multiplayer is available.
+Check whether friends can join.
+Check whether private rooms exist.
+Check whether room codes or invitation links exist.
+Check whether the game supports mobile touch controls.
+Check whether the game can launch in an iframe.
+Check whether the game can receive a room code or deep-link parameter.
+Record the actual tested behavior.
+Store verification results per game.
+Never expose an unverified feature as available.
+Initial multiplayer candidates from games.json
+Prioritize these titles for technical testing:
+| Game | Playgama ID | Expected capability to verify |
+| Hatch or Steal: Online | 127103 | Private room invitation link, up to 6 players |
+| Reversi Classic | 126144 | Friend match through room code |
+| Racing: Online! | 123228 | Lobby creation and friend racing |
+| Zomboblox 2: Real Online | 141636 | Online co-op and shared room code |
+| Slime Heroes | 125816 | Online co-op, up to 4 players |
+| Draw and Guess Online | 118562 | Private room, minimum 3 players |
+| BOMB PONG: ONLINE | 124658 | Private online rooms |
+| LetterHold | 125704 | Friend invitation and room code |
+| Domino Online Multiplayer | 111546 | Friend match through a link |
+| Chess Online Playing | 118817 | Private online rooms |
+These are metadata-based candidates, not yet technically verified integrations.
+Test all of them before enabling friend-room functionality.
+Also identify additional suitable games from the complete catalog.
+5. PLAYGAMA GAME LAUNCHER
+Create a reusable external-game launcher.
+Every game must launch using its original Playgama gameURL.
+For Flutter:
+Use the existing WebView architecture if one exists.
+Otherwise implement an isolated, reusable WebView screen.
+Support fullscreen.
+Support landscape and portrait orientation.
+Support touch input.
+Support keyboard input where appropriate.
+Handle loading, network errors and timeouts.
+Handle application background/foreground transitions.
+Prevent accidental navigation outside approved game domains.
+Handle back navigation correctly.
+Provide a close-game action.
+Pause or mute the game when leaving the game screen, where supported.
+Restore audio state when appropriate.
+For Web:
+Use a responsive iframe.
+Use the official Playgama export URL.
+Preserve the original CLID.
+Support fullscreen and appropriate iframe permissions.
+Handle loading and iframe errors.
+Avoid loading all games simultaneously.
+Load only the selected game.
+Never download game binaries to ZEV hosting.
+Playgama hosts the actual games.
+Game metadata and visual assets may be cached locally where the license permits.
+6. GAME CENTER UI
+Create a dedicated ZEV GAMES home screen.
+Required sections:
+Featured Multiplayer
+Play With Friends
+Two Player Games
+Online Racing
+Sports
+Board Games
+Popular Games
+Recently Played
+All Games
+Every game card should include:
+Cover image
+Game title
+Category
+Multiplayer status
+Player capacity, if verified
+Online/private room indicator, if verified
+Orientation indicator
+Play button
+Provide:
+Search
+Genre filters
+Multiplayer filters
+Recently played
+Favorites
+Game details
+Loading indicators
+Empty states
+Error handling
+The Multiplayer section should be prominently visible.
+7. ZEV MESSENGER INTEGRATION
+This is a critical requirement.
+Integrate a dedicated Game button into the existing chat interface.
+Do not create a separate messaging system.
+When a user opens a conversation:
+Display the Game action in the existing chat action area.
+Open the game selection panel.
+Show multiplayer-compatible games first.
+Allow the sender to select a game.
+Verify the selected game's actual multiplayer capabilities.
+Create an invitation in the existing ZEV backend.
+Deliver the invitation through the existing messaging system.
+Notify the recipient using existing ZEV notifications.
+Allow the recipient to accept or decline.
+Open the same game and supported shared session.
+Invitation UI must show:
+Game cover
+Game title
+Sender's profile
+Multiplayer type
+Player capacity
+Invitation expiration
+Accept button
+Decline button
+Do not send fake invitations.
+8. PRIVATE ROOM AND FRIEND INVITATION SYSTEM
+Build an adapter-based multiplayer integration.
+The architecture must support several integration types:
+A. Native game private-room URL.
+B. Game-generated room code.
+C. Game-generated invitation URL.
+D. Supported game-specific launch parameters.
+E. Public online matchmaking.
+F. Unsupported multiplayer.
+For each game, define its integration capabilities independently.
+When a game supports private rooms:
+The initiating player creates the room inside the actual game.
+Capture the room code or invitation URL only through a supported method.
+Store the invitation/session reference in ZEV.
+Send the invitation through Messenger.
+The receiving player opens the exact game.
+Join the same room through the game's documented method.
+Display real player/session state.
+If the game does not expose a documented way to create or join private rooms from an external wrapper, do not pretend that ZEV can control it.
+Offer its native in-game friend invitation as the supported alternative.
+Do not inject JavaScript into third-party game frames to manipulate their internal game state.
+Do not bypass browser cross-origin security.
+9. PLAYGAMA BRIDGE MULTIPLAYER
+Study the official documentation:
+https://wiki.playgama.com/playgama/bridge-sdk/api/multiplayer
+The Bridge Multiplayer API supports:
+Multiplayer support detection.
+Create Room.
+Join Room.
+Join Or Create Room.
+Get Rooms.
+Invite To Room.
+Launch Room ID.
+Player events.
+Message events.
+Reconnection.
+Room properties.
+Host management.
+Optional synchronized state.
+IMPORTANT ARCHITECTURAL DISTINCTION:
+Playgama Bridge Multiplayer is an SDK capability for games that integrate that SDK.
+It is not a universal control API for arbitrary third-party Playgama partner iframe games.
+Do not call Bridge Multiplayer APIs from the ZEV host and assume that an arbitrary game iframe will automatically join those rooms.
+Only use Bridge integration when Playgama confirms that the specific game supports it and exposes the necessary integration.
+If external game developers provide a supported room integration interface, implement it through the adapter layer.
+10. BACKEND AND DATABASE
+Inspect the existing ZEV Supabase database before making changes.
+Reuse existing users, profiles, messages and notification structures.
+If necessary, introduce only the additional game-related tables.
+Suggested schema:
+games
+id
+playgama_id
+slug
+title
+description
+game_url
+cover_url
+icon_url
+genres
+tags
+orientation
+mobile_ready
+multiplayer_type
+multiplayer_verified
+private_room_supported
+max_players
+is_active
+created_at
+updated_at
+game_sessions
+id
+game_id
+creator_id
+room_code
+external_room_url
+multiplayer_type
+status
+max_players
+created_at
+expires_at
+game_invitations
+id
+session_id
+game_id
+sender_id
+recipient_id
+conversation_id
+status
+created_at
+expires_at
+game_activity
+id
+user_id
+game_id
+session_id
+started_at
+ended_at
+duration_seconds
+Use UUIDs and appropriate foreign keys.
+Create indexes for:
+game_id
+sender_id
+recipient_id
+conversation_id
+status
+expires_at
+Apply Row Level Security.
+Users may only access invitations and sessions they are authorized to see.
+Never trust client-provided user IDs for authorization.
+Do not store Playgama private credentials in client code.
+If the existing database has equivalent tables, reuse them instead of duplicating them.
+11. DEEP LINKS AND NOTIFICATIONS
+Support:
+Android App Links
+iOS Universal Links
+ZEV Web routes
+Example invitation route:
+https://zevapp.com/games/invite/{invitationId}
+When a user opens an invitation:
+Authenticate the user if required.
+Fetch the invitation securely.
+Check that it is still pending.
+Check expiration.
+Check the recipient identity.
+Open the correct game.
+Join the external room only through the supported game-specific integration.
+Handle:
+Expired invitations.
+Cancelled invitations.
+Already accepted invitations.
+Rejected invitations.
+Unavailable games.
+Offline recipients.
+Use the existing ZEV notification infrastructure.
+12. CHAT EXPERIENCE DURING GAMEPLAY
+Where technically possible:
+Preserve the conversation context.
+Provide a compact chat panel.
+Allow users to send messages during a match.
+Keep the game visible.
+Support a return-to-game action.
+Support mute and sound controls.
+Do not force a game to support picture-in-picture or background gameplay if its engine does not allow it.
+For mobile, prioritize a stable fullscreen game experience with a convenient return-to-chat action.
+13. MONETIZATION — HYBRID MODEL
+Use the Playgama partner tracking system.
+Important:
+Preserve the original CLID in every game URL.
+Do not modify official advertising parameters.
+Do not inject third-party advertisements into Playgama iframes.
+Do not bypass Playgama monetization.
+Do not claim revenue that cannot be verified in the Playgama dashboard.
+Create separate monetization components:
+A. Provider revenue tracking.
+B. ZEV-sponsored placements outside game frames.
+C. ZEV Premium features.
+D. Optional future reward integrations, only with explicit provider authorization.
+Track game launches, sessions, engagement and retention.
+Do not promise users financial rewards for watching ads without a properly authorized rewards program.
+14. PERFORMANCE AND RESOURCE MANAGEMENT
+ZEV must not become responsible for hosting or processing game workloads.
+Required optimizations:
+Lazy-load game thumbnails.
+Use cached metadata.
+Load only one active game per session.
+Dispose WebViews and iframe resources correctly.
+Avoid keeping multiple WebGL games active in the background.
+Avoid loading all game assets at startup.
+Use image caching and pagination.
+Add request timeouts and retry policies.
+Handle WebGL context loss.
+Release memory after closing games.
+Monitor memory usage and frame rates.
+Prevent unnecessary Supabase polling.
+Use realtime subscriptions only where needed.
+Do not download the full game catalog's binaries.
+Do not preload 1,226 game pages.
+15. SECURITY AND CONTENT MODERATION
+Implement:
+Age classification.
+Game reporting.
+User blocking integration.
+Safe external navigation.
+URL validation.
+Invitation authorization.
+Invitation expiration.
+Rate limits.
+Server-side access checks.
+Privacy-aware analytics.
+Do not expose private user data to external game providers unless necessary and explicitly authorized.
+Do not automatically share ZEV account credentials with games.
+16. WEB, ANDROID AND IOS COMPATIBILITY
+Build the system for all three platforms.
+Web
+Responsive iframe.
+Fullscreen support.
+Desktop keyboard and mouse.
+Mobile browser touch support.
+Android
+Flutter WebView.
+Orientation handling.
+Touch and fullscreen.
+Deep links.
+Back navigation.
+iOS
+WKWebView-compatible implementation.
+Fullscreen.
+Orientation handling.
+Audio behavior.
+Universal Links.
+App Store compliance.
+Before enabling production distribution, confirm that the Playgama partner agreement explicitly permits the relevant native-app use.
+Do not assume that web permission automatically grants iOS or Android permission.
+17. TESTING AND QUALITY ASSURANCE
+Create a dedicated testing plan.
+Catalog
+Parse all 1,226 records.
+Detect duplicates.
+Validate game URLs.
+Validate images.
+Check missing metadata.
+Confirm CLID preservation.
+Game Launch
+Test at least 10 games.
+Test desktop.
+Test Android.
+Test iOS.
+Test portrait and landscape.
+Test fullscreen.
+Test network interruptions.
+Multiplayer
+Test two separate ZEV accounts.
+Test two different devices.
+Test private room creation.
+Test friend invitation.
+Test room joining.
+Test reconnecting.
+Test invitation expiration.
+Test unsupported game handling.
+Confirm that both players actually enter the same external game session.
+A game is not multiplayer-verified until two distinct clients have successfully joined the same match.
+Performance
+Check memory after opening and closing games.
+Ensure WebView disposal.
+Verify that closing a game stops its active resources.
+Check that Messenger and Agora remain functional.
+18. DEVELOPMENT PHASES
+Implement in this order.
+PHASE 1 — Repository Audit
+Understand existing architecture and produce a short implementation plan.
+PHASE 2 — Catalog Import
+Parse games.json, normalize metadata, preserve CLID and build the local catalog.
+PHASE 3 — Game Center UI
+Build the complete game browsing experience.
+PHASE 4 — External Game Launcher
+Implement secure, responsive Playgama iframe integration for Web and Flutter.
+PHASE 5 — Multiplayer Classification
+Analyze all candidate games and build a verified capability registry.
+PHASE 6 — Messenger Integration
+Add the Game action to existing ZEV conversations.
+PHASE 7 — Invitations
+Build invitation lifecycle, notifications and deep links.
+PHASE 8 — Private Rooms
+Integrate supported game-specific room creation and joining mechanisms.
+PHASE 9 — Monetization
+Integrate authorized revenue tracking and ZEV Premium placements.
+PHASE 10 — Performance and Security
+Complete memory management, privacy, moderation and access controls.
+PHASE 11 — Cross-Platform Testing
+Test real multiplayer sessions on different devices and operating systems.
+PHASE 12 — Production Readiness
+Prepare deployment, database migrations, monitoring and release documentation.
+19. ACCEPTANCE CRITERIA
+The implementation is not complete until:
+All 1,226 game records can be imported and searched.
+The catalog renders correctly.
+Game thumbnails and metadata load efficiently.
+External games launch using the original Playgama URLs.
+The partner CLID remains intact.
+The game center works on Web and Flutter.
+Game invitations are sent through existing ZEV Messenger.
+Invitations can be accepted and rejected.
+Private room functionality works for supported games.
+Two different accounts can join the same verified external game session.
+Unsupported games are clearly identified.
+The system never fabricates multiplayer support.
+Existing ZEV Chat, Agora calls and authentication remain functional.
+Game resources are released when sessions close.
+Security policies and authorization are tested.
+20. FINAL DELIVERY
+When finished, provide:
+Repository audit summary.
+Architecture diagram.
+Implemented file list.
+Database migrations.
+New configuration requirements.
+Game catalog statistics.
+Verified multiplayer game list.
+Unsupported game list.
+Android testing results.
+iOS testing results.
+Web testing results.
+Known limitations.
+Remaining Playgama permissions required.
+Deployment instructions.
+Do not report a feature as complete merely because its UI has been implemented.
+Clearly distinguish:
+Implemented.
+Tested.
+Verified with two real players.
+Waiting for Playgama authorization.
+Blocked by provider limitations.
+START WITH PHASE 1.
+Inspect the repository and supplied files first. Then proceed through the implementation phases without breaking existing ZEV functionality.
+The highest engineering priority is real friend-to-friend online multiplayer, not merely displaying a large game catalog.
+۲. نکات مهمی که Antigravity نباید اشتباه اجرا کند
+سه تصمیم فنی را حتماً حفظ کن:
+الف) بازی‌ها روی سرور Playgama می‌مانند
+طبق مستندات رسمی، هر بازی با gameURL داخل iframe اجرا می‌شود و Playgama فایل بازی را میزبانی می‌کند. بنابراین نیازی به انتقال ۱٬۲۲۶ بازی به سرور ZEV نیست.
+wiki.playgama.com
+ب) سیستم Multiplayer باید واقعی باشد
+مستندات Bridge امکاناتی مثل ساخت Room، پیوستن با کد، دعوت دوستان، انتقال نقش Host و اتصال مجدد را توضیح می‌دهد. اما این SDK باید توسط خود بازی پشتیبانی شود.
+wiki.playgama.com
+ج) CLID نباید حذف شود
+شناسه همکاری داخل لینک‌های فایل شما قرار دارد. اگر Antigravity لینک‌ها را بازسازی کند و این شناسه را حذف کند، ممکن است انتساب ترافیک و درآمد مختل شود.
+۳. فایل‌هایی که باید در Workspace قرار بگیرند
+games.json
+فهرست اصلی بازی‌ها، ۳٫۸ مگابایت
+دریافت شده
+CrazyGames Screenshot
+مرجع طراحی رابط کاربری
+دریافت شده
+Playgama Assets ZIP
+تصاویر و آیکون‌های بازی‌ها، در صورت دانلود
+در فایل‌های این گفتگو موجود نیست
+اگر ZIP را هم دانلود کرده‌ای، آن را داخل Workspace پروژه ZEV قرار بده تا Antigravity تصاویر را از همان فایل استخراج کند. این ZIP طبق مستندات Playgama برای تصاویر و آیکون‌ها است، نه فایل اجرایی بازی‌ها.
+wiki.playgama.com
+۴. مستندات رسمی برای Antigravity
+این لینک‌ها را نیز در اختیارش قرار بده:
+[Playgama Getting Started](https://wiki.playgama.com/playgama/for-partners/getting-started?utm_source=chatgpt.com)
+[Game Catalog Integration](https://wiki.playgama.com/playgama/for-partners/import-the-game-catalog?utm_source=chatgpt.com)
+[Playgama Multiplayer API](https://wiki.playgama.com/playgama/bridge-sdk/api/multiplayer?utm_source=chatgpt.com)
+[Playgama Bridge SDK](https://wiki.playgama.com/playgama/bridge-sdk/getting-started?utm_source=chatgpt.com)
+[Playgama Widgets](https://wiki.playgama.com/playgama/for-partners/embed-the-widget?utm_source=chatgpt.com)
+هدف نهایی ZEV GAMES
+[The Saudi Startups Rewriting the Kingdom’s Playbook](https://images.openai.com/static-rsc-4/FElHK20iIU2aeFxVGAmbqPiuXKMpYQcGNidx2QwZrP1IsYS6pL4KQ_VEiO2fraip7lSayPQxvJLChKqqz_hOYM2aAot434qUiSC3NjxD7vTPINXQnnaIbAzpiVPjJso05CtPe6epfEsj-rtul_A3jnH6Q597vFxjNOzhgwpz0nE?purpose=inline)
+[thestartupscene.me](https://thestartupscene.me/MenaEcosystems/The-Saudi-Startups-Rewriting-the-Kingdom-s-Playbook?utm_source=chatgpt.com)
+یک تجربه اجتماعی واقعی داخل ZEV:
+انتخاب بازی از داخل چت
+دعوت مستقیم دوستان
+ساخت اتاق خصوصی
+مسابقه آنلاین و همکاری گروهی
+بازی روی موبایل و وب
+نمایش وضعیت دوستان و بازی‌های فعال
+حفظ چت و تجربه اجتماعی ZEV
+درآمدزایی از همکاری Playgama و امکانات Premium
+توصیه نهایی من: Antigravity را مجبور کن اول سیستم Multiplayer را روی دو دستگاه واقعی آزمایش کند. اگر دو حساب ZEV نتوانند وارد یک مسابقه مشترک شوند، بخش اصلی مأموریت هنوز تکمیل نشده است.
+این باید معیار اصلی موفقیت پروژه باشد، نه تعداد کارت‌های بازی یا زیبایی Game Center.
+
+
+
+۵. والپیپر و تم اختصاصی برای هر صفحه چت (Custom Chat Themes) 🎨🌙
+هر کاربر بتواند برای چت خودش با مخاطب خاصش والپیپر دلخواه، افکت شیشه‌ای بلور، یا استایل رنگی حباب‌های چت را به شکل اختصاصی تنظیم کند.
+والپیپر دارم اگر میشه به ۲۱ نوع تم رنگی برای چت اضافه کو 
+
+
+۳. اتاق‌های گفتگوی صوتی زنده (Live Voice Rooms / ClubHouse Style) 🎙️👥
+قابلیت ایجاد «اتاق گفتگو / استیج صوتی» در گروه‌ها یا کانال‌ها.
+اعضا وارد می‌شوند و گوش می‌دهند، می‌توانند دکمه «بلند کردن دست ✋» را بزنند تا ادمین به آنها میکروفون بدهد و با هم گفتگو، مشاعره، یا بحث زنده برگزار کنند. این را هم خیلی حرفه ای درست کو 
+
+فقط همینا را بساز 
+
+بله، دقیقاً. برای شروع کار در Antigravity همین موارد کافی است و فعلاً نیازی به API Key یا کلید محرمانه نداری.
+
+این‌ها را در Workspace پروژه ZEV قرار بده:
+
+1. **فایل&#x20;**`games.json` که از Playgama دانلود کردی.
+2. **فایل ZIP تصاویر و آیکون‌ها**، اگر جداگانه دانلود کرده‌ای.
+3. **دستور اجرایی Master Roadmap** که برایت نوشتم.
+4. لینک مستندات رسمی Playgama.
+
+### **چه زمانی کلید لازم می‌شود؟**
+
+| قابلیت                         | نیاز به کلید                                    |
+| ------------------------------ | ----------------------------------------------- |
+| خواندن کاتالوگ بازی‌ها         | خیر                                             |
+| نمایش بازی‌ها از طریق Game URL | معمولاً خیر                                     |
+| نمایش تصاویر و آیکون‌ها        | خیر                                             |
+| ساخت Game Center               | خیر                                             |
+| اتصال به Supabase موجود ZEV    | استفاده از تنظیمات فعلی پروژه                   |
+| API خصوصی یا سرویس اختصاصی     | بسته به سرویس، بله                              |
+| Multiplayer با Playgama Bridge | نیازمند بررسی نوع بازی و SDK، نه لزوماً API Key |
+
+پیشنهاد من
+
+ابتدا رودمپ را بده و اجازه بده Antigravity پروژه را بررسی کند. اگر به کلید، مجوز یا تنظیمات جدید نیاز داشت، باید دقیقاً اعلام کند کدام سرویس و برای چه قابلیتی لازم است.
+
+**مهم‌تر از همه:** اجازه نده قبل از بررسی واقعی Multiplayer، فقط ظاهر بازی‌ها و دکمه دعوت را بسازد.
+</USER_REQUEST>
+<ADDITIONAL_METADATA>
+The current local time is: 2026-12-12T01:16:20+03:30.
+
+The user has uploaded 1 image(s):
+- /Users/Safi_Sahib/.gemini/antigravity/brain/d6794d8e-06bd-4bd9-8171-50070191a10c/.user_uploaded/media_1797025405912_5af0ca3c.jpg
+You can embed this image in an artifact if you need the USER to review it.
+</ADDITIONAL_METADATA>

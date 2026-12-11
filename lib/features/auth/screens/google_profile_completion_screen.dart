@@ -58,6 +58,7 @@ class _GoogleProfileCompletionScreenState
   DateTime? _dob;
   String _selectedCountry = 'United States';
   bool _isDetectingCountry = false;
+  ZevDetectedLocation? _detectedLocation;
 
   bool _isCheckingUsername = false;
   bool? _isUsernameAvailable;
@@ -155,13 +156,14 @@ class _GoogleProfileCompletionScreenState
     }
     setState(() => _isDetectingCountry = true);
     try {
-      final detected = await ZevCountryDetectorService.instance.detectCountry();
+      final loc = await ZevCountryDetectorService.instance.detectLocation();
       if (mounted) {
         setState(() {
-          _selectedCountry = detected.name;
+          _detectedLocation = loc;
+          _selectedCountry = loc.country.name;
           _isDetectingCountry = false;
-          if (_phoneCtrl.text.trim().isEmpty && detected.dial.isNotEmpty) {
-            _phoneCtrl.text = '${detected.dial} ';
+          if (_phoneCtrl.text.trim().isEmpty && loc.country.dial.isNotEmpty) {
+            _phoneCtrl.text = '${loc.country.dial} ';
           }
         });
       }
@@ -908,13 +910,61 @@ class _GoogleProfileCompletionScreenState
                     children: [
                       Padding(
                         padding: const EdgeInsets.only(left: 4, bottom: 6),
-                        child: Text(
-                          "Country",
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w700,
-                            color: _textColor,
-                          ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              "Country",
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                                color: _textColor,
+                              ),
+                            ),
+                            if (_isDetectingCountry)
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const SizedBox(
+                                    width: 12,
+                                    height: 12,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 1.6,
+                                      color: ZevColors.primaryBlue,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    "Detecting location...",
+                                    style: TextStyle(
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w500,
+                                      color: ZevColors.primaryBlue,
+                                    ),
+                                  ),
+                                ],
+                              )
+                            else if (_detectedLocation != null)
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(
+                                    Icons.location_on_rounded,
+                                    size: 13,
+                                    color: Color(0xFF10B981),
+                                  ),
+                                  const SizedBox(width: 3),
+                                  Text(
+                                    _detectedLocation!.summary,
+                                    style: const TextStyle(
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w600,
+                                      color: Color(0xFF10B981),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                          ],
                         ),
                       ),
                       GestureDetector(

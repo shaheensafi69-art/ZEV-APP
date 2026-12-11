@@ -9,9 +9,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/services/cloudflare_storage_service.dart';
+import '../../../core/services/zev_country_lock_service.dart';
 import '../../../core/theme/zev_theme.dart';
 import '../../../core/widgets/social_platform_badge.dart';
 import '../../../core/widgets/zev_cached_image.dart';
+import '../../../core/widgets/zev_country_picker.dart';
+import '../widgets/zev_country_appeal_sheet.dart';
 
 /// Ultra-Modern, 100% Tactile Light Clearmorphic "Edit Profile" Screen for ZEV.
 /// Supports debounced `is_username_available` RPC + 14-day cooldown,
@@ -104,6 +107,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   @override
   void initState() {
     super.initState();
+    unawaited(ZevCountryLockService.instance.syncPresence());
     final p = widget.initialProfile;
     _firstNameCtrl = TextEditingController(text: p['first_name'] ?? '');
     _lastNameCtrl = TextEditingController(text: p['last_name'] ?? '');
@@ -1384,6 +1388,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                             prefixIcon: Icons.location_on_outlined,
                             isSmall: isSmall,
                           ),
+                          const SizedBox(height: 12),
+
+                          // Account Country (Permanently Bound & Locked with 60-Day Auto Switch / Appeal)
+                          _buildAccountCountryTile(isDark, isSmall),
                         ],
                       ),
                     ),
@@ -1927,6 +1935,141 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           letterSpacing: 0.7,
         ),
       ),
+    );
+  }
+
+  Widget _buildAccountCountryTile(bool isDark, bool isSmall) {
+    return ValueListenableBuilder<CountryStanding?>(
+      valueListenable: ZevCountryLockService.instance.standingNotifier,
+      builder: (context, standing, _) {
+        final currentCountryName = standing != null && standing.boundCountry.isNotEmpty
+            ? standing.boundCountry
+            : (widget.initialProfile['country']?.toString() ?? 'United States');
+        final zevCountry = ZevCountry.findByNameOrCode(currentCountryName);
+        final isAbroad = standing?.isAbroad ?? false;
+        final streak = standing?.streakDays ?? 0;
+
+        return Container(
+          padding: EdgeInsets.all(isSmall ? 10 : 12),
+          decoration: BoxDecoration(
+            color: isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Text(
+                    'Account Country',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF10B981).withValues(alpha: 0.15),
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: const Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.lock_rounded, size: 9, color: Color(0xFF059669)),
+                        SizedBox(width: 2.5),
+                        Text(
+                          'LOCKED',
+                          style: TextStyle(
+                            fontSize: 8.5,
+                            fontWeight: FontWeight.w800,
+                            color: Color(0xFF059669),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Spacer(),
+                  GestureDetector(
+                    onTap: () {
+                      HapticFeedback.lightImpact();
+                      ZevCountryAppealSheet.show(
+                        context,
+                        standing: standing,
+                        onSubmitted: () => setState(() {}),
+                      );
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF2563EB).withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.gavel_rounded, size: 12, color: Color(0xFF2563EB)),
+                          SizedBox(width: 4),
+                          Text(
+                            'Appeal Change',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF2563EB),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  ZevCountry.buildCircularFlag(
+                    zevCountry.code,
+                    size: 30,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          zevCountry.name,
+                          style: TextStyle(
+                            fontSize: 14.5,
+                            fontWeight: FontWeight.w800,
+                            color: isDark ? Colors.white : const Color(0xFF0F172A),
+                          ),
+                        ),
+                        Text(
+                          isAbroad
+                              ? 'Detected in ${standing!.detectedCountry} (Day $streak/60) • Auto-updates after 60 days'
+                              : 'Account bound country. Read-only for integrity.',
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            color: isAbroad
+                                ? const Color(0xFF3B82F6)
+                                : (isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B)),
+                            fontWeight: isAbroad ? FontWeight.w600 : FontWeight.w400,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 

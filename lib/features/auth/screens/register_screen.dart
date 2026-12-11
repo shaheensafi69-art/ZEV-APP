@@ -18,6 +18,7 @@ import '../../../core/widgets/google_sign_in_button.dart';
 import '../../../core/widgets/zev_logo.dart';
 import '../../../core/widgets/zev_text_field.dart';
 import '../../../core/widgets/zev_country_picker.dart';
+import '../../../core/services/zev_country_detector_service.dart';
 import '../../main_navigation/screens/zev_main_layout.dart';
 import '../widgets/zev_auth_web_wrapper.dart';
 import 'login_screen.dart';
@@ -70,9 +71,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
   // Step 2 Controllers
   final TextEditingController _usernameCtrl = TextEditingController();
   final TextEditingController _bioCtrl = TextEditingController();
-  final TextEditingController _countryCtrl =
-      TextEditingController(text: "United States");
+  final TextEditingController _countryCtrl = TextEditingController();
   final TextEditingController _phoneCtrl = TextEditingController();
+  bool _isDetectingCountry = false;
+  ZevDetectedLocation? _detectedLocation;
+  List<String> _usernameSuggestions = [];
   bool _isCheckingUsername = false;
   bool? _isUsernameAvailable;
   Timer? _usernameDebounce;
@@ -130,7 +133,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
     super.initState();
     _usernameCtrl.addListener(_onUsernameChanged);
     _referralCodeCtrl.addListener(_onReferralChanged);
+    _firstNameCtrl.addListener(_onNameChanged);
+    _lastNameCtrl.addListener(_onNameChanged);
     _checkPasskeySupport();
+    _detectCountryFromIp();
 
     if (widget.initialReferralCode != null &&
         widget.initialReferralCode!.trim().isNotEmpty) {
@@ -209,6 +215,70 @@ class _RegisterScreenState extends State<RegisterScreen> {
     } catch (_) {}
   }
 
+  Future<void> _detectCountryFromIp() async {
+    setState(() => _isDetectingCountry = true);
+    try {
+      final loc = await ZevCountryDetectorService.instance.detectLocation();
+      if (mounted) {
+        setState(() {
+          _isDetectingCountry = false;
+          _detectedLocation = loc;
+          _countryCtrl.text = loc.country.name;
+          if (_phoneCtrl.text.trim().isEmpty && loc.country.dial.isNotEmpty) {
+            _phoneCtrl.text = '${loc.country.dial} ';
+          }
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _isDetectingCountry = false;
+          if (_countryCtrl.text.isEmpty) {
+            _countryCtrl.text = "United States";
+          }
+        });
+      }
+    }
+  }
+
+  void _onNameChanged() {
+    _generateUsernameSuggestions();
+  }
+
+  void _generateUsernameSuggestions() {
+    final f = _firstNameCtrl.text
+        .trim()
+        .toLowerCase()
+        .replaceAll(RegExp(r'[^a-z0-9]'), '');
+    final l = _lastNameCtrl.text
+        .trim()
+        .toLowerCase()
+        .replaceAll(RegExp(r'[^a-z0-9]'), '');
+    final Set<String> candidates = {};
+
+    if (f.isNotEmpty && l.isNotEmpty) {
+      candidates.add('${f}_$l');
+      candidates.add('${f}_${l.substring(0, 1)}');
+      candidates.add('${f.substring(0, 1)}_$l');
+      candidates.add('${f}_${l}01');
+    } else if (f.isNotEmpty) {
+      candidates.add('${f}_official');
+      candidates.add('${f}_zev');
+      candidates.add('${f}01');
+    }
+
+    final valid = candidates
+        .where((s) => s.length >= 3 && !s.startsWith('user_'))
+        .take(4)
+        .toList();
+
+    if (mounted) {
+      setState(() => _usernameSuggestions = valid);
+    } else {
+      _usernameSuggestions = valid;
+    }
+  }
+
   @override
   void dispose() {
     _usernameDebounce?.cancel();
@@ -217,6 +287,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
     _authListener?.cancel();
     _usernameCtrl.removeListener(_onUsernameChanged);
     _referralCodeCtrl.removeListener(_onReferralChanged);
+    _firstNameCtrl.removeListener(_onNameChanged);
+    _lastNameCtrl.removeListener(_onNameChanged);
     _referralCodeCtrl.dispose();
     _firstNameCtrl.dispose();
     _lastNameCtrl.dispose();
@@ -354,16 +426,24 @@ class _RegisterScreenState extends State<RegisterScreen> {
         return;
       }
       // Auto-suggest username if blank
+      _generateUsernameSuggestions();
       if (_usernameCtrl.text.trim().isEmpty) {
-        final f = _firstNameCtrl.text.trim().toLowerCase().replaceAll(
-              RegExp(r'[^a-z0-9]'),
-              '',
-            );
-        final l = _lastNameCtrl.text.trim().toLowerCase().replaceAll(
-              RegExp(r'[^a-z0-9]'),
-              '',
-            );
-        _usernameCtrl.text = "${f}_$l";
+        if (_usernameSuggestions.isNotEmpty) {
+          _usernameCtrl.text = _usernameSuggestions.first;
+        } else {
+          final f = _firstNameCtrl.text.trim().toLowerCase().replaceAll(
+                RegExp(r'[^a-z0-9]'),
+                '',
+              );
+          final l = _lastNameCtrl.text.trim().toLowerCase().replaceAll(
+                RegExp(r'[^a-z0-9]'),
+                '',
+              );
+          _usernameCtrl.text = "${f}_$l";
+        }
+      }
+      if (_countryCtrl.text.isEmpty) {
+        _detectCountryFromIp();
       }
     } else if (_step == 2) {
       final handle = _usernameCtrl.text.trim().toLowerCase();
@@ -1459,6 +1539,74 @@ class _RegisterScreenState extends State<RegisterScreen> {
           ),
         ],
 
+        if (_usernameSuggestions.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(left: 2, bottom: 6),
+                child: Text(
+                  "Suggestions:",
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: _textSecColor,
+                  ),
+                ),
+              ),
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                children: _usernameSuggestions.map((suggestion) {
+                  final isSelected = _usernameCtrl.text.trim().toLowerCase() ==
+                      suggestion.toLowerCase();
+                  return InkWell(
+                    onTap: () {
+                      HapticFeedback.selectionClick();
+                      _usernameCtrl.text = suggestion;
+                    },
+                    borderRadius: BorderRadius.circular(16),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 5),
+                      decoration: BoxDecoration(
+                        color: isSelected
+                            ? ZevColors.primaryBlue.withValues(alpha: 0.15)
+                            : (_isDark
+                                ? const Color(0xFF1E293B)
+                                : const Color(0xFFF1F5F9)),
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(
+                          color: isSelected
+                              ? ZevColors.primaryBlue
+                              : (_isDark
+                                  ? const Color(0xFF334155)
+                                  : const Color(0xFFCBD5E1)),
+                          width: 1.2,
+                        ),
+                      ),
+                      child: Text(
+                        '@$suggestion',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight:
+                              isSelected ? FontWeight.w800 : FontWeight.w600,
+                          color: isSelected
+                              ? ZevColors.primaryBlue
+                              : (_isDark
+                                  ? const Color(0xFFE2E8F0)
+                                  : const Color(0xFF334155)),
+                        ),
+                      ),
+                    ),
+                  );
+                }).toList(),
+              ),
+            ],
+          ),
+        ],
+
         const SizedBox(height: 16),
 
         ZevTextField(
@@ -1489,13 +1637,61 @@ class _RegisterScreenState extends State<RegisterScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                "Country",
-                style: TextStyle(
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w700,
-                  color: _textColor,
-                ),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    "Country",
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w700,
+                      color: _textColor,
+                    ),
+                  ),
+                  if (_isDetectingCountry)
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const SizedBox(
+                          width: 12,
+                          height: 12,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 1.6,
+                            color: ZevColors.primaryBlue,
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          "Detecting location...",
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w500,
+                            color: ZevColors.primaryBlue,
+                          ),
+                        ),
+                      ],
+                    )
+                  else if (_detectedLocation != null)
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.location_on_rounded,
+                          size: 13,
+                          color: Color(0xFF10B981),
+                        ),
+                        const SizedBox(width: 3),
+                        Text(
+                          _detectedLocation!.summary,
+                          style: const TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                            color: Color(0xFF10B981),
+                          ),
+                        ),
+                      ],
+                    ),
+                ],
               ),
               const SizedBox(height: 6),
               Container(
@@ -1529,7 +1725,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         ),
                       ),
                     ),
-                    Icon(Icons.keyboard_arrow_down_rounded, color: _textMutedColor, size: 22),
+                    if (_isDetectingCountry)
+                      const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: ZevColors.primaryBlue,
+                        ),
+                      )
+                    else
+                      Icon(Icons.keyboard_arrow_down_rounded, color: _textMutedColor, size: 22),
                   ],
                 ),
               ),

@@ -255,9 +255,11 @@ class _CircularVideoNoteRecorderState extends State<CircularVideoNoteRecorder>
     if (c != null && c.value.isRecordingVideo) {
       try {
         final XFile file = await c.stopVideoRecording();
-        final f = File(file.path);
-        if (await f.exists()) {
-          await f.delete();
+        if (!kIsWeb) {
+          final f = File(file.path);
+          if (await f.exists()) {
+            await f.delete();
+          }
         }
       } catch (_) {}
     }

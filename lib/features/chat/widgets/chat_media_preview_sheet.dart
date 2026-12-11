@@ -1,7 +1,9 @@
 import 'dart:io';
 import 'dart:ui';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../../../core/theme/zev_theme.dart';
 
@@ -19,20 +21,26 @@ class ChatMediaSendOptions {
 /// WhatsApp/Telegram-style full-screen preview editor for photos and videos
 /// before sending them into the chat. Allows adding a caption and toggling View-Once.
 class ChatMediaPreviewSheet extends StatefulWidget {
-  final File file;
+  final File? file;
+  final XFile? xFile;
+  final Uint8List? fileBytes;
   final bool isVideo;
   final String recipientName;
 
   const ChatMediaPreviewSheet({
     super.key,
-    required this.file,
+    this.file,
+    this.xFile,
+    this.fileBytes,
     this.isVideo = false,
     required this.recipientName,
   });
 
   static Future<ChatMediaSendOptions?> show(
     BuildContext context, {
-    required File file,
+    File? file,
+    XFile? xFile,
+    Uint8List? fileBytes,
     bool isVideo = false,
     required String recipientName,
   }) {
@@ -42,6 +50,8 @@ class ChatMediaPreviewSheet extends StatefulWidget {
         barrierDismissible: false,
         pageBuilder: (ctx, anim, secAnim) => ChatMediaPreviewSheet(
           file: file,
+          xFile: xFile,
+          fileBytes: fileBytes,
           isVideo: isVideo,
           recipientName: recipientName,
         ),
@@ -116,12 +126,28 @@ class _ChatMediaPreviewSheetState extends State<ChatMediaPreviewSheet> {
                         ),
                       ],
                     )
-                  : Image.file(
-                      widget.file,
-                      fit: BoxFit.contain,
-                      width: double.infinity,
-                      height: double.infinity,
-                    ),
+                  : (kIsWeb && widget.fileBytes != null
+                      ? Image.memory(
+                          widget.fileBytes!,
+                          fit: BoxFit.contain,
+                          width: double.infinity,
+                          height: double.infinity,
+                        )
+                      : (kIsWeb && widget.xFile != null
+                          ? Image.network(
+                              widget.xFile!.path,
+                              fit: BoxFit.contain,
+                              width: double.infinity,
+                              height: double.infinity,
+                            )
+                          : (widget.file != null
+                              ? Image.file(
+                                  widget.file!,
+                                  fit: BoxFit.contain,
+                                  width: double.infinity,
+                                  height: double.infinity,
+                                )
+                              : const SizedBox.shrink()))),
             ),
           ),
 

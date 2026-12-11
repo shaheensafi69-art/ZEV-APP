@@ -24,6 +24,7 @@ import '../widgets/zev_streak_sheet.dart';
 import 'archived_chats_screen.dart';
 import 'chat_conversation_screen.dart';
 import 'saved_messages_screen.dart';
+import '../../live/screens/live_rooms_screen.dart';
 
 /// Light Clearmorphic Direct & Group Messages Inbox Screen for ZEV.
 class ChatListScreen extends StatefulWidget {
@@ -1474,6 +1475,30 @@ class _ChatListScreenState extends State<ChatListScreen> {
         ),
         actions: [
           IconButton(
+            tooltip: 'Live Voice Stages & Rooms',
+            onPressed: () {
+              HapticFeedback.lightImpact();
+              LiveRoomsScreen.open(context);
+            },
+            icon: Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: isDark ? const Color(0xFF1A2234) : ZevColors.softSurface,
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: isDark ? const Color(0xFF1E293B) : Colors.white,
+                  width: 1.5,
+                ),
+              ),
+              child: const Icon(
+                Icons.graphic_eq_rounded,
+                color: ZevColors.secondaryBlue,
+                size: 19,
+              ),
+            ),
+          ),
+          IconButton(
             tooltip: 'New Group',
             onPressed: () => _openNewChatSheet(initialGroupMode: true),
             icon: Container(
@@ -2577,6 +2602,10 @@ class _ChatListScreenState extends State<ChatListScreen> {
       case 'reel_share':
         previewIcon = Icons.video_collection_outlined;
         if (previewText.isEmpty) previewText = 'Shared a reel';
+        break;
+      case 'game_invite':
+        previewIcon = Icons.sports_esports_rounded;
+        if (previewText.isEmpty) previewText = 'Game Invitation';
         break;
       case 'deleted':
         previewText = 'Message deleted';

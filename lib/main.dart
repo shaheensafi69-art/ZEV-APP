@@ -14,6 +14,7 @@ import 'core/services/secure_local_storage.dart';
 import 'core/services/theme_service.dart';
 import 'core/services/zev_text_scale_service.dart';
 import 'core/services/user_presence_service.dart';
+import 'core/services/zev_country_lock_service.dart';
 import 'core/services/zev_pip_service.dart';
 import 'core/services/zev_realtime_sync_service.dart';
 import 'core/services/zev_rtc_service.dart';
@@ -22,6 +23,7 @@ import 'core/theme/zev_theme.dart';
 import 'core/utils/system_ui_helper.dart';
 import 'core/widgets/zev_app_lock_overlay.dart';
 import 'features/calls/widgets/zev_floating_call_banner.dart';
+import 'features/games/services/game_service.dart';
 import 'features/profile/widgets/profile_anthem_capsule.dart';
 import 'features/splash/screens/zev_splash_screen.dart';
 
@@ -100,7 +102,9 @@ class _ZevAppState extends State<ZevApp> with WidgetsBindingObserver {
     ZevPipService.instance.init();
     ZevRealtimeSyncService.instance.init();
     unawaited(ZevSecurityLockService.instance.init());
+    unawaited(ZevCountryLockService.instance.init());
     unawaited(AppSessionTrackerService.instance.init());
+    unawaited(GameService.instance.loadCatalog());
     DeepLinkService.instance.init();
   }
 
@@ -129,6 +133,7 @@ class _ZevAppState extends State<ZevApp> with WidgetsBindingObserver {
         ZevRealtimeSyncService.instance.startSync(currentUid);
       }
       UserPresenceService.instance.updatePresence(isOnline: true);
+      unawaited(ZevCountryLockService.instance.syncPresence());
       AppSessionTrackerService.instance.onAppResumed();
     } else if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.inactive ||
