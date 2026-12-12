@@ -6,16 +6,18 @@
   "author": "ZEV App Team",
   "license": "MIT",
   "scripts": {
-    "build:flutter": "flutter build web --release",
-    "start": "electron .",
+    "build:flutter": "node scripts/build-flutter.js",
+    "build": "node scripts/build-flutter.js",
+    "start": "node server.js",
+    "start:desktop": "electron electron/main.js",
     "pack": "electron-builder --dir",
     "dist": "electron-builder",
     "dist:all": "electron-builder -mwl",
     "dist:win": "electron-builder --win",
     "dist:mac": "electron-builder --mac",
     "dist:linux": "electron-builder --linux",
-    "build:desktop": "npm run build:flutter && npm run dist",
-    "deploy:web": "flutter build web --release && hostinger up ./build/web --type static --yes"
+    "build:desktop": "node scripts/build-flutter.js && npm run dist",
+    "deploy:web": "node scripts/build-flutter.js && hostinger up ./build/web --type static --yes"
   },
   "devDependencies": {
     "electron": "^33.2.0",
@@ -77,5 +79,9 @@
       "category": "Network",
       "icon": "web/icons/Icon-512.png"
     }
+  },
+  "dependencies": {
+    "compression": "^1.8.2",
+    "express": "^5.3.0"
   }
 }

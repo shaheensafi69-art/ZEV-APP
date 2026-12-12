@@ -1,0 +1,255 @@
+{
+    "id": "/?source=pwa",
+    "name": "ZEV Social Network",
+    "short_name": "ZEV",
+    "description": "ZEV - The Next Generation Social Network. Connect, Share Reels, Stories & Chat (zevapp.com)",
+    "start_url": "/?source=pwa",
+    "scope": "/",
+    "display": "standalone",
+    "display_override": [
+        "window-controls-overlay",
+        "tabbed",
+        "standalone",
+        "minimal-ui"
+    ],
+    "background_color": "#0B0F19",
+    "theme_color": "#0B0F19",
+    "orientation": "any",
+    "lang": "en",
+    "dir": "auto",
+    "categories": [
+        "social",
+        "entertainment",
+        "photo",
+        "lifestyle"
+    ],
+    "iarc_rating_id": "e84b072d-71b3-4d3e-86ae-31a8ce4e53b7",
+    "prefer_related_applications": false,
+    "related_applications": [],
+    "scope_extensions": [
+        {
+            "type": "origin",
+            "origin": "https://zevapp.com"
+        },
+        {
+            "type": "origin",
+            "origin": "https://web.zevapp.com"
+        }
+    ],
+    "file_handlers": [
+        {
+            "action": "/?source=file_handler",
+            "name": "ZEV Media Files",
+            "accept": {
+                "image/*": [
+                    ".jpg",
+                    ".jpeg",
+                    ".png",
+                    ".webp",
+                    ".gif"
+                ],
+                "video/*": [
+                    ".mp4",
+                    ".mov",
+                    ".webm"
+                ]
+            }
+        }
+    ],
+    "note_taking": {
+        "new_note_url": "/?source=new_post"
+    },
+    "widgets": [
+        {
+            "name": "ZEV Feed Updates",
+            "short_name": "Feed",
+            "description": "Latest updates from your network",
+            "tag": "zev-feed-widget",
+            "template": "widget-template",
+            "ms_ac_template": "widgets/feed.json",
+            "data": "widgets/feed-data.json",
+            "type": "application/json",
+            "screenshots": [
+                {
+                    "src": "screenshots/widget.png",
+                    "sizes": "300x304",
+                    "type": "image/png",
+                    "label": "ZEV Widget Preview",
+                    "platform": "windows"
+                }
+            ],
+            "icons": [
+                {
+                    "src": "icons/Icon-192.png",
+                    "sizes": "192x192"
+                }
+            ]
+        }
+    ],
+    "launch_handler": {
+        "client_mode": "focus-existing"
+    },
+    "edge_side_panel": {
+        "preferred_width": 400
+    },
+    "tab_strip": {
+        "home_tab": {
+            "scope_patterns": [
+                {
+                    "pathname": "/"
+                }
+            ]
+        },
+        "new_tab_button": {
+            "url": "/?source=pwa_tab"
+        }
+    },
+    "shortcuts": [
+        {
+            "name": "Feed",
+            "short_name": "Feed",
+            "description": "View latest posts and updates",
+            "url": "/?source=shortcut_feed",
+            "icons": [
+                {
+                    "src": "icons/Icon-192.png",
+                    "sizes": "192x192"
+                }
+            ]
+        },
+        {
+            "name": "Messages",
+            "short_name": "Chat",
+            "description": "Chat with your friends",
+            "url": "/?source=shortcut_chat",
+            "icons": [
+                {
+                    "src": "icons/Icon-192.png",
+                    "sizes": "192x192"
+                }
+            ]
+        },
+        {
+            "name": "Reels",
+            "short_name": "Reels",
+            "description": "Watch trending short videos",
+            "url": "/?source=shortcut_reels",
+            "icons": [
+                {
+                    "src": "icons/Icon-192.png",
+                    "sizes": "192x192"
+                }
+            ]
+        },
+        {
+            "name": "Shop",
+            "short_name": "Shop",
+            "description": "Explore marketplace and deals",
+            "url": "/?source=shortcut_shop",
+            "icons": [
+                {
+                    "src": "icons/Icon-192.png",
+                    "sizes": "192x192"
+                }
+            ]
+        }
+    ],
+    "screenshots": [
+        {
+            "src": "screenshots/1.jpeg",
+            "sizes": "738x1600",
+            "type": "image/jpeg",
+            "form_factor": "narrow",
+            "label": "ZEV Profile & Stories"
+        },
+        {
+            "src": "screenshots/2.jpeg",
+            "sizes": "738x1600",
+            "type": "image/jpeg",
+            "form_factor": "narrow",
+            "label": "Your Profile, Your Identity"
+        },
+        {
+            "src": "screenshots/3.jpeg",
+            "sizes": "738x1600",
+            "type": "image/jpeg",
+            "form_factor": "narrow",
+            "label": "Your Feed, Your World"
+        },
+        {
+            "src": "screenshots/4.jpeg",
+            "sizes": "738x1600",
+            "type": "image/jpeg",
+            "form_factor": "narrow",
+            "label": "Welcome to ZEV"
+        },
+        {
+            "src": "screenshots/5.jpeg",
+            "sizes": "738x1600",
+            "type": "image/jpeg",
+            "form_factor": "narrow",
+            "label": "Explore, Connect & Be Inspired"
+        },
+        {
+            "src": "screenshots/6.jpeg",
+            "sizes": "1024x1536",
+            "type": "image/jpeg",
+            "form_factor": "narrow",
+            "label": "A Global Community at Your Fingertips"
+        },
+        {
+            "src": "screenshots/7.jpeg",
+            "sizes": "1024x1536",
+            "type": "image/jpeg",
+            "form_factor": "narrow",
+            "label": "More Than a Social App"
+        },
+        {
+            "src": "screenshots/8.jpeg",
+            "sizes": "1600x800",
+            "type": "image/jpeg",
+            "form_factor": "wide",
+            "label": "ZEV - Connect, Share & Discover"
+        }
+    ],
+    "share_target": {
+        "action": "/?source=share_target",
+        "method": "GET",
+        "enctype": "application/x-www-form-urlencoded",
+        "params": {
+            "title": "title",
+            "text": "text",
+            "url": "url"
+        }
+    },
+    "protocol_handlers": [
+        {
+            "protocol": "web+zev",
+            "url": "/?source=protocol&path=%s"
+        }
+    ],
+    "icons": [
+        {
+            "src": "icons/Icon-192.png",
+            "sizes": "192x192",
+            "type": "image/png"
+        },
+        {
+            "src": "icons/Icon-512.png",
+            "sizes": "512x512",
+            "type": "image/png"
+        },
+        {
+            "src": "icons/Icon-maskable-192.png",
+            "sizes": "192x192",
+            "type": "image/png",
+            "purpose": "maskable"
+        },
+        {
+            "src": "icons/Icon-maskable-512.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "maskable"
+        }
+    ]
+}

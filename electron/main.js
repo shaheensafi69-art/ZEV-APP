@@ -1,7 +1,23 @@
-const { app, BrowserWindow, shell } = require('electron');
 const path = require('path');
 const http = require('http');
 const fs = require('fs');
+
+let electronApp = null;
+let BrowserWindow = null;
+let shell = null;
+let isElectron = false;
+
+try {
+  const electron = require('electron');
+  if (electron && electron.app) {
+    electronApp = electron.app;
+    BrowserWindow = electron.BrowserWindow;
+    shell = electron.shell;
+    isElectron = true;
+  }
+} catch (e) {
+  isElectron = false;
+}
 
 let mainWindow = null;
 let server = null;
@@ -32,9 +48,16 @@ const MIME_TYPES = {
   '.wav': 'audio/wav',
 };
 
-// Start a lightweight local embedded HTTP server to serve Flutter Web release
-function startEmbeddedServer(buildDir, callback) {
+// Start embedded HTTP server to serve Flutter Web release
+function startEmbeddedServer(buildDir, callback, host = '127.0.0.1', listenPort = 0) {
   server = http.createServer((req, res) => {
+    // Basic health check
+    if (req.url === '/health') {
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ status: 'ok', app: 'zev-web' }));
+      return;
+    }
+
     // Sanitize path to prevent directory traversal
     let safeUrlPath = req.url.split('?')[0];
     if (safeUrlPath === '/' || safeUrlPath === '') {
@@ -64,10 +87,14 @@ function startEmbeddedServer(buildDir, callback) {
       const headers = {
         'Content-Type': contentType,
         'Content-Length': stats.size,
-        'Cache-Control': 'no-cache',
+        'Cache-Control': 'public, max-age=604800',
         'Cross-Origin-Opener-Policy': 'same-origin',
         'Cross-Origin-Embedder-Policy': 'credentialless',
       };
+
+      if (filePath.endsWith('index.html') || filePath.endsWith('version.json') || filePath.endsWith('sw.js')) {
+        headers['Cache-Control'] = 'no-cache, no-store, must-revalidate';
+      }
 
       res.writeHead(200, headers);
       const readStream = fs.createReadStream(filePath);
@@ -75,15 +102,14 @@ function startEmbeddedServer(buildDir, callback) {
     });
   });
 
-  // Listen on loopback interface with an OS-assigned ephemeral free port
-  server.listen(0, '127.0.0.1', () => {
+  server.listen(listenPort, host, () => {
     serverPort = server.address().port;
-    console.log(`[ZEV Desktop] Embedded server listening on http://127.0.0.1:${serverPort}`);
-    callback(serverPort);
+    console.log(`[ZEV Web] Server listening on http://${host}:${serverPort}`);
+    if (callback) callback(serverPort);
   });
 
   server.on('error', (err) => {
-    console.error('[ZEV Desktop] Server error:', err);
+    console.error('[ZEV Web] Server error:', err);
   });
 }
 
@@ -98,7 +124,7 @@ function createWindow(port) {
     title: 'ZEV App',
     backgroundColor: '#FAF5F7',
     icon: fs.existsSync(iconPath) ? iconPath : undefined,
-    show: false, // Show once ready to avoid white flash
+    show: false,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
@@ -109,20 +135,16 @@ function createWindow(port) {
     },
   });
 
-  // Custom user agent
   mainWindow.webContents.setUserAgent(
     `${mainWindow.webContents.getUserAgent()} ZevDesktop/1.0.0`
   );
 
-  // Load Flutter Web
   mainWindow.loadURL(`http://127.0.0.1:${port}`);
 
-  // Show window smoothly
   mainWindow.once('ready-to-show', () => {
     mainWindow.show();
   });
 
-  // Handle external links safely
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
     if (url.startsWith('http://127.0.0.1:') || url.startsWith('http://localhost:')) {
       return { action: 'allow' };
@@ -136,30 +158,51 @@ function createWindow(port) {
   });
 }
 
-app.whenReady().then(() => {
-  // Determine Flutter build directory
-  let buildDir = path.join(__dirname, '../build/web');
-  if (!fs.existsSync(buildDir)) {
-    // Check fallback for production packaged resources
-    buildDir = path.join(process.resourcesPath, 'build/web');
-  }
+// Branch between Electron desktop and Standalone Web server (Hostinger / Headless Linux)
+if (isElectron) {
+  electronApp.whenReady().then(() => {
+    let buildDir = path.join(__dirname, '../build/web');
+    if (!fs.existsSync(buildDir)) {
+      buildDir = path.join(process.resourcesPath, 'build/web');
+    }
+    if (!fs.existsSync(buildDir)) {
+      buildDir = path.join(__dirname, '../public');
+    }
 
-  startEmbeddedServer(buildDir, (port) => {
-    createWindow(port);
+    startEmbeddedServer(buildDir, (port) => {
+      createWindow(port);
+    });
+
+    electronApp.on('activate', () => {
+      if (BrowserWindow.getAllWindows().length === 0 && serverPort) {
+        createWindow(serverPort);
+      }
+    });
   });
 
-  app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0 && serverPort) {
-      createWindow(serverPort);
+  electronApp.on('window-all-closed', () => {
+    if (server) {
+      server.close();
+    }
+    if (process.platform !== 'darwin') {
+      electronApp.quit();
     }
   });
-});
+} else {
+  // Headless Web Server mode for Hostinger / Cloud deployments
+  const port = parseInt(process.env.PORT, 10) || 3000;
+  let buildDir = path.join(__dirname, '../public');
+  if (!fs.existsSync(buildDir)) {
+    buildDir = path.join(__dirname, '../build/web');
+  }
 
-app.on('window-all-closed', () => {
-  if (server) {
-    server.close();
-  }
-  if (process.platform !== 'darwin') {
-    app.quit();
-  }
-});
+  console.log('[ZEV Web] Running in standalone web server mode.');
+  startEmbeddedServer(
+    buildDir,
+    (assignedPort) => {
+      console.log(`[ZEV Web] Headless server ready on port ${assignedPort}`);
+    },
+    '0.0.0.0',
+    port
+  );
+}

@@ -1,0 +1,876 @@
+{
+  "version": 1,
+  "generatedAt": "2026-11-30T00:00:00Z",
+  "cdnBase": "https://media.zevapp.com/stickers",
+  "totalPacks": 3,
+  "totalStickers": 105,
+  "packs": [
+    {
+      "id": "FunkyGoose",
+      "title": "Funky Goose",
+      "iconEmoji": "🪿",
+      "isAnimated": true,
+      "stickersCount": 41,
+      "stickers": [
+        {
+          "id": "FunkyGoose_FunkyGoose-01",
+          "name": "Funky Goose 01",
+          "emoji": "🪿",
+          "url": "https://media.zevapp.com/stickers/FunkyGoose/FunkyGoose-01.tgs",
+          "localAsset": "assets/stikers/FunkyGoose/FunkyGoose-01.tgs",
+          "isAnimated": true
+        },
+        {
+          "id": "FunkyGoose_FunkyGoose-02",
+          "name": "Funky Goose 02",
+          "emoji": "🪿",
+          "url": "https://media.zevapp.com/stickers/FunkyGoose/FunkyGoose-02.tgs",
+          "localAsset": "assets/stikers/FunkyGoose/FunkyGoose-02.tgs",
+          "isAnimated": true
+        },
+        {
+          "id": "FunkyGoose_FunkyGoose-03",
+          "name": "Funky Goose 03",
+          "emoji": "🪿",
+          "url": "https://media.zevapp.com/stickers/FunkyGoose/FunkyGoose-03.tgs",
+          "localAsset": "assets/stikers/FunkyGoose/FunkyGoose-03.tgs",
+          "isAnimated": true
+        },
+        {
+          "id": "FunkyGoose_FunkyGoose-04",
+          "name": "Funky Goose 04",
+          "emoji": "🪿",
+          "url": "https://media.zevapp.com/stickers/FunkyGoose/FunkyGoose-04.tgs",
+          "localAsset": "assets/stikers/FunkyGoose/FunkyGoose-04.tgs",
+          "isAnimated": true
+        },
+        {
+          "id": "FunkyGoose_FunkyGoose-05",
+          "name": "Funky Goose 05",
+          "emoji": "🪿",
+          "url": "https://media.zevapp.com/stickers/FunkyGoose/FunkyGoose-05.tgs",
+          "localAsset": "assets/stikers/FunkyGoose/FunkyGoose-05.tgs",
+          "isAnimated": true
+        },
+        {
+          "id": "FunkyGoose_FunkyGoose-06",
+          "name": "Funky Goose 06",
+          "emoji": "🪿",
+          "url": "https://media.zevapp.com/stickers/FunkyGoose/FunkyGoose-06.tgs",
+          "localAsset": "assets/stikers/FunkyGoose/FunkyGoose-06.tgs",
+          "isAnimated": true
+        },
+        {
+          "id": "FunkyGoose_FunkyGoose-07",
+          "name": "Funky Goose 07",
+          "emoji": "🪿",
+          "url": "https://media.zevapp.com/stickers/FunkyGoose/FunkyGoose-07.tgs",
+          "localAsset": "assets/stikers/FunkyGoose/FunkyGoose-07.tgs",
+          "isAnimated": true
+        },
+        {
+          "id": "FunkyGoose_FunkyGoose-08",
+          "name": "Funky Goose 08",
+          "emoji": "🪿",
+          "url": "https://media.zevapp.com/stickers/FunkyGoose/FunkyGoose-08.tgs",
+          "localAsset": "assets/stikers/FunkyGoose/FunkyGoose-08.tgs",
+          "isAnimated": true
+        },
+        {
+          "id": "FunkyGoose_FunkyGoose-09",
+          "name": "Funky Goose 09",
+          "emoji": "🪿",
+          "url": "https://media.zevapp.com/stickers/FunkyGoose/FunkyGoose-09.tgs",
+          "localAsset": "assets/stikers/FunkyGoose/FunkyGoose-09.tgs",
+          "isAnimated": true
+        },
+        {
+          "id": "FunkyGoose_FunkyGoose-10",
+          "name": "Funky Goose 10",
+          "emoji": "🪿",
+          "url": "https://media.zevapp.com/stickers/FunkyGoose/FunkyGoose-10.tgs",
+          "localAsset": "assets/stikers/FunkyGoose/FunkyGoose-10.tgs",
+          "isAnimated": true
+        },
+        {
+          "id": "FunkyGoose_FunkyGoose-11",
+          "name": "Funky Goose 11",
+          "emoji": "🪿",
+          "url": "https://media.zevapp.com/stickers/FunkyGoose/FunkyGoose-11.tgs",
+          "localAsset": "assets/stikers/FunkyGoose/FunkyGoose-11.tgs",
+          "isAnimated": true
+        },
+        {
+          "id": "FunkyGoose_FunkyGoose-12",
+          "name": "Funky Goose 12",
+          "emoji": "🪿",
+          "url": "https://media.zevapp.com/stickers/FunkyGoose/FunkyGoose-12.tgs",
+          "localAsset": "assets/stikers/FunkyGoose/FunkyGoose-12.tgs",
+          "isAnimated": true
+        },
+        {
+          "id": "FunkyGoose_FunkyGoose-13",
+          "name": "Funky Goose 13",
+          "emoji": "🪿",
+          "url": "https://media.zevapp.com/stickers/FunkyGoose/FunkyGoose-13.tgs",
+          "localAsset": "assets/stikers/FunkyGoose/FunkyGoose-13.tgs",
+          "isAnimated": true
+        },
+        {
+          "id": "FunkyGoose_FunkyGoose-14",
+          "name": "Funky Goose 14",
+          "emoji": "🪿",
+          "url": "https://media.zevapp.com/stickers/FunkyGoose/FunkyGoose-14.tgs",
+          "localAsset": "assets/stikers/FunkyGoose/FunkyGoose-14.tgs",
+          "isAnimated": true
+        },
+        {
+          "id": "FunkyGoose_FunkyGoose-15",
+          "name": "Funky Goose 15",
+          "emoji": "🪿",
+          "url": "https://media.zevapp.com/stickers/FunkyGoose/FunkyGoose-15.tgs",
+          "localAsset": "assets/stikers/FunkyGoose/FunkyGoose-15.tgs",
+          "isAnimated": true
+        },
+        {
+          "id": "FunkyGoose_FunkyGoose-16",
+          "name": "Funky Goose 16",
+          "emoji": "🪿",
+          "url": "https://media.zevapp.com/stickers/FunkyGoose/FunkyGoose-16.tgs",
+          "localAsset": "assets/stikers/FunkyGoose/FunkyGoose-16.tgs",
+          "isAnimated": true
+        },
+        {
+          "id": "FunkyGoose_FunkyGoose-17",
+          "name": "Funky Goose 17",
+          "emoji": "🪿",
+          "url": "https://media.zevapp.com/stickers/FunkyGoose/FunkyGoose-17.tgs",
+          "localAsset": "assets/stikers/FunkyGoose/FunkyGoose-17.tgs",
+          "isAnimated": true
+        },
+        {
+          "id": "FunkyGoose_FunkyGoose-18",
+          "name": "Funky Goose 18",
+          "emoji": "🪿",
+          "url": "https://media.zevapp.com/stickers/FunkyGoose/FunkyGoose-18.tgs",
+          "localAsset": "assets/stikers/FunkyGoose/FunkyGoose-18.tgs",
+          "isAnimated": true
+        },
+        {
+          "id": "FunkyGoose_FunkyGoose-19",
+          "name": "Funky Goose 19",
+          "emoji": "🪿",
+          "url": "https://media.zevapp.com/stickers/FunkyGoose/FunkyGoose-19.tgs",
+          "localAsset": "assets/stikers/FunkyGoose/FunkyGoose-19.tgs",
+          "isAnimated": true
+        },
+        {
+          "id": "FunkyGoose_FunkyGoose-20",
+          "name": "Funky Goose 20",
+          "emoji": "🪿",
+          "url": "https://media.zevapp.com/stickers/FunkyGoose/FunkyGoose-20.tgs",
+          "localAsset": "assets/stikers/FunkyGoose/FunkyGoose-20.tgs",
+          "isAnimated": true
+        },
+        {
+          "id": "FunkyGoose_FunkyGoose-21",
+          "name": "Funky Goose 21",
+          "emoji": "🪿",
+          "url": "https://media.zevapp.com/stickers/FunkyGoose/FunkyGoose-21.tgs",
+          "localAsset": "assets/stikers/FunkyGoose/FunkyGoose-21.tgs",
+          "isAnimated": true
+        },
+        {
+          "id": "FunkyGoose_FunkyGoose-22",
+          "name": "Funky Goose 22",
+          "emoji": "🪿",
+          "url": "https://media.zevapp.com/stickers/FunkyGoose/FunkyGoose-22.tgs",
+          "localAsset": "assets/stikers/FunkyGoose/FunkyGoose-22.tgs",
+          "isAnimated": true
+        },
+        {
+          "id": "FunkyGoose_FunkyGoose-23",
+          "name": "Funky Goose 23",
+          "emoji": "🪿",
+          "url": "https://media.zevapp.com/stickers/FunkyGoose/FunkyGoose-23.tgs",
+          "localAsset": "assets/stikers/FunkyGoose/FunkyGoose-23.tgs",
+          "isAnimated": true
+        },
+        {
+          "id": "FunkyGoose_FunkyGoose-24",
+          "name": "Funky Goose 24",
+          "emoji": "🪿",
+          "url": "https://media.zevapp.com/stickers/FunkyGoose/FunkyGoose-24.tgs",
+          "localAsset": "assets/stikers/FunkyGoose/FunkyGoose-24.tgs",
+          "isAnimated": true
+        },
+        {
+          "id": "FunkyGoose_FunkyGoose-25",
+          "name": "Funky Goose 25",
+          "emoji": "🪿",
+          "url": "https://media.zevapp.com/stickers/FunkyGoose/FunkyGoose-25.tgs",
+          "localAsset": "assets/stikers/FunkyGoose/FunkyGoose-25.tgs",
+          "isAnimated": true
+        },
+        {
+          "id": "FunkyGoose_FunkyGoose-26",
+          "name": "Funky Goose 26",
+          "emoji": "🪿",
+          "url": "https://media.zevapp.com/stickers/FunkyGoose/FunkyGoose-26.tgs",
+          "localAsset": "assets/stikers/FunkyGoose/FunkyGoose-26.tgs",
+          "isAnimated": true
+        },
+        {
+          "id": "FunkyGoose_FunkyGoose-27",
+          "name": "Funky Goose 27",
+          "emoji": "🪿",
+          "url": "https://media.zevapp.com/stickers/FunkyGoose/FunkyGoose-27.tgs",
+          "localAsset": "assets/stikers/FunkyGoose/FunkyGoose-27.tgs",
+          "isAnimated": true
+        },
+        {
+          "id": "FunkyGoose_FunkyGoose-28",
+          "name": "Funky Goose 28",
+          "emoji": "🪿",
+          "url": "https://media.zevapp.com/stickers/FunkyGoose/FunkyGoose-28.tgs",
+          "localAsset": "assets/stikers/FunkyGoose/FunkyGoose-28.tgs",
+          "isAnimated": true
+        },
+        {
+          "id": "FunkyGoose_FunkyGoose-29",
+          "name": "Funky Goose 29",
+          "emoji": "🪿",
+          "url": "https://media.zevapp.com/stickers/FunkyGoose/FunkyGoose-29.tgs",
+          "localAsset": "assets/stikers/FunkyGoose/FunkyGoose-29.tgs",
+          "isAnimated": true
+        },
+        {
+          "id": "FunkyGoose_FunkyGoose-30",
+          "name": "Funky Goose 30",
+          "emoji": "🪿",
+          "url": "https://media.zevapp.com/stickers/FunkyGoose/FunkyGoose-30.tgs",
+          "localAsset": "assets/stikers/FunkyGoose/FunkyGoose-30.tgs",
+          "isAnimated": true
+        },
+        {
+          "id": "FunkyGoose_FunkyGoose-31",
+          "name": "Funky Goose 31",
+          "emoji": "🪿",
+          "url": "https://media.zevapp.com/stickers/FunkyGoose/FunkyGoose-31.tgs",
+          "localAsset": "assets/stikers/FunkyGoose/FunkyGoose-31.tgs",
+          "isAnimated": true
+        },
+        {
+          "id": "FunkyGoose_FunkyGoose-32",
+          "name": "Funky Goose 32",
+          "emoji": "🪿",
+          "url": "https://media.zevapp.com/stickers/FunkyGoose/FunkyGoose-32.tgs",
+          "localAsset": "assets/stikers/FunkyGoose/FunkyGoose-32.tgs",
+          "isAnimated": true
+        },
+        {
+          "id": "FunkyGoose_FunkyGoose-33",
+          "name": "Funky Goose 33",
+          "emoji": "🪿",
+          "url": "https://media.zevapp.com/stickers/FunkyGoose/FunkyGoose-33.tgs",
+          "localAsset": "assets/stikers/FunkyGoose/FunkyGoose-33.tgs",
+          "isAnimated": true
+        },
+        {
+          "id": "FunkyGoose_FunkyGoose-34",
+          "name": "Funky Goose 34",
+          "emoji": "🪿",
+          "url": "https://media.zevapp.com/stickers/FunkyGoose/FunkyGoose-34.tgs",
+          "localAsset": "assets/stikers/FunkyGoose/FunkyGoose-34.tgs",
+          "isAnimated": true
+        },
+        {
+          "id": "FunkyGoose_FunkyGoose-35",
+          "name": "Funky Goose 35",
+          "emoji": "🪿",
+          "url": "https://media.zevapp.com/stickers/FunkyGoose/FunkyGoose-35.tgs",
+          "localAsset": "assets/stikers/FunkyGoose/FunkyGoose-35.tgs",
+          "isAnimated": true
+        },
+        {
+          "id": "FunkyGoose_FunkyGoose-36",
+          "name": "Funky Goose 36",
+          "emoji": "🪿",
+          "url": "https://media.zevapp.com/stickers/FunkyGoose/FunkyGoose-36.tgs",
+          "localAsset": "assets/stikers/FunkyGoose/FunkyGoose-36.tgs",
+          "isAnimated": true
+        },
+        {
+          "id": "FunkyGoose_FunkyGoose-37",
+          "name": "Funky Goose 37",
+          "emoji": "🪿",
+          "url": "https://media.zevapp.com/stickers/FunkyGoose/FunkyGoose-37.tgs",
+          "localAsset": "assets/stikers/FunkyGoose/FunkyGoose-37.tgs",
+          "isAnimated": true
+        },
+        {
+          "id": "FunkyGoose_FunkyGoose-38",
+          "name": "Funky Goose 38",
+          "emoji": "🪿",
+          "url": "https://media.zevapp.com/stickers/FunkyGoose/FunkyGoose-38.tgs",
+          "localAsset": "assets/stikers/FunkyGoose/FunkyGoose-38.tgs",
+          "isAnimated": true
+        },
+        {
+          "id": "FunkyGoose_FunkyGoose-39",
+          "name": "Funky Goose 39",
+          "emoji": "🪿",
+          "url": "https://media.zevapp.com/stickers/FunkyGoose/FunkyGoose-39.tgs",
+          "localAsset": "assets/stikers/FunkyGoose/FunkyGoose-39.tgs",
+          "isAnimated": true
+        },
+        {
+          "id": "FunkyGoose_FunkyGoose-40",
+          "name": "Funky Goose 40",
+          "emoji": "🪿",
+          "url": "https://media.zevapp.com/stickers/FunkyGoose/FunkyGoose-40.tgs",
+          "localAsset": "assets/stikers/FunkyGoose/FunkyGoose-40.tgs",
+          "isAnimated": true
+        },
+        {
+          "id": "FunkyGoose_FunkyGoose-41",
+          "name": "Funky Goose 41",
+          "emoji": "🪿",
+          "url": "https://media.zevapp.com/stickers/FunkyGoose/FunkyGoose-41.tgs",
+          "localAsset": "assets/stikers/FunkyGoose/FunkyGoose-41.tgs",
+          "isAnimated": true
+        }
+      ]
+    },
+    {
+      "id": "HotCherry",
+      "title": "Hot Cherry",
+      "iconEmoji": "🍒",
+      "isAnimated": true,
+      "stickersCount": 34,
+      "stickers": [
+        {
+          "id": "HotCherry_HotCherry-01",
+          "name": "Hot Cherry 01",
+          "emoji": "🍒",
+          "url": "https://media.zevapp.com/stickers/HotCherry/HotCherry-01.tgs",
+          "localAsset": "assets/stikers/HotCherry/HotCherry-01.tgs",
+          "isAnimated": true
+        },
+        {
+          "id": "HotCherry_HotCherry-02",
+          "name": "Hot Cherry 02",
+          "emoji": "🍒",
+          "url": "https://media.zevapp.com/stickers/HotCherry/HotCherry-02.tgs",
+          "localAsset": "assets/stikers/HotCherry/HotCherry-02.tgs",
+          "isAnimated": true
+        },
+        {
+          "id": "HotCherry_HotCherry-03",
+          "name": "Hot Cherry 03",
+          "emoji": "🍒",
+          "url": "https://media.zevapp.com/stickers/HotCherry/HotCherry-03.tgs",
+          "localAsset": "assets/stikers/HotCherry/HotCherry-03.tgs",
+          "isAnimated": true
+        },
+        {
+          "id": "HotCherry_HotCherry-04",
+          "name": "Hot Cherry 04",
+          "emoji": "🍒",
+          "url": "https://media.zevapp.com/stickers/HotCherry/HotCherry-04.tgs",
+          "localAsset": "assets/stikers/HotCherry/HotCherry-04.tgs",
+          "isAnimated": true
+        },
+        {
+          "id": "HotCherry_HotCherry-05",
+          "name": "Hot Cherry 05",
+          "emoji": "🍒",
+          "url": "https://media.zevapp.com/stickers/HotCherry/HotCherry-05.tgs",
+          "localAsset": "assets/stikers/HotCherry/HotCherry-05.tgs",
+          "isAnimated": true
+        },
+        {
+          "id": "HotCherry_HotCherry-06",
+          "name": "Hot Cherry 06",
+          "emoji": "🍒",
+          "url": "https://media.zevapp.com/stickers/HotCherry/HotCherry-06.tgs",
+          "localAsset": "assets/stikers/HotCherry/HotCherry-06.tgs",
+          "isAnimated": true
+        },
+        {
+          "id": "HotCherry_HotCherry-07",
+          "name": "Hot Cherry 07",
+          "emoji": "🍒",
+          "url": "https://media.zevapp.com/stickers/HotCherry/HotCherry-07.tgs",
+          "localAsset": "assets/stikers/HotCherry/HotCherry-07.tgs",
+          "isAnimated": true
+        },
+        {
+          "id": "HotCherry_HotCherry-08",
+          "name": "Hot Cherry 08",
+          "emoji": "🍒",
+          "url": "https://media.zevapp.com/stickers/HotCherry/HotCherry-08.tgs",
+          "localAsset": "assets/stikers/HotCherry/HotCherry-08.tgs",
+          "isAnimated": true
+        },
+        {
+          "id": "HotCherry_HotCherry-09",
+          "name": "Hot Cherry 09",
+          "emoji": "🍒",
+          "url": "https://media.zevapp.com/stickers/HotCherry/HotCherry-09.tgs",
+          "localAsset": "assets/stikers/HotCherry/HotCherry-09.tgs",
+          "isAnimated": true
+        },
+        {
+          "id": "HotCherry_HotCherry-10",
+          "name": "Hot Cherry 10",
+          "emoji": "🍒",
+          "url": "https://media.zevapp.com/stickers/HotCherry/HotCherry-10.tgs",
+          "localAsset": "assets/stikers/HotCherry/HotCherry-10.tgs",
+          "isAnimated": true
+        },
+        {
+          "id": "HotCherry_HotCherry-11",
+          "name": "Hot Cherry 11",
+          "emoji": "🍒",
+          "url": "https://media.zevapp.com/stickers/HotCherry/HotCherry-11.tgs",
+          "localAsset": "assets/stikers/HotCherry/HotCherry-11.tgs",
+          "isAnimated": true
+        },
+        {
+          "id": "HotCherry_HotCherry-12",
+          "name": "Hot Cherry 12",
+          "emoji": "🍒",
+          "url": "https://media.zevapp.com/stickers/HotCherry/HotCherry-12.tgs",
+          "localAsset": "assets/stikers/HotCherry/HotCherry-12.tgs",
+          "isAnimated": true
+        },
+        {
+          "id": "HotCherry_HotCherry-13",
+          "name": "Hot Cherry 13",
+          "emoji": "🍒",
+          "url": "https://media.zevapp.com/stickers/HotCherry/HotCherry-13.tgs",
+          "localAsset": "assets/stikers/HotCherry/HotCherry-13.tgs",
+          "isAnimated": true
+        },
+        {
+          "id": "HotCherry_HotCherry-14",
+          "name": "Hot Cherry 14",
+          "emoji": "🍒",
+          "url": "https://media.zevapp.com/stickers/HotCherry/HotCherry-14.tgs",
+          "localAsset": "assets/stikers/HotCherry/HotCherry-14.tgs",
+          "isAnimated": true
+        },
+        {
+          "id": "HotCherry_HotCherry-15",
+          "name": "Hot Cherry 15",
+          "emoji": "🍒",
+          "url": "https://media.zevapp.com/stickers/HotCherry/HotCherry-15.tgs",
+          "localAsset": "assets/stikers/HotCherry/HotCherry-15.tgs",
+          "isAnimated": true
+        },
+        {
+          "id": "HotCherry_HotCherry-16",
+          "name": "Hot Cherry 16",
+          "emoji": "🍒",
+          "url": "https://media.zevapp.com/stickers/HotCherry/HotCherry-16.tgs",
+          "localAsset": "assets/stikers/HotCherry/HotCherry-16.tgs",
+          "isAnimated": true
+        },
+        {
+          "id": "HotCherry_HotCherry-17",
+          "name": "Hot Cherry 17",
+          "emoji": "🍒",
+          "url": "https://media.zevapp.com/stickers/HotCherry/HotCherry-17.tgs",
+          "localAsset": "assets/stikers/HotCherry/HotCherry-17.tgs",
+          "isAnimated": true
+        },
+        {
+          "id": "HotCherry_HotCherry-18",
+          "name": "Hot Cherry 18",
+          "emoji": "🍒",
+          "url": "https://media.zevapp.com/stickers/HotCherry/HotCherry-18.tgs",
+          "localAsset": "assets/stikers/HotCherry/HotCherry-18.tgs",
+          "isAnimated": true
+        },
+        {
+          "id": "HotCherry_HotCherry-19",
+          "name": "Hot Cherry 19",
+          "emoji": "🍒",
+          "url": "https://media.zevapp.com/stickers/HotCherry/HotCherry-19.tgs",
+          "localAsset": "assets/stikers/HotCherry/HotCherry-19.tgs",
+          "isAnimated": true
+        },
+        {
+          "id": "HotCherry_HotCherry-20",
+          "name": "Hot Cherry 20",
+          "emoji": "🍒",
+          "url": "https://media.zevapp.com/stickers/HotCherry/HotCherry-20.tgs",
+          "localAsset": "assets/stikers/HotCherry/HotCherry-20.tgs",
+          "isAnimated": true
+        },
+        {
+          "id": "HotCherry_HotCherry-21",
+          "name": "Hot Cherry 21",
+          "emoji": "🍒",
+          "url": "https://media.zevapp.com/stickers/HotCherry/HotCherry-21.tgs",
+          "localAsset": "assets/stikers/HotCherry/HotCherry-21.tgs",
+          "isAnimated": true
+        },
+        {
+          "id": "HotCherry_HotCherry-22",
+          "name": "Hot Cherry 22",
+          "emoji": "🍒",
+          "url": "https://media.zevapp.com/stickers/HotCherry/HotCherry-22.tgs",
+          "localAsset": "assets/stikers/HotCherry/HotCherry-22.tgs",
+          "isAnimated": true
+        },
+        {
+          "id": "HotCherry_HotCherry-23",
+          "name": "Hot Cherry 23",
+          "emoji": "🍒",
+          "url": "https://media.zevapp.com/stickers/HotCherry/HotCherry-23.tgs",
+          "localAsset": "assets/stikers/HotCherry/HotCherry-23.tgs",
+          "isAnimated": true
+        },
+        {
+          "id": "HotCherry_HotCherry-24",
+          "name": "Hot Cherry 24",
+          "emoji": "🍒",
+          "url": "https://media.zevapp.com/stickers/HotCherry/HotCherry-24.tgs",
+          "localAsset": "assets/stikers/HotCherry/HotCherry-24.tgs",
+          "isAnimated": true
+        },
+        {
+          "id": "HotCherry_HotCherry-25",
+          "name": "Hot Cherry 25",
+          "emoji": "🍒",
+          "url": "https://media.zevapp.com/stickers/HotCherry/HotCherry-25.tgs",
+          "localAsset": "assets/stikers/HotCherry/HotCherry-25.tgs",
+          "isAnimated": true
+        },
+        {
+          "id": "HotCherry_HotCherry-26",
+          "name": "Hot Cherry 26",
+          "emoji": "🍒",
+          "url": "https://media.zevapp.com/stickers/HotCherry/HotCherry-26.tgs",
+          "localAsset": "assets/stikers/HotCherry/HotCherry-26.tgs",
+          "isAnimated": true
+        },
+        {
+          "id": "HotCherry_HotCherry-27",
+          "name": "Hot Cherry 27",
+          "emoji": "🍒",
+          "url": "https://media.zevapp.com/stickers/HotCherry/HotCherry-27.tgs",
+          "localAsset": "assets/stikers/HotCherry/HotCherry-27.tgs",
+          "isAnimated": true
+        },
+        {
+          "id": "HotCherry_HotCherry-28",
+          "name": "Hot Cherry 28",
+          "emoji": "🍒",
+          "url": "https://media.zevapp.com/stickers/HotCherry/HotCherry-28.tgs",
+          "localAsset": "assets/stikers/HotCherry/HotCherry-28.tgs",
+          "isAnimated": true
+        },
+        {
+          "id": "HotCherry_HotCherry-29",
+          "name": "Hot Cherry 29",
+          "emoji": "🍒",
+          "url": "https://media.zevapp.com/stickers/HotCherry/HotCherry-29.tgs",
+          "localAsset": "assets/stikers/HotCherry/HotCherry-29.tgs",
+          "isAnimated": true
+        },
+        {
+          "id": "HotCherry_HotCherry-30",
+          "name": "Hot Cherry 30",
+          "emoji": "🍒",
+          "url": "https://media.zevapp.com/stickers/HotCherry/HotCherry-30.tgs",
+          "localAsset": "assets/stikers/HotCherry/HotCherry-30.tgs",
+          "isAnimated": true
+        },
+        {
+          "id": "HotCherry_HotCherry-31",
+          "name": "Hot Cherry 31",
+          "emoji": "🍒",
+          "url": "https://media.zevapp.com/stickers/HotCherry/HotCherry-31.tgs",
+          "localAsset": "assets/stikers/HotCherry/HotCherry-31.tgs",
+          "isAnimated": true
+        },
+        {
+          "id": "HotCherry_HotCherry-32",
+          "name": "Hot Cherry 32",
+          "emoji": "🍒",
+          "url": "https://media.zevapp.com/stickers/HotCherry/HotCherry-32.tgs",
+          "localAsset": "assets/stikers/HotCherry/HotCherry-32.tgs",
+          "isAnimated": true
+        },
+        {
+          "id": "HotCherry_HotCherry-33",
+          "name": "Hot Cherry 33",
+          "emoji": "🍒",
+          "url": "https://media.zevapp.com/stickers/HotCherry/HotCherry-33.tgs",
+          "localAsset": "assets/stikers/HotCherry/HotCherry-33.tgs",
+          "isAnimated": true
+        },
+        {
+          "id": "HotCherry_HotCherry-34",
+          "name": "Hot Cherry 34",
+          "emoji": "🍒",
+          "url": "https://media.zevapp.com/stickers/HotCherry/HotCherry-34.tgs",
+          "localAsset": "assets/stikers/HotCherry/HotCherry-34.tgs",
+          "isAnimated": true
+        }
+      ]
+    },
+    {
+      "id": "SweetyStrawberry",
+      "title": "Sweety Strawberry",
+      "iconEmoji": "🍓",
+      "isAnimated": true,
+      "stickersCount": 30,
+      "stickers": [
+        {
+          "id": "SweetyStrawberry_SweetyStrawberry-01",
+          "name": "Sweety Strawberry 01",
+          "emoji": "🍓",
+          "url": "https://media.zevapp.com/stickers/SweetyStrawberry/SweetyStrawberry-01.tgs",
+          "localAsset": "assets/stikers/SweetyStrawberry/SweetyStrawberry-01.tgs",
+          "isAnimated": true
+        },
+        {
+          "id": "SweetyStrawberry_SweetyStrawberry-02",
+          "name": "Sweety Strawberry 02",
+          "emoji": "🍓",
+          "url": "https://media.zevapp.com/stickers/SweetyStrawberry/SweetyStrawberry-02.tgs",
+          "localAsset": "assets/stikers/SweetyStrawberry/SweetyStrawberry-02.tgs",
+          "isAnimated": true
+        },
+        {
+          "id": "SweetyStrawberry_SweetyStrawberry-03",
+          "name": "Sweety Strawberry 03",
+          "emoji": "🍓",
+          "url": "https://media.zevapp.com/stickers/SweetyStrawberry/SweetyStrawberry-03.tgs",
+          "localAsset": "assets/stikers/SweetyStrawberry/SweetyStrawberry-03.tgs",
+          "isAnimated": true
+        },
+        {
+          "id": "SweetyStrawberry_SweetyStrawberry-04",
+          "name": "Sweety Strawberry 04",
+          "emoji": "🍓",
+          "url": "https://media.zevapp.com/stickers/SweetyStrawberry/SweetyStrawberry-04.tgs",
+          "localAsset": "assets/stikers/SweetyStrawberry/SweetyStrawberry-04.tgs",
+          "isAnimated": true
+        },
+        {
+          "id": "SweetyStrawberry_SweetyStrawberry-05",
+          "name": "Sweety Strawberry 05",
+          "emoji": "🍓",
+          "url": "https://media.zevapp.com/stickers/SweetyStrawberry/SweetyStrawberry-05.tgs",
+          "localAsset": "assets/stikers/SweetyStrawberry/SweetyStrawberry-05.tgs",
+          "isAnimated": true
+        },
+        {
+          "id": "SweetyStrawberry_SweetyStrawberry-06",
+          "name": "Sweety Strawberry 06",
+          "emoji": "🍓",
+          "url": "https://media.zevapp.com/stickers/SweetyStrawberry/SweetyStrawberry-06.tgs",
+          "localAsset": "assets/stikers/SweetyStrawberry/SweetyStrawberry-06.tgs",
+          "isAnimated": true
+        },
+        {
+          "id": "SweetyStrawberry_SweetyStrawberry-07",
+          "name": "Sweety Strawberry 07",
+          "emoji": "🍓",
+          "url": "https://media.zevapp.com/stickers/SweetyStrawberry/SweetyStrawberry-07.tgs",
+          "localAsset": "assets/stikers/SweetyStrawberry/SweetyStrawberry-07.tgs",
+          "isAnimated": true
+        },
+        {
+          "id": "SweetyStrawberry_SweetyStrawberry-08",
+          "name": "Sweety Strawberry 08",
+          "emoji": "🍓",
+          "url": "https://media.zevapp.com/stickers/SweetyStrawberry/SweetyStrawberry-08.tgs",
+          "localAsset": "assets/stikers/SweetyStrawberry/SweetyStrawberry-08.tgs",
+          "isAnimated": true
+        },
+        {
+          "id": "SweetyStrawberry_SweetyStrawberry-09",
+          "name": "Sweety Strawberry 09",
+          "emoji": "🍓",
+          "url": "https://media.zevapp.com/stickers/SweetyStrawberry/SweetyStrawberry-09.tgs",
+          "localAsset": "assets/stikers/SweetyStrawberry/SweetyStrawberry-09.tgs",
+          "isAnimated": true
+        },
+        {
+          "id": "SweetyStrawberry_SweetyStrawberry-10",
+          "name": "Sweety Strawberry 10",
+          "emoji": "🍓",
+          "url": "https://media.zevapp.com/stickers/SweetyStrawberry/SweetyStrawberry-10.tgs",
+          "localAsset": "assets/stikers/SweetyStrawberry/SweetyStrawberry-10.tgs",
+          "isAnimated": true
+        },
+        {
+          "id": "SweetyStrawberry_SweetyStrawberry-11",
+          "name": "Sweety Strawberry 11",
+          "emoji": "🍓",
+          "url": "https://media.zevapp.com/stickers/SweetyStrawberry/SweetyStrawberry-11.tgs",
+          "localAsset": "assets/stikers/SweetyStrawberry/SweetyStrawberry-11.tgs",
+          "isAnimated": true
+        },
+        {
+          "id": "SweetyStrawberry_SweetyStrawberry-12",
+          "name": "Sweety Strawberry 12",
+          "emoji": "🍓",
+          "url": "https://media.zevapp.com/stickers/SweetyStrawberry/SweetyStrawberry-12.tgs",
+          "localAsset": "assets/stikers/SweetyStrawberry/SweetyStrawberry-12.tgs",
+          "isAnimated": true
+        },
+        {
+          "id": "SweetyStrawberry_SweetyStrawberry-13",
+          "name": "Sweety Strawberry 13",
+          "emoji": "🍓",
+          "url": "https://media.zevapp.com/stickers/SweetyStrawberry/SweetyStrawberry-13.tgs",
+          "localAsset": "assets/stikers/SweetyStrawberry/SweetyStrawberry-13.tgs",
+          "isAnimated": true
+        },
+        {
+          "id": "SweetyStrawberry_SweetyStrawberry-14",
+          "name": "Sweety Strawberry 14",
+          "emoji": "🍓",
+          "url": "https://media.zevapp.com/stickers/SweetyStrawberry/SweetyStrawberry-14.tgs",
+          "localAsset": "assets/stikers/SweetyStrawberry/SweetyStrawberry-14.tgs",
+          "isAnimated": true
+        },
+        {
+          "id": "SweetyStrawberry_SweetyStrawberry-15",
+          "name": "Sweety Strawberry 15",
+          "emoji": "🍓",
+          "url": "https://media.zevapp.com/stickers/SweetyStrawberry/SweetyStrawberry-15.tgs",
+          "localAsset": "assets/stikers/SweetyStrawberry/SweetyStrawberry-15.tgs",
+          "isAnimated": true
+        },
+        {
+          "id": "SweetyStrawberry_SweetyStrawberry-16",
+          "name": "Sweety Strawberry 16",
+          "emoji": "🍓",
+          "url": "https://media.zevapp.com/stickers/SweetyStrawberry/SweetyStrawberry-16.tgs",
+          "localAsset": "assets/stikers/SweetyStrawberry/SweetyStrawberry-16.tgs",
+          "isAnimated": true
+        },
+        {
+          "id": "SweetyStrawberry_SweetyStrawberry-17",
+          "name": "Sweety Strawberry 17",
+          "emoji": "🍓",
+          "url": "https://media.zevapp.com/stickers/SweetyStrawberry/SweetyStrawberry-17.tgs",
+          "localAsset": "assets/stikers/SweetyStrawberry/SweetyStrawberry-17.tgs",
+          "isAnimated": true
+        },
+        {
+          "id": "SweetyStrawberry_SweetyStrawberry-18",
+          "name": "Sweety Strawberry 18",
+          "emoji": "🍓",
+          "url": "https://media.zevapp.com/stickers/SweetyStrawberry/SweetyStrawberry-18.tgs",
+          "localAsset": "assets/stikers/SweetyStrawberry/SweetyStrawberry-18.tgs",
+          "isAnimated": true
+        },
+        {
+          "id": "SweetyStrawberry_SweetyStrawberry-19",
+          "name": "Sweety Strawberry 19",
+          "emoji": "🍓",
+          "url": "https://media.zevapp.com/stickers/SweetyStrawberry/SweetyStrawberry-19.tgs",
+          "localAsset": "assets/stikers/SweetyStrawberry/SweetyStrawberry-19.tgs",
+          "isAnimated": true
+        },
+        {
+          "id": "SweetyStrawberry_SweetyStrawberry-20",
+          "name": "Sweety Strawberry 20",
+          "emoji": "🍓",
+          "url": "https://media.zevapp.com/stickers/SweetyStrawberry/SweetyStrawberry-20.tgs",
+          "localAsset": "assets/stikers/SweetyStrawberry/SweetyStrawberry-20.tgs",
+          "isAnimated": true
+        },
+        {
+          "id": "SweetyStrawberry_SweetyStrawberry-21",
+          "name": "Sweety Strawberry 21",
+          "emoji": "🍓",
+          "url": "https://media.zevapp.com/stickers/SweetyStrawberry/SweetyStrawberry-21.tgs",
+          "localAsset": "assets/stikers/SweetyStrawberry/SweetyStrawberry-21.tgs",
+          "isAnimated": true
+        },
+        {
+          "id": "SweetyStrawberry_SweetyStrawberry-22",
+          "name": "Sweety Strawberry 22",
+          "emoji": "🍓",
+          "url": "https://media.zevapp.com/stickers/SweetyStrawberry/SweetyStrawberry-22.tgs",
+          "localAsset": "assets/stikers/SweetyStrawberry/SweetyStrawberry-22.tgs",
+          "isAnimated": true
+        },
+        {
+          "id": "SweetyStrawberry_SweetyStrawberry-23",
+          "name": "Sweety Strawberry 23",
+          "emoji": "🍓",
+          "url": "https://media.zevapp.com/stickers/SweetyStrawberry/SweetyStrawberry-23.tgs",
+          "localAsset": "assets/stikers/SweetyStrawberry/SweetyStrawberry-23.tgs",
+          "isAnimated": true
+        },
+        {
+          "id": "SweetyStrawberry_SweetyStrawberry-24",
+          "name": "Sweety Strawberry 24",
+          "emoji": "🍓",
+          "url": "https://media.zevapp.com/stickers/SweetyStrawberry/SweetyStrawberry-24.tgs",
+          "localAsset": "assets/stikers/SweetyStrawberry/SweetyStrawberry-24.tgs",
+          "isAnimated": true
+        },
+        {
+          "id": "SweetyStrawberry_SweetyStrawberry-25",
+          "name": "Sweety Strawberry 25",
+          "emoji": "🍓",
+          "url": "https://media.zevapp.com/stickers/SweetyStrawberry/SweetyStrawberry-25.tgs",
+          "localAsset": "assets/stikers/SweetyStrawberry/SweetyStrawberry-25.tgs",
+          "isAnimated": true
+        },
+        {
+          "id": "SweetyStrawberry_SweetyStrawberry-26",
+          "name": "Sweety Strawberry 26",
+          "emoji": "🍓",
+          "url": "https://media.zevapp.com/stickers/SweetyStrawberry/SweetyStrawberry-26.tgs",
+          "localAsset": "assets/stikers/SweetyStrawberry/SweetyStrawberry-26.tgs",
+          "isAnimated": true
+        },
+        {
+          "id": "SweetyStrawberry_SweetyStrawberry-27",
+          "name": "Sweety Strawberry 27",
+          "emoji": "🍓",
+          "url": "https://media.zevapp.com/stickers/SweetyStrawberry/SweetyStrawberry-27.tgs",
+          "localAsset": "assets/stikers/SweetyStrawberry/SweetyStrawberry-27.tgs",
+          "isAnimated": true
+        },
+        {
+          "id": "SweetyStrawberry_SweetyStrawberry-28",
+          "name": "Sweety Strawberry 28",
+          "emoji": "🍓",
+          "url": "https://media.zevapp.com/stickers/SweetyStrawberry/SweetyStrawberry-28.tgs",
+          "localAsset": "assets/stikers/SweetyStrawberry/SweetyStrawberry-28.tgs",
+          "isAnimated": true
+        },
+        {
+          "id": "SweetyStrawberry_SweetyStrawberry-29",
+          "name": "Sweety Strawberry 29",
+          "emoji": "🍓",
+          "url": "https://media.zevapp.com/stickers/SweetyStrawberry/SweetyStrawberry-29.tgs",
+          "localAsset": "assets/stikers/SweetyStrawberry/SweetyStrawberry-29.tgs",
+          "isAnimated": true
+        },
+        {
+          "id": "SweetyStrawberry_SweetyStrawberry-30",
+          "name": "Sweety Strawberry 30",
+          "emoji": "🍓",
+          "url": "https://media.zevapp.com/stickers/SweetyStrawberry/SweetyStrawberry-30.tgs",
+          "localAsset": "assets/stikers/SweetyStrawberry/SweetyStrawberry-30.tgs",
+          "isAnimated": true
+        }
+      ]
+    }
+  ]
+}
