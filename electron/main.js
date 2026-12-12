@@ -102,11 +102,21 @@ function startEmbeddedServer(buildDir, callback, host = '127.0.0.1', listenPort 
     });
   });
 
-  server.listen(listenPort, host, () => {
-    serverPort = server.address().port;
-    console.log(`[ZEV Web] Server listening on http://${host}:${serverPort}`);
-    if (callback) callback(serverPort);
-  });
+  if (typeof listenPort === 'string' && isNaN(Number(listenPort))) {
+    // Unix Domain Socket mode (used by LiteSpeed / CloudLinux Passenger on Hostinger)
+    server.listen(listenPort, () => {
+      console.log(`[ZEV Web] Server listening on socket: ${listenPort}`);
+      if (callback) callback(listenPort);
+    });
+  } else {
+    const portNumber = parseInt(listenPort, 10) || 0;
+    server.listen(portNumber, host, () => {
+      const addr = server.address();
+      serverPort = (typeof addr === 'object' && addr) ? addr.port : portNumber;
+      console.log(`[ZEV Web] Server listening on http://${host}:${serverPort}`);
+      if (callback) callback(serverPort);
+    });
+  }
 
   server.on('error', (err) => {
     console.error('[ZEV Web] Server error:', err);
@@ -190,7 +200,7 @@ if (isElectron) {
   });
 } else {
   // Headless Web Server mode for Hostinger / Cloud deployments
-  const port = parseInt(process.env.PORT, 10) || 3000;
+  const listenTarget = process.env.PORT || 3000;
   let buildDir = path.join(__dirname, '../public');
   if (!fs.existsSync(buildDir)) {
     buildDir = path.join(__dirname, '../build/web');
@@ -199,10 +209,10 @@ if (isElectron) {
   console.log('[ZEV Web] Running in standalone web server mode.');
   startEmbeddedServer(
     buildDir,
-    (assignedPort) => {
-      console.log(`[ZEV Web] Headless server ready on port ${assignedPort}`);
+    (assignedTarget) => {
+      console.log(`[ZEV Web] Headless server ready on ${assignedTarget}`);
     },
     '0.0.0.0',
-    port
+    listenTarget
   );
 }
