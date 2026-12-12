@@ -552,15 +552,19 @@ class _ChatDetailsScreenState extends State<ChatDetailsScreen> {
     );
   }
 
-  void _openWallpaperPicker() {
+  void _openThemePicker({int initialTab = 0}) {
     ChatWallpaperSheet.show(
       context,
       conversationId: widget.conversationId,
+      peerId: widget.peerId,
+      initialTabIndex: initialTab,
       onWallpaperSelected: (wp) {
         if (mounted) setState(() => _wallpaperUrl = wp);
       },
     );
   }
+
+  void _openWallpaperPicker() => _openThemePicker(initialTab: 1);
 
   void _openScheduledMessages() {
     ZevScheduledMessagesSheet.show(
@@ -928,9 +932,9 @@ class _ChatDetailsScreenState extends State<ChatDetailsScreen> {
                   ),
                   _buildQuickActionBtn(
                     context,
-                    icon: Icons.wallpaper_rounded,
-                    label: 'Wallpaper',
-                    onTap: _openWallpaperPicker,
+                    icon: Icons.palette_rounded,
+                    label: 'Theme',
+                    onTap: () => _openThemePicker(initialTab: 0),
                   ),
                   _buildQuickActionBtn(
                     context,
@@ -1110,6 +1114,14 @@ class _ChatDetailsScreenState extends State<ChatDetailsScreen> {
                     ),
                     _buildDivider(isDark),
                   ],
+                  _buildSettingTile(
+                    icon: Icons.palette_rounded,
+                    title: 'Chat Theme & Colors',
+                    subtitle: '21 Luxury themes & custom chat bubbles',
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () => _openThemePicker(initialTab: 0),
+                  ),
+                  _buildDivider(isDark),
                   _buildSettingTile(
                     icon: Icons.wallpaper_rounded,
                     title: 'Chat Wallpaper',

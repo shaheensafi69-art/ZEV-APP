@@ -14,11 +14,15 @@ import '../models/direct_message_model.dart';
 class GameInviteBubble extends StatelessWidget {
   final DirectMessageModel message;
   final bool isMine;
+  final String? peerName;
+  final Function(String roomUrl)? onShareRoomUrl;
 
   const GameInviteBubble({
     super.key,
     required this.message,
     required this.isMine,
+    this.peerName,
+    this.onShareRoomUrl,
   });
 
   Map<String, dynamic> _parseMetadata() {
@@ -126,7 +130,11 @@ class GameInviteBubble extends StatelessWidget {
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF6366F1),
+                    gradient: LinearGradient(
+                      colors: isMine
+                          ? [const Color(0xFF10B981), const Color(0xFF059669)]
+                          : [const Color(0xFF6366F1), const Color(0xFF8B5CF6)],
+                    ),
                     borderRadius: BorderRadius.circular(10),
                     boxShadow: [
                       BoxShadow(
@@ -135,14 +143,18 @@ class GameInviteBubble extends StatelessWidget {
                       ),
                     ],
                   ),
-                  child: const Row(
+                  child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.sports_esports_rounded, size: 13, color: Colors.white),
-                      SizedBox(width: 4),
+                      Icon(
+                        isMine ? Icons.shield_rounded : Icons.sports_esports_rounded,
+                        size: 13,
+                        color: Colors.white,
+                      ),
+                      const SizedBox(width: 4),
                       Text(
-                        'Game Invitation',
-                        style: TextStyle(
+                        isMine ? '1v1 Match (Host)' : '1v1 Challenge',
+                        style: const TextStyle(
                           color: Colors.white,
                           fontSize: 10,
                           fontWeight: FontWeight.bold,
@@ -258,7 +270,7 @@ class GameInviteBubble extends StatelessWidget {
                             Clipboard.setData(ClipboardData(text: roomCode));
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
-                                content: Text('Room code $roomCode copied!'),
+                                content: Text('Room code $roomCode copied! Paste it in the game\'s Private Room menu.'),
                                 duration: const Duration(seconds: 2),
                                 behavior: SnackBarBehavior.floating,
                               ),
@@ -277,6 +289,19 @@ class GameInviteBubble extends StatelessWidget {
                       ],
                     ),
                   ),
+                  const SizedBox(height: 6),
+                  Text(
+                    isMine
+                        ? '👑 Host: Select "Private Room" in game & use this code.'
+                        : '🎯 Guest: Select "Join Room" in game & paste this code.',
+                    style: TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w500,
+                      color: isMine
+                          ? Colors.white.withValues(alpha: 0.8)
+                          : (isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B)),
+                    ),
+                  ),
                 ],
 
                 const SizedBox(height: 12),
@@ -288,6 +313,9 @@ class GameInviteBubble extends StatelessWidget {
                   child: ElevatedButton(
                     onPressed: () {
                       HapticFeedback.mediumImpact();
+                      if (roomCode != null && roomCode.isNotEmpty) {
+                        Clipboard.setData(ClipboardData(text: roomCode));
+                      }
                       _launchGame(
                         context,
                         gameId: gameId,
@@ -310,21 +338,23 @@ class GameInviteBubble extends StatelessWidget {
                     ),
                     child: Ink(
                       decoration: BoxDecoration(
-                        gradient: const LinearGradient(
-                          colors: [Color(0xFF6366F1), Color(0xFF8B5CF6)],
+                        gradient: LinearGradient(
+                          colors: isMine
+                              ? [const Color(0xFF059669), const Color(0xFF10B981)]
+                              : [const Color(0xFF6366F1), const Color(0xFF8B5CF6)],
                         ),
                         borderRadius: BorderRadius.circular(14),
                       ),
                       child: Container(
                         alignment: Alignment.center,
-                        child: const Row(
+                        child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Icon(Icons.play_arrow_rounded, size: 20),
-                            SizedBox(width: 6),
+                            const Icon(Icons.play_arrow_rounded, size: 20),
+                            const SizedBox(width: 6),
                             Text(
-                              'Join & Play',
-                              style: TextStyle(
+                              isMine ? 'Host & Play 1v1' : 'Join 1v1 Match',
+                              style: const TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.bold,
                               ),
@@ -361,6 +391,8 @@ class GameInviteBubble extends StatelessWidget {
             game: cachedGame,
             roomCode: roomCode,
             externalRoomUrl: externalRoomUrl,
+            peerName: peerName,
+            isHost: isMine,
           ),
         ),
       );
@@ -383,6 +415,8 @@ class GameInviteBubble extends StatelessWidget {
           game: fallbackGame,
           roomCode: roomCode,
           externalRoomUrl: externalRoomUrl,
+          peerName: peerName,
+          isHost: isMine,
         ),
       ),
     );

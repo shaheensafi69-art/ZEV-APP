@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zev_app/features/chat/models/chat_theme_model.dart';
+import 'package:zev_app/features/chat/services/chat_theme_service.dart';
+import 'package:zev_app/features/games/models/game_model.dart';
 import 'package:zev_app/features/live/models/voice_stage_model.dart';
 
 void main() {
@@ -85,6 +87,51 @@ void main() {
       expect(fromJson.id, equals('room_abc'));
       expect(fromJson.isLive, isTrue);
       expect(fromJson.totalParticipants, equals(42));
+    });
+  });
+
+  group('Per-Chat Theme Resolution & Peer Fallback', () {
+    test('ChatThemeService resolves by conversationId, direct_peerId, and peerId', () {
+      final service = ChatThemeService.instance;
+      service.themesNotifier.value = {
+        'conv_101': 'theme_3',
+        'direct_user_202': 'theme_7',
+        'user_303': 'theme_12',
+      };
+
+      // Direct conversation match
+      expect(service.getTheme('conv_101').id, equals('theme_3'));
+
+      // Empty conversation match with direct_peerId fallback
+      expect(service.getTheme('', peerId: 'user_202').id, equals('theme_7'));
+
+      // Unknown conversation match with direct_peerId fallback
+      expect(service.getTheme('non_existent', peerId: 'user_202').id, equals('theme_7'));
+
+      // peerId fallback
+      expect(service.getTheme('', peerId: 'user_303').id, equals('theme_12'));
+
+      // Unknown fallback to default theme
+      expect(service.getTheme('unknown_999', peerId: 'unknown_peer').id, equals(ChatThemeModel.defaultTheme.id));
+    });
+  });
+
+  group('Game 1v1 URL Room Parameters', () {
+    test('buildInviteUrl appends roomCode query params and hash fragment', () {
+      final game = GameModel.fallback(
+        id: 'chess-123',
+        title: 'Chess Online',
+        description: 'Multiplayer chess',
+        thumbUrl: 'https://example.com/chess.png',
+        gameUrl: 'https://games.playgama.com/chess-online',
+      );
+
+      final inviteUrl = game.buildInviteUrl(roomCode: 'MATCH77');
+      expect(inviteUrl, contains('room=MATCH77'));
+      expect(inviteUrl, contains('roomCode=MATCH77'));
+      expect(inviteUrl, contains('code=MATCH77'));
+      expect(inviteUrl, contains('lobby=MATCH77'));
+      expect(inviteUrl, contains('#room=MATCH77'));
     });
   });
 }

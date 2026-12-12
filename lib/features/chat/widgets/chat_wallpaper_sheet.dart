@@ -14,18 +14,24 @@ import '../services/chat_wallpaper_service.dart';
 /// Supports 21 built-in wallpapers, gallery upload, and instant full preview.
 class ChatWallpaperSheet extends StatefulWidget {
   final String conversationId;
+  final String? peerId;
   final ValueChanged<String?>? onWallpaperSelected;
+  final int initialTabIndex;
 
   const ChatWallpaperSheet({
     super.key,
     required this.conversationId,
+    this.peerId,
     this.onWallpaperSelected,
+    this.initialTabIndex = 0,
   });
 
   static Future<void> show(
     BuildContext context, {
     required String conversationId,
+    String? peerId,
     ValueChanged<String?>? onWallpaperSelected,
+    int initialTabIndex = 0,
   }) {
     return showModalBottomSheet(
       context: context,
@@ -34,7 +40,9 @@ class ChatWallpaperSheet extends StatefulWidget {
       barrierColor: Colors.black.withValues(alpha: 0.6),
       builder: (_) => ChatWallpaperSheet(
         conversationId: conversationId,
+        peerId: peerId,
         onWallpaperSelected: onWallpaperSelected,
+        initialTabIndex: initialTabIndex,
       ),
     );
   }
@@ -50,13 +58,24 @@ class _ChatWallpaperSheetState extends State<ChatWallpaperSheet> {
   String? _activeThemeId;
   int _selectedTab = 0; // 0: Themes (21), 1: Wallpapers (21)
 
+  String get _effectiveKey => widget.conversationId.isNotEmpty
+      ? widget.conversationId
+      : (widget.peerId != null && widget.peerId!.isNotEmpty
+          ? 'direct_${widget.peerId}'
+          : '');
+
   @override
   void initState() {
     super.initState();
-    _activeWallpaper =
-        ChatWallpaperService.instance.getWallpaper(widget.conversationId);
-    _activeThemeId =
-        ChatThemeService.instance.getTheme(widget.conversationId).id;
+    _selectedTab = widget.initialTabIndex;
+    _activeWallpaper = ChatWallpaperService.instance.getWallpaper(
+      _effectiveKey,
+      peerId: widget.peerId,
+    );
+    _activeThemeId = ChatThemeService.instance.getTheme(
+      _effectiveKey,
+      peerId: widget.peerId,
+    ).id;
   }
 
   Future<void> _selectTheme(ChatThemeModel theme) async {
@@ -66,7 +85,8 @@ class _ChatWallpaperSheetState extends State<ChatWallpaperSheet> {
       _activeWallpaper = theme.wallpaperPath;
     });
     await ChatThemeService.instance.setTheme(
-      conversationId: widget.conversationId,
+      conversationId: _effectiveKey,
+      peerId: widget.peerId,
       themeId: theme.id,
       syncMatchingWallpaper: true,
     );
@@ -95,7 +115,7 @@ class _ChatWallpaperSheetState extends State<ChatWallpaperSheet> {
 
       final url = await ChatWallpaperService.instance
           .uploadAndSetCustomWallpaper(
-        conversationId: widget.conversationId,
+        conversationId: _effectiveKey,
         imageFile: File(picked.path),
       );
 
@@ -136,11 +156,12 @@ class _ChatWallpaperSheetState extends State<ChatWallpaperSheet> {
       context,
       MaterialPageRoute(
         builder: (_) => _WallpaperPreviewScreen(
-          conversationId: widget.conversationId,
+          conversationId: _effectiveKey,
           wallpaperPath: wallpaperPath,
           onApply: () async {
             await ChatWallpaperService.instance.setWallpaper(
-              conversationId: widget.conversationId,
+              conversationId: _effectiveKey,
+              peerId: widget.peerId,
               wallpaperUrl: wallpaperPath,
             );
             if (mounted) {
@@ -164,7 +185,8 @@ class _ChatWallpaperSheetState extends State<ChatWallpaperSheet> {
   Future<void> _removeWallpaper() async {
     HapticFeedback.mediumImpact();
     await ChatWallpaperService.instance.setWallpaper(
-      conversationId: widget.conversationId,
+      conversationId: _effectiveKey,
+      peerId: widget.peerId,
       wallpaperUrl: null,
     );
     if (!mounted) return;

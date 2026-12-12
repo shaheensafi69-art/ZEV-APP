@@ -26,75 +26,109 @@ class ChatWallpaperService {
   );
 
   /// Returns the current wallpaper for a given conversation (or null for default)
-  String? getWallpaper(String conversationId) {
-    if (conversationId.isEmpty) return null;
-    return wallpapersNotifier.value[conversationId];
+  String? getWallpaper(String conversationId, {String? peerId}) {
+    String? wp;
+    if (conversationId.isNotEmpty) {
+      wp = wallpapersNotifier.value[conversationId];
+    }
+    if (wp == null && peerId != null && peerId.isNotEmpty) {
+      wp = wallpapersNotifier.value['direct_$peerId'] ??
+          wallpapersNotifier.value[peerId];
+    }
+    return wp;
   }
 
   /// Loads the saved wallpaper for a conversation from local cache and Supabase
-  Future<String?> loadWallpaper(String conversationId) async {
-    if (conversationId.isEmpty) return null;
+  Future<String?> loadWallpaper(String conversationId, {String? peerId}) async {
+    final effectiveKey = conversationId.isNotEmpty
+        ? conversationId
+        : (peerId != null && peerId.isNotEmpty ? 'direct_$peerId' : '');
+    if (effectiveKey.isEmpty) return null;
 
     // 1. Check local cache first
     try {
       final prefs = await SharedPreferences.getInstance();
-      final local = prefs.getString('$_prefPrefix$conversationId');
+      var local = prefs.getString('$_prefPrefix$effectiveKey');
+      if (local == null && peerId != null && peerId.isNotEmpty) {
+        local = prefs.getString('$_prefPrefix' 'direct_$peerId');
+      }
       if (local != null) {
-        _setLocalCache(conversationId, local);
+        _setLocalCache(effectiveKey, local);
+        if (peerId != null && peerId.isNotEmpty) {
+          _setLocalCache('direct_$peerId', local);
+        }
       }
     } catch (_) {}
 
     // 2. Fetch from Supabase conversations table
-    try {
-      final res = await _supabase
-          .from('conversations')
-          .select('wallpaper_url')
-          .eq('id', conversationId)
-          .maybeSingle();
+    if (conversationId.isNotEmpty && !conversationId.startsWith('direct_')) {
+      try {
+        final res = await _supabase
+            .from('conversations')
+            .select('wallpaper_url')
+            .eq('id', conversationId)
+            .maybeSingle();
 
-      if (res != null && res['wallpaper_url'] != null) {
-        final remoteUrl = res['wallpaper_url'].toString().trim();
-        if (remoteUrl.isNotEmpty) {
-          await _saveLocally(conversationId, remoteUrl);
-          _setLocalCache(conversationId, remoteUrl);
-          return remoteUrl;
-        } else {
-          await _saveLocally(conversationId, null);
-          _setLocalCache(conversationId, null);
-          return null;
+        if (res != null && res['wallpaper_url'] != null) {
+          final remoteUrl = res['wallpaper_url'].toString().trim();
+          if (remoteUrl.isNotEmpty) {
+            await _saveLocally(conversationId, remoteUrl);
+            _setLocalCache(conversationId, remoteUrl);
+            if (peerId != null && peerId.isNotEmpty) {
+              await _saveLocally('direct_$peerId', remoteUrl);
+              _setLocalCache('direct_$peerId', remoteUrl);
+            }
+            return remoteUrl;
+          } else {
+            await _saveLocally(conversationId, null);
+            _setLocalCache(conversationId, null);
+            return null;
+          }
         }
+      } catch (_) {
+        // Table column may not exist yet or offline; fallback to local cache
       }
-    } catch (_) {
-      // Table column may not exist yet or offline; fallback to local cache
     }
 
-    return wallpapersNotifier.value[conversationId];
+    return wallpapersNotifier.value[effectiveKey] ??
+        (peerId != null ? wallpapersNotifier.value['direct_$peerId'] : null);
   }
 
   /// Sets and syncs a wallpaper for both users in the conversation
   Future<void> setWallpaper({
     required String conversationId,
+    String? peerId,
     required String? wallpaperUrl,
   }) async {
-    if (conversationId.isEmpty) return;
+    final effectiveKey = conversationId.isNotEmpty
+        ? conversationId
+        : (peerId != null && peerId.isNotEmpty ? 'direct_$peerId' : '');
+    if (effectiveKey.isEmpty) return;
 
     // 1. Update in-memory & SharedPreferences immediately
-    _setLocalCache(conversationId, wallpaperUrl);
-    await _saveLocally(conversationId, wallpaperUrl);
+    _setLocalCache(effectiveKey, wallpaperUrl);
+    await _saveLocally(effectiveKey, wallpaperUrl);
+    if (peerId != null && peerId.isNotEmpty) {
+      _setLocalCache('direct_$peerId', wallpaperUrl);
+      await _saveLocally('direct_$peerId', wallpaperUrl);
+    }
 
     // 2. Sync to Supabase conversation so partner sees it
-    try {
-      await _supabase.from('conversations').update({
-        'wallpaper_url': wallpaperUrl,
-        'updated_at': DateTime.now().toUtc().toIso8601String(),
-      }).eq('id', conversationId);
-    } catch (e) {
-      debugPrint('[ChatWallpaperService] Remote sync notice: $e');
+    if (conversationId.isNotEmpty && !conversationId.startsWith('direct_')) {
+      try {
+        await _supabase.from('conversations').update({
+          'wallpaper_url': wallpaperUrl,
+          'updated_at': DateTime.now().toUtc().toIso8601String(),
+        }).eq('id', conversationId);
+      } catch (e) {
+        debugPrint('[ChatWallpaperService] Remote sync notice: $e');
+      }
     }
 
     // 3. Broadcast real-time event to partner
     try {
-      final channel = _supabase.channel('conv_wp_$conversationId');
+      final channelId = conversationId.isNotEmpty ? conversationId : 'direct_$peerId';
+      final channel = _supabase.channel('conv_wp_$channelId');
       await channel.sendBroadcastMessage(
         event: 'wallpaper_changed',
         payload: {

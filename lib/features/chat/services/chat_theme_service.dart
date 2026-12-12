@@ -21,46 +21,68 @@ class ChatThemeService {
       ValueNotifier<Map<String, String?>>({});
 
   /// Returns the current ChatThemeModel for a conversation
-  ChatThemeModel getTheme(String conversationId) {
-    if (conversationId.isEmpty) return ChatThemeModel.defaultTheme;
-    final themeId = themesNotifier.value[conversationId];
+  ChatThemeModel getTheme(String conversationId, {String? peerId}) {
+    String? themeId;
+    if (conversationId.isNotEmpty) {
+      themeId = themesNotifier.value[conversationId];
+    }
+    if (themeId == null && peerId != null && peerId.isNotEmpty) {
+      themeId = themesNotifier.value['direct_$peerId'] ??
+          themesNotifier.value[peerId];
+    }
     return ChatThemeModel.getById(themeId);
   }
 
   /// Loads the theme for a conversation from local cache and Supabase
-  Future<ChatThemeModel> loadTheme(String conversationId) async {
-    if (conversationId.isEmpty) return ChatThemeModel.defaultTheme;
+  Future<ChatThemeModel> loadTheme(String conversationId, {String? peerId}) async {
+    final effectiveKey = conversationId.isNotEmpty
+        ? conversationId
+        : (peerId != null && peerId.isNotEmpty ? 'direct_$peerId' : '');
+    if (effectiveKey.isEmpty) return ChatThemeModel.defaultTheme;
 
     // 1. Check local storage
     try {
       final prefs = await SharedPreferences.getInstance();
-      final localThemeId = prefs.getString('$_prefPrefix$conversationId');
+      var localThemeId = prefs.getString('$_prefPrefix$effectiveKey');
+      if (localThemeId == null && peerId != null && peerId.isNotEmpty) {
+        localThemeId = prefs.getString('$_prefPrefix' 'direct_$peerId');
+      }
       if (localThemeId != null && localThemeId.isNotEmpty) {
-        _setLocalCache(conversationId, localThemeId);
+        _setLocalCache(effectiveKey, localThemeId);
+        if (peerId != null && peerId.isNotEmpty) {
+          _setLocalCache('direct_$peerId', localThemeId);
+        }
       }
     } catch (_) {}
 
-    // 2. Fetch remote from Supabase
-    try {
-      final res = await _supabase
-          .from('conversations')
-          .select('chat_theme_id')
-          .eq('id', conversationId)
-          .maybeSingle();
+    // 2. Fetch remote from Supabase (if valid conversationId)
+    if (conversationId.isNotEmpty && !conversationId.startsWith('direct_')) {
+      try {
+        final res = await _supabase
+            .from('conversations')
+            .select('chat_theme_id')
+            .eq('id', conversationId)
+            .maybeSingle();
 
-      if (res != null && res['chat_theme_id'] != null) {
-        final remoteThemeId = res['chat_theme_id'].toString().trim();
-        if (remoteThemeId.isNotEmpty) {
-          await _saveLocally(conversationId, remoteThemeId);
-          _setLocalCache(conversationId, remoteThemeId);
-          return ChatThemeModel.getById(remoteThemeId);
+        if (res != null && res['chat_theme_id'] != null) {
+          final remoteThemeId = res['chat_theme_id'].toString().trim();
+          if (remoteThemeId.isNotEmpty) {
+            await _saveLocally(conversationId, remoteThemeId);
+            _setLocalCache(conversationId, remoteThemeId);
+            if (peerId != null && peerId.isNotEmpty) {
+              await _saveLocally('direct_$peerId', remoteThemeId);
+              _setLocalCache('direct_$peerId', remoteThemeId);
+            }
+            return ChatThemeModel.getById(remoteThemeId);
+          }
         }
+      } catch (_) {
+        // Table column may not exist yet or offline; fallback to local cache
       }
-    } catch (_) {
-      // Table column may not exist yet or offline; fallback to local cache
     }
 
-    final currentId = themesNotifier.value[conversationId];
+    final currentId = themesNotifier.value[effectiveKey] ??
+        (peerId != null ? themesNotifier.value['direct_$peerId'] : null);
     return ChatThemeModel.getById(currentId);
   }
 
@@ -68,42 +90,54 @@ class ChatThemeService {
   /// and optionally sets the matching wallpaper.
   Future<void> setTheme({
     required String conversationId,
+    String? peerId,
     required String themeId,
     bool syncMatchingWallpaper = true,
   }) async {
-    if (conversationId.isEmpty) return;
+    final effectiveKey = conversationId.isNotEmpty
+        ? conversationId
+        : (peerId != null && peerId.isNotEmpty ? 'direct_$peerId' : '');
+    if (effectiveKey.isEmpty) return;
 
     final theme = ChatThemeModel.getById(themeId);
 
     // 1. Update in-memory & SharedPreferences
-    _setLocalCache(conversationId, themeId);
-    await _saveLocally(conversationId, themeId);
+    _setLocalCache(effectiveKey, themeId);
+    await _saveLocally(effectiveKey, themeId);
+    if (peerId != null && peerId.isNotEmpty) {
+      _setLocalCache('direct_$peerId', themeId);
+      await _saveLocally('direct_$peerId', themeId);
+    }
 
     // 2. Update matching wallpaper if requested
     if (syncMatchingWallpaper) {
       await ChatWallpaperService.instance.setWallpaper(
-        conversationId: conversationId,
+        conversationId: effectiveKey,
+        peerId: peerId,
         wallpaperUrl: theme.wallpaperPath,
       );
     }
 
     // 3. Sync to Supabase
-    try {
-      await _supabase.from('conversations').update({
-        'chat_theme_id': themeId,
-        'updated_at': DateTime.now().toUtc().toIso8601String(),
-      }).eq('id', conversationId);
-    } catch (e) {
-      debugPrint('[ChatThemeService] Supabase sync notice: $e');
+    if (conversationId.isNotEmpty && !conversationId.startsWith('direct_')) {
+      try {
+        await _supabase.from('conversations').update({
+          'chat_theme_id': themeId,
+          'updated_at': DateTime.now().toUtc().toIso8601String(),
+        }).eq('id', conversationId);
+      } catch (e) {
+        debugPrint('[ChatThemeService] Supabase sync notice: $e');
+      }
     }
 
     // 4. Real-time broadcast to peer
     try {
-      final channel = _supabase.channel('conv_theme_$conversationId');
+      final channelId = conversationId.isNotEmpty ? conversationId : 'direct_$peerId';
+      final channel = _supabase.channel('conv_theme_$channelId');
       await channel.sendBroadcastMessage(
         event: 'theme_changed',
         payload: {
-          'conversation_id': conversationId,
+          'conversation_id': channelId,
           'theme_id': themeId,
         },
       );

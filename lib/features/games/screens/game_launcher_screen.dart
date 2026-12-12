@@ -14,12 +14,16 @@ class GameLauncherScreen extends StatefulWidget {
   final GameModel game;
   final String? roomCode;
   final String? externalRoomUrl;
+  final String? peerName;
+  final bool isHost;
 
   const GameLauncherScreen({
     super.key,
     required this.game,
     this.roomCode,
     this.externalRoomUrl,
+    this.peerName,
+    this.isHost = false,
   });
 
   @override
@@ -31,6 +35,7 @@ class _GameLauncherScreenState extends State<GameLauncherScreen> {
   bool _isLoading = true;
   int _loadingProgress = 0;
   bool _isFullscreen = false;
+  bool _isMatchGuideExpanded = false;
 
   @override
   void initState() {
@@ -324,6 +329,7 @@ class _GameLauncherScreenState extends State<GameLauncherScreen> {
                               SnackBar(
                                 content: Text('Room Code ${widget.roomCode} copied to clipboard!'),
                                 duration: const Duration(seconds: 2),
+                                behavior: SnackBarBehavior.floating,
                               ),
                             );
                           },
@@ -331,7 +337,9 @@ class _GameLauncherScreenState extends State<GameLauncherScreen> {
                             margin: const EdgeInsets.only(right: 8),
                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                             decoration: BoxDecoration(
-                              color: const Color(0xFF8B5CF6).withValues(alpha: 0.8),
+                              gradient: const LinearGradient(
+                                colors: [Color(0xFF6366F1), Color(0xFF8B5CF6)],
+                              ),
                               borderRadius: BorderRadius.circular(12),
                             ),
                             child: Row(
@@ -340,7 +348,7 @@ class _GameLauncherScreenState extends State<GameLauncherScreen> {
                                 const Icon(Icons.copy_rounded, color: Colors.white, size: 12),
                                 const SizedBox(width: 4),
                                 Text(
-                                  widget.roomCode!,
+                                  'Room: ${widget.roomCode!}',
                                   style: const TextStyle(
                                     color: Colors.white,
                                     fontSize: 11,
@@ -355,9 +363,172 @@ class _GameLauncherScreenState extends State<GameLauncherScreen> {
                   ),
                 ),
               ),
+
+              // 4. Floating 1v1 Dedicated Match Assistant
+              if (widget.roomCode != null && widget.roomCode!.isNotEmpty)
+                Positioned(
+                  top: 12,
+                  right: 12,
+                  child: _buildMatchAssistant(),
+                ),
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildMatchAssistant() {
+    final code = widget.roomCode!;
+    final opponent = widget.peerName != null && widget.peerName!.isNotEmpty
+        ? widget.peerName!
+        : 'Opponent';
+
+    if (!_isMatchGuideExpanded) {
+      return GestureDetector(
+        onTap: () {
+          HapticFeedback.lightImpact();
+          setState(() => _isMatchGuideExpanded = true);
+        },
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          decoration: BoxDecoration(
+            color: const Color(0xFF0F172A).withValues(alpha: 0.88),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: const Color(0xFF8B5CF6).withValues(alpha: 0.6),
+              width: 1.2,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.4),
+                blurRadius: 10,
+              ),
+            ],
+          ),
+          child: const Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.help_outline_rounded, size: 14, color: Color(0xFFA78BFA)),
+              SizedBox(width: 5),
+              Text(
+                '1v1 Guide',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      width: 250,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: const Color(0xFF0F172A).withValues(alpha: 0.95),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFF8B5CF6), width: 1.2),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.6),
+            blurRadius: 16,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Row(
+                children: [
+                  const Icon(Icons.sports_esports_rounded,
+                      size: 16, color: Color(0xFF8B5CF6)),
+                  const SizedBox(width: 6),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 160),
+                    child: Text(
+                      '1v1 Match vs $opponent',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              GestureDetector(
+                onTap: () => setState(() => _isMatchGuideExpanded = false),
+                child: const Icon(Icons.close_rounded,
+                    size: 18, color: Colors.white70),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.08),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'Code: $code',
+                  style: const TextStyle(
+                    color: Color(0xFF38BDF8),
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 1.1,
+                  ),
+                ),
+                GestureDetector(
+                  onTap: () {
+                    HapticFeedback.lightImpact();
+                    Clipboard.setData(ClipboardData(text: code));
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text('Room code $code copied!'),
+                        duration: const Duration(seconds: 2),
+                        behavior: SnackBarBehavior.floating,
+                      ),
+                    );
+                  },
+                  child: const Row(
+                    children: [
+                      Icon(Icons.copy_rounded, size: 12, color: Colors.white70),
+                      SizedBox(width: 3),
+                      Text('Copy',
+                          style: TextStyle(color: Colors.white70, fontSize: 11)),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            widget.isHost
+                ? '👑 You are Host:\n1. Choose "Private Room" in game.\n2. Use code $code so $opponent joins you!'
+                : '🎯 You are Guest:\n1. Choose "Join Room" in game.\n2. Paste code $code to join $opponent!',
+            style: const TextStyle(
+              color: Color(0xFFE2E8F0),
+              fontSize: 11,
+              height: 1.35,
+            ),
+          ),
+        ],
       ),
     );
   }

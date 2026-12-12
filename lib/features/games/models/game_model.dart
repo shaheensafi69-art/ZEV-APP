@@ -177,16 +177,23 @@ class GameModel {
     return uri.replace(queryParameters: queryParams).toString();
   }
 
-  /// Builds a playable invite URL including the partner CLID and room/invite code.
+  /// Builds a playable invite URL including the partner CLID and room/invite code across standard parameters.
   String buildInviteUrl({String? roomCode}) {
     final base = launchUrl;
     if (roomCode == null || roomCode.trim().isEmpty) return base;
+    final trimmed = roomCode.trim();
     final uri = Uri.tryParse(base);
     if (uri == null) return base;
     final queryParams = Map<String, String>.from(uri.queryParameters);
-    queryParams['room'] = roomCode.trim();
-    queryParams['code'] = roomCode.trim();
-    return uri.replace(queryParameters: queryParams).toString();
+    queryParams['room'] = trimmed;
+    queryParams['roomCode'] = trimmed;
+    queryParams['code'] = trimmed;
+    queryParams['roomId'] = trimmed;
+    queryParams['lobby'] = trimmed;
+    queryParams['server'] = trimmed;
+    final withQuery = uri.replace(queryParameters: queryParams).toString();
+    // Also append hash fragment for client-side single page HTML5 game engines
+    return '$withQuery#room=$trimmed';
   }
 
   /// Factory constructor to parse Playgama catalog hit JSON

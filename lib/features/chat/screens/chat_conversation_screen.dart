@@ -500,9 +500,10 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
     await _markIncomingMessagesAsRead();
     await _flushPendingOutbox();
 
+    final effectivePeerId = _peerId.isNotEmpty ? _peerId : widget.peerId;
     if (_conversationId.isNotEmpty) {
-      unawaited(ChatWallpaperService.instance.loadWallpaper(_conversationId));
-      unawaited(ChatThemeService.instance.loadTheme(_conversationId));
+      unawaited(ChatWallpaperService.instance.loadWallpaper(_conversationId, peerId: effectivePeerId));
+      unawaited(ChatThemeService.instance.loadTheme(_conversationId, peerId: effectivePeerId));
       _wallpaperSub?.unsubscribe();
       _wallpaperSub = ChatWallpaperService.instance.subscribeToUpdates(
         _conversationId,
@@ -517,6 +518,9 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
           if (mounted) setState(() {});
         },
       );
+    } else if (effectivePeerId.isNotEmpty) {
+      unawaited(ChatWallpaperService.instance.loadWallpaper('', peerId: effectivePeerId));
+      unawaited(ChatThemeService.instance.loadTheme('', peerId: effectivePeerId));
     }
 
     if (!_isGroup && _peerId.isNotEmpty) {
@@ -4882,7 +4886,11 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
             return ValueListenableBuilder<Map<String, String?>>(
               valueListenable: ChatThemeService.instance.themesNotifier,
               builder: (context, themes, _) {
-                final activeWp = wallpapers[_conversationId];
+                final effectivePeerId = _peerId.isNotEmpty ? _peerId : widget.peerId;
+                final activeWp = wallpapers[_conversationId] ??
+                    wallpapers['direct_$effectivePeerId'] ??
+                    wallpapers[effectivePeerId] ??
+                    wallpapers[widget.conversationId];
             final hasWallpaper = activeWp != null && activeWp.isNotEmpty;
             return Stack(
               children: [
@@ -5889,8 +5897,20 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                       _fetchMessages();
                     }
                   }
+                } else if (val == 'theme') {
+                  ChatWallpaperSheet.show(
+                    context,
+                    conversationId: _conversationId,
+                    peerId: _peerId.isNotEmpty ? _peerId : widget.peerId,
+                    initialTabIndex: 0,
+                  );
                 } else if (val == 'wallpaper') {
-                  ChatWallpaperSheet.show(context, conversationId: _conversationId);
+                  ChatWallpaperSheet.show(
+                    context,
+                    conversationId: _conversationId,
+                    peerId: _peerId.isNotEmpty ? _peerId : widget.peerId,
+                    initialTabIndex: 1,
+                  );
                 } else if (val == 'profile') {
                   ProfileScreen.open(context, userId: widget.peerId);
                 } else if (val == 'block') {
@@ -5921,6 +5941,16 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                         Icon(Icons.info_outline_rounded, size: 18),
                         SizedBox(width: 8),
                         Text('Chat Details & Settings'),
+                      ],
+                    ),
+                  ),
+                  const PopupMenuItem(
+                    value: 'theme',
+                    child: Row(
+                      children: [
+                        Icon(Icons.palette_rounded, size: 18),
+                        SizedBox(width: 8),
+                        Text('Chat Theme & Colors'),
                       ],
                     ),
                   ),
@@ -6948,7 +6978,10 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
     }
 
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final activeChatTheme = ChatThemeService.instance.getTheme(_conversationId);
+    final activeChatTheme = ChatThemeService.instance.getTheme(
+      _conversationId,
+      peerId: _peerId.isNotEmpty ? _peerId : widget.peerId,
+    );
     final type = msg.effectiveType;
     final isSticker = type == 'sticker' ||
         msg.messageType == 'sticker' ||
@@ -7679,6 +7712,9 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                           GameInviteBubble(
                             message: msg,
                             isMine: isMine,
+                            peerName: _peerFullName.isNotEmpty
+                                ? _peerFullName
+                                : _peerUsername,
                           ),
                         ] else if (type == 'post_share' ||
                             type == 'reel_share') ...[
