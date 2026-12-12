@@ -228,6 +228,24 @@ class ZevColors {
         color: border,
         thickness: 1,
       ),
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: const Color(0xF20F172A),
+        elevation: 12,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: BorderSide(
+            color: primaryBlue.withValues(alpha: 0.35),
+            width: 1.2,
+          ),
+        ),
+        contentTextStyle: const TextStyle(
+          color: Colors.white,
+          fontSize: 13.5,
+          fontWeight: FontWeight.w600,
+          letterSpacing: -0.2,
+        ),
+      ),
     );
   }
 
@@ -320,6 +338,24 @@ class ZevColors {
       ),
       iconTheme: const IconThemeData(
         color: darkTextPrimary,
+      ),
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: const Color(0xF20F172A),
+        elevation: 12,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: BorderSide(
+            color: primaryBlue.withValues(alpha: 0.40),
+            width: 1.2,
+          ),
+        ),
+        contentTextStyle: const TextStyle(
+          color: Colors.white,
+          fontSize: 13.5,
+          fontWeight: FontWeight.w600,
+          letterSpacing: -0.2,
+        ),
       ),
     );
   }

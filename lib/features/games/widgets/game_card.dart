@@ -7,14 +7,12 @@ import '../models/game_model.dart';
 class GameCard extends StatelessWidget {
   final GameModel game;
   final VoidCallback onTap;
-  final VoidCallback? onInvite;
   final bool compact;
 
   const GameCard({
     super.key,
     required this.game,
     required this.onTap,
-    this.onInvite,
     this.compact = false,
   });
 
@@ -118,9 +116,7 @@ class GameCard extends StatelessWidget {
                             const Icon(Icons.group_rounded, size: 12, color: Colors.white),
                             const SizedBox(width: 4),
                             Text(
-                              game.multiplayerType == GameMultiplayerType.verifiedPrivateRoom
-                                  ? 'Private Room'
-                                  : 'Multiplayer',
+                              'Multiplayer',
                               style: const TextStyle(
                                 color: Colors.white,
                                 fontSize: 10,

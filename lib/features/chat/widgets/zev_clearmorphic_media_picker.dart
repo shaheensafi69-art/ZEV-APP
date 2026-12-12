@@ -11,7 +11,8 @@ enum ZevMediaAction {
   audio,
   poll,
   event,
-  game,
+  gift,
+  coins,
 }
 
 /// WhatsApp-grade Media Action Sheet matching the authentic design.
@@ -162,12 +163,20 @@ class ZevClearmorphicMediaPicker extends StatelessWidget {
                         action: ZevMediaAction.event,
                         isDark: isDark,
                       ),
-                      // Row 3
+
+                      // Row 3: Virtual Gift & Romance / Coins Economy
                       _buildActionItem(
-                        title: 'Game',
-                        icon: Icons.sports_esports_rounded,
-                        color: const Color(0xFF6366F1), // Royal Indigo
-                        action: ZevMediaAction.game,
+                        title: 'Gift 💝',
+                        icon: Icons.card_giftcard_rounded,
+                        color: const Color(0xFFFF2D55), // Radiant Rose
+                        action: ZevMediaAction.gift,
+                        isDark: isDark,
+                      ),
+                      _buildActionItem(
+                        title: 'Coins 🪙',
+                        icon: Icons.monetization_on_rounded,
+                        color: const Color(0xFFF59E0B), // Radiant Gold
+                        action: ZevMediaAction.coins,
                         isDark: isDark,
                       ),
                     ],

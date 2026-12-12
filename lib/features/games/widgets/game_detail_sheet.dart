@@ -9,27 +9,24 @@ import '../services/game_service.dart';
 /// including instructions, orientation, player limits, and multiplayer actions.
 class GameDetailSheet extends StatelessWidget {
   final GameModel game;
-  final VoidCallback? onInvitePressed;
 
   const GameDetailSheet({
     super.key,
     required this.game,
-    this.onInvitePressed,
   });
 
   static Future<void> show(
     BuildContext context, {
     required GameModel game,
-    VoidCallback? onInvitePressed,
   }) {
     return showModalBottomSheet(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       backgroundColor: Colors.transparent,
       barrierColor: Colors.black.withValues(alpha: 0.65),
       builder: (_) => GameDetailSheet(
         game: game,
-        onInvitePressed: onInvitePressed,
       ),
     );
   }
@@ -53,9 +50,11 @@ class GameDetailSheet extends StatelessWidget {
         ],
       ),
       clipBehavior: Clip.antiAlias,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
+      child: SafeArea(
+        top: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
           // Drag handle
           Center(
             child: Container(
@@ -148,41 +147,6 @@ class GameDetailSheet extends StatelessWidget {
                             ),
                           ),
                         ),
-                        if (game.multiplayerType.isPlayWithFriends)
-                          Positioned(
-                            top: 12,
-                            right: 12,
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                              decoration: BoxDecoration(
-                                gradient: const LinearGradient(
-                                  colors: [Color(0xFF8B5CF6), Color(0xFFEC4899)],
-                                ),
-                                borderRadius: BorderRadius.circular(20),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: const Color(0xFF8B5CF6).withValues(alpha: 0.5),
-                                    blurRadius: 8,
-                                  ),
-                                ],
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  const Icon(Icons.group_rounded, size: 14, color: Colors.white),
-                                  const SizedBox(width: 5),
-                                  Text(
-                                    game.multiplayerType.displayName,
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
                         // Quick launch floating action
                         Positioned(
                           bottom: 12,
@@ -277,22 +241,6 @@ class GameDetailSheet extends StatelessWidget {
                                       ),
                                     ),
                                   ),
-                                if (game.maxPlayers > 1)
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                                    decoration: BoxDecoration(
-                                      color: const Color(0xFF8B5CF6).withValues(alpha: 0.15),
-                                      borderRadius: BorderRadius.circular(8),
-                                    ),
-                                    child: Text(
-                                      '👥 Up to ${game.maxPlayers} Players',
-                                      style: const TextStyle(
-                                        fontSize: 11,
-                                        color: Color(0xFF8B5CF6),
-                                        fontWeight: FontWeight.w700,
-                                      ),
-                                    ),
-                                  ),
                               ],
                             ),
                           ],
@@ -318,68 +266,34 @@ class GameDetailSheet extends StatelessWidget {
 
                   const SizedBox(height: 20),
 
-                  // Action Buttons (Play & Invite Friend)
-                  Row(
-                    children: [
-                      Expanded(
-                        flex: 5,
-                        child: ElevatedButton.icon(
-                          onPressed: () {
-                            Navigator.pop(context);
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => GameLauncherScreen(game: game),
-                              ),
-                            );
-                          },
-                          icon: const Icon(Icons.sports_esports_rounded, size: 20),
-                          label: const Text(
-                            'Play Solo',
-                            style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+                  // Action Button (Play Now)
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton.icon(
+                      onPressed: () {
+                        Navigator.pop(context);
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => GameLauncherScreen(game: game),
                           ),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFF2563EB),
-                            foregroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(vertical: 14),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(16),
-                            ),
-                            elevation: 0,
-                          ),
-                        ),
+                        );
+                      },
+                      icon: const Icon(Icons.play_arrow_rounded, size: 24),
+                      label: const Text(
+                        'Play Now',
+                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
                       ),
-                      if (game.multiplayerType.isPlayWithFriends) ...[
-                        const SizedBox(width: 10),
-                        Expanded(
-                          flex: 6,
-                          child: OutlinedButton.icon(
-                            onPressed: () {
-                              Navigator.pop(context);
-                              if (onInvitePressed != null) {
-                                onInvitePressed!();
-                              } else {
-                                // Default invite handler
-                                _showRoomInviteDialog(context);
-                              }
-                            },
-                            icon: const Icon(Icons.share_rounded, size: 18),
-                            label: const Text(
-                              'Invite Friend',
-                              style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
-                            ),
-                            style: OutlinedButton.styleFrom(
-                              foregroundColor: const Color(0xFF8B5CF6),
-                              side: const BorderSide(color: Color(0xFF8B5CF6), width: 1.5),
-                              padding: const EdgeInsets.symmetric(vertical: 14),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(16),
-                              ),
-                            ),
-                          ),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF2563EB),
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
                         ),
-                      ],
-                    ],
+                        elevation: 0,
+                      ),
+                    ),
                   ),
 
                   const SizedBox(height: 24),
@@ -463,32 +377,7 @@ class GameDetailSheet extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-
-  void _showRoomInviteDialog(BuildContext context) {
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Row(
-          children: [
-            const Icon(Icons.group_add_rounded, color: Color(0xFF8B5CF6)),
-            const SizedBox(width: 10),
-            const Text('Play with Friends', style: TextStyle(fontSize: 16)),
-          ],
-        ),
-        content: Text(
-          'Open any chat conversation in ZEV and tap the Attachment 📎 / Game 🎮 icon to challenge your friends directly to ${game.title}!',
-          style: const TextStyle(fontSize: 13, height: 1.5),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Got it'),
-          ),
-        ],
-      ),
-    );
-  }
+    ),
+  );
+}
 }

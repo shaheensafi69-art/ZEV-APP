@@ -38,6 +38,9 @@ class ChatThemeModel {
     required this.bubbleBorderLight,
   });
 
+  /// Whether this theme is the default dynamic system theme (not a custom colored theme)
+  bool get isDefault => id == 'default' || id == 'theme_21';
+
   /// All 21 handcrafted custom chat themes
   static final List<ChatThemeModel> allThemes = [
     // 1. Royal Blue
@@ -443,7 +446,7 @@ class ChatThemeModel {
   static ChatThemeModel get defaultTheme => allThemes.last;
 
   static ChatThemeModel getById(String? id) {
-    if (id == null || id.isEmpty) return defaultTheme;
+    if (id == null || id.isEmpty || id == 'default') return defaultTheme;
     return allThemes.firstWhere(
       (t) => t.id == id,
       orElse: () => defaultTheme,

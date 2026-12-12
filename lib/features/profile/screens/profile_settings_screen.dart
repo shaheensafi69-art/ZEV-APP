@@ -28,6 +28,7 @@ import 'active_sessions_screen.dart';
 import 'two_factor_auth_screen.dart';
 import 'zev_coins_screen.dart';
 import 'zev_payout_screen.dart';
+import '../../gifts/widgets/zev_profile_gifts_sheet.dart';
 import '../../chat/screens/saved_messages_screen.dart';
 import '../../communities/screens/communities_list_screen.dart';
 import 'personal_stickers_screen.dart';
@@ -704,6 +705,22 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
                     iconColor: const Color(0xFFF59E0B),
                     onTap: () =>
                         ZevCoinsScreen.open(context, userProfile: _profile),
+                  ),
+                  _buildSettingsTile(
+                    icon: Icons.card_giftcard_rounded,
+                    title: "Virtual Gifts Showcase / هدایای دریافتی",
+                    subtitle: "View all received gifts, affection notes & supporters",
+                    iconColor: const Color(0xFFFF2D55),
+                    onTap: () {
+                      final uid = Supabase.instance.client.auth.currentUser?.id ?? '';
+                      ZevProfileGiftsSheet.show(
+                        context,
+                        userId: uid,
+                        username: _profile['username'] ?? '',
+                        fullName: _profile['full_name'] ?? _profile['first_name'] ?? '',
+                        isMe: true,
+                      );
+                    },
                   ),
                   _buildSettingsTile(
                     icon: Icons.payments_rounded,

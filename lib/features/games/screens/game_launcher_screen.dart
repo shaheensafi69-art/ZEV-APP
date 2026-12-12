@@ -35,7 +35,6 @@ class _GameLauncherScreenState extends State<GameLauncherScreen> {
   bool _isLoading = true;
   int _loadingProgress = 0;
   bool _isFullscreen = false;
-  bool _isMatchGuideExpanded = false;
   bool _isBarVisible = true;
 
   @override
@@ -44,11 +43,6 @@ class _GameLauncherScreenState extends State<GameLauncherScreen> {
     _applyOrientationLock();
     _initWebView();
     GameService.instance.recordGamePlayed(widget.game.id);
-
-    // Auto-copy room code to clipboard immediately so user can paste in-game with 1 tap
-    if (widget.roomCode != null && widget.roomCode!.trim().isNotEmpty) {
-      Clipboard.setData(ClipboardData(text: widget.roomCode!.trim()));
-    }
   }
 
   void _applyOrientationLock() {
@@ -380,17 +374,6 @@ class _GameLauncherScreenState extends State<GameLauncherScreen> {
                   left: 12,
                   child: _buildCollapsedControlsPill(),
                 ),
-
-              // 4. Floating 1v1 Dedicated Match Assistant Card (Positioned safely below bar)
-              if (_isBarVisible &&
-                  _isMatchGuideExpanded &&
-                  widget.roomCode != null &&
-                  widget.roomCode!.isNotEmpty)
-                Positioned(
-                  top: 68,
-                  right: 12,
-                  child: _buildMatchAssistantCard(),
-                ),
             ],
           ),
         ),
@@ -439,7 +422,7 @@ class _GameLauncherScreenState extends State<GameLauncherScreen> {
 
             // 2. Game Title (Constrained with ellipsis)
             ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 110),
+              constraints: const BoxConstraints(maxWidth: 160),
               child: Text(
                 widget.game.title,
                 maxLines: 1,
@@ -452,96 +435,9 @@ class _GameLauncherScreenState extends State<GameLauncherScreen> {
               ),
             ),
 
-            const SizedBox(width: 6),
+            const SizedBox(width: 8),
 
-            // 3. Room code badge if available
-            if (widget.roomCode != null && widget.roomCode!.isNotEmpty) ...[
-              GestureDetector(
-                onTap: () {
-                  HapticFeedback.lightImpact();
-                  Clipboard.setData(ClipboardData(text: widget.roomCode!));
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text('Room Code ${widget.roomCode} copied to clipboard!'),
-                      duration: const Duration(seconds: 2),
-                      behavior: SnackBarBehavior.floating,
-                    ),
-                  );
-                },
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [Color(0xFF6366F1), Color(0xFF8B5CF6)],
-                    ),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(Icons.copy_rounded, color: Colors.white, size: 12),
-                      const SizedBox(width: 4),
-                      Text(
-                        'Room: ${widget.roomCode!}',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 11,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-
-              const SizedBox(width: 6),
-
-              // 4. 1v1 Guide Pill
-              GestureDetector(
-                onTap: () {
-                  HapticFeedback.lightImpact();
-                  setState(() => _isMatchGuideExpanded = !_isMatchGuideExpanded);
-                },
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: _isMatchGuideExpanded
-                        ? const Color(0xFF8B5CF6).withValues(alpha: 0.35)
-                        : Colors.white.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: const Color(0xFF8B5CF6).withValues(alpha: 0.6),
-                      width: 1,
-                    ),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        _isMatchGuideExpanded
-                            ? Icons.help_rounded
-                            : Icons.help_outline_rounded,
-                        size: 13,
-                        color: const Color(0xFFA78BFA),
-                      ),
-                      const SizedBox(width: 4),
-                      const Text(
-                        '1v1 Guide',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-
-              const SizedBox(width: 4),
-            ],
-
-            // 5. Fullscreen toggle
+            // 3. Fullscreen toggle
             IconButton(
               icon: Icon(
                 _isFullscreen ? Icons.fullscreen_exit_rounded : Icons.fullscreen_rounded,
@@ -568,7 +464,6 @@ class _GameLauncherScreenState extends State<GameLauncherScreen> {
                 HapticFeedback.lightImpact();
                 setState(() {
                   _isBarVisible = false;
-                  _isMatchGuideExpanded = false;
                 });
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(
@@ -607,149 +502,14 @@ class _GameLauncherScreenState extends State<GameLauncherScreen> {
             ),
           ],
         ),
-        child: Row(
+        child: const Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.sports_esports_rounded, color: Colors.white, size: 16),
-            const SizedBox(width: 4),
-            const Icon(Icons.keyboard_arrow_down_rounded, color: Colors.white70, size: 16),
-            if (widget.roomCode != null && widget.roomCode!.isNotEmpty) ...[
-              const SizedBox(width: 4),
-              Container(
-                width: 6,
-                height: 6,
-                decoration: const BoxDecoration(
-                  color: Color(0xFF10B981),
-                  shape: BoxShape.circle,
-                ),
-              ),
-              const SizedBox(width: 4),
-              Text(
-                widget.roomCode!,
-                style: const TextStyle(
-                  color: Color(0xFF38BDF8),
-                  fontSize: 10,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ],
+            Icon(Icons.sports_esports_rounded, color: Colors.white, size: 16),
+            SizedBox(width: 4),
+            Icon(Icons.keyboard_arrow_down_rounded, color: Colors.white70, size: 16),
           ],
         ),
-      ),
-    );
-  }
-
-  /// 1v1 Dedicated Match Assistant overlay card.
-  Widget _buildMatchAssistantCard() {
-    final code = widget.roomCode!;
-    final opponent = widget.peerName != null && widget.peerName!.isNotEmpty
-        ? widget.peerName!
-        : 'Opponent';
-
-    return Container(
-      width: 250,
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: const Color(0xFF0F172A).withValues(alpha: 0.95),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFF8B5CF6), width: 1.2),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.6),
-            blurRadius: 16,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Row(
-                children: [
-                  const Icon(Icons.sports_esports_rounded,
-                      size: 16, color: Color(0xFF8B5CF6)),
-                  const SizedBox(width: 6),
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 160),
-                    child: Text(
-                      '1v1 Match vs $opponent',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              GestureDetector(
-                onTap: () => setState(() => _isMatchGuideExpanded = false),
-                child: const Icon(Icons.close_rounded,
-                    size: 18, color: Colors.white70),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.08),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  'Code: $code',
-                  style: const TextStyle(
-                    color: Color(0xFF38BDF8),
-                    fontSize: 12,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 1.1,
-                  ),
-                ),
-                GestureDetector(
-                  onTap: () {
-                    HapticFeedback.lightImpact();
-                    Clipboard.setData(ClipboardData(text: code));
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text('Room code $code copied!'),
-                        duration: const Duration(seconds: 2),
-                        behavior: SnackBarBehavior.floating,
-                      ),
-                    );
-                  },
-                  child: const Row(
-                    children: [
-                      Icon(Icons.copy_rounded, size: 12, color: Colors.white70),
-                      SizedBox(width: 3),
-                      Text('Copy',
-                          style: TextStyle(color: Colors.white70, fontSize: 11)),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            widget.isHost
-                ? '👑 You are Host:\n1. Choose "Private Room" in game.\n2. Use code $code so $opponent joins you!'
-                : '🎯 You are Guest:\n1. Choose "Join Room" in game.\n2. Paste code $code to join $opponent!',
-            style: const TextStyle(
-              color: Color(0xFFE2E8F0),
-              fontSize: 11,
-              height: 1.35,
-            ),
-          ),
-        ],
       ),
     );
   }

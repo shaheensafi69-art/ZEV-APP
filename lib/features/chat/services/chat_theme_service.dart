@@ -87,12 +87,12 @@ class ChatThemeService {
   }
 
   /// Sets theme for conversation, updates local cache, broadcasts real-time,
-  /// and optionally sets the matching wallpaper.
+  /// and optionally sets the matching wallpaper (defaults to false so wallpaper is decoupled).
   Future<void> setTheme({
     required String conversationId,
     String? peerId,
     required String themeId,
-    bool syncMatchingWallpaper = true,
+    bool syncMatchingWallpaper = false,
   }) async {
     final effectiveKey = conversationId.isNotEmpty
         ? conversationId
@@ -109,8 +109,8 @@ class ChatThemeService {
       await _saveLocally('direct_$peerId', themeId);
     }
 
-    // 2. Update matching wallpaper if requested
-    if (syncMatchingWallpaper) {
+    // 2. Update matching wallpaper ONLY if explicitly requested
+    if (syncMatchingWallpaper && theme.wallpaperPath.isNotEmpty) {
       await ChatWallpaperService.instance.setWallpaper(
         conversationId: effectiveKey,
         peerId: peerId,

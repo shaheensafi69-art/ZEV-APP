@@ -596,7 +596,7 @@ class _ZevMainLayoutState extends State<ZevMainLayout> {
           Positioned(
             left: 18,
             right: 18,
-            bottom: (bottomInset > 0 ? bottomInset.clamp(0.0, 10.0) : 0) + 14,
+            bottom: bottomInset + 12,
             child: Container(
               height: 66,
               decoration: BoxDecoration(

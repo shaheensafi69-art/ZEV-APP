@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../core/theme/zev_theme.dart';
+import '../../../core/widgets/zev_toast.dart';
 import '../models/chat_theme_model.dart';
 import '../services/chat_theme_service.dart';
 import '../services/chat_wallpaper_service.dart';
@@ -82,22 +83,37 @@ class _ChatWallpaperSheetState extends State<ChatWallpaperSheet> {
     HapticFeedback.mediumImpact();
     setState(() {
       _activeThemeId = theme.id;
-      _activeWallpaper = theme.wallpaperPath;
     });
     await ChatThemeService.instance.setTheme(
       conversationId: _effectiveKey,
       peerId: widget.peerId,
       themeId: theme.id,
-      syncMatchingWallpaper: true,
+      syncMatchingWallpaper: false,
     );
-    widget.onWallpaperSelected?.call(theme.wallpaperPath);
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Applied theme: ${theme.name} (${theme.nameFa})'),
-        duration: const Duration(seconds: 2),
-        behavior: SnackBarBehavior.floating,
-      ),
+    ZevToast.showSuccess(
+      context,
+      'Applied theme: ${theme.name}',
+      icon: Icons.palette_rounded,
+    );
+  }
+
+  Future<void> _resetThemeToDefault() async {
+    HapticFeedback.mediumImpact();
+    setState(() {
+      _activeThemeId = 'theme_21';
+    });
+    await ChatThemeService.instance.setTheme(
+      conversationId: _effectiveKey,
+      peerId: widget.peerId,
+      themeId: 'default',
+      syncMatchingWallpaper: false,
+    );
+    if (!mounted) return;
+    ZevToast.showInfo(
+      context,
+      'Theme reset to system light/dark',
+      icon: Icons.brightness_auto_rounded,
     );
   }
 
@@ -128,20 +144,17 @@ class _ChatWallpaperSheetState extends State<ChatWallpaperSheet> {
       widget.onWallpaperSelected?.call(url);
       Navigator.pop(context);
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Chat wallpaper updated for both participants!'),
-          behavior: SnackBarBehavior.floating,
-        ),
+      ZevToast.showSuccess(
+        context,
+        'Chat wallpaper updated!',
+        icon: Icons.wallpaper_rounded,
       );
     } catch (e) {
       if (!mounted) return;
       setState(() => _isUploading = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Failed to set custom wallpaper: $e'),
-          backgroundColor: ZevColors.errorRed,
-        ),
+      ZevToast.showError(
+        context,
+        'Failed to set custom wallpaper: $e',
       );
     }
   }
@@ -169,11 +182,10 @@ class _ChatWallpaperSheetState extends State<ChatWallpaperSheet> {
               widget.onWallpaperSelected?.call(wallpaperPath);
               Navigator.pop(context); // close preview
               Navigator.pop(context); // close sheet
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Chat wallpaper set!'),
-                  behavior: SnackBarBehavior.floating,
-                ),
+              ZevToast.showSuccess(
+                context,
+                'Chat wallpaper set!',
+                icon: Icons.wallpaper_rounded,
               );
             }
           },
@@ -193,11 +205,10 @@ class _ChatWallpaperSheetState extends State<ChatWallpaperSheet> {
     setState(() => _activeWallpaper = null);
     widget.onWallpaperSelected?.call(null);
     Navigator.pop(context);
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Wallpaper reset to default.'),
-        behavior: SnackBarBehavior.floating,
-      ),
+    ZevToast.showInfo(
+      context,
+      'Wallpaper reset to default.',
+      icon: Icons.refresh_rounded,
     );
   }
 
@@ -319,6 +330,23 @@ class _ChatWallpaperSheetState extends State<ChatWallpaperSheet> {
               const SizedBox(height: 14),
 
               if (_selectedTab == 0) ...[
+                // Default System Theme Quick Action
+                _buildActionCard(
+                  icon: Icons.brightness_auto_rounded,
+                  label: 'Default Theme (System Light / Dark)',
+                  gradient: isDark
+                      ? const LinearGradient(
+                          colors: [Color(0xFF1E293B), Color(0xFF334155)],
+                        )
+                      : const LinearGradient(
+                          colors: [Color(0xFFE2E8F0), Color(0xFFCBD5E1)],
+                        ),
+                  textColor: isDark ? Colors.white : ZevColors.deepNavy,
+                  iconColor: isDark ? Colors.white : ZevColors.deepNavy,
+                  onTap: _resetThemeToDefault,
+                ),
+                const SizedBox(height: 12),
+
                 // Themes Grid (21 themes with live bubble previews)
                 Expanded(
                   child: GridView.builder(
@@ -326,7 +354,7 @@ class _ChatWallpaperSheetState extends State<ChatWallpaperSheet> {
                     itemCount: ChatThemeModel.allThemes.length,
                     gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                       crossAxisCount: 2,
-                      childAspectRatio: 0.85,
+                      childAspectRatio: 0.88,
                       crossAxisSpacing: 10,
                       mainAxisSpacing: 10,
                     ),
@@ -591,50 +619,46 @@ class _ChatWallpaperSheetState extends State<ChatWallpaperSheet> {
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(16),
+          color: isDark ? const Color(0xFF131927) : Colors.white,
+          borderRadius: BorderRadius.circular(18),
           border: Border.all(
             color: isSelected
                 ? theme.primaryAccent
                 : (isDark
-                    ? Colors.white.withValues(alpha: 0.12)
+                    ? Colors.white.withValues(alpha: 0.10)
                     : const Color(0xFFE2E8F0)),
-            width: isSelected ? 2.5 : 1,
+            width: isSelected ? 2.2 : 1,
           ),
           boxShadow: isSelected
               ? [
                   BoxShadow(
-                    color: theme.primaryAccent.withValues(alpha: 0.4),
-                    blurRadius: 10,
+                    color: theme.primaryAccent.withValues(alpha: 0.35),
+                    blurRadius: 12,
                     offset: const Offset(0, 3),
                   ),
                 ]
-              : null,
+              : [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: isDark ? 0.25 : 0.04),
+                    blurRadius: 6,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
         ),
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(17),
           child: Stack(
             fit: StackFit.expand,
             children: [
-              // Wallpaper preview image
-              Image.asset(
-                theme.wallpaperPath,
-                fit: BoxFit.cover,
-                errorBuilder: (_, _, _) => Container(
-                  color: isDark
-                      ? const Color(0xFF1E293B)
-                      : const Color(0xFFE2E8F0),
-                ),
-              ),
-
-              // Overlay gradient for card contrast
+              // Subtle thematic ambient background gradient
               Container(
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
                     colors: [
-                      Colors.black.withValues(alpha: 0.25),
-                      Colors.black.withValues(alpha: 0.75),
+                      theme.primaryAccent.withValues(alpha: isDark ? 0.12 : 0.08),
+                      Colors.transparent,
                     ],
                   ),
                 ),
@@ -642,8 +666,7 @@ class _ChatWallpaperSheetState extends State<ChatWallpaperSheet> {
 
               // Mini Chat Bubble Previews inside the card
               Padding(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -651,22 +674,17 @@ class _ChatWallpaperSheetState extends State<ChatWallpaperSheet> {
                     Align(
                       alignment: Alignment.centerLeft,
                       child: Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 8, vertical: 5),
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
                         decoration: BoxDecoration(
-                          color: isDark
-                              ? theme.incomingBgDark
-                              : theme.incomingBgLight,
+                          color: isDark ? theme.incomingBgDark : theme.incomingBgLight,
                           borderRadius: BorderRadius.circular(10),
                           border: Border.all(
-                            color: isDark
-                                ? theme.bubbleBorderDark
-                                : theme.bubbleBorderLight,
+                            color: isDark ? theme.bubbleBorderDark : theme.bubbleBorderLight,
                             width: 0.8,
                           ),
                         ),
                         child: Text(
-                          'Salam! ✨',
+                          'Hey there! ✨',
                           style: TextStyle(
                             color: isDark
                                 ? theme.incomingTextColorDark
@@ -683,22 +701,19 @@ class _ChatWallpaperSheetState extends State<ChatWallpaperSheet> {
                     Align(
                       alignment: Alignment.centerRight,
                       child: Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 8, vertical: 5),
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
                         decoration: BoxDecoration(
                           gradient: isDark
                               ? theme.outgoingGradientDark
                               : theme.outgoingGradientLight,
                           borderRadius: BorderRadius.circular(10),
                           border: Border.all(
-                            color: isDark
-                                ? theme.bubbleBorderDark
-                                : theme.bubbleBorderLight,
+                            color: isDark ? theme.bubbleBorderDark : theme.bubbleBorderLight,
                             width: 0.8,
                           ),
                         ),
                         child: Text(
-                          'Ready to play? 🎮',
+                          'Looks great! 💫',
                           style: TextStyle(
                             color: isDark
                                 ? theme.outgoingTextColorDark
@@ -712,45 +727,45 @@ class _ChatWallpaperSheetState extends State<ChatWallpaperSheet> {
 
                     const Spacer(),
 
-                    // Theme Name and Subtitle
+                    // Theme Name & Color Dots
                     Row(
                       children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                theme.name,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 12.5,
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                              Text(
-                                theme.nameFa,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  color: Colors.white.withValues(alpha: 0.8),
-                                  fontSize: 10.5,
-                                  fontWeight: FontWeight.w500,
-                                ),
+                        // Accent color dot
+                        Container(
+                          width: 10,
+                          height: 10,
+                          decoration: BoxDecoration(
+                            color: theme.primaryAccent,
+                            shape: BoxShape.circle,
+                            boxShadow: [
+                              BoxShadow(
+                                color: theme.primaryAccent.withValues(alpha: 0.5),
+                                blurRadius: 4,
                               ),
                             ],
                           ),
                         ),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            theme.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: isDark ? Colors.white : ZevColors.deepNavy,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
                         if (isSelected)
                           CircleAvatar(
-                            radius: 12,
+                            radius: 11,
                             backgroundColor: theme.primaryAccent,
                             child: const Icon(
                               Icons.check_rounded,
                               color: Colors.white,
-                              size: 16,
+                              size: 15,
                             ),
                           ),
                       ],

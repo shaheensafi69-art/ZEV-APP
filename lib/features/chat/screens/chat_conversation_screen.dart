@@ -26,6 +26,7 @@ import '../../../core/services/user_presence_service.dart';
 import '../../../core/services/zev_rtc_service.dart';
 import '../../../core/services/zev_text_scale_service.dart';
 import '../../../core/theme/zev_theme.dart';
+import '../../../core/widgets/zev_toast.dart';
 import '../../calls/screens/call_screen.dart';
 import '../../profile/screens/profile_screen.dart';
 import '../models/direct_message_model.dart';
@@ -76,10 +77,12 @@ import '../widgets/zev_scheduled_messages_sheet.dart';
 import '../widgets/zev_swipe_to_reply.dart';
 import '../widgets/create_event_sheet.dart';
 import 'zev_camera_screen.dart';
-import '../../games/models/game_model.dart';
-import '../../games/services/game_service.dart';
-import '../../games/widgets/game_picker_sheet.dart';
 import '../widgets/game_invite_bubble.dart';
+import '../../gifts/models/zev_gift_model.dart';
+import '../../gifts/widgets/zev_gift_bubble.dart';
+import '../../gifts/widgets/zev_gift_picker_sheet.dart';
+import '../../gifts/widgets/zev_gift_overlay.dart';
+import '../../profile/screens/zev_coins_screen.dart';
 
 /// Light Clearmorphic Direct & Group Chat Conversation Screen for ZEV.
 class ChatConversationScreen extends StatefulWidget {
@@ -209,6 +212,24 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
   bool _isSelectionMode = false;
   final Set<String> _selectedMessageIds = {};
 
+  // Virtual Gift & Romance Economy
+  ZevGiftModel? _activeGiftExplosion;
+  String? _activeGiftLoveNote;
+  String _activeGiftSenderName = '';
+
+  void _triggerGiftExplosion(
+    ZevGiftModel gift, {
+    String? loveNote,
+    required String senderName,
+  }) {
+    if (!mounted) return;
+    setState(() {
+      _activeGiftExplosion = gift;
+      _activeGiftLoveNote = loveNote;
+      _activeGiftSenderName = senderName;
+    });
+  }
+
   // Pinned Messages & Scheduled Messages
   List<DirectMessageModel> _pinnedMessages = [];
   int _scheduledCount = 0;
@@ -313,6 +334,20 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
               _peerIsRecordingAudio = false;
             }
           });
+          if (msg.isGift && msg.senderId != myId) {
+            final data = msg.giftData;
+            if (data != null) {
+              final giftId = data['gift_id']?.toString() ?? '';
+              final gift = ZevGiftCatalog.findById(giftId);
+              if (gift != null) {
+                _triggerGiftExplosion(
+                  gift,
+                  loveNote: data['love_note']?.toString(),
+                  senderName: _peerFullName.isNotEmpty ? _peerFullName : '@$_peerUsername',
+                );
+              }
+            }
+          }
           ChatCacheService.instance.addMessage(_conversationId, msg);
           _scrollToBottom();
           if (msg.senderId != myId) {
@@ -1703,6 +1738,20 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
             _peerIsRecordingAudio = false;
           }
         });
+        if (msg.isGift && msg.senderId != myId) {
+          final data = msg.giftData;
+          if (data != null) {
+            final giftId = data['gift_id']?.toString() ?? '';
+            final gift = ZevGiftCatalog.findById(giftId);
+            if (gift != null) {
+              _triggerGiftExplosion(
+                gift,
+                loveNote: data['love_note']?.toString(),
+                senderName: _peerFullName.isNotEmpty ? _peerFullName : '@$_peerUsername',
+              );
+            }
+          }
+        }
         ChatCacheService.instance.addMessage(_conversationId, msg);
         _scrollToBottom();
       }
@@ -3267,8 +3316,11 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
           case ZevMediaAction.event:
             _showCreateEventSheet();
             break;
-          case ZevMediaAction.game:
-            _showGamePickerSheet();
+          case ZevMediaAction.gift:
+            _showGiftPickerSheet();
+            break;
+          case ZevMediaAction.coins:
+            ZevCoinsScreen.open(context, initialTab: 0);
             break;
         }
       },
@@ -3391,36 +3443,6 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
     CreateEventSheet.show(
       context,
       onEventCreated: (eventData) => _sendEvent(eventData),
-    );
-  }
-
-  void _showGamePickerSheet() {
-    if (!GameService.instance.isLoaded) {
-      GameService.instance.loadCatalog();
-    }
-    GamePickerSheet.show(
-      context,
-      onGameSelected: (game, roomCode) => _sendGameInvite(game, roomCode),
-    );
-  }
-
-  Future<void> _sendGameInvite(GameModel game, String? roomCode) async {
-    final meta = {
-      'game_id': game.id,
-      'game_title': game.title,
-      'game_cover': game.thumbUrl,
-      'room_code': roomCode,
-      'multiplayer_type': game.multiplayerType.badgeLabel,
-    };
-    final gameJson = jsonEncode(meta);
-    final summary = '🎮 Let\'s play ${game.title}!${roomCode != null ? ' (Room: $roomCode)' : ''}';
-
-    await _sendAttachmentOrText(
-      messageType: 'game_invite',
-      attachmentType: 'game_invite',
-      attachmentUrl: gameJson,
-      fileName: game.title,
-      messageText: summary,
     );
   }
 
@@ -4879,7 +4901,18 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
       },
       child: Scaffold(
         backgroundColor: isDark ? const Color(0xFF0B0F19) : ZevColors.softSurface,
-        appBar: _buildChatAppBar(),
+        appBar: PreferredSize(
+          preferredSize: const Size.fromHeight(kToolbarHeight),
+          child: ValueListenableBuilder<Map<String, String?>>(
+            valueListenable: ChatWallpaperService.instance.wallpapersNotifier,
+            builder: (context, _, child) {
+              return ValueListenableBuilder<Map<String, String?>>(
+                valueListenable: ChatThemeService.instance.themesNotifier,
+                builder: (context, _, child2) => _buildChatAppBar(),
+              );
+            },
+          ),
+        ),
         body: ValueListenableBuilder<Map<String, String?>>(
           valueListenable: ChatWallpaperService.instance.wallpapersNotifier,
           builder: (context, wallpapers, _) {
@@ -5065,14 +5098,41 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
               else if (widget.isChannel && !widget.isChannelAdmin)
                 _buildBroadcastChannelFooter()
               else
-                _isRecording
-                    ? _buildRecordingInputBar()
-                    : _buildBottomInputBar(),
+                ValueListenableBuilder<Map<String, String?>>(
+                  valueListenable: ChatWallpaperService.instance.wallpapersNotifier,
+                  builder: (context, _, child) {
+                    return ValueListenableBuilder<Map<String, String?>>(
+                      valueListenable: ChatThemeService.instance.themesNotifier,
+                      builder: (context, _, child2) {
+                        return _isRecording
+                            ? _buildRecordingInputBar()
+                            : _buildBottomInputBar();
+                      },
+                    );
+                  },
+                ),
             ],
           ],
         ),
       ),
     ),
+    if (_activeGiftExplosion != null)
+      Positioned.fill(
+        child: ZevGiftExplosionOverlay(
+          gift: _activeGiftExplosion!,
+          loveNote: _activeGiftLoveNote,
+          senderName: _activeGiftSenderName,
+          onDismissed: () {
+            if (mounted) {
+              setState(() {
+                _activeGiftExplosion = null;
+                _activeGiftLoveNote = null;
+                _activeGiftSenderName = '';
+              });
+            }
+          },
+        ),
+      ),
   ],
 );
 },
@@ -5327,20 +5387,39 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
   }
 
   PreferredSizeWidget _buildSelectionAppBar() {
-    final isDark = ZevColors.isThemeDark(context);
+    final effectivePeerId = _peerId.isNotEmpty ? _peerId : widget.peerId;
+    final convKey = _conversationId.isNotEmpty ? _conversationId : widget.conversationId;
+    final activeChatTheme = ChatThemeService.instance.getTheme(
+      convKey,
+      peerId: effectivePeerId,
+    );
     final count = _selectedMessageIds.length;
     final isAllSelected = count > 0 && count == _messages.length;
 
     return AppBar(
-      backgroundColor: isDark
-          ? const Color(0xFF131927).withValues(alpha: 0.98)
-          : Colors.white.withValues(alpha: 0.98),
+      systemOverlayStyle: const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.light,
+        statusBarBrightness: Brightness.dark,
+      ),
+      backgroundColor: Color.alphaBlend(
+        activeChatTheme.primaryAccent.withValues(alpha: 0.18),
+        activeChatTheme.incomingBgDark.withValues(alpha: 0.95),
+      ),
       elevation: 0,
       scrolledUnderElevation: 1,
+      surfaceTintColor: Colors.transparent,
+      bottom: PreferredSize(
+        preferredSize: const Size.fromHeight(1.0),
+        child: Container(
+          height: 1.0,
+          color: activeChatTheme.primaryAccent.withValues(alpha: 0.22),
+        ),
+      ),
       leading: IconButton(
-        icon: Icon(
+        icon: const Icon(
           Icons.close_rounded,
-          color: isDark ? Colors.white : ZevColors.deepNavy,
+          color: Colors.white,
           size: 22,
         ),
         tooltip: 'Close',
@@ -5349,10 +5428,10 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
       titleSpacing: 0,
       title: Text(
         '$count Selected',
-        style: TextStyle(
+        style: const TextStyle(
           fontSize: 17,
           fontWeight: FontWeight.w700,
-          color: isDark ? Colors.white : ZevColors.deepNavy,
+          color: Colors.white,
         ),
       ),
       actions: [
@@ -5361,25 +5440,25 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
             isAllSelected
                 ? Icons.deselect_rounded
                 : Icons.select_all_rounded,
-            color: isDark ? const Color(0xFF38BDF8) : ZevColors.primaryBlue,
+            color: activeChatTheme.primaryAccent,
             size: 22,
           ),
           tooltip: isAllSelected ? 'Deselect All' : 'Select All',
           onPressed: _toggleSelectAll,
         ),
         IconButton(
-          icon: Icon(
+          icon: const Icon(
             Icons.copy_rounded,
-            color: isDark ? Colors.white70 : ZevColors.deepNavy,
+            color: Colors.white70,
             size: 21,
           ),
           tooltip: 'Copy',
           onPressed: count > 0 ? _copySelectedMessages : null,
         ),
         IconButton(
-          icon: Icon(
+          icon: const Icon(
             Icons.forward_rounded,
-            color: isDark ? Colors.white70 : ZevColors.deepNavy,
+            color: Colors.white70,
             size: 22,
           ),
           tooltip: 'Forward',
@@ -5479,6 +5558,36 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
       return _buildSelectionAppBar();
     }
     final isDark = ZevColors.isThemeDark(context);
+    final effectivePeerId = _peerId.isNotEmpty ? _peerId : widget.peerId;
+    final convKey = _conversationId.isNotEmpty ? _conversationId : widget.conversationId;
+    final activeChatTheme = ChatThemeService.instance.getTheme(
+      convKey,
+      peerId: effectivePeerId,
+    );
+    final isCustomTheme = !activeChatTheme.isDefault;
+
+    final appBarBg = isCustomTheme
+        ? Color.alphaBlend(
+            activeChatTheme.primaryAccent.withValues(alpha: 0.16),
+            (isDark
+                    ? activeChatTheme.incomingBgDark
+                    : activeChatTheme.incomingBgLight)
+                .withValues(alpha: 0.94),
+          )
+        : (isDark ? const Color(0xFF0F172A) : Colors.white);
+
+    final appBarTextColor = isCustomTheme
+        ? const Color(0xFFF8FAFC)
+        : (isDark ? Colors.white : ZevColors.deepNavy);
+
+    final appBarIconColor = isCustomTheme
+        ? const Color(0xFFF8FAFC)
+        : (isDark ? Colors.white : ZevColors.deepNavy);
+
+    final appBarBorderColor = isCustomTheme
+        ? activeChatTheme.primaryAccent.withValues(alpha: 0.22)
+        : (isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0));
+
     final titleText = _isGroup
         ? (_groupTitle.isNotEmpty ? _groupTitle : 'Group Chat')
         : (_customNickname != null && _customNickname!.trim().isNotEmpty
@@ -5501,11 +5610,24 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
     final avatar = _isGroup ? _groupAvatar : _peerAvatar;
 
     return AppBar(
-      backgroundColor: isDark
-          ? const Color(0xFF131927).withValues(alpha: 0.96)
-          : Colors.white.withValues(alpha: 0.96),
+      systemOverlayStyle: SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness:
+            (isCustomTheme || isDark) ? Brightness.light : Brightness.dark,
+        statusBarBrightness:
+            (isCustomTheme || isDark) ? Brightness.dark : Brightness.light,
+      ),
+      backgroundColor: appBarBg,
       elevation: 0,
       scrolledUnderElevation: 1,
+      surfaceTintColor: Colors.transparent,
+      bottom: PreferredSize(
+        preferredSize: const Size.fromHeight(1.0),
+        child: Container(
+          height: 1.0,
+          color: appBarBorderColor,
+        ),
+      ),
       automaticallyImplyLeading: !widget.isEmbedded,
       leadingWidth: widget.isEmbedded ? 14 : 38,
       leading: widget.isEmbedded
@@ -5513,7 +5635,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
           : IconButton(
               icon: Icon(
                 Icons.arrow_back_ios_new_rounded,
-                color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
+                color: appBarIconColor,
                 size: 20,
               ),
               onPressed: () => Navigator.of(context).pop(),
@@ -5614,9 +5736,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                           style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w900,
-                            color: isDark
-                                ? const Color(0xFFF8FAFC)
-                                : ZevColors.deepNavy,
+                            color: appBarTextColor,
                           ),
                         ),
                       ),
@@ -5718,7 +5838,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                             ? const Color(0xFFE11D48)
                             : ((_peerIsTyping || _isPeerOnline)
                                 ? ZevColors.successGreen
-                                : (isDark ? const Color(0xFF94A3B8) : ZevColors.textMuted)),
+                                : const Color(0xFF94A3B8)),
                       ),
                     ),
                 ],
@@ -5736,7 +5856,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
             tooltip: 'Voice Call',
             icon: Icon(
               Icons.call_rounded,
-              color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
+              color: appBarIconColor,
               size: 20,
             ),
             onPressed: () => _startCallWithPeer(isVideo: false),
@@ -5745,7 +5865,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
             tooltip: 'Video Call',
             icon: Icon(
               Icons.videocam_rounded,
-              color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
+              color: appBarIconColor,
               size: 22,
             ),
             onPressed: () => _startCallWithPeer(isVideo: true),
@@ -5767,9 +5887,11 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
         ] else ...[
           IconButton(
             tooltip: 'Listen Together',
-            icon: const Icon(
+            icon: Icon(
               Icons.headphones_rounded,
-              color: ZevColors.primaryBlue,
+              color: isCustomTheme
+                  ? activeChatTheme.primaryAccent
+                  : (isDark ? const Color(0xFF38BDF8) : ZevColors.primaryBlue),
               size: 22,
             ),
             onPressed: _openListenTogetherSelector,
@@ -5778,7 +5900,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
             tooltip: 'Search Messages',
             icon: Icon(
               Icons.search_rounded,
-              color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
+              color: appBarIconColor,
               size: 21,
             ),
             onPressed: () {
@@ -5796,7 +5918,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
               tooltip: 'Group Info',
               icon: Icon(
                 Icons.info_outline_rounded,
-                color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
+                color: appBarIconColor,
                 size: 21,
               ),
               onPressed: () {
@@ -5820,7 +5942,31 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
             PopupMenuButton<String>(
               icon: Icon(
                 Icons.more_vert_rounded,
-                color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
+                color: appBarIconColor,
+              ),
+              color: isCustomTheme
+                  ? Color.alphaBlend(
+                      activeChatTheme.primaryAccent.withValues(alpha: 0.12),
+                      (isDark ? const Color(0xFF0F172A) : Colors.white).withValues(alpha: 0.94),
+                    )
+                  : (isDark
+                      ? const Color(0xFF1E293B).withValues(alpha: 0.94)
+                      : Colors.white.withValues(alpha: 0.96)),
+              elevation: 20,
+              shadowColor: isCustomTheme
+                  ? activeChatTheme.primaryAccent.withValues(alpha: 0.35)
+                  : Colors.black.withValues(alpha: 0.30),
+              surfaceTintColor: Colors.transparent,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(22),
+                side: BorderSide(
+                  color: isCustomTheme
+                      ? activeChatTheme.primaryAccent.withValues(alpha: 0.35)
+                      : (isDark
+                          ? Colors.white.withValues(alpha: 0.14)
+                          : const Color(0xFFE2E8F0)),
+                  width: 1.2,
+                ),
               ),
               onSelected: (val) async {
                 final threadKey = widget.conversationId.isNotEmpty ? widget.conversationId : 'direct_${widget.peerId}';
@@ -5833,16 +5979,11 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                   if (allowed) {
                     await ChatLockService.instance.setChatLock(threadKey, !isLocked);
                     if (mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(
-                            !isLocked
-                                ? 'Chat is now locked with Face ID / Fingerprint / PIN.'
-                                : 'Chat lock removed.',
-                            style: const TextStyle(fontWeight: FontWeight.w700),
-                          ),
-                          backgroundColor: ZevColors.deepNavy,
-                        ),
+                      ZevToast.showSuccess(
+                        context,
+                        !isLocked
+                            ? 'Chat is now locked with Biometrics / PIN.'
+                            : 'Chat lock removed.',
                       );
                       setState(() {});
                     }
@@ -5852,15 +5993,11 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                       await ZevGhostModeService.instance.toggleGhostMode();
                   if (mounted) {
                     setState(() {});
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          enabled
-                              ? 'Ghost Mode Enabled: Read receipts and typing status are hidden'
-                              : 'Ghost Mode Disabled',
-                        ),
-                        behavior: SnackBarBehavior.floating,
-                      ),
+                    ZevToast.showInfo(
+                      context,
+                      enabled
+                          ? 'Ghost Mode Enabled: Read receipts and typing status are hidden.'
+                          : 'Ghost Mode Disabled.',
                     );
                   }
                 } else if (val == 'scheduled') {
@@ -5931,119 +6068,142 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                 }
               },
               itemBuilder: (_) {
-                final threadKey = widget.conversationId.isNotEmpty ? widget.conversationId : 'direct_${widget.peerId}';
-                final isLocked = ChatLockService.instance.isChatLocked(threadKey);
+                final threadKey = widget.conversationId.isNotEmpty
+                    ? widget.conversationId
+                    : 'direct_${widget.peerId}';
+                final isLocked =
+                    ChatLockService.instance.isChatLocked(threadKey);
+                final itemTextColor =
+                    isDark ? Colors.white : ZevColors.deepNavy;
+
+                Widget buildMenuRow(
+                  IconData icon,
+                  String title,
+                  Color color, {
+                  bool isEmoji = false,
+                  String emoji = '',
+                  Color? customTextColor,
+                }) {
+                  return Row(
+                    children: [
+                      Container(
+                        width: 28,
+                        height: 28,
+                        decoration: BoxDecoration(
+                          color: color.withValues(alpha: 0.14),
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(
+                            color: color.withValues(alpha: 0.30),
+                            width: 1,
+                          ),
+                        ),
+                        child: Center(
+                          child: isEmoji
+                              ? Text(emoji, style: const TextStyle(fontSize: 14))
+                              : Icon(icon, size: 16, color: color),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Text(
+                        title,
+                        style: TextStyle(
+                          color: customTextColor ?? itemTextColor,
+                          fontWeight: FontWeight.w600,
+                          fontSize: 13.5,
+                        ),
+                      ),
+                    ],
+                  );
+                }
+
                 return [
-                  const PopupMenuItem(
+                  PopupMenuItem(
                     value: 'details',
-                    child: Row(
-                      children: [
-                        Icon(Icons.info_outline_rounded, size: 18),
-                        SizedBox(width: 8),
-                        Text('Chat Details & Settings'),
-                      ],
+                    child: buildMenuRow(
+                      Icons.info_outline_rounded,
+                      'Chat Details & Settings',
+                      isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
                     ),
                   ),
-                  const PopupMenuItem(
+                  PopupMenuItem(
                     value: 'theme',
-                    child: Row(
-                      children: [
-                        Icon(Icons.palette_rounded, size: 18),
-                        SizedBox(width: 8),
-                        Text('Chat Theme & Colors'),
-                      ],
+                    child: buildMenuRow(
+                      Icons.palette_rounded,
+                      'Chat Theme & Colors',
+                      isCustomTheme ? activeChatTheme.primaryAccent : const Color(0xFF8B5CF6),
                     ),
                   ),
-                  const PopupMenuItem(
+                  PopupMenuItem(
                     value: 'wallpaper',
-                    child: Row(
-                      children: [
-                        Icon(Icons.wallpaper_rounded, size: 18),
-                        SizedBox(width: 8),
-                        Text('Chat Wallpaper'),
-                      ],
+                    child: buildMenuRow(
+                      Icons.wallpaper_rounded,
+                      'Chat Wallpaper',
+                      const Color(0xFF06B6D4),
                     ),
                   ),
                   PopupMenuItem(
                     value: 'ghost_mode',
-                    child: Row(
-                      children: [
-                        const Text('👻', style: TextStyle(fontSize: 16)),
-                        const SizedBox(width: 8),
-                        Text(
-                          ZevGhostModeService.instance.isGhostModeEnabled
-                              ? 'Disable Ghost Mode'
-                              : 'Ghost Mode (Incognito)',
-                          style: TextStyle(
-                            fontWeight: FontWeight.w700,
-                            color:
-                                ZevGhostModeService.instance.isGhostModeEnabled
-                                    ? const Color(0xFF6366F1)
-                                    : null,
-                          ),
-                        ),
-                      ],
+                    child: buildMenuRow(
+                      Icons.visibility_off_rounded,
+                      ZevGhostModeService.instance.isGhostModeEnabled
+                          ? 'Disable Ghost Mode'
+                          : 'Ghost Mode (Incognito)',
+                      const Color(0xFF6366F1),
+                      isEmoji: true,
+                      emoji: '👻',
+                      customTextColor: ZevGhostModeService.instance.isGhostModeEnabled
+                          ? const Color(0xFF6366F1)
+                          : null,
                     ),
                   ),
                   if (_scheduledCount > 0)
                     PopupMenuItem(
                       value: 'scheduled',
-                      child: Row(
-                        children: [
-                          const Icon(
-                            Icons.schedule_rounded,
-                            size: 18,
-                            color: Color(0xFF38BDF8),
-                          ),
-                          const SizedBox(width: 8),
-                          Text(
-                            'Scheduled Messages ($_scheduledCount)',
-                            style: const TextStyle(fontWeight: FontWeight.w700),
-                          ),
-                        ],
+                      child: buildMenuRow(
+                        Icons.schedule_rounded,
+                        'Scheduled Messages ($_scheduledCount)',
+                        const Color(0xFF38BDF8),
                       ),
                     ),
                   PopupMenuItem(
                     value: 'lock',
-                    child: Row(
-                      children: [
-                        Icon(
-                          isLocked ? Icons.lock_open_rounded : Icons.lock_rounded,
-                          size: 18,
-                          color: ZevColors.primaryBlue,
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          isLocked ? 'Unlock Chat' : 'Lock Chat (Face ID / PIN)',
-                          style: const TextStyle(fontWeight: FontWeight.w700),
-                        ),
-                      ],
+                    child: buildMenuRow(
+                      isLocked ? Icons.lock_open_rounded : Icons.lock_rounded,
+                      isLocked ? 'Unlock Chat' : 'Lock Chat (Face ID / PIN)',
+                      ZevColors.primaryBlue,
                     ),
                   ),
-                  const PopupMenuItem(
+                  PopupMenuItem(
                     value: 'profile',
-                    child: Text('View Profile'),
-                  ),
-                PopupMenuItem(
-                  value: 'block',
-                  child: Text(
-                    _iBlockedPeer ? 'Unblock User' : 'Block User',
-                    style: TextStyle(
-                      color: _iBlockedPeer
-                          ? ZevColors.secondaryBlue
-                          : ZevColors.errorRed,
+                    child: buildMenuRow(
+                      Icons.person_outline_rounded,
+                      'View Profile',
+                      isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
                     ),
                   ),
-                ),
-                const PopupMenuItem(
-                  value: 'report',
-                  child: Text(
-                    'Report User',
-                    style: TextStyle(color: ZevColors.errorRed),
+                  PopupMenuDivider(
+                    height: 1,
                   ),
-                ),
-              ];
-            },
+                  PopupMenuItem(
+                    value: 'block',
+                    child: buildMenuRow(
+                      Icons.block_rounded,
+                      _iBlockedPeer ? 'Unblock User' : 'Block User',
+                      _iBlockedPeer ? ZevColors.secondaryBlue : ZevColors.errorRed,
+                      customTextColor: _iBlockedPeer ? ZevColors.secondaryBlue : ZevColors.errorRed,
+                    ),
+                  ),
+                  PopupMenuItem(
+                    value: 'report',
+                    child: buildMenuRow(
+                      Icons.flag_outlined,
+                      'Report User',
+                      ZevColors.errorRed,
+                      customTextColor: ZevColors.errorRed,
+                    ),
+                  ),
+                ];
+              },
           ),
         ],
         if (widget.onCloseEmbedded != null)
@@ -6750,6 +6910,100 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
     );
   }
 
+  void _showGiftPickerSheet() {
+    final effectivePeer = _isGroup ? '' : _peerId;
+    if (effectivePeer.isEmpty && !_isGroup) return;
+
+    ZevGiftPickerSheet.show(
+      context,
+      peerId: effectivePeer,
+      peerUsername: _peerUsername,
+      peerFullName: _peerFullName,
+      peerAvatar: _peerAvatar,
+      conversationId: _conversationId,
+      onGiftSent: (gift, loveNote) {
+        _sendGiftMessage(gift, loveNote);
+      },
+    );
+  }
+
+  Future<void> _sendGiftMessage(ZevGiftModel gift, String? loveNote) async {
+    final myId = ChatService.instance.currentUserId;
+    if (myId == null) return;
+
+    final giftPayload = {
+      'gift_id': gift.id,
+      'gift_name': gift.name,
+      'gift_name_fa': gift.nameFa,
+      'icon_emoji': gift.iconEmoji,
+      'coins': gift.coinPrice,
+      'receiver_coins': gift.creatorEarnedCoins,
+      'love_note': loveNote,
+      'animation_type': gift.animationType,
+      'created_at': DateTime.now().toUtc().toIso8601String(),
+    };
+    final giftJson = jsonEncode(giftPayload);
+
+    final replyId = _replyingTo?.id;
+    if (_replyingTo != null) {
+      setState(() => _replyingTo = null);
+    }
+
+    final tempId = 'temp_${DateTime.now().microsecondsSinceEpoch}';
+    final effectivePeer = _isGroup ? '' : _peerId;
+
+    final optimistic = DirectMessageModel(
+      id: tempId,
+      conversationId: _conversationId,
+      senderId: myId,
+      receiverId: effectivePeer,
+      messageText: '🎁 Gift: ${gift.name} (${gift.coinPrice} coins)',
+      messageType: 'gift',
+      attachmentType: 'gift',
+      attachmentUrl: giftJson,
+      replyToMessageId: replyId,
+      createdAt: DateTime.now().toUtc(),
+      localSendState: 'sending',
+    );
+
+    setState(() => _messages.insert(0, optimistic));
+    _scrollToBottom();
+    _triggerGiftExplosion(gift, loveNote: loveNote, senderName: 'You');
+    HapticFeedback.heavyImpact();
+
+    try {
+      final result = await ChatService.instance.sendMessage(
+        conversationId: _conversationId,
+        isGroup: _isGroup,
+        peerId: effectivePeer,
+        messageText: '🎁 Gift: ${gift.name} (${gift.coinPrice} coins)',
+        messageType: 'gift',
+        attachmentType: 'gift',
+        attachmentUrl: giftJson,
+        replyToMessageId: replyId,
+        existingTempId: tempId,
+        isPeerOnline: _isPeerOnline,
+      );
+
+      if (mounted) {
+        setState(() {
+          _messages.removeWhere((m) => m.id == tempId || m.id == result.id);
+          _messages.insert(0, result);
+        });
+      }
+    } catch (e) {
+      debugPrint('[Chat] Error sending gift message: $e');
+      if (mounted) {
+        setState(() {
+          final idx = _messages.indexWhere((m) => m.id == tempId);
+          if (idx != -1) {
+            _messages[idx] = optimistic.copyWith(localSendState: 'failed');
+          }
+        });
+      }
+    }
+  }
+
   void _showCreatePollSheet() {
     CreatePollSheet.show(
       context,
@@ -6963,6 +7217,45 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
     );
   }
 
+  Widget _buildGiftBubble(
+    DirectMessageModel msg,
+    bool isMine,
+    List<MessageReactionSummary> reactions,
+    bool isSameSenderBelow,
+  ) {
+    final data = msg.giftData!;
+    final giftId = data['gift_id']?.toString() ?? '';
+    final giftModel = ZevGiftCatalog.findById(giftId);
+
+    return Padding(
+      padding: EdgeInsets.only(
+        bottom: reactions.isNotEmpty ? 22 : (isSameSenderBelow ? 3 : 7),
+      ),
+      child: Row(
+        mainAxisAlignment: isMine ? MainAxisAlignment.end : MainAxisAlignment.start,
+        children: [
+          ZevGiftBubble(
+            giftData: data,
+            isMine: isMine,
+            createdAt: msg.createdAt,
+            status: msg.status,
+            onReplayAnimation: () {
+              if (giftModel != null) {
+                _triggerGiftExplosion(
+                  giftModel,
+                  loveNote: data['love_note']?.toString(),
+                  senderName: isMine
+                      ? 'You'
+                      : (_peerFullName.isNotEmpty ? _peerFullName : '@$_peerUsername'),
+                );
+              }
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildMessageBubble(
     DirectMessageModel msg,
     bool isMine,
@@ -6975,6 +7268,9 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
     }
     if (msg.isPoll && msg.pollData != null) {
       return _buildPollBubble(msg, isMine, reactions, isSameSenderBelow);
+    }
+    if (msg.isGift && msg.giftData != null) {
+      return _buildGiftBubble(msg, isMine, reactions, isSameSenderBelow);
     }
 
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -8375,7 +8671,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
     );
   }
 
-  Widget _buildViewOnceButton(bool isDark) {
+  Widget _buildViewOnceButton(bool isDark, {Color accentColor = const Color(0xFF00A884)}) {
     final active = _isVoiceViewOnce;
     return GestureDetector(
       onTap: () {
@@ -8389,13 +8685,13 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
         decoration: BoxDecoration(
           shape: BoxShape.circle,
           color: active
-              ? const Color(0xFF00A884)
+              ? accentColor
               : (isDark
                   ? Colors.white.withValues(alpha: 0.1)
                   : Colors.black.withValues(alpha: 0.05)),
           border: Border.all(
             color: active
-                ? const Color(0xFF00A884)
+                ? accentColor
                 : (isDark ? Colors.white38 : Colors.black26),
             width: 1.5,
           ),
@@ -8424,13 +8720,29 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
     final previewDurationStr =
         '${_previewPlaybackPosition.inMinutes}:${(previewSeconds % 60).toString().padLeft(2, '0')}';
 
+    final activeChatTheme = ChatThemeService.instance.getTheme(
+      _conversationId,
+      peerId: _peerId.isNotEmpty ? _peerId : widget.peerId,
+    );
+    final isThemed = !activeChatTheme.isDefault;
+
+    final themeGradient = isDark
+        ? activeChatTheme.outgoingGradientDark
+        : activeChatTheme.outgoingGradientLight;
+    final accentColor = activeChatTheme.primaryAccent;
+
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF0B141A) : const Color(0xFFF0F2F5),
+        color: isThemed
+            ? Color.alphaBlend(
+                accentColor.withValues(alpha: 0.12),
+                activeChatTheme.incomingBgDark.withValues(alpha: 0.90),
+              )
+            : (isDark ? const Color(0xFF0B141A) : const Color(0xFFF0F2F5)),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.4 : 0.08),
+            color: Colors.black.withValues(alpha: isThemed ? 0.35 : (isDark ? 0.4 : 0.08)),
             blurRadius: 10,
             offset: const Offset(0, -2),
           ),
@@ -8445,12 +8757,12 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
               decoration: BoxDecoration(
-                color: isDark ? const Color(0xFF1F2C34) : Colors.white,
+                color: isThemed
+                    ? Color.alphaBlend(accentColor.withValues(alpha: 0.15), const Color(0xFF1F2C34))
+                    : (isDark ? const Color(0xFF1F2C34) : Colors.white),
                 borderRadius: BorderRadius.circular(24),
                 border: Border.all(
-                  color: isDark
-                      ? const Color(0xFF2A3942)
-                      : const Color(0xFFE2E8F0),
+                  color: accentColor.withValues(alpha: isThemed ? 0.40 : (isDark ? 0.35 : 0.25)),
                 ),
               ),
               child: _isRecordingPaused
@@ -8469,37 +8781,42 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                               _isPlayingVoicePreview
                                   ? Icons.pause_rounded
                                   : Icons.play_arrow_rounded,
-                              color: isDark ? Colors.white : const Color(0xFF0F172A),
+                              color: isThemed
+                                  ? Colors.white
+                                  : (isDark ? Colors.white : const Color(0xFF0F172A)),
                               size: 28,
                             ),
                           ),
                         ),
                         const SizedBox(width: 8),
-                        // Scrubber waveform with green dot
+                        // Scrubber waveform with themed dot
                         Expanded(
                           child: _VoicePreviewScrubberWaveform(
                             playbackPosition: _previewPlaybackPosition,
                             totalDuration: _recordingDuration,
                             onSeek: _seekVoicePreview,
-                            isDark: isDark,
+                            isDark: isDark || isThemed,
+                            accentColor: accentColor,
                           ),
                         ),
                         const SizedBox(width: 8),
                         // Duration text
                         Text(
                           _isPlayingVoicePreview
-                              ? previewDurationStr
-                              : totalDurationStr,
+                                  ? previewDurationStr
+                                  : totalDurationStr,
                           style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w700,
-                            color: isDark ? Colors.white70 : const Color(0xFF475569),
+                            color: isThemed
+                                ? Colors.white70
+                                : (isDark ? Colors.white70 : const Color(0xFF475569)),
                             fontFeatures: const [FontFeature.tabularFigures()],
                           ),
                         ),
                         const SizedBox(width: 10),
                         // View once (1)
-                        _buildViewOnceButton(isDark),
+                        _buildViewOnceButton(isDark || isThemed, accentColor: accentColor),
                       ],
                     )
                   : Row(
@@ -8510,7 +8827,9 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                           style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w700,
-                            color: isDark ? Colors.white : const Color(0xFF0F172A),
+                            color: isThemed
+                                ? Colors.white
+                                : (isDark ? Colors.white : const Color(0xFF0F172A)),
                             fontFeatures: const [FontFeature.tabularFigures()],
                           ),
                         ),
@@ -8519,7 +8838,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                         const Expanded(child: _LiveRecordingWaveform()),
                         const SizedBox(width: 12),
                         // View once (1)
-                        _buildViewOnceButton(isDark),
+                        _buildViewOnceButton(isDark || isThemed),
                       ],
                     ),
             ),
@@ -8536,9 +8855,9 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                     height: 48,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: isDark
-                          ? const Color(0xFF1F2C34)
-                          : const Color(0xFFE2E8F0),
+                      color: isThemed
+                          ? const Color(0xFF1F2C34).withValues(alpha: 0.9)
+                          : (isDark ? const Color(0xFF1F2C34) : const Color(0xFFE2E8F0)),
                     ),
                     child: const Icon(
                       Icons.delete_outline_rounded,
@@ -8558,9 +8877,9 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                     child: Container(
                       height: 48,
                       decoration: BoxDecoration(
-                        color: isDark
-                            ? const Color(0xFF1F2C34)
-                            : const Color(0xFFE2E8F0),
+                        color: isThemed
+                            ? const Color(0xFF1F2C34).withValues(alpha: 0.9)
+                            : (isDark ? const Color(0xFF1F2C34) : const Color(0xFFE2E8F0)),
                         borderRadius: BorderRadius.circular(24),
                       ),
                       child: Row(
@@ -8571,8 +8890,8 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                                 ? Icons.mic_rounded
                                 : Icons.pause_rounded,
                             color: _isRecordingPaused
-                                ? const Color(0xFF00A884)
-                                : (isDark ? Colors.white : const Color(0xFF0F172A)),
+                                ? accentColor
+                                : (isThemed || isDark ? Colors.white : const Color(0xFF0F172A)),
                             size: 22,
                           ),
                           const SizedBox(width: 8),
@@ -8581,7 +8900,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                             style: TextStyle(
                               fontSize: 14.5,
                               fontWeight: FontWeight.w700,
-                              color: isDark
+                              color: isThemed || isDark
                                   ? Colors.white
                                   : const Color(0xFF0F172A),
                             ),
@@ -8593,15 +8912,22 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                 ),
                 const SizedBox(width: 12),
 
-                // Right: WhatsApp Green Send Button
+                // Right: Themed Send Button
                 GestureDetector(
                   onTap: _stopAndSendVoiceRecording,
                   child: Container(
                     width: 48,
                     height: 48,
-                    decoration: const BoxDecoration(
+                    decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: Color(0xFF00A884),
+                      gradient: themeGradient,
+                      boxShadow: [
+                        BoxShadow(
+                          color: accentColor.withValues(alpha: 0.38),
+                          blurRadius: 8,
+                          offset: const Offset(0, 2),
+                        ),
+                      ],
                     ),
                     child: const Icon(
                       Icons.send_rounded,
@@ -8619,8 +8945,86 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
   }
 
   Widget _buildBottomInputBar() {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final hasText = _textCtrl.text.trim().isNotEmpty;
+    final effectivePeerId = _peerId.isNotEmpty ? _peerId : widget.peerId;
+    final convKey = _conversationId.isNotEmpty ? _conversationId : widget.conversationId;
+    final activeChatTheme = ChatThemeService.instance.getTheme(
+      convKey,
+      peerId: effectivePeerId,
+    );
+
+    final isCustomTheme = !activeChatTheme.isDefault;
+    final isDark = ZevColors.isThemeDark(context);
+
+    final Color inputCapsuleBg;
+    final Color inputBorderColor;
+    final Color inputIconColor;
+    final Color inputTextColor;
+    final Color inputHintColor;
+    final LinearGradient themeGradient;
+    final Color accentColor;
+    final List<BoxShadow> capsuleShadows;
+
+    if (isCustomTheme) {
+      accentColor = activeChatTheme.primaryAccent;
+      themeGradient = isDark
+          ? activeChatTheme.outgoingGradientDark
+          : activeChatTheme.outgoingGradientLight;
+      inputCapsuleBg = Color.alphaBlend(
+        accentColor.withValues(alpha: 0.16),
+        (isDark ? activeChatTheme.incomingBgDark : activeChatTheme.incomingBgLight).withValues(alpha: 0.90),
+      );
+      inputBorderColor = accentColor.withValues(alpha: 0.45);
+      inputIconColor = Colors.white;
+      inputTextColor = Colors.white;
+      inputHintColor = Colors.white.withValues(alpha: 0.60);
+      capsuleShadows = [
+        BoxShadow(
+          color: accentColor.withValues(alpha: 0.28),
+          blurRadius: 12,
+          offset: const Offset(0, 2),
+        ),
+        BoxShadow(
+          color: Colors.black.withValues(alpha: 0.40),
+          blurRadius: 8,
+          offset: const Offset(0, 2),
+        ),
+      ];
+    } else {
+      accentColor = ZevColors.primaryBlue;
+      themeGradient = const LinearGradient(
+        colors: [ZevColors.primaryBlue, Color(0xFF0284C7)],
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+      );
+      if (isDark) {
+        inputCapsuleBg = const Color(0xFF1E293B);
+        inputBorderColor = const Color(0xFF334155);
+        inputIconColor = const Color(0xFF94A3B8);
+        inputTextColor = Colors.white;
+        inputHintColor = const Color(0xFF64748B);
+        capsuleShadows = [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.35),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ];
+      } else {
+        inputCapsuleBg = Colors.white;
+        inputBorderColor = const Color(0xFFE2E8F0);
+        inputIconColor = const Color(0xFF64748B);
+        inputTextColor = ZevColors.deepNavy;
+        inputHintColor = const Color(0xFF94A3B8);
+        capsuleShadows = [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.06),
+            blurRadius: 10,
+            offset: const Offset(0, 2),
+          ),
+        ];
+      }
+    }
 
     return Container(
       padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
@@ -8635,24 +9039,22 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
                 decoration: BoxDecoration(
-                  color: isDark ? const Color(0xFF1F2C34) : Colors.white,
+                  color: inputCapsuleBg,
                   borderRadius: BorderRadius.circular(26),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.08),
-                      blurRadius: 6,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
+                  border: Border.all(
+                    color: inputBorderColor,
+                    width: 1.2,
+                  ),
+                  boxShadow: capsuleShadows,
                 ),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
                     // Sticker / Emoji Button
                     IconButton(
-                      icon: const Icon(
+                      icon: Icon(
                         Icons.emoji_emotions_outlined,
-                        color: Color(0xFF8696A0),
+                        color: inputIconColor,
                         size: 25,
                       ),
                       tooltip: 'Stickers & Emojis',
@@ -8672,18 +9074,18 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                         textCapitalization: TextCapitalization.sentences,
                         maxLines: 5,
                         minLines: 1,
-                        cursorColor: const Color(0xFF00A884),
+                        cursorColor: accentColor,
                         style: TextStyle(
                           fontSize: ZevTextScaleService.instance.scale(15.5),
                           fontWeight: FontWeight.w500,
-                          color: isDark ? Colors.white : const Color(0xFF111B21),
+                          color: inputTextColor,
                         ),
                         decoration: InputDecoration(
                           hintText: _editingMessage != null
                               ? 'Edit message...'
                               : 'Message',
-                          hintStyle: const TextStyle(
-                            color: Color(0xFF8696A0),
+                          hintStyle: TextStyle(
+                            color: inputHintColor,
                             fontSize: 15.5,
                             fontWeight: FontWeight.w400,
                           ),
@@ -8701,9 +9103,9 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                     IconButton(
                       icon: Transform.rotate(
                         angle: -0.6,
-                        child: const Icon(
+                        child: Icon(
                           Icons.attach_file_rounded,
-                          color: Color(0xFF8696A0),
+                          color: inputIconColor,
                           size: 24,
                         ),
                       ),
@@ -8720,11 +9122,11 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                           _recordVideoNote();
                         }
                       },
-                      child: const Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
                         child: Icon(
                           Icons.camera_alt_outlined,
-                          color: Color(0xFF8696A0),
+                          color: inputIconColor,
                           size: 24,
                         ),
                       ),
@@ -8783,14 +9185,21 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
 
             const SizedBox(width: 6),
 
-            // Circular WhatsApp Green Action Button (#00A884)
+            // Themed Action Button (Send / Mic / Progress)
             if (_isSending)
               Container(
                 width: 48,
                 height: 48,
-                decoration: const BoxDecoration(
-                  color: Color(0xFF00A884),
+                decoration: BoxDecoration(
+                  gradient: themeGradient,
                   shape: BoxShape.circle,
+                  boxShadow: [
+                    BoxShadow(
+                      color: accentColor.withValues(alpha: 0.38),
+                      blurRadius: 8,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
                 ),
                 padding: const EdgeInsets.all(12),
                 child: const CircularProgressIndicator(
@@ -8828,11 +9237,10 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                         replyToMessageId: replyId,
                       );
                       if (mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('Message sent silently (without sound)'),
-                            behavior: SnackBarBehavior.floating,
-                          ),
+                        ZevToast.showInfo(
+                          context,
+                          'Message sent silently (without sound)',
+                          icon: Icons.volume_off_rounded,
                         );
                       }
                     },
@@ -8855,11 +9263,10 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                       );
                       await _refreshScheduledCount();
                       if (mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('Message scheduled for delivery'),
-                            behavior: SnackBarBehavior.floating,
-                          ),
+                        ZevToast.showSuccess(
+                          context,
+                          'Message scheduled for delivery',
+                          icon: Icons.schedule_rounded,
                         );
                       }
                     },
@@ -8880,11 +9287,10 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                           replyToMessageId: replyId,
                         );
                         if (mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('Recipient is online — message sent!'),
-                              behavior: SnackBarBehavior.floating,
-                            ),
+                          ZevToast.showSuccess(
+                            context,
+                            'Recipient is online — message sent!',
+                            icon: Icons.done_all_rounded,
                           );
                         }
                       } else {
@@ -8899,11 +9305,10 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                         );
                         await _refreshScheduledCount();
                         if (mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('Will send automatically when recipient comes online ⚡'),
-                              behavior: SnackBarBehavior.floating,
-                            ),
+                          ZevToast.showInfo(
+                            context,
+                            'Will send automatically when recipient comes online ⚡',
+                            icon: Icons.offline_bolt_rounded,
                           );
                         }
                       }
@@ -8914,12 +9319,12 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                   width: 48,
                   height: 48,
                   decoration: BoxDecoration(
-                    color: const Color(0xFF00A884),
+                    gradient: themeGradient,
                     shape: BoxShape.circle,
                     boxShadow: [
                       BoxShadow(
-                        color: const Color(0xFF00A884).withValues(alpha: 0.35),
-                        blurRadius: 6,
+                        color: accentColor.withValues(alpha: 0.38),
+                        blurRadius: 8,
                         offset: const Offset(0, 2),
                       ),
                     ],
@@ -8957,12 +9362,12 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                   width: 48,
                   height: 48,
                   decoration: BoxDecoration(
-                    color: const Color(0xFF00A884),
+                    gradient: themeGradient,
                     shape: BoxShape.circle,
                     boxShadow: [
                       BoxShadow(
-                        color: const Color(0xFF00A884).withValues(alpha: 0.35),
-                        blurRadius: 6,
+                        color: accentColor.withValues(alpha: 0.38),
+                        blurRadius: 8,
                         offset: const Offset(0, 2),
                       ),
                     ],
@@ -9192,12 +9597,14 @@ class _VoicePreviewScrubberWaveform extends StatelessWidget {
   final Duration totalDuration;
   final ValueChanged<double> onSeek;
   final bool isDark;
+  final Color accentColor;
 
   const _VoicePreviewScrubberWaveform({
     required this.playbackPosition,
     required this.totalDuration,
     required this.onSeek,
     required this.isDark,
+    this.accentColor = const Color(0xFF00A884),
   });
 
   static const List<double> _waveformHeights = [
@@ -9262,18 +9669,18 @@ class _VoicePreviewScrubberWaveform extends StatelessWidget {
                   }),
                 ),
 
-                // Green Scrubber Dot (WhatsApp style)
+                // Themed Scrubber Dot
                 Positioned(
                   left: (scrubberX - 6).clamp(0.0, (availableWidth - 12).clamp(0.0, double.infinity)),
                   child: Container(
                     width: 12,
                     height: 12,
                     decoration: BoxDecoration(
-                      color: const Color(0xFF00A884), // WhatsApp green
+                      color: accentColor,
                       shape: BoxShape.circle,
                       boxShadow: [
                         BoxShadow(
-                          color: const Color(0xFF00A884).withValues(alpha: 0.4),
+                          color: accentColor.withValues(alpha: 0.4),
                           blurRadius: 4,
                           spreadRadius: 1,
                         ),

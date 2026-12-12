@@ -80,6 +80,18 @@ class DirectMessageModel {
 
   bool get isCallLog => effectiveType == 'call_log' || messageType == 'call_log';
   bool get isPoll => effectiveType == 'poll' || messageType == 'poll';
+  bool get isGift => effectiveType == 'gift' || messageType == 'gift';
+
+  Map<String, dynamic>? get giftData {
+    if (!isGift) return null;
+    final url = attachmentUrl;
+    if (url != null && url.trim().startsWith('{') && url.trim().endsWith('}')) {
+      try {
+        return jsonDecode(url.trim()) as Map<String, dynamic>;
+      } catch (_) {}
+    }
+    return null;
+  }
 
   Map<String, dynamic>? get pollData {
     if (!isPoll) return null;
