@@ -14,7 +14,8 @@
     "dist:win": "electron-builder --win",
     "dist:mac": "electron-builder --mac",
     "dist:linux": "electron-builder --linux",
-    "build:desktop": "npm run build:flutter && npm run dist"
+    "build:desktop": "npm run build:flutter && npm run dist",
+    "deploy:web": "flutter build web --release && hostinger up ./build/web --type static --yes"
   },
   "devDependencies": {
     "electron": "^33.2.0",

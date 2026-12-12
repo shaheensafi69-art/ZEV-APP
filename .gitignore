@@ -76,3 +76,4 @@ package-lock.json
 **/checksums/*.bin
 **/checksums.lock
 **/fileHashes.lock
+.hostinger/
