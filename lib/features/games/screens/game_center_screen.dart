@@ -1,9 +1,6 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
-import '../../chat/screens/chat_conversation_screen.dart';
-import '../../chat/widgets/new_chat_sheet.dart';
 import '../../profile/screens/zev_coins_screen.dart';
 import '../models/game_model.dart';
 import '../services/game_service.dart';
@@ -63,200 +60,19 @@ class _GameCenterScreenState extends State<GameCenterScreen> {
     );
   }
 
-  void _showChallengeFriendSheet(Map<String, dynamic> friend) {
-    final multiplayerGames = GameService.instance.getMultiplayerCandidates();
-    final topMultiplayer = multiplayerGames.take(8).toList();
 
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: const Color(0xFF1E1035),
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-      ),
-      builder: (ctx) {
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Center(
-                  child: Container(
-                    width: 38,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: Colors.white24,
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Row(
-                  children: [
-                    CircleAvatar(
-                      radius: 20,
-                      backgroundImage: CachedNetworkImageProvider(
-                        friend['avatar'] as String,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Play with ${friend['name']}',
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 17,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          const Text(
-                            'Choose a game to challenge them in 1v1 match',
-                            style: TextStyle(
-                              color: Colors.white70,
-                              fontSize: 12,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 18),
-                const Text(
-                  'Select Game:',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                SizedBox(
-                  height: 140,
-                  child: ListView.separated(
-                    scrollDirection: Axis.horizontal,
-                    physics: const BouncingScrollPhysics(),
-                    itemCount: topMultiplayer.length,
-                    separatorBuilder: (_, _) => const SizedBox(width: 12),
-                    itemBuilder: (context, index) {
-                      final game = topMultiplayer[index];
-                      return GestureDetector(
-                        onTap: () {
-                          Navigator.pop(ctx);
-                          _challengeFriendToGame(friend, game);
-                        },
-                        child: SizedBox(
-                          width: 100,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.center,
-                            children: [
-                              ClipRRect(
-                                borderRadius: BorderRadius.circular(16),
-                                child: CachedNetworkImage(
-                                  imageUrl: game.thumbUrl,
-                                  width: 80,
-                                  height: 80,
-                                  fit: BoxFit.cover,
-                                  placeholder: (_, _) => Container(
-                                    color: Colors.white10,
-                                    child: const Center(
-                                      child: CircularProgressIndicator(strokeWidth: 2),
-                                    ),
-                                  ),
-                                  errorWidget: (_, _, _) => Container(
-                                    color: const Color(0xFF8B5CF6).withValues(alpha: 0.3),
-                                    child: const Icon(Icons.sports_esports, color: Colors.white),
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(height: 6),
-                              Text(
-                                game.title,
-                                maxLines: 2,
-                                textAlign: TextAlign.center,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
-
-  void _openFindPeople(BuildContext context) {
-    NewChatSheet.show(
-      context,
-      onSelectUser: (userId, username, avatarUrl, fullName, isVerified) {
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (_) => ChatConversationScreen(
-              peerId: userId,
-              peerUsername: username,
-              peerFullName: fullName,
-              peerAvatar: avatarUrl,
-              isPeerVerified: isVerified,
-            ),
-          ),
-        );
-      },
-    );
-  }
-
-  void _challengeFriendToGame(Map<String, dynamic> friend, GameModel game) {
-    HapticFeedback.mediumImpact();
-    // Launch chat conversation with friend to share invite & play
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => ChatConversationScreen(
-          peerId: friend['id'] as String? ?? '',
-          peerUsername: friend['name'] as String? ?? 'Friend',
-          peerFullName: friend['name'] as String? ?? 'Friend',
-          peerAvatar: friend['avatar'] as String? ?? '',
-          isPeerVerified: true,
-        ),
-      ),
-    );
-  }
 
   @override
   Widget build(BuildContext context) {
-    // Pure luxury dark violet gaming theme matching Lobah Play reference
-    const darkVioletBg = Color(0xFF140C24);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bgColor = isDark ? const Color(0xFF0B0F19) : const Color(0xFFF8FAFC);
+    final textColor = isDark ? Colors.white : const Color(0xFF080D1A);
 
     return Scaffold(
-      backgroundColor: darkVioletBg,
+      backgroundColor: bgColor,
       body: SafeArea(
         child: Container(
-          decoration: const BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [
-                Color(0xFF1F1138),
-                Color(0xFF140C24),
-                Color(0xFF0D0618),
-              ],
-            ),
-          ),
+          color: bgColor,
           child: ValueListenableBuilder<bool>(
             valueListenable: GameService.instance.isLoadedNotifier,
             builder: (context, isLoaded, _) {
@@ -270,12 +86,12 @@ class _GameCenterScreenState extends State<GameCenterScreen> {
                         height: 64,
                         decoration: BoxDecoration(
                           gradient: const LinearGradient(
-                            colors: [Color(0xFFEC4899), Color(0xFF8B5CF6)],
+                            colors: [Color(0xFF00D4FF), Color(0xFF536DFE)],
                           ),
                           borderRadius: BorderRadius.circular(20),
                           boxShadow: [
                             BoxShadow(
-                              color: const Color(0xFF8B5CF6).withValues(alpha: 0.5),
+                              color: const Color(0xFF00D4FF).withValues(alpha: 0.4),
                               blurRadius: 16,
                             ),
                           ],
@@ -283,22 +99,22 @@ class _GameCenterScreenState extends State<GameCenterScreen> {
                         child: const Icon(Icons.sports_esports_rounded, color: Colors.white, size: 36),
                       ),
                       const SizedBox(height: 18),
-                      const Text(
+                      Text(
                         'Loading ZEV Play...',
-                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white),
+                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: textColor),
                       ),
                       const SizedBox(height: 8),
-                      const Text(
+                      Text(
                         'Preparing 1,226 instant games',
-                        style: TextStyle(fontSize: 12, color: Colors.white60),
+                        style: TextStyle(fontSize: 12, color: isDark ? Colors.white60 : const Color(0xFF64748B)),
                       ),
                       const SizedBox(height: 16),
-                      const SizedBox(
+                      SizedBox(
                         width: 140,
                         child: LinearProgressIndicator(
                           minHeight: 4,
-                          valueColor: AlwaysStoppedAnimation(Color(0xFF8B5CF6)),
-                          backgroundColor: Colors.white12,
+                          valueColor: const AlwaysStoppedAnimation(Color(0xFF00D4FF)),
+                          backgroundColor: isDark ? Colors.white12 : Colors.black12,
                         ),
                       ),
                     ],
@@ -328,22 +144,17 @@ class _GameCenterScreenState extends State<GameCenterScreen> {
                         padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
                         child: Text(
                           'Search Results for "$_searchQuery"',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
-                            color: Colors.white,
+                            color: textColor,
                           ),
                         ),
                       ),
                     ),
                     _buildSearchResultsGrid(),
                   ] else ...[
-                    // 2. Friends Section (Lobah Play Row: Find People + Friend Avatars + Coins)
-                    SliverToBoxAdapter(
-                      child: _buildFriendsSection(context),
-                    ),
-
-                    // 3. Games Section (Lobah Play 3-Cards Row: Jackaroo, Keel W Kaal, Samlah + "+5 More Games")
+                    // Games Section (Lobah Play 3-Cards Row: Jackaroo, Keel W Kaal, Samlah + "+5 More Games")
                     SliverToBoxAdapter(
                       child: _buildGamesShowcaseSection(context),
                     ),
@@ -377,25 +188,25 @@ class _GameCenterScreenState extends State<GameCenterScreen> {
                           children: [
                             Text(
                               _selectedCategory == 'All' ? 'All Games' : _selectedCategory,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 18,
                                 fontWeight: FontWeight.w800,
-                                color: Colors.white,
+                                color: textColor,
                               ),
                             ),
                             const SizedBox(width: 8),
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                               decoration: BoxDecoration(
-                                color: const Color(0xFF8B5CF6).withValues(alpha: 0.25),
+                                color: isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0),
                                 borderRadius: BorderRadius.circular(10),
                               ),
                               child: Text(
                                 '${GameService.instance.getGamesByCategory(_selectedCategory).length}',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 11,
                                   fontWeight: FontWeight.bold,
-                                  color: Color(0xFFA78BFA),
+                                  color: isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7),
                                 ),
                               ),
                             ),
@@ -422,6 +233,10 @@ class _GameCenterScreenState extends State<GameCenterScreen> {
 
   /// Lobah Play Header: Controller Icon + Brand + Coins Pill + Search
   Widget _buildLobahHeader(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final textColor = isDark ? Colors.white : const Color(0xFF080D1A);
+    final subtitleColor = isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7);
+
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
       child: Row(
@@ -431,12 +246,12 @@ class _GameCenterScreenState extends State<GameCenterScreen> {
             padding: const EdgeInsets.all(7),
             decoration: BoxDecoration(
               gradient: const LinearGradient(
-                colors: [Color(0xFFFF5E3A), Color(0xFFFF2A68)],
+                colors: [Color(0xFF00D4FF), Color(0xFF536DFE)],
               ),
               borderRadius: BorderRadius.circular(12),
               boxShadow: [
                 BoxShadow(
-                  color: const Color(0xFFFF5E3A).withValues(alpha: 0.4),
+                  color: const Color(0xFF00D4FF).withValues(alpha: 0.35),
                   blurRadius: 8,
                   offset: const Offset(0, 2),
                 ),
@@ -447,22 +262,22 @@ class _GameCenterScreenState extends State<GameCenterScreen> {
           const SizedBox(width: 10),
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            children: const [
+            children: [
               Text(
                 'ZEV PLAY',
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.w900,
                   letterSpacing: 0.6,
-                  color: Colors.white,
+                  color: textColor,
                 ),
               ),
               Text(
                 'Social Games • 1,226 Games',
                 style: TextStyle(
                   fontSize: 11,
-                  color: Color(0xFFA78BFA),
-                  fontWeight: FontWeight.w500,
+                  color: subtitleColor,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ],
@@ -470,7 +285,7 @@ class _GameCenterScreenState extends State<GameCenterScreen> {
 
           const Spacer(),
 
-          // Coins Balance Pill (Golden Lobah pill)
+          // Coins Balance Pill
           GestureDetector(
             onTap: () {
               Navigator.push(
@@ -481,7 +296,7 @@ class _GameCenterScreenState extends State<GameCenterScreen> {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
               decoration: BoxDecoration(
-                color: const Color(0xFF281744),
+                color: isDark ? const Color(0xFF1E293B) : Colors.white,
                 borderRadius: BorderRadius.circular(20),
                 border: Border.all(
                   color: const Color(0xFFF59E0B).withValues(alpha: 0.5),
@@ -489,7 +304,7 @@ class _GameCenterScreenState extends State<GameCenterScreen> {
                 ),
                 boxShadow: [
                   BoxShadow(
-                    color: const Color(0xFFF59E0B).withValues(alpha: 0.15),
+                    color: const Color(0xFFF59E0B).withValues(alpha: isDark ? 0.15 : 0.12),
                     blurRadius: 6,
                   ),
                 ],
@@ -529,7 +344,7 @@ class _GameCenterScreenState extends State<GameCenterScreen> {
             },
             icon: Icon(
               _isSearchOpen ? Icons.close_rounded : Icons.search_rounded,
-              color: Colors.white,
+              color: textColor,
               size: 22,
             ),
           ),
@@ -539,22 +354,35 @@ class _GameCenterScreenState extends State<GameCenterScreen> {
   }
 
   Widget _buildSearchBar() {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final textColor = isDark ? Colors.white : const Color(0xFF080D1A);
+    final subtitleColor = isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
+    final borderColor = isDark ? Colors.white.withValues(alpha: 0.12) : const Color(0xFFE2E8F0);
+
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       child: TextField(
         controller: _searchController,
         autofocus: true,
-        style: const TextStyle(color: Colors.white),
+        style: TextStyle(color: textColor),
         decoration: InputDecoration(
           hintText: 'Search games, genres, room codes...',
-          hintStyle: const TextStyle(color: Colors.white38),
-          prefixIcon: const Icon(Icons.search_rounded, color: Color(0xFFA78BFA)),
+          hintStyle: TextStyle(color: subtitleColor),
+          prefixIcon: const Icon(Icons.search_rounded, color: Color(0xFF00D4FF)),
           filled: true,
-          fillColor: const Color(0xFF23143D),
+          fillColor: isDark ? const Color(0xFF1E293B) : Colors.white,
           contentPadding: const EdgeInsets.symmetric(vertical: 12),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(16),
-            borderSide: BorderSide.none,
+            borderSide: BorderSide(color: borderColor, width: 1),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(16),
+            borderSide: BorderSide(color: borderColor, width: 1),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(16),
+            borderSide: const BorderSide(color: Color(0xFF00D4FF), width: 1.5),
           ),
         ),
         onChanged: (val) => setState(() => _searchQuery = val),
@@ -562,206 +390,13 @@ class _GameCenterScreenState extends State<GameCenterScreen> {
     );
   }
 
-  /// Lobah Play Friends Section: "Find People" + Friend Avatars with Online dots & coins
-  Widget _buildFriendsSection(BuildContext context) {
-    final friends = [
-      {
-        'id': 'friend_nora',
-        'name': 'Nora',
-        'avatar': 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150',
-        'coins': 250,
-      },
-      {
-        'id': 'friend_mushary',
-        'name': 'Mushary',
-        'avatar': 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150',
-        'coins': 240,
-      },
-      {
-        'id': 'friend_rewan',
-        'name': 'Rewan',
-        'avatar': 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150',
-        'coins': 280,
-      },
-      {
-        'id': 'friend_ahmed',
-        'name': 'Ahmed',
-        'avatar': 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150',
-        'coins': 310,
-      },
-      {
-        'id': 'friend_shirin',
-        'name': 'Shirin Gol',
-        'avatar': 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=150',
-        'coins': 240,
-      },
-    ];
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        // Friends Section Header
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const Text(
-                'Friends',
-                style: TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w800,
-                  color: Colors.white,
-                ),
-              ),
-              GestureDetector(
-                onTap: () => _openFindPeople(context),
-                child: const Row(
-                  children: [
-                    Text(
-                      'View all',
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: Color(0xFFA78BFA),
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    SizedBox(width: 2),
-                    Icon(Icons.chevron_right_rounded, size: 16, color: Color(0xFFA78BFA)),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-
-        // Horizontal Friends List (Find People + Friends)
-        SizedBox(
-          height: 105,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            physics: const BouncingScrollPhysics(),
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            itemCount: friends.length + 1,
-            separatorBuilder: (_, _) => const SizedBox(width: 14),
-            itemBuilder: (context, index) {
-              if (index == 0) {
-                // "Find People" button (Item 0)
-                return GestureDetector(
-                  onTap: () {
-                    HapticFeedback.lightImpact();
-                    _openFindPeople(context);
-                  },
-                  child: Column(
-                    children: [
-                      Container(
-                        width: 58,
-                        height: 58,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: const Color(0xFF281744),
-                          border: Border.all(
-                            color: const Color(0xFFA78BFA).withValues(alpha: 0.6),
-                            width: 1.5,
-                          ),
-                        ),
-                        child: const Icon(
-                          Icons.person_add_rounded,
-                          color: Color(0xFFA78BFA),
-                          size: 24,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      const Text(
-                        'Find People',
-                        style: TextStyle(
-                          color: Colors.white70,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
-                  ),
-                );
-              }
-
-              final friend = friends[index - 1];
-              return GestureDetector(
-                onTap: () => _showChallengeFriendSheet(friend),
-                child: Column(
-                  children: [
-                    Stack(
-                      children: [
-                        Container(
-                          width: 58,
-                          height: 58,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: const Color(0xFF8B5CF6).withValues(alpha: 0.4),
-                              width: 2,
-                            ),
-                          ),
-                          child: ClipOval(
-                            child: CachedNetworkImage(
-                              imageUrl: friend['avatar'] as String,
-                              fit: BoxFit.cover,
-                            ),
-                          ),
-                        ),
-                        // Online indicator dot
-                        Positioned(
-                          right: 2,
-                          bottom: 2,
-                          child: Container(
-                            width: 13,
-                            height: 13,
-                            decoration: BoxDecoration(
-                              color: const Color(0xFF10B981),
-                              shape: BoxShape.circle,
-                              border: Border.all(color: const Color(0xFF140C24), width: 2),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 5),
-                    Text(
-                      friend['name'] as String,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Text('🪙', style: TextStyle(fontSize: 9)),
-                        const SizedBox(width: 2),
-                        Text(
-                          '${friend['coins']}',
-                          style: const TextStyle(
-                            color: Color(0xFFF59E0B),
-                            fontSize: 10,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              );
-            },
-          ),
-        ),
-      ],
-    );
-  }
-
   /// Lobah Play Games Section: 3 Colorful Cards (Jackaroo, Keel W Kaal, Samlah) + "+5 More Games" Pill
   Widget _buildGamesShowcaseSection(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final textColor = isDark ? Colors.white : const Color(0xFF080D1A);
+    final linkColor = isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7);
+    final cardBg = isDark ? const Color(0xFF131927) : Colors.white;
+    final borderColor = isDark ? Colors.white.withValues(alpha: 0.12) : const Color(0xFFE2E8F0);
     final multiplayerCandidates = GameService.instance.getMultiplayerCandidates();
 
     // Pick top showcase games or fallback
@@ -778,30 +413,30 @@ class _GameCenterScreenState extends State<GameCenterScreen> {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
+              Text(
                 'Games',
                 style: TextStyle(
                   fontSize: 17,
                   fontWeight: FontWeight.w800,
-                  color: Colors.white,
+                  color: textColor,
                 ),
               ),
               GestureDetector(
                 onTap: () {
                   setState(() => _selectedCategory = 'Multiplayer');
                 },
-                child: const Row(
+                child: Row(
                   children: [
                     Text(
                       'View all',
                       style: TextStyle(
                         fontSize: 13,
-                        color: Color(0xFFA78BFA),
+                        color: linkColor,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
-                    SizedBox(width: 2),
-                    Icon(Icons.chevron_right_rounded, size: 16, color: Color(0xFFA78BFA)),
+                    const SizedBox(width: 2),
+                    Icon(Icons.chevron_right_rounded, size: 16, color: linkColor),
                   ],
                 ),
               ),
@@ -814,32 +449,35 @@ class _GameCenterScreenState extends State<GameCenterScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Row(
             children: [
-              // Card 1: Green Card (Jackaroo Strike / Game 1)
+              // Card 1: Green Card
               Expanded(
                 child: _buildPlayfulGameCard(
                   game: game1,
                   gradientColors: const [Color(0xFF22C55E), Color(0xFF15803D)],
                   badgeEmoji: '🃏',
+                  isDark: isDark,
                 ),
               ),
               const SizedBox(width: 10),
 
-              // Card 2: Pink/Magenta Card (Keel W Kaal / Game 2)
+              // Card 2: Pink/Magenta Card
               Expanded(
                 child: _buildPlayfulGameCard(
                   game: game2,
                   gradientColors: const [Color(0xFFEC4899), Color(0xFF9333EA)],
                   badgeEmoji: '🎲',
+                  isDark: isDark,
                 ),
               ),
               const SizedBox(width: 10),
 
-              // Card 3: Amber/Gold Card (Samlah / Game 3)
+              // Card 3: Amber/Gold Card
               Expanded(
                 child: _buildPlayfulGameCard(
                   game: game3,
                   gradientColors: const [Color(0xFFF59E0B), Color(0xFFD97706)],
                   badgeEmoji: '👑',
+                  isDark: isDark,
                 ),
               ),
             ],
@@ -848,7 +486,7 @@ class _GameCenterScreenState extends State<GameCenterScreen> {
 
         const SizedBox(height: 10),
 
-        // "+5 More Games" Capsule Pill (From Lobah Play reference)
+        // "+5 More Games" Claymorphic Capsule Pill
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: GestureDetector(
@@ -856,21 +494,30 @@ class _GameCenterScreenState extends State<GameCenterScreen> {
               setState(() => _selectedCategory = 'Multiplayer');
             },
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
               decoration: BoxDecoration(
-                color: const Color(0xFF23143D),
+                color: cardBg,
                 borderRadius: BorderRadius.circular(20),
                 border: Border.all(
-                  color: const Color(0xFF8B5CF6).withValues(alpha: 0.35),
-                  width: 1,
+                  color: borderColor,
+                  width: 1.2,
                 ),
+                boxShadow: [
+                  BoxShadow(
+                    color: isDark
+                        ? Colors.black.withValues(alpha: 0.25)
+                        : const Color(0xFF64748B).withValues(alpha: 0.08),
+                    blurRadius: 10,
+                    offset: const Offset(0, 3),
+                  ),
+                ],
               ),
               child: Row(
                 children: [
-                  const Text(
+                  Text(
                     '+5 More Games',
                     style: TextStyle(
-                      color: Colors.white,
+                      color: textColor,
                       fontSize: 12,
                       fontWeight: FontWeight.bold,
                     ),
@@ -885,7 +532,7 @@ class _GameCenterScreenState extends State<GameCenterScreen> {
                         height: 22,
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(6),
-                          border: Border.all(color: Colors.white30, width: 1),
+                          border: Border.all(color: isDark ? Colors.white30 : Colors.black12, width: 1),
                         ),
                         clipBehavior: Clip.antiAlias,
                         child: CachedNetworkImage(
@@ -896,7 +543,7 @@ class _GameCenterScreenState extends State<GameCenterScreen> {
                     }).toList(),
                   ),
                   const SizedBox(width: 6),
-                  const Icon(Icons.chevron_right_rounded, color: Colors.white70, size: 18),
+                  Icon(Icons.chevron_right_rounded, color: isDark ? Colors.white70 : const Color(0xFF64748B), size: 18),
                 ],
               ),
             ),
@@ -910,23 +557,33 @@ class _GameCenterScreenState extends State<GameCenterScreen> {
     required GameModel game,
     required List<Color> gradientColors,
     required String badgeEmoji,
+    required bool isDark,
   }) {
     return GestureDetector(
       onTap: () => _onGameTapped(game),
       child: Container(
         height: 110,
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(22),
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: gradientColors,
           ),
+          border: Border.all(
+            color: Colors.white.withValues(alpha: isDark ? 0.22 : 0.45),
+            width: 1.4,
+          ),
           boxShadow: [
             BoxShadow(
-              color: gradientColors[0].withValues(alpha: 0.35),
-              blurRadius: 10,
-              offset: const Offset(0, 4),
+              color: gradientColors[0].withValues(alpha: isDark ? 0.45 : 0.3),
+              blurRadius: 12,
+              offset: const Offset(0, 5),
+            ),
+            BoxShadow(
+              color: Colors.white.withValues(alpha: isDark ? 0.05 : 0.4),
+              blurRadius: 3,
+              offset: const Offset(0, -1),
             ),
           ],
         ),
@@ -981,9 +638,11 @@ class _GameCenterScreenState extends State<GameCenterScreen> {
       ),
     );
   }
-
   /// Lobah Play Featured Games Carousel: Room Creators, Ludo Rivals, Racing
   Widget _buildFeaturedGamesCarousel(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final textColor = isDark ? Colors.white : const Color(0xFF080D1A);
+    final linkColor = isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7);
     final multiplayerCandidates = GameService.instance.getMultiplayerCandidates();
     final featuredGames = multiplayerCandidates.take(5).toList();
 
@@ -996,30 +655,30 @@ class _GameCenterScreenState extends State<GameCenterScreen> {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
+              Text(
                 'Featured Games',
                 style: TextStyle(
                   fontSize: 17,
                   fontWeight: FontWeight.w800,
-                  color: Colors.white,
+                  color: textColor,
                 ),
               ),
               GestureDetector(
                 onTap: () {
                   setState(() => _selectedCategory = 'Featured');
                 },
-                child: const Row(
+                child: Row(
                   children: [
                     Text(
                       'View all',
                       style: TextStyle(
                         fontSize: 13,
-                        color: Color(0xFFA78BFA),
+                        color: linkColor,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
-                    SizedBox(width: 2),
-                    Icon(Icons.chevron_right_rounded, size: 16, color: Color(0xFFA78BFA)),
+                    const SizedBox(width: 2),
+                    Icon(Icons.chevron_right_rounded, size: 16, color: linkColor),
                   ],
                 ),
               ),
@@ -1027,9 +686,9 @@ class _GameCenterScreenState extends State<GameCenterScreen> {
           ),
         ),
 
-        // Carousel of Large Banners
+        // Carousel of Claymorphic Large Banners
         SizedBox(
-          height: 145,
+          height: 148,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             physics: const BouncingScrollPhysics(),
@@ -1039,25 +698,35 @@ class _GameCenterScreenState extends State<GameCenterScreen> {
             itemBuilder: (context, index) {
               if (featuredGames.isEmpty) return const SizedBox.shrink();
               final game = featuredGames[index];
+              final bannerGradient = index % 2 == 0
+                  ? [const Color(0xFF2563EB), const Color(0xFF7C3AED)]
+                  : [const Color(0xFF7C3AED), const Color(0xFFDB2777)];
 
               return GestureDetector(
                 onTap: () => _onGameTapped(game),
                 child: Container(
                   width: 260,
                   decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(22),
+                    borderRadius: BorderRadius.circular(24),
                     gradient: LinearGradient(
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
-                      colors: index % 2 == 0
-                          ? [const Color(0xFF2563EB), const Color(0xFF7C3AED)]
-                          : [const Color(0xFF7C3AED), const Color(0xFFDB2777)],
+                      colors: bannerGradient,
+                    ),
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: isDark ? 0.22 : 0.45),
+                      width: 1.4,
                     ),
                     boxShadow: [
                       BoxShadow(
-                        color: const Color(0xFF7C3AED).withValues(alpha: 0.35),
-                        blurRadius: 12,
-                        offset: const Offset(0, 4),
+                        color: bannerGradient[0].withValues(alpha: isDark ? 0.45 : 0.3),
+                        blurRadius: 14,
+                        offset: const Offset(0, 6),
+                      ),
+                      BoxShadow(
+                        color: Colors.white.withValues(alpha: isDark ? 0.05 : 0.4),
+                        blurRadius: 4,
+                        offset: const Offset(0, -1),
                       ),
                     ],
                   ),
@@ -1135,6 +804,13 @@ class _GameCenterScreenState extends State<GameCenterScreen> {
                               decoration: BoxDecoration(
                                 color: Colors.white,
                                 borderRadius: BorderRadius.circular(12),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black.withValues(alpha: 0.2),
+                                    blurRadius: 8,
+                                    offset: const Offset(0, 3),
+                                  ),
+                                ],
                               ),
                               child: const Text(
                                 'Play Now',
@@ -1160,6 +836,11 @@ class _GameCenterScreenState extends State<GameCenterScreen> {
   }
 
   Widget _buildCategoryChips() {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final cardBg = isDark ? const Color(0xFF131927) : Colors.white;
+    final borderColor = isDark ? Colors.white.withValues(alpha: 0.12) : const Color(0xFFE2E8F0);
+    final subtitleColor = isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
+
     return Container(
       margin: const EdgeInsets.only(top: 14),
       height: 40,
@@ -1179,17 +860,18 @@ class _GameCenterScreenState extends State<GameCenterScreen> {
             onSelected: (val) {
               if (val) setState(() => _selectedCategory = cat);
             },
-            selectedColor: const Color(0xFF8B5CF6),
-            backgroundColor: const Color(0xFF23143D),
+            selectedColor: const Color(0xFF00D4FF),
+            backgroundColor: cardBg,
             labelStyle: TextStyle(
-              color: isSelected ? Colors.white : Colors.white70,
-              fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
+              color: isSelected ? const Color(0xFF080D1A) : subtitleColor,
+              fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
               fontSize: 12,
             ),
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(16),
               side: BorderSide(
-                color: isSelected ? const Color(0xFF8B5CF6) : Colors.transparent,
+                color: isSelected ? const Color(0xFF00D4FF) : borderColor,
+                width: 1.2,
               ),
             ),
           );
@@ -1199,6 +881,8 @@ class _GameCenterScreenState extends State<GameCenterScreen> {
   }
 
   Widget _buildTwoPlayerSection(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final textColor = isDark ? Colors.white : const Color(0xFF080D1A);
     final twoPlayerGames = GameService.instance.getGamesByCategory('2 Player');
     if (twoPlayerGames.isEmpty) return const SizedBox.shrink();
 
@@ -1218,12 +902,12 @@ class _GameCenterScreenState extends State<GameCenterScreen> {
                 child: const Icon(Icons.phone_android_rounded, color: Color(0xFFF59E0B), size: 18),
               ),
               const SizedBox(width: 8),
-              const Text(
+              Text(
                 'Two Player Duels (1 Device)',
                 style: TextStyle(
                   fontSize: 17,
                   fontWeight: FontWeight.w800,
-                  color: Colors.white,
+                  color: textColor,
                 ),
               ),
             ],
@@ -1251,6 +935,10 @@ class _GameCenterScreenState extends State<GameCenterScreen> {
   }
 
   Widget _buildRecentlyPlayedSection(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final textColor = isDark ? Colors.white : const Color(0xFF080D1A);
+    final iconColor = isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7);
+
     return ValueListenableBuilder<List<GameModel>>(
       valueListenable: GameService.instance.recentlyPlayedNotifier,
       builder: (context, recents, _) {
@@ -1259,18 +947,18 @@ class _GameCenterScreenState extends State<GameCenterScreen> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Padding(
-              padding: EdgeInsets.fromLTRB(16, 20, 16, 12),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 20, 16, 12),
               child: Row(
                 children: [
-                  Icon(Icons.history_rounded, size: 18, color: Color(0xFFA78BFA)),
-                  SizedBox(width: 8),
+                  Icon(Icons.history_rounded, size: 18, color: iconColor),
+                  const SizedBox(width: 8),
                   Text(
                     'Recently Played',
                     style: TextStyle(
                       fontSize: 17,
                       fontWeight: FontWeight.w800,
-                      color: Colors.white,
+                      color: textColor,
                     ),
                   ),
                 ],
@@ -1300,6 +988,9 @@ class _GameCenterScreenState extends State<GameCenterScreen> {
   }
 
   Widget _buildSearchResultsGrid() {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final textColor = isDark ? Colors.white : const Color(0xFF080D1A);
+    final subtitleColor = isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
     final results = GameService.instance.searchGames(_searchQuery);
 
     if (results.isEmpty) {
@@ -1309,11 +1000,11 @@ class _GameCenterScreenState extends State<GameCenterScreen> {
           child: Center(
             child: Column(
               children: [
-                const Icon(Icons.search_off_rounded, size: 48, color: Colors.white38),
+                Icon(Icons.search_off_rounded, size: 48, color: subtitleColor),
                 const SizedBox(height: 12),
                 Text(
                   'No games found for "$_searchQuery"',
-                  style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.white),
+                  style: TextStyle(fontWeight: FontWeight.bold, color: textColor),
                 ),
               ],
             ),

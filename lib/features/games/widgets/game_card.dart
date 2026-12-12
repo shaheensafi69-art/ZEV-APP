@@ -28,20 +28,30 @@ class GameCard extends StatelessWidget {
       onTap: onTap,
       child: Container(
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(18),
-          color: isDark ? const Color(0xFF161B26) : Colors.white,
+          borderRadius: BorderRadius.circular(20),
+          color: isDark
+              ? const Color(0xE61E293B)
+              : Colors.white.withValues(alpha: 0.94),
           border: Border.all(
             color: isDark
-                ? Colors.white.withValues(alpha: 0.08)
+                ? Colors.white.withValues(alpha: 0.12)
                 : const Color(0xFFE2E8F0),
-            width: 1,
+            width: 1.2,
           ),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: isDark ? 0.25 : 0.06),
-              blurRadius: 12,
-              offset: const Offset(0, 4),
+              color: isDark
+                  ? Colors.black.withValues(alpha: 0.35)
+                  : const Color(0xFF64748B).withValues(alpha: 0.08),
+              blurRadius: 16,
+              offset: const Offset(0, 6),
             ),
+            if (isDark)
+              BoxShadow(
+                color: const Color(0xFF38BDF8).withValues(alpha: 0.06),
+                blurRadius: 20,
+                offset: const Offset(0, 2),
+              ),
           ],
         ),
         clipBehavior: Clip.antiAlias,
@@ -73,7 +83,7 @@ class GameCard extends StatelessWidget {
                     ),
                   ),
 
-                  // Gradient overlay on bottom of image
+                  // Gradient overlay on bottom of image for sleek glass transition
                   Positioned.fill(
                     child: DecoratedBox(
                       decoration: BoxDecoration(
@@ -82,15 +92,15 @@ class GameCard extends StatelessWidget {
                           end: Alignment.bottomCenter,
                           colors: [
                             Colors.transparent,
-                            Colors.black.withValues(alpha: 0.7),
+                            (isDark ? const Color(0xFF0F172A) : Colors.black).withValues(alpha: 0.65),
                           ],
-                          stops: const [0.6, 1.0],
+                          stops: const [0.55, 1.0],
                         ),
                       ),
                     ),
                   ),
 
-                  // Multiplayer Tag
+                  // Multiplayer Clearmorphic Tag
                   if (game.multiplayerType.isPlayWithFriends)
                     Positioned(
                       top: 8,
@@ -98,29 +108,32 @@ class GameCard extends StatelessWidget {
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                         decoration: BoxDecoration(
-                          gradient: const LinearGradient(
-                            colors: [Color(0xFF8B5CF6), Color(0xFFEC4899)],
+                          color: const Color(0xCC0F172A),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: const Color(0xFFEC4899).withValues(alpha: 0.6),
+                            width: 1,
                           ),
-                          borderRadius: BorderRadius.circular(10),
                           boxShadow: [
                             BoxShadow(
-                              color: const Color(0xFF8B5CF6).withValues(alpha: 0.4),
-                              blurRadius: 6,
+                              color: const Color(0xFFEC4899).withValues(alpha: 0.3),
+                              blurRadius: 8,
                               offset: const Offset(0, 2),
                             ),
                           ],
                         ),
-                        child: Row(
+                        child: const Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(Icons.group_rounded, size: 12, color: Colors.white),
-                            const SizedBox(width: 4),
+                            Icon(Icons.bolt_rounded, size: 12, color: Color(0xFFF43F5E)),
+                            SizedBox(width: 3),
                             Text(
                               'Multiplayer',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 color: Colors.white,
                                 fontSize: 10,
-                                fontWeight: FontWeight.w700,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 0.2,
                               ),
                             ),
                           ],
@@ -135,8 +148,12 @@ class GameCard extends StatelessWidget {
                     child: Container(
                       padding: const EdgeInsets.all(4),
                       decoration: BoxDecoration(
-                        color: Colors.black.withValues(alpha: 0.6),
-                        borderRadius: BorderRadius.circular(6),
+                        color: Colors.black.withValues(alpha: 0.55),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.15),
+                          width: 0.8,
+                        ),
                       ),
                       child: Icon(
                         game.orientation == GameOrientation.landscape
@@ -156,17 +173,21 @@ class GameCard extends StatelessWidget {
                       bottom: 6,
                       right: 8,
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2.5),
                         decoration: BoxDecoration(
-                          color: Colors.black.withValues(alpha: 0.6),
-                          borderRadius: BorderRadius.circular(6),
+                          color: Colors.black.withValues(alpha: 0.55),
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.15),
+                            width: 0.8,
+                          ),
                         ),
                         child: Text(
                           '👥 1-${game.maxPlayers}',
                           style: const TextStyle(
                             color: Colors.white,
                             fontSize: 10,
-                            fontWeight: FontWeight.w600,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
                       ),
@@ -175,9 +196,9 @@ class GameCard extends StatelessWidget {
               ),
             ),
 
-            // Info Section
+            // Clearmorphic Info Section
             Padding(
-              padding: const EdgeInsets.all(10),
+              padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
@@ -188,27 +209,34 @@ class GameCard extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 13,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.2,
                       color: isDark ? Colors.white : const Color(0xFF0F172A),
                     ),
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 5),
                   Row(
                     children: [
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                         decoration: BoxDecoration(
                           color: isDark
-                              ? const Color(0xFF242C3F)
+                              ? const Color(0xFF0F172A).withValues(alpha: 0.6)
                               : const Color(0xFFF1F5F9),
-                          borderRadius: BorderRadius.circular(6),
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(
+                            color: isDark
+                                ? Colors.white.withValues(alpha: 0.08)
+                                : const Color(0xFFCBD5E1),
+                            width: 0.8,
+                          ),
                         ),
                         child: Text(
                           game.genres.isNotEmpty ? game.genres.first : 'Casual',
                           style: TextStyle(
                             fontSize: 10,
-                            color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
-                            fontWeight: FontWeight.w600,
+                            color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF475569),
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
                       ),
@@ -219,7 +247,7 @@ class GameCard extends StatelessWidget {
                         game.rating.toStringAsFixed(1),
                         style: TextStyle(
                           fontSize: 11,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w800,
                           color: isDark ? Colors.white70 : const Color(0xFF334155),
                         ),
                       ),
@@ -241,18 +269,23 @@ class GameCard extends StatelessWidget {
         width: 140,
         margin: const EdgeInsets.only(right: 12),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(16),
-          color: isDark ? const Color(0xFF161B26) : Colors.white,
+          borderRadius: BorderRadius.circular(18),
+          color: isDark
+              ? const Color(0xE61E293B)
+              : Colors.white.withValues(alpha: 0.94),
           border: Border.all(
             color: isDark
-                ? Colors.white.withValues(alpha: 0.08)
+                ? Colors.white.withValues(alpha: 0.12)
                 : const Color(0xFFE2E8F0),
+            width: 1.2,
           ),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.05),
-              blurRadius: 8,
-              offset: const Offset(0, 3),
+              color: isDark
+                  ? Colors.black.withValues(alpha: 0.3)
+                  : const Color(0xFF64748B).withValues(alpha: 0.08),
+              blurRadius: 12,
+              offset: const Offset(0, 4),
             ),
           ],
         ),
@@ -275,16 +308,18 @@ class GameCard extends StatelessWidget {
                       top: 6,
                       right: 6,
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2.5),
                         decoration: BoxDecoration(
-                          gradient: const LinearGradient(
-                            colors: [Color(0xFF8B5CF6), Color(0xFFEC4899)],
+                          color: const Color(0xCC0F172A),
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(
+                            color: const Color(0xFFEC4899).withValues(alpha: 0.6),
+                            width: 0.8,
                           ),
-                          borderRadius: BorderRadius.circular(6),
                         ),
                         child: const Text(
                           'Online',
-                          style: TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.bold),
+                          style: TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w800),
                         ),
                       ),
                     ),
@@ -292,15 +327,15 @@ class GameCard extends StatelessWidget {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.all(8),
+              padding: const EdgeInsets.fromLTRB(8, 6, 8, 8),
               child: Text(
                 game.title,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: isDark ? Colors.white : Colors.black87,
+                  fontWeight: FontWeight.w800,
+                  color: isDark ? Colors.white : const Color(0xFF0F172A),
                 ),
               ),
             ),
