@@ -185,6 +185,10 @@ class GameModel {
     final uri = Uri.tryParse(base);
     if (uri == null) return base;
     final queryParams = Map<String, String>.from(uri.queryParameters);
+    // Playgama export wrapper specifically forwards 'multiplayer_room' and 'payload' to the inner game iframe
+    queryParams['multiplayer_room'] = trimmed;
+    queryParams['payload'] = trimmed;
+    // Common HTML5 game room/lobby parameters
     queryParams['room'] = trimmed;
     queryParams['roomCode'] = trimmed;
     queryParams['code'] = trimmed;
@@ -193,7 +197,7 @@ class GameModel {
     queryParams['server'] = trimmed;
     final withQuery = uri.replace(queryParameters: queryParams).toString();
     // Also append hash fragment for client-side single page HTML5 game engines
-    return '$withQuery#room=$trimmed';
+    return '$withQuery#room=$trimmed&multiplayer_room=$trimmed&code=$trimmed&payload=$trimmed';
   }
 
   /// Factory constructor to parse Playgama catalog hit JSON

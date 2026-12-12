@@ -127,6 +127,8 @@ void main() {
       );
 
       final inviteUrl = game.buildInviteUrl(roomCode: 'MATCH77');
+      expect(inviteUrl, contains('multiplayer_room=MATCH77'));
+      expect(inviteUrl, contains('payload=MATCH77'));
       expect(inviteUrl, contains('room=MATCH77'));
       expect(inviteUrl, contains('roomCode=MATCH77'));
       expect(inviteUrl, contains('code=MATCH77'));
