@@ -89,3 +89,20 @@ void forceReleaseWebMediaHardware() {
     } catch (_) {}
   } catch (_) {}
 }
+
+void dismissWebSplash() {
+  try {
+    js.context.callMethod('zevDismissSplash', []);
+  } catch (_) {}
+  try {
+    final el = html.document.getElementById('zev-splash');
+    if (el != null) {
+      el.style.opacity = '0';
+      Timer(const Duration(milliseconds: 300), () {
+        try {
+          el.remove();
+        } catch (_) {}
+      });
+    }
+  } catch (_) {}
+}

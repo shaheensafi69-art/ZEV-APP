@@ -9,5 +9,6 @@ void forceReleaseWebMediaHardware() {}
 
 void listenToPopState(void Function(String url) callback) {}
 void removePopStateListener() {}
+void dismissWebSplash() {}
 
 

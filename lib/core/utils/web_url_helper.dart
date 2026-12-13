@@ -37,3 +37,7 @@ void removePopStateListener() {
   platform.removePopStateListener();
 }
 
+void dismissWebSplash() {
+  platform.dismissWebSplash();
+}
+

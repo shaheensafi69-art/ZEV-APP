@@ -38,6 +38,7 @@ class ReelPlayerItem extends StatefulWidget {
   final VoidCallback onToggleMute;
   final VoidCallback? onReelDeleted;
   final VoidCallback? onHideOrMute;
+  final bool hasBottomNavBar;
 
   const ReelPlayerItem({
     super.key,
@@ -47,6 +48,7 @@ class ReelPlayerItem extends StatefulWidget {
     required this.onToggleMute,
     this.onReelDeleted,
     this.onHideOrMute,
+    this.hasBottomNavBar = false,
   });
 
   @override
@@ -1181,7 +1183,14 @@ class _ReelPlayerItemState extends State<ReelPlayerItem>
     final bool canRenderVideo = _isInitialized && _hasLiveController;
     final bool showPauseOverlay =
         canRenderVideo && !_controller!.value.isPlaying;
-    final double overlayBottom = isCompact ? 104 : 110;
+
+    final double bottomInset = MediaQuery.paddingOf(context).bottom;
+    final bool isTablet = screenSize.width >= 720;
+    final bool showBottomNav = widget.hasBottomNavBar && !isTablet;
+    final double scrubberBottom = showBottomNav
+        ? (bottomInset + 60.0 + 6.0)
+        : (bottomInset + 8.0);
+    final double overlayBottom = scrubberBottom + 16.0;
 
     return Container(
       color: Colors.black,
@@ -1806,7 +1815,7 @@ class _ReelPlayerItemState extends State<ReelPlayerItem>
           Positioned(
             left: 0,
             right: 0,
-            bottom: 94,
+            bottom: scrubberBottom,
             child: LayoutBuilder(
               builder: (context, constraints) {
                 final width = constraints.maxWidth > 0

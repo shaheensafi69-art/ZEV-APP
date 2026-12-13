@@ -422,9 +422,16 @@
   <script>
     window.zevDismissSplash = function() {
       var splash = document.getElementById('zev-splash');
-      if (splash) {
+      if (splash && !splash._dismissed) {
+        splash._dismissed = true;
+        splash.style.transition = 'opacity 0.35s cubic-bezier(0.4, 0, 0.2, 1)';
         splash.style.opacity = '0';
-        setTimeout(function() { if (splash && splash.parentNode) splash.parentNode.removeChild(splash); }, 400);
+        splash.style.pointerEvents = 'none';
+        setTimeout(function() {
+          if (splash && splash.parentNode) {
+            splash.parentNode.removeChild(splash);
+          }
+        }, 400);
       }
     };
 
@@ -449,14 +456,16 @@
         ['click', 'touchstart', 'keydown'].forEach(function(e) {
           window.addEventListener(e, zevBootFlutter, { once: true, passive: true });
         });
+        setTimeout(zevBootFlutter, 3500);
       } else {
-        // Real human user: boot smoothly right after first paint
-        if ('requestIdleCallback' in window) {
-          requestIdleCallback(function() { zevBootFlutter(); }, { timeout: 800 });
-        } else {
-          setTimeout(zevBootFlutter, 60);
-        }
+        // Real user: boot immediately so Flutter initializes without delay
+        setTimeout(zevBootFlutter, 50);
       }
+
+      // Safety fallback: ensure splash is never permanently stuck
+      setTimeout(function() {
+        if (window.zevDismissSplash) window.zevDismissSplash();
+      }, 4500);
     })();
   </script>
 </body>

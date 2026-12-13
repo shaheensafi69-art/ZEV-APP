@@ -905,6 +905,7 @@ class _ReelsViewerScreenState extends State<ReelsViewerScreen>
                   isActive: isPageActive,
                   isGlobalMuted: _isGlobalMuted,
                   onToggleMute: _toggleGlobalMute,
+                  hasBottomNavBar: true,
                   onHideOrMute: () {
                     FeedAlgorithmService.instance.recordNegativeFeedback(
                       reelId: reel.id,

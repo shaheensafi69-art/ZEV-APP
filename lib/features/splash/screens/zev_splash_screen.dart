@@ -7,6 +7,7 @@ import '../../../core/services/auth_helper.dart';
 import '../../../core/services/auth_session_manager.dart';
 import '../../../core/services/deep_link_service.dart';
 import '../../../core/navigation/zev_web_router.dart';
+import '../../../core/utils/web_url_helper.dart';
 import '../../../core/theme/zev_theme.dart';
 import '../../../main.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -46,10 +47,17 @@ class _ZevSplashScreenState extends State<ZevSplashScreen>
   void initState() {
     super.initState();
 
-    // 1. Entrance Controller (Logo scale, fade, and slide - snappy 150ms launch)
+    if (kIsWeb) {
+      dismissWebSplash();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        dismissWebSplash();
+      });
+    }
+
+    // 1. Entrance Controller (Logo scale, fade, and slide - snappy 100ms launch)
     _entranceController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 150),
+      duration: const Duration(milliseconds: 100),
     );
 
     // 2. Pulse Controller (Ambient glow expansion)
