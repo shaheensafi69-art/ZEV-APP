@@ -20,6 +20,7 @@ import '../../feed/models/feed_post_item.dart';
 import '../../feed/widgets/feed_share_sheet.dart';
 import '../../feed/widgets/post_tip_sheet.dart';
 import '../../profile/screens/profile_screen.dart';
+import '../../profile/services/zev_watch_history_service.dart';
 import '../models/reel_item.dart';
 import '../screens/create_reel_screen.dart';
 import '../screens/sound_detail_screen.dart';
@@ -272,6 +273,7 @@ class _ReelPlayerItemState extends State<ReelPlayerItem>
     if (_hasRecordedView) return;
     if (widget.reel.id.isEmpty || widget.reel.id == 'preview_reel') return;
     _hasRecordedView = true;
+    unawaited(ZevWatchHistoryService.instance.recordReel(widget.reel));
     try {
       await supabase.rpc(
         'record_reel_view',

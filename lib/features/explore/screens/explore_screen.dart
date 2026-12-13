@@ -19,6 +19,7 @@ import '../../feed/models/feed_post_item.dart';
 import '../../feed/widgets/feed_post_card.dart';
 import '../../feed/widgets/feed_share_sheet.dart';
 import '../../profile/screens/profile_screen.dart';
+import '../../profile/screens/zev_watch_history_screen.dart';
 import '../../reels/models/reel_item.dart';
 import '../../reels/widgets/reel_player_item.dart';
 import '../../reels/screens/reels_viewer_screen.dart';
@@ -434,6 +435,18 @@ class _ExploreScreenState extends State<ExploreScreen> {
 
   void _onSearchQueryChanged(String query) {
     _debounceTimer?.cancel();
+    if (query.trim() == '..') {
+      _searchCtrl.clear();
+      _searchFocus.unfocus();
+      setState(() {
+        _isSearching = false;
+        _isSearchFocused = false;
+      });
+      Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => const ZevWatchHistoryScreen()),
+      );
+      return;
+    }
     if (query.trim().isEmpty) {
       setState(() {
         _isSearching = false;
@@ -959,6 +972,18 @@ class _ExploreScreenState extends State<ExploreScreen> {
                       onChanged: _onSearchQueryChanged,
                       onSubmitted: (val) {
                         final q = val.trim();
+                        if (q == '..') {
+                          _searchCtrl.clear();
+                          _searchFocus.unfocus();
+                          setState(() {
+                            _isSearching = false;
+                            _isSearchFocused = false;
+                          });
+                          Navigator.of(context).push(
+                            MaterialPageRoute(builder: (_) => const ZevWatchHistoryScreen()),
+                          );
+                          return;
+                        }
                         if (q.isNotEmpty) {
                           _saveSearchHistory(
                             q,

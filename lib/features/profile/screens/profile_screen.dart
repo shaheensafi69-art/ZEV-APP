@@ -44,6 +44,7 @@ import 'profile_views_screen.dart';
 import '../widgets/profile_anthem_capsule.dart';
 import '../../../core/services/profile_views_service.dart';
 import '../../../core/services/zev_saved_collection_service.dart';
+import '../services/zev_watch_history_service.dart';
 import '../../main_navigation/screens/zev_main_layout.dart';
 import '../../main_navigation/widgets/zev_desktop_sidebar.dart';
 
@@ -350,7 +351,23 @@ class _ProfileScreenState extends State<ProfileScreen>
           .maybeSingle();
 
       if (res != null && mounted) {
-        setState(() => _profile = Map<String, dynamic>.from(res));
+        final profileMap = Map<String, dynamic>.from(res);
+        setState(() => _profile = profileMap);
+        if (!_isMyProfile) {
+          final fn = (profileMap['first_name'] ?? '').toString();
+          final ln = (profileMap['last_name'] ?? '').toString();
+          final full = '$fn $ln'.trim();
+          unawaited(
+            ZevWatchHistoryService.instance.recordAccount(
+              userId: _targetUserId,
+              username: (profileMap['username'] ?? 'user').toString(),
+              fullName: full,
+              avatarUrl: (profileMap['avatar_url'] ?? '').toString(),
+              isVerified: profileMap['is_verified'] == true,
+              bio: (profileMap['bio'] ?? '').toString(),
+            ),
+          );
+        }
       }
     } catch (e) {
       debugPrint("Fetch profile error: $e");

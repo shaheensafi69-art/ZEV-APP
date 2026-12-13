@@ -9,6 +9,7 @@ import '../../../core/theme/zev_theme.dart';
 import '../models/feed_post_item.dart';
 import '../widgets/feed_post_card.dart';
 import '../widgets/feed_share_sheet.dart';
+import '../../profile/services/zev_watch_history_service.dart';
 import '../../splash/screens/zev_splash_screen.dart';
 
 /// Flagship Instagram-Grade Single Post Detail Screen for ZEV.
@@ -288,6 +289,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
       );
 
       FeedAlgorithmService.instance.markSeen(widget.postId);
+      unawaited(ZevWatchHistoryService.instance.recordPost(parsedItem));
       if (currentUserId != null && !_viewRecorded) {
         _viewRecorded = true;
         unawaited(

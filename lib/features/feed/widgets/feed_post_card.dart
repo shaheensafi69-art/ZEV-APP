@@ -21,6 +21,7 @@ import '../../../core/widgets/zev_cached_image.dart';
 import '../../../core/widgets/zev_video_thumbnail.dart';
 import '../../ads/screens/ads_manager_screen.dart';
 import '../../profile/screens/profile_screen.dart';
+import '../../profile/services/zev_watch_history_service.dart';
 import '../models/feed_post_item.dart';
 import '../screens/fullscreen_media_viewer.dart';
 import 'feed_comments_sheet.dart';
@@ -255,6 +256,7 @@ class _FeedPostCardState extends State<FeedPostCard>
     final postId = _post.id;
     if (postId.isEmpty || _recordedPostViews.contains(postId)) return;
     _recordedPostViews.add(postId);
+    unawaited(ZevWatchHistoryService.instance.recordPost(_post));
     supabase.rpc('record_post_view', params: {'p_post_id': postId}).catchError((_) {});
   }
 
