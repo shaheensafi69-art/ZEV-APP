@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/services/social_graph_service.dart';
 import '../../../core/theme/zev_theme.dart';
+import '../../discover/screens/hashtag_feed_screen.dart';
 import '../../profile/screens/profile_screen.dart';
 
 /// Desktop Right Sidebar for wide screens (width >= 1080px).
@@ -99,6 +100,7 @@ class _FeedDesktopRightSidebarState extends State<FeedDesktopRightSidebar> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final currentUserId = _supabase.auth.currentUser?.id;
     final myUsername = widget.myUsername.isNotEmpty ? widget.myUsername : 'you';
     final myName = widget.myFullName.isNotEmpty ? widget.myFullName : myUsername;
@@ -119,7 +121,7 @@ class _FeedDesktopRightSidebarState extends State<FeedDesktopRightSidebar> {
               children: [
                 CircleAvatar(
                   radius: 24,
-                  backgroundColor: const Color(0xFFE2E8F0),
+                  backgroundColor: isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0),
                   backgroundImage: widget.myAvatarUrl.isNotEmpty
                       ? CachedNetworkImageProvider(widget.myAvatarUrl)
                       : null,
@@ -144,10 +146,10 @@ class _FeedDesktopRightSidebarState extends State<FeedDesktopRightSidebar> {
                               myUsername,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w800,
-                                color: ZevColors.deepNavy,
+                                color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                               ),
                             ),
                           ),
@@ -165,9 +167,9 @@ class _FeedDesktopRightSidebarState extends State<FeedDesktopRightSidebar> {
                         myName,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
-                          color: ZevColors.textMuted,
+                          color: isDark ? const Color(0xFF94A3B8) : ZevColors.textMuted,
                           fontWeight: FontWeight.w500,
                         ),
                       ),
@@ -185,12 +187,12 @@ class _FeedDesktopRightSidebarState extends State<FeedDesktopRightSidebar> {
                     minimumSize: const Size(50, 30),
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   ),
-                  child: const Text(
+                  child: Text(
                     'Profile',
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
-                      color: Color(0xFF0284C7),
+                      color: isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7),
                     ),
                   ),
                 ),
@@ -204,12 +206,12 @@ class _FeedDesktopRightSidebarState extends State<FeedDesktopRightSidebar> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text(
+                Text(
                   'Suggested for you',
                   style: TextStyle(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w800,
-                    color: Color(0xFF64748B),
+                    color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
                   ),
                 ),
                 Text(
@@ -217,7 +219,7 @@ class _FeedDesktopRightSidebarState extends State<FeedDesktopRightSidebar> {
                   style: TextStyle(
                     fontSize: 11.5,
                     fontWeight: FontWeight.w700,
-                    color: ZevColors.deepNavy,
+                    color: isDark ? const Color(0xFFCBD5E1) : ZevColors.deepNavy,
                   ),
                 ),
               ],
@@ -239,7 +241,7 @@ class _FeedDesktopRightSidebarState extends State<FeedDesktopRightSidebar> {
                       onTap: () => ProfileScreen.open(context, userId: uid),
                       child: CircleAvatar(
                         radius: 19,
-                        backgroundColor: const Color(0xFFF1F5F9),
+                        backgroundColor: isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9),
                         backgroundImage: avatar.isNotEmpty
                             ? CachedNetworkImageProvider(avatar)
                             : null,
@@ -267,10 +269,10 @@ class _FeedDesktopRightSidebarState extends State<FeedDesktopRightSidebar> {
                                     uname,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 13,
                                       fontWeight: FontWeight.w700,
-                                      color: ZevColors.deepNavy,
+                                      color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
                                     ),
                                   ),
                                 ),
@@ -288,9 +290,9 @@ class _FeedDesktopRightSidebarState extends State<FeedDesktopRightSidebar> {
                               name,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 11.5,
-                                color: Color(0xFF94A3B8),
+                                color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
                               ),
                             ),
                           ],
@@ -306,7 +308,7 @@ class _FeedDesktopRightSidebarState extends State<FeedDesktopRightSidebar> {
                         ),
                         decoration: BoxDecoration(
                           color: isFollowing
-                              ? const Color(0xFFF1F5F9)
+                              ? (isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9))
                               : const Color(0xFF0284C7),
                           borderRadius: BorderRadius.circular(8),
                         ),
@@ -316,7 +318,7 @@ class _FeedDesktopRightSidebarState extends State<FeedDesktopRightSidebar> {
                             fontSize: 11.5,
                             fontWeight: FontWeight.w700,
                             color: isFollowing
-                                ? const Color(0xFF64748B)
+                                ? (isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B))
                                 : Colors.white,
                           ),
                         ),
@@ -334,15 +336,17 @@ class _FeedDesktopRightSidebarState extends State<FeedDesktopRightSidebar> {
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: isDark ? const Color(0xFF131927) : Colors.white,
                 borderRadius: BorderRadius.circular(20),
                 border: Border.all(
-                  color: const Color(0xFFE2E8F0),
+                  color: isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0),
                   width: 1.0,
                 ),
                 boxShadow: [
                   BoxShadow(
-                    color: const Color(0xFF0F172A).withValues(alpha: 0.03),
+                    color: isDark
+                        ? Colors.black.withValues(alpha: 0.25)
+                        : const Color(0xFF0F172A).withValues(alpha: 0.03),
                     blurRadius: 10,
                     offset: const Offset(0, 3),
                   ),
@@ -359,12 +363,12 @@ class _FeedDesktopRightSidebarState extends State<FeedDesktopRightSidebar> {
                         color: Color(0xFF0284C7),
                       ),
                       const SizedBox(width: 6),
-                      const Text(
+                      Text(
                         'Trending in ZEV',
                         style: TextStyle(
                           fontSize: 13.5,
                           fontWeight: FontWeight.w800,
-                          color: ZevColors.deepNavy,
+                          color: isDark ? Colors.white : ZevColors.deepNavy,
                         ),
                       ),
                     ],
@@ -373,42 +377,50 @@ class _FeedDesktopRightSidebarState extends State<FeedDesktopRightSidebar> {
                   ..._trendingHashtags.map((item) {
                     final rawTag = (item['tag'] ?? '').toString();
                     final cleanTag = rawTag.startsWith('#') ? rawTag : '#$rawTag';
+                    final tagWithoutHash = cleanTag.replaceFirst('#', '');
                     final posts = (item['posts_count'] as num?)?.toInt() ?? 0;
                     final reels = (item['reels_count'] as num?)?.toInt() ?? 0;
                     final total = posts + reels;
 
-                    return Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 6),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            cleanTag,
-                            style: const TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w700,
-                              color: Color(0xFF1E293B),
-                            ),
-                          ),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 6,
-                              vertical: 2,
-                            ),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFF1F5F9),
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                            child: Text(
-                              total > 0 ? '$total posts' : 'Trending',
-                              style: const TextStyle(
-                                fontSize: 10.5,
-                                fontWeight: FontWeight.w600,
-                                color: Color(0xFF64748B),
+                    return InkWell(
+                      borderRadius: BorderRadius.circular(8),
+                      onTap: () {
+                        HapticFeedback.lightImpact();
+                        HashtagFeedScreen.open(context, tag: tagWithoutHash);
+                      },
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              cleanTag,
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                                color: isDark ? const Color(0xFFF1F5F9) : const Color(0xFF1E293B),
                               ),
                             ),
-                          ),
-                        ],
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9),
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Text(
+                                total > 0 ? '$total posts' : 'Trending',
+                                style: TextStyle(
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     );
                   }),
@@ -422,31 +434,31 @@ class _FeedDesktopRightSidebarState extends State<FeedDesktopRightSidebar> {
           Wrap(
             spacing: 8,
             runSpacing: 4,
-            children: const [
-              _FooterLink(text: 'About', url: 'https://zevapp.com/about'),
-              _FooterDot(),
-              _FooterLink(text: 'Help', url: 'https://zevapp.com/support'),
-              _FooterDot(),
-              _FooterLink(text: 'Press', url: 'https://zevapp.com/press'),
-              _FooterDot(),
-              _FooterLink(text: 'API', url: 'https://zevapp.com/api-info'),
-              _FooterDot(),
-              _FooterLink(text: 'Jobs', url: 'https://zevapp.com/jobs'),
-              _FooterDot(),
-              _FooterLink(text: 'Privacy', url: 'https://zevapp.com/privacy'),
-              _FooterDot(),
-              _FooterLink(text: 'Terms', url: 'https://zevapp.com/terms'),
-              _FooterDot(),
-              _FooterLink(text: 'Locations', url: 'https://zevapp.com/locations'),
+            children: [
+              _FooterLink(text: 'About', url: 'https://zevapp.com/about', isDark: isDark),
+              _FooterDot(isDark: isDark),
+              _FooterLink(text: 'Help', url: 'https://zevapp.com/support', isDark: isDark),
+              _FooterDot(isDark: isDark),
+              _FooterLink(text: 'Press', url: 'https://zevapp.com/press', isDark: isDark),
+              _FooterDot(isDark: isDark),
+              _FooterLink(text: 'API', url: 'https://zevapp.com/api-info', isDark: isDark),
+              _FooterDot(isDark: isDark),
+              _FooterLink(text: 'Jobs', url: 'https://zevapp.com/jobs', isDark: isDark),
+              _FooterDot(isDark: isDark),
+              _FooterLink(text: 'Privacy', url: 'https://zevapp.com/privacy', isDark: isDark),
+              _FooterDot(isDark: isDark),
+              _FooterLink(text: 'Terms', url: 'https://zevapp.com/terms', isDark: isDark),
+              _FooterDot(isDark: isDark),
+              _FooterLink(text: 'Locations', url: 'https://zevapp.com/locations', isDark: isDark),
             ],
           ),
           const SizedBox(height: 12),
-          const Text(
+          Text(
             '© 2026 ZEV FROM SAHIB GROUP',
             style: TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w700,
-              color: Color(0xFF94A3B8),
+              color: isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8),
               letterSpacing: 0.3,
             ),
           ),
@@ -459,7 +471,12 @@ class _FeedDesktopRightSidebarState extends State<FeedDesktopRightSidebar> {
 class _FooterLink extends StatefulWidget {
   final String text;
   final String url;
-  const _FooterLink({required this.text, required this.url});
+  final bool isDark;
+  const _FooterLink({
+    required this.text,
+    required this.url,
+    this.isDark = false,
+  });
 
   @override
   State<_FooterLink> createState() => _FooterLinkState();
@@ -491,7 +508,9 @@ class _FooterLinkState extends State<_FooterLink> {
           widget.text,
           style: TextStyle(
             fontSize: 11,
-            color: _isHovered ? ZevColors.primaryBlue : const Color(0xFF94A3B8),
+            color: _isHovered
+                ? ZevColors.primaryBlue
+                : (widget.isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8)),
             fontWeight: _isHovered ? FontWeight.w700 : FontWeight.w500,
             decoration: _isHovered ? TextDecoration.underline : TextDecoration.none,
             decorationColor: ZevColors.primaryBlue,
@@ -503,15 +522,16 @@ class _FooterLinkState extends State<_FooterLink> {
 }
 
 class _FooterDot extends StatelessWidget {
-  const _FooterDot();
+  final bool isDark;
+  const _FooterDot({this.isDark = false});
 
   @override
   Widget build(BuildContext context) {
-    return const Text(
+    return Text(
       '•',
       style: TextStyle(
         fontSize: 10,
-        color: Color(0xFFCBD5E1),
+        color: isDark ? const Color(0xFF475569) : const Color(0xFFCBD5E1),
       ),
     );
   }

@@ -56,7 +56,23 @@ if (hasFlutter) {
   console.log('[1/2] Compiling Flutter Web release...');
   try {
     execSync('flutter build web --release', { cwd: rootDir, stdio: 'inherit' });
-    console.log('[2/2] Syncing build/web into public/ directory...');
+    console.log('[2/2] Optimizing and syncing build/web into public/ directory...');
+    const bootstrapPath = path.join(buildWebDir, 'flutter_bootstrap.js');
+    if (fs.existsSync(bootstrapPath)) {
+      let content = fs.readFileSync(bootstrapPath, 'utf8');
+      content = content.replace(/_flutter\.loader\.load\(\{[\s\S]*?\}\);/, `_flutter.loader.load({
+  onEntrypointLoaded: async function(engineInitializer) {
+    const appRunner = await engineInitializer.initializeEngine();
+    if (window.zevDismissSplash) window.zevDismissSplash();
+    await appRunner.runApp();
+    if (window.zevDismissSplash) window.zevDismissSplash();
+    setTimeout(function() {
+      if (window.zevDismissSplash) window.zevDismissSplash();
+    }, 150);
+  }
+});`);
+      fs.writeFileSync(bootstrapPath, content);
+    }
     if (fs.existsSync(buildWebDir)) {
       if (!fs.existsSync(publicDir)) {
         fs.mkdirSync(publicDir, { recursive: true });
