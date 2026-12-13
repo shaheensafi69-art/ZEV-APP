@@ -87,33 +87,33 @@ class _ZevGiftBubbleState extends State<ZevGiftBubble>
         "${widget.createdAt.hour.toString().padLeft(2, '0')}:${widget.createdAt.minute.toString().padLeft(2, '0')}";
 
     return Container(
-      constraints: const BoxConstraints(maxWidth: 240),
-      margin: const EdgeInsets.symmetric(vertical: 3),
+      constraints: const BoxConstraints(maxWidth: 195),
+      margin: const EdgeInsets.symmetric(vertical: 2.5),
       child: ClipRRect(
         borderRadius: BorderRadius.only(
-          topLeft: const Radius.circular(20),
-          topRight: const Radius.circular(20),
-          bottomLeft: Radius.circular(widget.isMine ? 20 : 6),
-          bottomRight: Radius.circular(widget.isMine ? 6 : 20),
+          topLeft: const Radius.circular(18),
+          topRight: const Radius.circular(18),
+          bottomLeft: Radius.circular(widget.isMine ? 18 : 6),
+          bottomRight: Radius.circular(widget.isMine ? 6 : 18),
         ),
         child: BackdropFilter(
           filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
           child: Container(
             decoration: BoxDecoration(
               color: isDark
-                  ? const Color(0xFF1E293B).withValues(alpha: 0.90)
+                  ? const Color(0xFF1E2638).withValues(alpha: 0.92)
                   : Colors.white.withValues(alpha: 0.96),
               borderRadius: BorderRadius.only(
-                topLeft: const Radius.circular(20),
-                topRight: const Radius.circular(20),
-                bottomLeft: Radius.circular(widget.isMine ? 20 : 6),
-                bottomRight: Radius.circular(widget.isMine ? 6 : 20),
+                topLeft: const Radius.circular(18),
+                topRight: const Radius.circular(18),
+                bottomLeft: Radius.circular(widget.isMine ? 18 : 6),
+                bottomRight: Radius.circular(widget.isMine ? 6 : 18),
               ),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: isDark ? 0.25 : 0.08),
-                  blurRadius: 12,
-                  offset: const Offset(0, 4),
+                  color: Colors.black.withValues(alpha: isDark ? 0.35 : 0.08),
+                  blurRadius: 10,
+                  offset: const Offset(0, 3),
                 ),
               ],
             ),
@@ -204,14 +204,14 @@ class _ZevGiftBubbleState extends State<ZevGiftBubble>
                                 localAsset: giftModel?.stickerAsset,
                                 emoji: emoji,
                                 animStyle: giftModel?.animStyle,
-                                size: 52,
+                                size: 44,
                               )
                             : Text(
                                 emoji,
-                                style: const TextStyle(fontSize: 38),
+                                style: const TextStyle(fontSize: 34),
                               ),
                       ),
-                      const SizedBox(height: 5),
+                      const SizedBox(height: 4),
 
                       // Gift Name
                       Text(
@@ -220,7 +220,7 @@ class _ZevGiftBubbleState extends State<ZevGiftBubble>
                         overflow: TextOverflow.ellipsis,
                         textAlign: TextAlign.center,
                         style: TextStyle(
-                          fontSize: 14,
+                          fontSize: 13,
                           fontWeight: FontWeight.w800,
                           color: isDark ? Colors.white : ZevColors.deepNavy,
                         ),

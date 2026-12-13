@@ -2,7 +2,7 @@
   "name": "zev-app-desktop",
   "version": "1.0.0",
   "description": "ZEV Desktop Application for Windows, macOS, and Linux",
-  "main": "electron/main.js",
+  "main": "server.js",
   "author": "ZEV App Team",
   "license": "MIT",
   "scripts": {

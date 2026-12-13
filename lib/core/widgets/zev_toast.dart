@@ -22,7 +22,8 @@ class ZevToast {
 
     messenger.hideCurrentSnackBar();
 
-    final effectiveAccent = accentColor ?? ZevColors.primaryBlue;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final effectiveAccent = accentColor ?? (isDark ? const Color(0xFF38BDF8) : ZevColors.primaryBlue);
     final effectiveIconColor = iconColor ?? effectiveAccent;
 
     messenger.showSnackBar(
@@ -31,35 +32,39 @@ class ZevToast {
         backgroundColor: Colors.transparent,
         behavior: SnackBarBehavior.floating,
         duration: duration,
-        margin: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+        margin: const EdgeInsets.fromLTRB(20, 0, 20, 24),
         padding: EdgeInsets.zero,
         content: Center(
           child: ClipRRect(
             borderRadius: BorderRadius.circular(24),
             child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+              filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
               child: Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 16,
-                  vertical: 12,
+                  vertical: 10,
                 ),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF0F172A).withValues(alpha: 0.90),
+                  color: isDark
+                      ? const Color(0xFF1E293B).withValues(alpha: 0.90)
+                      : Colors.white.withValues(alpha: 0.94),
                   borderRadius: BorderRadius.circular(24),
                   border: Border.all(
-                    color: effectiveAccent.withValues(alpha: 0.38),
-                    width: 1.2,
+                    color: isDark
+                        ? Colors.white.withValues(alpha: 0.12)
+                        : const Color(0xFFE2E8F0),
+                    width: 1.0,
                   ),
                   boxShadow: [
                     BoxShadow(
-                      color: effectiveAccent.withValues(alpha: 0.22),
+                      color: effectiveAccent.withValues(alpha: isDark ? 0.25 : 0.15),
                       blurRadius: 18,
                       offset: const Offset(0, 4),
                     ),
                     BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.40),
-                      blurRadius: 12,
-                      offset: const Offset(0, 4),
+                      color: Colors.black.withValues(alpha: isDark ? 0.35 : 0.08),
+                      blurRadius: 10,
+                      offset: const Offset(0, 3),
                     ),
                   ],
                 ),
@@ -67,21 +72,29 @@ class ZevToast {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Container(
-                      width: 28,
-                      height: 28,
+                      width: 26,
+                      height: 26,
                       decoration: BoxDecoration(
-                        color: effectiveIconColor.withValues(alpha: 0.16),
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: effectiveIconColor.withValues(alpha: 0.35),
-                          width: 1.0,
+                        gradient: LinearGradient(
+                          colors: [
+                            effectiveIconColor,
+                            effectiveIconColor.withValues(alpha: 0.75),
+                          ],
                         ),
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(
+                            color: effectiveIconColor.withValues(alpha: 0.35),
+                            blurRadius: 6,
+                            offset: const Offset(0, 1),
+                          ),
+                        ],
                       ),
                       child: Center(
                         child: Icon(
                           icon,
-                          color: effectiveIconColor,
-                          size: 16,
+                          color: Colors.white,
+                          size: 14,
                         ),
                       ),
                     ),
@@ -91,10 +104,10 @@ class ZevToast {
                         message,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13.5,
-                          fontWeight: FontWeight.w600,
-                          color: Colors.white,
+                          fontWeight: FontWeight.w700,
+                          color: isDark ? Colors.white : const Color(0xFF0F172A),
                           letterSpacing: -0.2,
                         ),
                       ),

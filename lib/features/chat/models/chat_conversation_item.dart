@@ -74,7 +74,9 @@ class ChatConversationItem {
   /// Human-friendly display title.
   String get displayTitle {
     if (isGroup) {
-      return groupTitle.isNotEmpty ? groupTitle : 'Group Chat';
+      final clean = groupTitle.trim();
+      final isDotsOnly = clean.replaceAll('.', '').trim().isEmpty;
+      return (clean.isNotEmpty && !isDotsOnly) ? clean : 'ZEV Group';
     }
     if (peerFullName.isNotEmpty) return peerFullName;
     return '@$peerUsername';

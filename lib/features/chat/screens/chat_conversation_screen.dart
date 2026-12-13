@@ -69,6 +69,8 @@ import '../../../core/services/zev_voice_player_service.dart';
 import '../services/zev_pinned_messages_service.dart';
 import '../services/zev_scheduled_message_service.dart';
 import '../widgets/create_poll_sheet.dart';
+import '../services/zev_group_metadata_service.dart';
+import '../widgets/zev_group_info_sheet.dart';
 import '../widgets/poll_message_bubble.dart';
 import '../widgets/zev_pinned_message_banner.dart';
 import '../widgets/zev_schedule_picker_sheet.dart';
@@ -189,6 +191,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
   bool _isPeerVerified = false;
   GroupConversationDetails? _groupDetails;
   Map<String, GroupMemberInfo> _memberById = {};
+  GroupPermissions _groupPermissions = const GroupPermissions();
 
   String get _effectivePeerId {
     if (_peerId.trim().isNotEmpty) return _peerId.trim();
@@ -620,12 +623,17 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
     final details =
         await ChatService.instance.fetchGroupDetails(_conversationId);
     if (details != null && mounted) {
-      setState(() {
-        _groupDetails = details;
-        _groupTitle = details.title;
-        _groupAvatar = details.avatarUrl;
-        _memberById = {for (final m in details.members) m.userId: m};
-      });
+      final perms = await ZevGroupMetadataService.instance
+          .getPermissions(_conversationId);
+      if (mounted) {
+        setState(() {
+          _groupDetails = details;
+          _groupTitle = details.title;
+          _groupAvatar = details.avatarUrl;
+          _memberById = {for (final m in details.members) m.userId: m};
+          _groupPermissions = perms;
+        });
+      }
     }
   }
 
@@ -5588,13 +5596,35 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
         ? activeChatTheme.primaryAccent.withValues(alpha: 0.22)
         : (isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0));
 
+    final cleanGroupTitle = _groupTitle.trim();
+    final bool isBadGroupTitle = cleanGroupTitle.isEmpty ||
+        cleanGroupTitle.replaceAll('.', '').trim().isEmpty;
     final titleText = _isGroup
-        ? (_groupTitle.isNotEmpty ? _groupTitle : 'Group Chat')
+        ? (!isBadGroupTitle
+            ? cleanGroupTitle
+            : (_groupDetails?.title.trim().isNotEmpty == true &&
+                    _groupDetails!.title.replaceAll('.', '').trim().isNotEmpty
+                ? _groupDetails!.title.trim()
+                : (_groupDetails != null && _groupDetails!.members.isNotEmpty
+                    ? _groupDetails!.members
+                        .take(3)
+                        .map((m) => m.name.isNotEmpty ? m.name : m.username)
+                        .join(', ')
+                    : 'ZEV Group')))
         : (_customNickname != null && _customNickname!.trim().isNotEmpty
             ? _customNickname!.trim()
             : (_peerFullName.isNotEmpty
                 ? _peerFullName
                 : '@$_peerUsername'));
+
+    int groupOnlineCount = 0;
+    if (_isGroup && _groupDetails != null) {
+      final presence = UserPresenceService.instance;
+      groupOnlineCount = _groupDetails!.members
+          .where((m) => presence.isUserOnlineSync(m.userId))
+          .length;
+    }
+
     final subtitleText = _peerIsRecordingAudio
         ? (_isGroup && _typingUsername.isNotEmpty
             ? '@$_typingUsername is recording audio...'
@@ -5604,7 +5634,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                 ? '@$_typingUsername is typing...'
                 : 'typing...')
             : (_isGroup
-                ? '${_groupDetails?.members.length ?? 2} members'
+                ? '${_groupDetails?.members.length ?? 0} members${groupOnlineCount > 0 ? " • $groupOnlineCount online" : ""}'
                 : _peerStatusText));
 
     final avatar = _isGroup ? _groupAvatar : _peerAvatar;
@@ -5643,7 +5673,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
       title: GestureDetector(
         onTap: () async {
           if (_isGroup && _conversationId.isNotEmpty) {
-            GroupInfoSheet.show(
+            ZevGroupInfoSheet.show(
               context,
               conversationId: _conversationId,
               onGroupUpdated: _fetchGroupDetails,
@@ -5923,7 +5953,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
               ),
               onPressed: () {
                 if (_conversationId.isNotEmpty) {
-                  GroupInfoSheet.show(
+                  ZevGroupInfoSheet.show(
                     context,
                     conversationId: _conversationId,
                     onGroupUpdated: _fetchGroupDetails,
@@ -7142,6 +7172,186 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
     }
   }
 
+  void _showGroupMemberActions(String userId, GroupMemberInfo? member) {
+    if (member == null) {
+      if (userId.isNotEmpty) ProfileScreen.open(context, userId: userId);
+      return;
+    }
+    final myId = ChatService.instance.currentUserId ?? '';
+    final myMember = _groupDetails?.members.firstWhere(
+      (m) => m.userId == myId,
+      orElse: () => GroupMemberInfo(
+        userId: myId,
+        username: '',
+        fullName: '',
+        avatarUrl: '',
+        isVerified: false,
+        role: 'member',
+        joinedAt: DateTime.now(),
+      ),
+    );
+    final isMeAdmin = myMember?.isAdmin == true;
+    final isMeOwner = myMember?.isOwner == true;
+
+    ZevGroupMemberQuickSheet.show(
+      context,
+      conversationId: _conversationId,
+      member: member,
+      amIAdmin: isMeAdmin,
+      isOwner: isMeOwner,
+      onMemberUpdated: () {
+        _fetchGroupDetails();
+      },
+      onMention: (mention) {
+        final text = _textCtrl.text;
+        final sel = _textCtrl.selection;
+        if (sel.isValid && sel.start >= 0) {
+          final newText = text.replaceRange(sel.start, sel.end, mention);
+          _textCtrl.value = TextEditingValue(
+            text: newText,
+            selection:
+                TextSelection.collapsed(offset: sel.start + mention.length),
+          );
+        } else {
+          _textCtrl.value = TextEditingValue(
+            text: text + mention,
+            selection:
+                TextSelection.collapsed(offset: text.length + mention.length),
+          );
+        }
+        _textFocusNode.requestFocus();
+      },
+    );
+  }
+
+  Widget _buildGroupSenderHeader(
+    DirectMessageModel msg,
+    GroupMemberInfo? senderInfo,
+    bool isDark,
+  ) {
+    if (senderInfo == null) return const SizedBox.shrink();
+
+    final colors = [
+      const Color(0xFF38BDF8),
+      const Color(0xFF34D399),
+      const Color(0xFFF472B6),
+      const Color(0xFFA78BFA),
+      const Color(0xFFFB923C),
+      const Color(0xFFFBBF24),
+      const Color(0xFF2DD4BF),
+      const Color(0xFF60A5FA),
+    ];
+    final colorIdx = msg.senderId.hashCode.abs() % colors.length;
+    final nameColor = colors[colorIdx];
+
+    final displayName = senderInfo.name.trim().isNotEmpty
+        ? senderInfo.name.trim()
+        : (senderInfo.username.trim().isNotEmpty
+            ? '@${senderInfo.username.trim()}'
+            : 'Member');
+
+    final bool isOwner = senderInfo.isOwner;
+    final bool isAdmin = senderInfo.isAdmin;
+
+    return GestureDetector(
+      onTap: () => _showGroupMemberActions(msg.senderId, senderInfo),
+      behavior: HitTestBehavior.opaque,
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 4),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Flexible(
+              child: Text(
+                displayName,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: -0.2,
+                  color: nameColor,
+                ),
+              ),
+            ),
+            if (isOwner) ...[
+              const SizedBox(width: 5),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [Color(0xFFF59E0B), Color(0xFFD97706)],
+                  ),
+                  borderRadius: BorderRadius.circular(6),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.amber.withValues(alpha: 0.35),
+                      blurRadius: 4,
+                      offset: const Offset(0, 1),
+                    ),
+                  ],
+                ),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text('👑', style: TextStyle(fontSize: 9)),
+                    SizedBox(width: 2.5),
+                    Text(
+                      'Owner',
+                      style: TextStyle(
+                        fontSize: 9.5,
+                        fontWeight: FontWeight.w900,
+                        color: Colors.white,
+                        letterSpacing: 0.2,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ] else if (isAdmin) ...[
+              const SizedBox(width: 5),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [Color(0xFF0284C7), Color(0xFF2563EB)],
+                  ),
+                  borderRadius: BorderRadius.circular(6),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.blue.withValues(alpha: 0.3),
+                      blurRadius: 4,
+                      offset: const Offset(0, 1),
+                    ),
+                  ],
+                ),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.shield_rounded, size: 9, color: Colors.white),
+                    SizedBox(width: 2.5),
+                    Text(
+                      'Admin',
+                      style: TextStyle(
+                        fontSize: 9.5,
+                        fontWeight: FontWeight.w900,
+                        color: Colors.white,
+                        letterSpacing: 0.2,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildPollBubble(
     DirectMessageModel msg,
     bool isMine,
@@ -7166,11 +7376,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
           children: [
             if (_isGroup && !isMine) ...[
               GestureDetector(
-                onTap: () {
-                  if (msg.senderId.isNotEmpty) {
-                    ProfileScreen.open(context, userId: msg.senderId);
-                  }
-                },
+                onTap: () => _showGroupMemberActions(msg.senderId, senderInfo),
                 child: CircleAvatar(
                   radius: 14,
                   backgroundColor:
@@ -7329,11 +7535,8 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
             children: [
               if (_isGroup && !isMine) ...[
                 GestureDetector(
-                  onTap: () {
-                    if (msg.senderId.isNotEmpty) {
-                      ProfileScreen.open(context, userId: msg.senderId);
-                    }
-                  },
+                  onTap: () =>
+                      _showGroupMemberActions(msg.senderId, senderInfo),
                   child: CircleAvatar(
                     radius: 14,
                     backgroundColor: isDark ? const Color(0xFF1E293B) : ZevColors.border,
@@ -7518,11 +7721,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
           children: [
             if (_isGroup && !isMine) ...[
               GestureDetector(
-                onTap: () {
-                  if (msg.senderId.isNotEmpty) {
-                    ProfileScreen.open(context, userId: msg.senderId);
-                  }
-                },
+                onTap: () => _showGroupMemberActions(msg.senderId, senderInfo),
                 child: CircleAvatar(
                   radius: 14,
                   backgroundColor: isDark ? const Color(0xFF1E293B) : ZevColors.border,
@@ -7650,18 +7849,8 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                         ? CrossAxisAlignment.end
                         : CrossAxisAlignment.start,
                     children: [
-                      if (_isGroup && !isMine && senderInfo != null)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 4),
-                          child: Text(
-                            '@${senderInfo.username}',
-                            style: const TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w800,
-                              color: ZevColors.secondaryBlue,
-                            ),
-                          ),
-                        ),
+                      if (_isGroup && !isMine)
+                        _buildGroupSenderHeader(msg, senderInfo, isDark),
                       if (msg.isForwarded && !msg.isDeletedForEveryone)
                         Padding(
                           padding: const EdgeInsets.only(bottom: 4),
@@ -9024,6 +9213,64 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
           ),
         ];
       }
+    }
+
+    final myId = ChatService.instance.currentUserId ?? '';
+    final myMember = _isGroup ? _memberById[myId] : null;
+    final isMeAdminOrOwner =
+        myMember?.isAdmin == true || myMember?.isOwner == true;
+    final canSendMsg =
+        !_isGroup || isMeAdminOrOwner || _groupPermissions.sendMessages;
+
+    if (!canSendMsg) {
+      return Container(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+        color: Colors.transparent,
+        child: SafeArea(
+          top: false,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            decoration: BoxDecoration(
+              color: isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9),
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(
+                color:
+                    isDark ? const Color(0xFF334155) : const Color(0xFFCBD5E1),
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: isDark ? 0.25 : 0.05),
+                  blurRadius: 8,
+                  offset: const Offset(0, 2),
+                ),
+              ],
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  Icons.lock_outline_rounded,
+                  size: 16,
+                  color: isDark
+                      ? const Color(0xFF94A3B8)
+                      : const Color(0xFF64748B),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  'Only admins can send messages in this group',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: isDark
+                        ? const Color(0xFF94A3B8)
+                        : const Color(0xFF64748B),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
     }
 
     return Container(

@@ -1,0 +1,67 @@
+# ====================================================================
+# LiteSpeed & Apache High-Performance Caching & Compression for ZEV
+# ====================================================================
+
+# Enable LiteSpeed Cache Engine
+<IfModule LiteSpeed>
+  CacheLookup on
+</IfModule>
+
+# Enable Gzip / Deflate Compression
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/plain text/xml text/css text/javascript application/javascript application/x-javascript application/json application/xml application/wasm image/svg+xml
+</IfModule>
+
+# Enable Brotli Compression
+<IfModule mod_brotli.c>
+  AddOutputFilterByType BROTLI_COMPRESS text/html text/plain text/xml text/css text/javascript application/javascript application/x-javascript application/json application/xml application/wasm image/svg+xml
+</IfModule>
+
+# Caching & Expiration Headers
+<IfModule mod_expires.c>
+  ExpiresActive On
+  ExpiresDefault "access plus 1 year"
+  
+  # Dynamic assets (HTML, JSON, Service Worker)
+  ExpiresByType text/html "access plus 0 seconds"
+  ExpiresByType application/json "access plus 0 seconds"
+  ExpiresByType application/javascript "access plus 1 year"
+  ExpiresByType application/wasm "access plus 1 year"
+</IfModule>
+
+<IfModule mod_headers.c>
+  # 1 Year Cache for Static Files (PageSpeed requirement)
+  <FilesMatch "\.(js|css|wasm|png|jpg|jpeg|gif|ico|svg|webp|woff|woff2|ttf|eot)$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
+
+  # Precompressed static files
+  <FilesMatch "\.(js\.br|wasm\.br|css\.br|json\.br)$">
+    Header set Content-Encoding "br"
+    Header set Vary "Accept-Encoding"
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
+  
+  <FilesMatch "\.(js\.gz|wasm\.gz|css\.gz|json\.gz)$">
+    Header set Content-Encoding "gzip"
+    Header set Vary "Accept-Encoding"
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
+
+  # Never cache index.html, version.json, sw.js, flutter_bootstrap.js
+  <FilesMatch "(index\.html|version\.json|sw\.js|flutter_bootstrap\.js)$">
+    Header set Cache-Control "no-cache, no-store, must-revalidate"
+    Header set Pragma "no-cache"
+    Header set Expires 0
+  </FilesMatch>
+</IfModule>
+
+# SPA URL Rewriting: redirect all 404s to index.html
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteBase /
+  RewriteRule ^index\.html$ - [L]
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{REQUEST_FILENAME} !-d
+  RewriteRule . /index.html [L]
+</IfModule>

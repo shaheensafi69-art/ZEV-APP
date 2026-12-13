@@ -86,16 +86,50 @@ function startEmbeddedServer(buildDir, callback, host = '127.0.0.1', listenPort 
 
       const headers = {
         'Content-Type': contentType,
-        'Content-Length': stats.size,
-        'Cache-Control': 'public, max-age=604800',
         'Cross-Origin-Opener-Policy': 'same-origin',
         'Cross-Origin-Embedder-Policy': 'credentialless',
       };
 
-      if (filePath.endsWith('index.html') || filePath.endsWith('version.json') || filePath.endsWith('sw.js')) {
+      const isDynamic = filePath.endsWith('index.html') || 
+                        filePath.endsWith('version.json') || 
+                        filePath.endsWith('sw.js') || 
+                        filePath.endsWith('flutter_bootstrap.js');
+
+      if (isDynamic) {
         headers['Cache-Control'] = 'no-cache, no-store, must-revalidate';
+        headers['Pragma'] = 'no-cache';
+        headers['Expires'] = '0';
+      } else {
+        // 1 Year immutable cache for static assets (PageSpeed requirement)
+        headers['Cache-Control'] = 'public, max-age=31536000, immutable';
       }
 
+      // Check for pre-compressed Brotli or Gzip variants
+      const acceptEncoding = req.headers['accept-encoding'] || '';
+      const canBrotli = /\bbr\b/.test(acceptEncoding);
+      const canGzip = /\bgzip\b/.test(acceptEncoding);
+
+      if (canBrotli && fs.existsSync(filePath + '.br')) {
+        const brStats = fs.statSync(filePath + '.br');
+        headers['Content-Encoding'] = 'br';
+        headers['Content-Length'] = brStats.size;
+        headers['Vary'] = 'Accept-Encoding';
+        res.writeHead(200, headers);
+        fs.createReadStream(filePath + '.br').pipe(res);
+        return;
+      }
+
+      if (canGzip && fs.existsSync(filePath + '.gz')) {
+        const gzStats = fs.statSync(filePath + '.gz');
+        headers['Content-Encoding'] = 'gzip';
+        headers['Content-Length'] = gzStats.size;
+        headers['Vary'] = 'Accept-Encoding';
+        res.writeHead(200, headers);
+        fs.createReadStream(filePath + '.gz').pipe(res);
+        return;
+      }
+
+      headers['Content-Length'] = stats.size;
       res.writeHead(200, headers);
       const readStream = fs.createReadStream(filePath);
       readStream.pipe(res);

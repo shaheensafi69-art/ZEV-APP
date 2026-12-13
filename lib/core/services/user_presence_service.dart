@@ -44,6 +44,17 @@ class UserPresenceService {
 
   bool get isHidingOnlineStatus => _hideOnlineStatus;
 
+  final Map<String, UserPresenceInfo> _presenceCache = {};
+  Map<String, UserPresenceInfo> get presenceCache => _presenceCache;
+
+  bool isUserOnlineSync(String userId) {
+    return _presenceCache[userId]?.isOnline ?? false;
+  }
+
+  void cachePresence(String userId, UserPresenceInfo info) {
+    _presenceCache[userId] = info;
+  }
+
   /// Loads the current user's `hide_online_status` privacy preference.
   Future<void> refreshPrivacyPreference() async {
     final user = Supabase.instance.client.auth.currentUser;
@@ -181,6 +192,9 @@ class UserPresenceService {
           }
         }
       }
+      out.forEach((uid, info) {
+        _presenceCache[uid] = info;
+      });
       return out;
     } catch (e) {
       debugPrint('fetchPresenceMap notice: $e');

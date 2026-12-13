@@ -44,7 +44,6 @@ class GameInviteBubble extends StatelessWidget {
     final gameCover = meta['game_cover']?.toString() ?? '';
     final roomCode = meta['room_code']?.toString();
     final externalRoomUrl = meta['external_room_url']?.toString();
-    final multiTypeStr = meta['multiplayer_type']?.toString();
 
     // Look up game in catalog service
     final cachedGame = GameService.instance.getGameById(gameId);
@@ -55,20 +54,25 @@ class GameInviteBubble extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 6),
       decoration: BoxDecoration(
         color: isMine
-            ? Colors.black.withValues(alpha: 0.25)
+            ? (isDark ? const Color(0xFF1E1B4B).withValues(alpha: 0.9) : const Color(0xFF312E81))
             : (isDark ? const Color(0xFF1E293B) : Colors.white),
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(22),
         border: Border.all(
           color: isMine
-              ? Colors.white.withValues(alpha: 0.25)
-              : (isDark ? Colors.white12 : const Color(0xFFE2E8F0)),
+              ? Colors.white.withValues(alpha: 0.2)
+              : (isDark ? Colors.white.withValues(alpha: 0.09) : Colors.black.withValues(alpha: 0.07)),
           width: 1.2,
         ),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF6366F1).withValues(alpha: isDark ? 0.2 : 0.08),
+            color: Colors.black.withValues(alpha: isDark ? 0.35 : 0.10),
+            offset: const Offset(0, 6),
             blurRadius: 16,
-            offset: const Offset(0, 4),
+          ),
+          BoxShadow(
+            color: Colors.white.withValues(alpha: isDark ? 0.04 : 0.7),
+            offset: const Offset(0, -1),
+            blurRadius: 4,
           ),
         ],
       ),
@@ -196,43 +200,27 @@ class GameInviteBubble extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Multiplayer Type / Badge
-                Row(
-                  children: [
-                    Icon(
-                      Icons.groups_rounded,
-                      size: 14,
-                      color: isMine ? Colors.white70 : const Color(0xFF6366F1),
-                    ),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text(
-                        multiTypeStr ?? cachedGame?.multiplayerType.badgeLabel ?? 'Multiplayer Ready',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: isMine
-                              ? Colors.white.withValues(alpha: 0.9)
-                              : (isDark ? Colors.white70 : const Color(0xFF475569)),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-
                 // Room Code Capsule
                 if (roomCode != null && roomCode.isNotEmpty) ...[
-                  const SizedBox(height: 10),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
                     decoration: BoxDecoration(
                       color: isDark
-                          ? const Color(0xFF0F172A)
+                          ? const Color(0xFF0F172A).withValues(alpha: 0.85)
                           : const Color(0xFFF1F5F9),
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
-                        color: const Color(0xFF8B5CF6).withValues(alpha: 0.4),
+                        color: const Color(0xFF8B5CF6).withValues(alpha: 0.35),
                       ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: isDark
+                              ? Colors.black.withValues(alpha: 0.25)
+                              : const Color(0xFF94A3B8).withValues(alpha: 0.15),
+                          offset: const Offset(0, 2),
+                          blurRadius: 4,
+                        ),
+                      ],
                     ),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,

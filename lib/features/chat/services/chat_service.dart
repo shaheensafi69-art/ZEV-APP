@@ -35,7 +35,7 @@ class GroupMemberInfo {
   final String fullName;
   final String avatarUrl;
   final bool isVerified;
-  final String role; // 'admin' | 'member'
+  final String role; // 'owner' | 'admin' | 'member'
   final DateTime joinedAt;
 
   const GroupMemberInfo({
@@ -48,7 +48,10 @@ class GroupMemberInfo {
     required this.joinedAt,
   });
 
-  bool get isAdmin => role == 'admin';
+  bool get isAdmin => role == 'admin' || role == 'owner';
+  bool get isOwner => role == 'owner';
+  String get name => fullName.isNotEmpty ? fullName : (username.isNotEmpty ? username : 'User');
+  String get displayName => name;
 }
 
 class GroupConversationDetails {
@@ -56,6 +59,7 @@ class GroupConversationDetails {
   final String title;
   final String avatarUrl;
   final String createdBy;
+  final String description;
   final List<GroupMemberInfo> members;
 
   const GroupConversationDetails({
@@ -63,6 +67,7 @@ class GroupConversationDetails {
     required this.title,
     required this.avatarUrl,
     required this.createdBy,
+    this.description = '',
     required this.members,
   });
 }
@@ -156,10 +161,14 @@ class ChatService {
     required List<String> memberIds,
     String? avatarUrl,
   }) async {
+    final clean = title.trim();
+    final isDotsOnly = clean.replaceAll('.', '').trim().isEmpty;
+    final safeTitle = (clean.isNotEmpty && !isDotsOnly) ? clean : 'ZEV Group';
+
     final res = await _supabase.rpc(
       'create_group_conversation',
       params: {
-        'p_title': title.trim(),
+        'p_title': safeTitle,
         'p_member_ids': memberIds,
         'p_avatar_url': avatarUrl,
       },
@@ -1375,6 +1384,7 @@ class ChatService {
     final memberRows = List<Map<String, dynamic>>.from(results[1] as List);
     if (conv == null) return null;
 
+    final creatorId = (conv['created_by'] ?? '').toString();
     final userIds = memberRows
         .map((m) => m['user_id']?.toString() ?? '')
         .where((id) => id.isNotEmpty)
@@ -1397,13 +1407,16 @@ class ChatService {
       final p = profilesMap[uid] ?? {};
       final fn = (p['first_name'] ?? '').toString().trim();
       final ln = (p['last_name'] ?? '').toString().trim();
+      final isOwner = uid == creatorId;
+      final rawRole = (m['role'] ?? 'member').toString();
+      final effectiveRole = isOwner ? 'owner' : rawRole;
       return GroupMemberInfo(
         userId: uid,
         username: (p['username'] ?? 'user').toString(),
         fullName: '$fn $ln'.trim(),
         avatarUrl: (p['avatar_url'] ?? '').toString(),
         isVerified: p['is_verified'] == true,
-        role: (m['role'] ?? 'member').toString(),
+        role: effectiveRole,
         joinedAt:
             DateTime.tryParse(m['joined_at']?.toString() ?? '') ?? DateTime.now(),
       );
@@ -1413,7 +1426,7 @@ class ChatService {
       conversationId: conversationId,
       title: (conv['title'] ?? 'Group Chat').toString(),
       avatarUrl: (conv['avatar_url'] ?? '').toString(),
-      createdBy: (conv['created_by'] ?? '').toString(),
+      createdBy: creatorId,
       members: members,
     );
   }
@@ -1425,6 +1438,39 @@ class ChatService {
         .from('conversations')
         .update({'title': clean, 'updated_at': DateTime.now().toUtc().toIso8601String()})
         .eq('id', conversationId);
+  }
+
+  Future<void> updateGroupAvatar(String conversationId, String avatarUrl) async {
+    final clean = avatarUrl.trim();
+    if (clean.isEmpty) return;
+    await _supabase
+        .from('conversations')
+        .update({'avatar_url': clean, 'updated_at': DateTime.now().toUtc().toIso8601String()})
+        .eq('id', conversationId);
+  }
+
+  Future<void> deleteGroup(String conversationId) async {
+    if (conversationId.isEmpty) return;
+    await _supabase.from('conversations').delete().eq('id', conversationId);
+  }
+
+  Future<void> transferGroupOwnership({
+    required String conversationId,
+    required String newOwnerId,
+  }) async {
+    if (conversationId.isEmpty || newOwnerId.isEmpty) return;
+    await _supabase
+        .from('conversations')
+        .update({
+          'created_by': newOwnerId,
+          'updated_at': DateTime.now().toUtc().toIso8601String(),
+        })
+        .eq('id', conversationId);
+    await _supabase
+        .from('conversation_members')
+        .update({'role': 'admin'})
+        .eq('conversation_id', conversationId)
+        .eq('user_id', newOwnerId);
   }
 
   Future<void> addGroupMembers(

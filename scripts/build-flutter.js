@@ -1,10 +1,43 @@
 const { execSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
+const zlib = require('zlib');
 
 console.log('==============================================');
 console.log('   ZEV Web Build & Verification Pipeline      ');
 console.log('==============================================');
+
+function precompressAssets(dir) {
+  if (!fs.existsSync(dir)) return;
+  const entries = fs.readdirSync(dir, { withFileTypes: true });
+  for (const entry of entries) {
+    const fullPath = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      precompressAssets(fullPath);
+    } else if (entry.isFile()) {
+      const ext = path.extname(entry.name).toLowerCase();
+      if (['.js', '.wasm', '.json', '.css', '.html'].includes(ext) && !entry.name.endsWith('.gz') && !entry.name.endsWith('.br')) {
+        const gzPath = fullPath + '.gz';
+        const brPath = fullPath + '.br';
+        const srcStat = fs.statSync(fullPath);
+        const needsGz = !fs.existsSync(gzPath) || srcStat.mtimeMs > fs.statSync(gzPath).mtimeMs;
+        const needsBr = !fs.existsSync(brPath) || srcStat.mtimeMs > fs.statSync(brPath).mtimeMs;
+
+        if (srcStat.size > 256 && (needsGz || needsBr)) {
+          const buf = fs.readFileSync(fullPath);
+          if (needsGz) {
+            const gz = zlib.gzipSync(buf, { level: 9 });
+            fs.writeFileSync(gzPath, gz);
+          }
+          if (needsBr) {
+            const br = zlib.brotliCompressSync(buf, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 11 } });
+            fs.writeFileSync(brPath, br);
+          }
+        }
+      }
+    }
+  }
+}
 
 let hasFlutter = false;
 try {
@@ -55,6 +88,9 @@ if (hasFlutter) {
     console.warn('[WARN] Neither public/ nor build/web contains pre-built assets.');
   }
 }
+
+// Ensure all static assets have pre-compressed Brotli & Gzip variants
+precompressAssets(publicDir);
 
 console.log('==============================================');
 console.log('   Build step completed successfully! (exit 0)');

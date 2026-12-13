@@ -108,17 +108,19 @@ class _GamePickerSheetState extends State<GamePickerSheet> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final games = _getFilteredGames();
 
+    final themeBg = isDark ? Theme.of(context).scaffoldBackgroundColor : Colors.white;
+
     return Container(
       height: MediaQuery.of(context).size.height * 0.85,
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF0F172A) : Colors.white,
+        color: themeBg,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
         border: Border.all(
           color: isDark ? Colors.white10 : Colors.black12,
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.4),
+            color: Colors.black.withValues(alpha: isDark ? 0.45 : 0.15),
             blurRadius: 30,
             offset: const Offset(0, -10),
           ),
@@ -165,7 +167,7 @@ class _GamePickerSheetState extends State<GamePickerSheet> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Invite Friend to Play',
+                        'Play Games 1v1',
                         style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
@@ -173,7 +175,7 @@ class _GamePickerSheetState extends State<GamePickerSheet> {
                         ),
                       ),
                       Text(
-                        'Select a multiplayer game to challenge in chat',
+                        'Select a game to challenge in chat',
                         style: TextStyle(
                           fontSize: 12,
                           color: isDark ? Colors.white60 : Colors.black54,
@@ -365,7 +367,7 @@ class _GamePickerSheetState extends State<GamePickerSheet> {
           Container(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
             decoration: BoxDecoration(
-              color: isDark ? const Color(0xFF0F172A) : Colors.white,
+              color: themeBg,
               border: Border(
                 top: BorderSide(
                   color: isDark ? Colors.white10 : Colors.black12,
@@ -577,6 +579,10 @@ class _GamePickerSheetState extends State<GamePickerSheet> {
   }
 
   Widget _buildGameItem(GameModel game, bool isSelected, bool isDark) {
+    final cardBg = isDark
+        ? const Color(0xFF1E2638)
+        : const Color(0xFFF8FAFC);
+
     return GestureDetector(
       onTap: () {
         HapticFeedback.selectionClick();
@@ -586,22 +592,38 @@ class _GamePickerSheetState extends State<GamePickerSheet> {
       },
       child: Container(
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(16),
           border: Border.all(
             color: isSelected
                 ? const Color(0xFF6366F1)
-                : (isDark ? Colors.white10 : Colors.black12),
-            width: isSelected ? 2.5 : 1,
+                : (isDark ? Colors.white.withValues(alpha: 0.08) : Colors.black.withValues(alpha: 0.06)),
+            width: isSelected ? 2.5 : 1.2,
           ),
-          color: isDark ? const Color(0xFF1E293B) : Colors.white,
+          color: cardBg,
           boxShadow: isSelected
               ? [
                   BoxShadow(
-                    color: const Color(0xFF6366F1).withValues(alpha: 0.35),
-                    blurRadius: 10,
+                    color: const Color(0xFF6366F1).withValues(alpha: 0.45),
+                    blurRadius: 14,
+                    offset: const Offset(0, 4),
                   ),
                 ]
-              : null,
+              : [
+                  BoxShadow(
+                    color: isDark
+                        ? Colors.black.withValues(alpha: 0.4)
+                        : const Color(0xFF94A3B8).withValues(alpha: 0.22),
+                    offset: const Offset(0, 4),
+                    blurRadius: 8,
+                  ),
+                  BoxShadow(
+                    color: isDark
+                        ? Colors.white.withValues(alpha: 0.05)
+                        : Colors.white.withValues(alpha: 0.9),
+                    offset: const Offset(0, -1),
+                    blurRadius: 3,
+                  ),
+                ],
         ),
         clipBehavior: Clip.antiAlias,
         child: Column(

@@ -1,6 +1,7 @@
 const express = require('express');
 const compression = require('compression');
 const path = require('path');
+const fs = require('fs');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -16,12 +17,60 @@ app.get('/health', (req, res) => {
 // Path to static Flutter web build
 const publicPath = path.join(__dirname, 'public');
 
-// Serve static assets with caching headers
+// Pre-compressed Brotli / Gzip middleware for instant static delivery
+app.use((req, res, next) => {
+  if (req.method !== 'GET' && req.method !== 'HEAD') return next();
+
+  let reqPath = req.path;
+  if (reqPath === '/' || reqPath === '') reqPath = '/index.html';
+  const filePath = path.join(publicPath, reqPath);
+
+  const isDynamic = reqPath.endsWith('index.html') || 
+                    reqPath.endsWith('version.json') || 
+                    reqPath.endsWith('sw.js') || 
+                    reqPath.endsWith('flutter_bootstrap.js');
+
+  const acceptEncoding = req.headers['accept-encoding'] || '';
+  const canBrotli = /\bbr\b/.test(acceptEncoding);
+  const canGzip = /\bgzip\b/.test(acceptEncoding);
+
+  if (canBrotli && fs.existsSync(filePath + '.br')) {
+    if (isDynamic) {
+      res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+    } else {
+      res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+    }
+    res.setHeader('Content-Encoding', 'br');
+    res.setHeader('Vary', 'Accept-Encoding');
+    if (filePath.endsWith('.wasm')) res.setHeader('Content-Type', 'application/wasm');
+    else if (filePath.endsWith('.js')) res.setHeader('Content-Type', 'application/javascript; charset=UTF-8');
+    else if (filePath.endsWith('.json')) res.setHeader('Content-Type', 'application/json; charset=UTF-8');
+    return res.sendFile(filePath + '.br');
+  }
+
+  if (canGzip && fs.existsSync(filePath + '.gz')) {
+    if (isDynamic) {
+      res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+    } else {
+      res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+    }
+    res.setHeader('Content-Encoding', 'gzip');
+    res.setHeader('Vary', 'Accept-Encoding');
+    if (filePath.endsWith('.wasm')) res.setHeader('Content-Type', 'application/wasm');
+    else if (filePath.endsWith('.js')) res.setHeader('Content-Type', 'application/javascript; charset=UTF-8');
+    else if (filePath.endsWith('.json')) res.setHeader('Content-Type', 'application/json; charset=UTF-8');
+    return res.sendFile(filePath + '.gz');
+  }
+
+  next();
+});
+
+// Serve static assets with 1-year immutable caching headers
 app.use(
   express.static(publicPath, {
-    maxAge: '7d',
+    maxAge: '365d',
+    immutable: true,
     setHeaders: (res, filePath) => {
-      // Ensure correct MIME types for WebAssembly and Flutter scripts
       if (filePath.endsWith('.wasm')) {
         res.setHeader('Content-Type', 'application/wasm');
       } else if (filePath.endsWith('.js')) {
@@ -30,7 +79,6 @@ app.use(
         res.setHeader('Content-Type', 'application/json; charset=UTF-8');
       }
 
-      // Do not cache index.html, version.json, or sw.js so users always get the latest version
       if (
         filePath.endsWith('index.html') ||
         filePath.endsWith('version.json') ||
@@ -38,6 +86,8 @@ app.use(
         filePath.endsWith('flutter_bootstrap.js')
       ) {
         res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+        res.setHeader('Pragma', 'no-cache');
+        res.setHeader('Expires', '0');
       }
     },
   })
@@ -45,6 +95,7 @@ app.use(
 
 // SPA fallback: any request not handled by static files falls back to index.html
 app.use((req, res) => {
+  res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
   res.sendFile(path.join(publicPath, 'index.html'));
 });
 

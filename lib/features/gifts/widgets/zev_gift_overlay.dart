@@ -208,7 +208,9 @@ class _ZevGiftExplosionOverlayState extends State<ZevGiftExplosionOverlay>
                                           CrossAxisAlignment.start,
                                       children: [
                                         Text(
-                                          '${widget.senderName} sent a gift!',
+                                          (widget.senderName.trim() == 'شما' || widget.senderName.trim().isEmpty || widget.senderName.trim().toLowerCase() == 'you')
+                                              ? 'You sent a gift!'
+                                              : '${widget.senderName} sent a gift!',
                                           style: const TextStyle(
                                             fontSize: 14.5,
                                             fontWeight: FontWeight.w900,

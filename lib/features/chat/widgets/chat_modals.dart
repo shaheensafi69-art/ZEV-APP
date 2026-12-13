@@ -19,6 +19,7 @@ import '../models/direct_message_model.dart';
 import '../services/chat_cache_service.dart';
 import '../services/chat_service.dart';
 import 'new_chat_sheet.dart';
+import 'zev_group_info_sheet.dart';
 
 /// Forward Message Picker Sheet (recent conversations + user search).
 class ForwardPickerSheet extends StatefulWidget {
@@ -495,15 +496,11 @@ class GroupInfoSheet extends StatefulWidget {
     VoidCallback? onGroupUpdated,
     VoidCallback? onLeftGroup,
   }) async {
-    await showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => GroupInfoSheet(
-        conversationId: conversationId,
-        onGroupUpdated: onGroupUpdated,
-        onLeftGroup: onLeftGroup,
-      ),
+    await ZevGroupInfoSheet.show(
+      context,
+      conversationId: conversationId,
+      onGroupUpdated: onGroupUpdated,
+      onLeftGroup: onLeftGroup,
     );
   }
 
