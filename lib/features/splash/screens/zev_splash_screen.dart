@@ -46,10 +46,10 @@ class _ZevSplashScreenState extends State<ZevSplashScreen>
   void initState() {
     super.initState();
 
-    // 1. Entrance Controller (Logo scale, fade, and slide)
+    // 1. Entrance Controller (Logo scale, fade, and slide - snappy 150ms launch)
     _entranceController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1400),
+      duration: const Duration(milliseconds: 150),
     );
 
     // 2. Pulse Controller (Ambient glow expansion)
@@ -115,8 +115,8 @@ class _ZevSplashScreenState extends State<ZevSplashScreen>
   }
 
   Future<void> _startSessionCheckAndNavigate() async {
-    // Keep splash on screen for ~2000ms for that high-end cinematic experience
-    await Future.delayed(const Duration(milliseconds: 2000));
+    // Ultra-fast launch (~100ms) like Telegram, TikTok, Facebook
+    final minDelayFuture = Future.delayed(const Duration(milliseconds: 100));
     if (!mounted) return;
 
     Widget targetScreen = const WelcomeScreen();
@@ -124,6 +124,8 @@ class _ZevSplashScreenState extends State<ZevSplashScreen>
 
     try {
       final session = await AuthSessionManager.instance.ensureValidSession();
+      await minDelayFuture;
+      if (!mounted) return;
       if (session != null) {
         final standing = await AuthSessionManager.instance.checkAccountStanding(
           session.user.id,

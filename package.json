@@ -20,8 +20,13 @@
     "deploy:web": "node scripts/build-flutter.js && hostinger up ./build/web --type static --yes"
   },
   "devDependencies": {
-    "electron": "^33.2.0",
-    "electron-builder": "^25.1.8"
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0"
+  },
+  "overrides": {
+    "tar": "^8.0.0",
+    "glob": "^14.0.5",
+    "minimatch": "^11.0.7"
   },
   "build": {
     "appId": "com.zevapp.desktop",

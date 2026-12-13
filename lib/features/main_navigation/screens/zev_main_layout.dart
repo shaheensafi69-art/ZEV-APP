@@ -592,49 +592,49 @@ class _ZevMainLayoutState extends State<ZevMainLayout> {
             child: ZevGlobalVoiceMiniPlayer(),
           ),
 
-          // Pure Floating Claymorphic Navigation Capsule Dock
+          // Pure Floating Claymorphic Navigation Capsule Dock (Compact & Sleek)
           Positioned(
-            left: 18,
-            right: 18,
-            bottom: bottomInset + 12,
+            left: 20,
+            right: 20,
+            bottom: bottomInset + 8,
             child: Container(
-              height: 66,
+              height: 52,
               decoration: BoxDecoration(
                 color: isReels
                     ? const Color(0xFF0F172A).withValues(alpha: 0.88)
                     : (isDark
                         ? const Color(0xFF131927).withValues(alpha: 0.94)
                         : Colors.white.withValues(alpha: 0.94)),
-                borderRadius: BorderRadius.circular(36),
+                borderRadius: BorderRadius.circular(28),
                 border: Border.all(
                   color: isReels
                       ? const Color(0xFF334155).withValues(alpha: 0.5)
                       : (isDark ? const Color(0xFF1E293B) : Colors.white),
-                  width: 1.8,
+                  width: 1.2,
                 ),
                 boxShadow: [
                   BoxShadow(
                     color: isReels || isDark
-                        ? Colors.black.withValues(alpha: 0.6)
-                        : const Color(0xFF0F172A).withValues(alpha: 0.12),
-                    blurRadius: 28,
-                    offset: const Offset(0, 10),
+                        ? Colors.black.withValues(alpha: 0.55)
+                        : const Color(0xFF0F172A).withValues(alpha: 0.10),
+                    blurRadius: 20,
+                    offset: const Offset(0, 6),
                     spreadRadius: 1,
                   ),
                   if (!isReels && !isDark)
                     const BoxShadow(
                       color: Colors.white,
-                      blurRadius: 10,
-                      offset: Offset(0, -2),
+                      blurRadius: 8,
+                      offset: Offset(0, -1),
                     ),
                 ],
               ),
               child: ClipRRect(
-                borderRadius: BorderRadius.circular(36),
+                borderRadius: BorderRadius.circular(28),
                 child: BackdropFilter(
                   filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
                     child: Row(
                       children: [
                         Expanded(
@@ -1798,34 +1798,34 @@ class _ZevMainLayoutState extends State<ZevMainLayout> {
       behavior: HitTestBehavior.opaque,
       child: Center(
         child: Container(
-          width: 48,
-          height: 36,
+          width: 40,
+          height: 30,
           decoration: BoxDecoration(
             gradient: const LinearGradient(
               colors: [Color(0xFF00D4FF), Color(0xFF4F46E5)],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(11),
             border: Border.all(
               color: Colors.white.withValues(alpha: 0.9),
-              width: 1.4,
+              width: 1.2,
             ),
             boxShadow: [
               BoxShadow(
                 color: const Color(0xFF00D4FF).withValues(alpha: 0.45),
-                blurRadius: 12,
-                offset: const Offset(0, 3),
+                blurRadius: 10,
+                offset: const Offset(0, 2),
               ),
               const BoxShadow(
                 color: Colors.white,
-                blurRadius: 4,
+                blurRadius: 3,
                 offset: Offset(0, -1),
               ),
             ],
           ),
           child: const Center(
-            child: Icon(Icons.add_rounded, color: Colors.white, size: 24),
+            child: Icon(Icons.add_rounded, color: Colors.white, size: 20),
           ),
         ),
       ),
@@ -1875,7 +1875,7 @@ class _ZevMainLayoutState extends State<ZevMainLayout> {
                 curve: Curves.easeOutCubic,
                 child: Icon(
                   isSelected ? activeIcon : icon,
-                  size: 24,
+                  size: 21,
                   color: isSelected ? activeColor : inactiveColor,
                 ),
               ),
@@ -1884,8 +1884,8 @@ class _ZevMainLayoutState extends State<ZevMainLayout> {
               AnimatedContainer(
                 duration: const Duration(milliseconds: 200),
                 curve: Curves.easeOutCubic,
-                width: isSelected ? 12 : 0,
-                height: 3,
+                width: isSelected ? 10 : 0,
+                height: 2.5,
                 decoration: BoxDecoration(
                   color: isSelected
                       ? ZevColors.primaryBlue
@@ -1933,8 +1933,8 @@ class _ZevMainLayoutState extends State<ZevMainLayout> {
                 curve: Curves.easeOutCubic,
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 200),
-                  width: 30,
-                  height: 30,
+                  width: 25,
+                  height: 25,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     gradient: isSelected
