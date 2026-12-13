@@ -4,7 +4,6 @@ import 'package:flutter/services.dart';
 
 import '../../../core/theme/zev_theme.dart';
 import '../../../core/widgets/zev_cached_image.dart';
-import '../../../core/widgets/zev_toast.dart';
 import '../../feed/screens/post_detail_screen.dart';
 import '../../reels/screens/reels_viewer_screen.dart';
 import '../services/zev_watch_history_service.dart';
@@ -81,232 +80,6 @@ class _ZevWatchHistoryScreenState extends State<ZevWatchHistoryScreen>
     if (diff.inDays < 7) return '${diff.inDays}d ago';
     if (diff.inDays < 30) return '${(diff.inDays / 7).floor()}w ago';
     return '${dt.month}/${dt.day}/${dt.year}';
-  }
-
-  void _showClearHistorySheet(bool isDark) {
-    HapticFeedback.lightImpact();
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) {
-        return Container(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
-          decoration: BoxDecoration(
-            color: isDark ? const Color(0xFF131A29) : Colors.white,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: isDark ? 0.45 : 0.12),
-                blurRadius: 28,
-                offset: const Offset(0, -6),
-              ),
-            ],
-            border: Border.all(
-              color: isDark ? const Color(0xFF243049) : const Color(0xFFE2E8F0),
-            ),
-          ),
-          child: SafeArea(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 44,
-                  height: 4.5,
-                  decoration: BoxDecoration(
-                    color: isDark ? const Color(0xFF334155) : const Color(0xFFCBD5E1),
-                    borderRadius: BorderRadius.circular(3),
-                  ),
-                ),
-                const SizedBox(height: 18),
-                Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: Colors.redAccent.withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: const Icon(
-                        Icons.delete_sweep_rounded,
-                        color: Colors.redAccent,
-                        size: 22,
-                      ),
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            "Clear Watch & Seen History",
-                            style: TextStyle(
-                              fontSize: 17,
-                              fontWeight: FontWeight.w800,
-                              color: isDark ? Colors.white : ZevColors.deepNavy,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            "Choose which activity records you want to wipe",
-                            style: TextStyle(
-                              fontSize: 12.5,
-                              color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 20),
-                _buildSheetActionTile(
-                  icon: Icons.movie_filter_rounded,
-                  title: "Clear Watched Reels",
-                  subtitle: "${_reels.length} reels in history",
-                  isDark: isDark,
-                  onTap: () async {
-                    Navigator.pop(ctx);
-                    await ZevWatchHistoryService.instance.clearCategory(WatchHistoryCategory.reels);
-                    if (mounted) ZevToast.showSuccess(context, "Reels watch history cleared");
-                  },
-                ),
-                const SizedBox(height: 8),
-                _buildSheetActionTile(
-                  icon: Icons.grid_view_rounded,
-                  title: "Clear Viewed Posts",
-                  subtitle: "${_posts.length} posts in history",
-                  isDark: isDark,
-                  onTap: () async {
-                    Navigator.pop(ctx);
-                    await ZevWatchHistoryService.instance.clearCategory(WatchHistoryCategory.posts);
-                    if (mounted) ZevToast.showSuccess(context, "Posts view history cleared");
-                  },
-                ),
-                const SizedBox(height: 8),
-                _buildSheetActionTile(
-                  icon: Icons.person_search_rounded,
-                  title: "Clear Visited Accounts",
-                  subtitle: "${_accounts.length} accounts in history",
-                  isDark: isDark,
-                  onTap: () async {
-                    Navigator.pop(ctx);
-                    await ZevWatchHistoryService.instance.clearCategory(WatchHistoryCategory.accounts);
-                    if (mounted) ZevToast.showSuccess(context, "Visited accounts history cleared");
-                  },
-                ),
-                const SizedBox(height: 12),
-                Container(
-                  width: double.infinity,
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [Color(0xFFEF4444), Color(0xFFDC2626)],
-                    ),
-                    borderRadius: BorderRadius.circular(16),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.red.withValues(alpha: 0.35),
-                        blurRadius: 12,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
-                  ),
-                  child: ElevatedButton(
-                    onPressed: () async {
-                      Navigator.pop(ctx);
-                      await ZevWatchHistoryService.instance.clearCategory(WatchHistoryCategory.all);
-                      if (mounted) ZevToast.showSuccess(context, "All watch history has been wiped clean");
-                    },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.transparent,
-                      shadowColor: Colors.transparent,
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                    ),
-                    child: const Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(Icons.delete_forever_rounded, color: Colors.white, size: 20),
-                        SizedBox(width: 8),
-                        Text(
-                          "Wipe Everything Clean",
-                          style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w800,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _buildSheetActionTile({
-    required IconData icon,
-    required String title,
-    required String subtitle,
-    required bool isDark,
-    required VoidCallback onTap,
-  }) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        decoration: BoxDecoration(
-          color: isDark ? const Color(0xFF1E283D) : const Color(0xFFF1F5F9),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: isDark ? const Color(0xFF2C3A55) : const Color(0xFFE2E8F0),
-          ),
-        ),
-        child: Row(
-          children: [
-            Icon(
-              icon,
-              color: isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7),
-              size: 20,
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                      color: isDark ? Colors.white : ZevColors.deepNavy,
-                    ),
-                  ),
-                  Text(
-                    subtitle,
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Icon(
-              Icons.chevron_right_rounded,
-              color: isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8),
-              size: 20,
-            ),
-          ],
-        ),
-      ),
-    );
   }
 
   @override
@@ -445,22 +218,33 @@ class _ZevWatchHistoryScreenState extends State<ZevWatchHistoryScreen>
             ),
           ),
           const SizedBox(width: 8),
-          GestureDetector(
-            onTap: () => _showClearHistorySheet(isDark),
-            child: Container(
-              padding: const EdgeInsets.all(9),
-              decoration: BoxDecoration(
-                color: Colors.redAccent.withValues(alpha: isDark ? 0.15 : 0.08),
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(
-                  color: Colors.redAccent.withValues(alpha: 0.3),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            decoration: BoxDecoration(
+              color: isDark ? const Color(0xFF1E283D) : const Color(0xFFF1F5F9),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: isDark ? const Color(0xFF2E3D5C) : const Color(0xFFE2E8F0),
+              ),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.lock_outline_rounded,
+                  size: 14,
+                  color: isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7),
                 ),
-              ),
-              child: const Icon(
-                Icons.delete_outline_rounded,
-                size: 19,
-                color: Colors.redAccent,
-              ),
+                const SizedBox(width: 4),
+                Text(
+                  "Vault",
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7),
+                  ),
+                ),
+              ],
             ),
           ),
         ],
@@ -741,22 +525,6 @@ class _ZevWatchHistoryScreenState extends State<ZevWatchHistoryScreen>
                               fontWeight: FontWeight.w500,
                             ),
                           ),
-                          const Spacer(),
-                          GestureDetector(
-                            onTap: () {
-                              HapticFeedback.lightImpact();
-                              ZevWatchHistoryService.instance.deleteReel(reel.id);
-                              ZevToast.showSuccess(context, "Removed from history");
-                            },
-                            child: Padding(
-                              padding: const EdgeInsets.all(4),
-                              child: Icon(
-                                Icons.close_rounded,
-                                size: 16,
-                                color: isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8),
-                              ),
-                            ),
-                          ),
                         ],
                       ),
                     ],
@@ -924,22 +692,6 @@ class _ZevWatchHistoryScreenState extends State<ZevWatchHistoryScreen>
                               fontSize: 11,
                               color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
                               fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                          const Spacer(),
-                          GestureDetector(
-                            onTap: () {
-                              HapticFeedback.lightImpact();
-                              ZevWatchHistoryService.instance.deletePost(post.id);
-                              ZevToast.showSuccess(context, "Removed from history");
-                            },
-                            child: Padding(
-                              padding: const EdgeInsets.all(4),
-                              child: Icon(
-                                Icons.close_rounded,
-                                size: 16,
-                                color: isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8),
-                              ),
                             ),
                           ),
                         ],
@@ -1194,23 +946,6 @@ class _ZevWatchHistoryScreenState extends State<ZevWatchHistoryScreen>
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
                       color: isDark ? Colors.white : ZevColors.deepNavy,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 6),
-                // Delete button
-                GestureDetector(
-                  onTap: () {
-                    HapticFeedback.lightImpact();
-                    ZevWatchHistoryService.instance.deleteAccount(acc.userId);
-                    ZevToast.showSuccess(context, "Removed from history");
-                  },
-                  child: Padding(
-                    padding: const EdgeInsets.all(4),
-                    child: Icon(
-                      Icons.close_rounded,
-                      size: 16,
-                      color: isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8),
                     ),
                   ),
                 ),

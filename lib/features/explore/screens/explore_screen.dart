@@ -436,15 +436,15 @@ class _ExploreScreenState extends State<ExploreScreen> {
   void _onSearchQueryChanged(String query) {
     _debounceTimer?.cancel();
     if (query.trim() == '..') {
-      _searchCtrl.clear();
-      _searchFocus.unfocus();
       setState(() {
-        _isSearching = false;
-        _isSearchFocused = false;
+        _isSearching = true;
+        _isSearchLoading = false;
+        _searchedAccounts = [];
+        _searchedCommunities = [];
+        _searchedReels = [];
+        _searchedPosts = [];
+        _searchedHashtags = [];
       });
-      Navigator.of(context).push(
-        MaterialPageRoute(builder: (_) => const ZevWatchHistoryScreen()),
-      );
       return;
     }
     if (query.trim().isEmpty) {
@@ -973,15 +973,15 @@ class _ExploreScreenState extends State<ExploreScreen> {
                       onSubmitted: (val) {
                         final q = val.trim();
                         if (q == '..') {
-                          _searchCtrl.clear();
-                          _searchFocus.unfocus();
                           setState(() {
-                            _isSearching = false;
-                            _isSearchFocused = false;
+                            _isSearching = true;
+                            _isSearchLoading = false;
+                            _searchedAccounts = [];
+                            _searchedCommunities = [];
+                            _searchedReels = [];
+                            _searchedPosts = [];
+                            _searchedHashtags = [];
                           });
-                          Navigator.of(context).push(
-                            MaterialPageRoute(builder: (_) => const ZevWatchHistoryScreen()),
-                          );
                           return;
                         }
                         if (q.isNotEmpty) {
@@ -1736,7 +1736,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
             scrollDirection: Axis.horizontal,
             child: Row(
               children: [
-                _buildSearchFilterTab(0, "Accounts (${_searchedAccounts.length})"),
+                _buildSearchFilterTab(0, "Accounts (${_searchCtrl.text.trim() == '..' ? 1 : _searchedAccounts.length})"),
                 const SizedBox(width: 6),
                 _buildSearchFilterTab(1, "Groups (${_searchedCommunities.length})"),
                 const SizedBox(width: 6),
@@ -1975,6 +1975,16 @@ class _ExploreScreenState extends State<ExploreScreen> {
   Widget _buildAccountsSearchResults() {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
+    if (_searchCtrl.text.trim() == '..') {
+      return ListView(
+        physics: const BouncingScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(0, 6, 0, 110),
+        children: [
+          _buildSecretHistorySearchTile(isDark),
+        ],
+      );
+    }
+
     if (_searchedAccounts.isEmpty) {
       return Center(
         child: Text(
@@ -2147,6 +2157,159 @@ class _ExploreScreenState extends State<ExploreScreen> {
           ),
         );
       },
+    );
+  }
+
+  Widget _buildSecretHistorySearchTile(bool isDark) {
+    return GestureDetector(
+      onTap: () {
+        HapticFeedback.heavyImpact();
+        Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => const ZevWatchHistoryScreen()),
+        );
+      },
+      child: Container(
+        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        decoration: BoxDecoration(
+          color: isDark ? const Color(0xFF131927) : Colors.white,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: isDark
+                ? const Color(0xFF38BDF8).withValues(alpha: 0.35)
+                : const Color(0xFF38BDF8).withValues(alpha: 0.3),
+            width: 1.5,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: const Color(0xFF38BDF8).withValues(alpha: isDark ? 0.12 : 0.08),
+              blurRadius: 16,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 50,
+              height: 50,
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    Color(0xFF38BDF8),
+                    Color(0xFF6366F1),
+                    Color(0xFF8B5CF6),
+                  ],
+                ),
+                shape: BoxShape.circle,
+                boxShadow: [
+                  BoxShadow(
+                    color: const Color(0xFF6366F1).withValues(alpha: 0.35),
+                    blurRadius: 10,
+                    offset: const Offset(0, 3),
+                  ),
+                ],
+              ),
+              child: const Center(
+                child: Icon(
+                  Icons.history_rounded,
+                  color: Colors.white,
+                  size: 26,
+                ),
+              ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          "Watch & Seen History",
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w800,
+                            color: isDark ? Colors.white : ZevColors.deepNavy,
+                            letterSpacing: -0.2,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      const SizedBox(width: 5),
+                      const Icon(
+                        Icons.verified_rounded,
+                        size: 16,
+                        color: Color(0xFF38BDF8),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    "@watch.history",
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                      color: isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7),
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    "Recover reels, posts & visited accounts",
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                      fontWeight: FontWeight.w500,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 10),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [Color(0xFF38BDF8), Color(0xFF6366F1)],
+                ),
+                borderRadius: BorderRadius.circular(14),
+                boxShadow: [
+                  BoxShadow(
+                    color: const Color(0xFF38BDF8).withValues(alpha: 0.3),
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
+              ),
+              child: const Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    "Open",
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w800,
+                      color: Colors.white,
+                    ),
+                  ),
+                  SizedBox(width: 4),
+                  Icon(
+                    Icons.arrow_forward_rounded,
+                    size: 14,
+                    color: Colors.white,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
