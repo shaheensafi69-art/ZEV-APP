@@ -8,6 +8,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../core/services/age_gate_service.dart';
 import '../../../core/services/auth_helper.dart';
 import '../../../core/services/auth_session_manager.dart';
 import '../../../core/services/cloudflare_storage_service.dart';
@@ -317,7 +318,7 @@ class _GoogleProfileCompletionScreenState
     final now = DateTime.now();
     final initialDate = _dob ?? DateTime(now.year - 18, now.month, now.day);
     final firstDate = DateTime(1930);
-    final lastDate = DateTime(now.year - 10, now.month, now.day);
+    final lastDate = AgeGateService.maxAllowedBirthDate(now: now);
 
     final picked = await showDatePicker(
       context: context,
@@ -374,6 +375,12 @@ class _GoogleProfileCompletionScreenState
     if (_dob == null) {
       HapticFeedback.heavyImpact();
       setState(() => _errorMsg = "Please select your date of birth.");
+      return;
+    }
+
+    if (!AgeGateService.isAtLeastMinimumAge(_dob!)) {
+      HapticFeedback.heavyImpact();
+      setState(() => _errorMsg = AgeGateService.minimumAgeErrorMessage);
       return;
     }
 

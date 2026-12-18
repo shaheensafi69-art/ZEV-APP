@@ -223,14 +223,14 @@ class _ZevLocationPickerScreenState extends State<ZevLocationPickerScreen>
   Future<void> _fallbackToIpLocation() async {
     try {
       final res = await http.get(
-        Uri.parse('http://ip-api.com/json'),
+        Uri.parse('https://ipwho.is/'),
       ).timeout(const Duration(seconds: 4));
 
       if (res.statusCode == 200) {
         final data = json.decode(utf8.decode(res.bodyBytes));
-        if (data['status'] == 'success') {
-          final lat = (data['lat'] as num).toDouble();
-          final lon = (data['lon'] as num).toDouble();
+        if (data['success'] == true || data['status'] == 'success') {
+          final lat = ((data['latitude'] ?? data['lat']) as num).toDouble();
+          final lon = ((data['longitude'] ?? data['lon']) as num).toDouble();
           final city = data['city'] ?? '';
           final country = data['country'] ?? '';
 

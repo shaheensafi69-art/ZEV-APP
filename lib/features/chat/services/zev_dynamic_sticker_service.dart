@@ -125,7 +125,7 @@ class ZevDynamicStickerService extends ChangeNotifier {
         table: 'sticker_packs',
         callback: (payload) {
           if (kDebugMode) {
-            print(
+            debugPrint(
               '[ZevDynamicStickerService] Realtime sticker_packs event: ${payload.eventType}',
             );
           }
@@ -154,7 +154,7 @@ class ZevDynamicStickerService extends ChangeNotifier {
         table: 'stickers',
         callback: (payload) {
           if (kDebugMode) {
-            print(
+            debugPrint(
               '[ZevDynamicStickerService] Realtime stickers table event: ${payload.eventType}',
             );
           }
@@ -164,7 +164,7 @@ class ZevDynamicStickerService extends ChangeNotifier {
 
       channel.subscribe((status, error) {
         if (kDebugMode) {
-          print(
+          debugPrint(
             '[ZevDynamicStickerService] Realtime status: $status, error: $error',
           );
         }
@@ -173,7 +173,7 @@ class ZevDynamicStickerService extends ChangeNotifier {
       _realtimeChannel = channel;
     } catch (e) {
       if (kDebugMode) {
-        print('[ZevDynamicStickerService] Realtime setup notice: $e');
+        debugPrint('[ZevDynamicStickerService] Realtime setup notice: $e');
       }
     }
   }
@@ -222,7 +222,7 @@ class ZevDynamicStickerService extends ChangeNotifier {
       }
     } catch (e) {
       if (kDebugMode) {
-        print('[ZevDynamicStickerService] Sync remote packs notice: $e');
+        debugPrint('[ZevDynamicStickerService] Sync remote packs notice: $e');
       }
     } finally {
       _isSyncing = false;
@@ -308,7 +308,7 @@ class ZevDynamicStickerService extends ChangeNotifier {
       }
     } catch (e) {
       if (kDebugMode) {
-        print(
+        debugPrint(
           '[ZevDynamicStickerService] Supabase DB direct sync notice: $e',
         );
       }
@@ -377,7 +377,7 @@ class ZevDynamicStickerService extends ChangeNotifier {
       }
     } catch (e) {
       if (kDebugMode) {
-        print(
+        debugPrint(
           '[ZevDynamicStickerService] Apply authoritative remote packs error: $e',
         );
       }
@@ -471,7 +471,7 @@ class ZevDynamicStickerService extends ChangeNotifier {
       }
     } catch (e) {
       if (kDebugMode) {
-        print('[ZevDynamicStickerService] Load saved stickers notice: $e');
+        debugPrint('[ZevDynamicStickerService] Load saved stickers notice: $e');
       }
     }
   }
@@ -703,7 +703,7 @@ class ZevDynamicStickerService extends ChangeNotifier {
       }
     } catch (e) {
       if (kDebugMode) {
-        print('[ZevDynamicStickerService] Load recent stickers notice: $e');
+        debugPrint('[ZevDynamicStickerService] Load recent stickers notice: $e');
       }
     }
   }
@@ -733,7 +733,7 @@ class ZevDynamicStickerService extends ChangeNotifier {
       notifyListeners();
     } catch (e) {
       if (kDebugMode) {
-        print('[ZevDynamicStickerService] recordUsedSticker error: $e');
+        debugPrint('[ZevDynamicStickerService] recordUsedSticker error: $e');
       }
     }
   }

@@ -3,6 +3,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../core/services/admob_service.dart';
+import '../../../core/services/age_gate_service.dart';
 import '../../../core/services/auth_helper.dart';
 import '../../../core/services/auth_session_manager.dart';
 import '../../../core/services/deep_link_service.dart';
@@ -165,6 +167,11 @@ class _ZevSplashScreenState extends State<ZevSplashScreen>
             final dob = (prof?['date_of_birth'] ?? '').toString().trim();
             final status = (prof?['account_status'] ?? '').toString().trim().toLowerCase();
 
+            if (dob.isNotEmpty && !AgeGateService.isDobStringEligible(dob)) {
+              standingNotice = AgeGateService.minimumAgeErrorMessage;
+              await AuthSessionManager.instance.signOutCurrentDevice();
+            } else {
+
             // Self-healing: if the user has already specified a valid username and DOB,
             // their profile is complete! Heal 'account_status' to 'active' so they never loop.
             final bool hasCompletedProfileData = username.isNotEmpty &&
@@ -207,6 +214,7 @@ class _ZevSplashScreenState extends State<ZevSplashScreen>
               );
               unawaited(AuthHelper.syncZevFcmToken(session.user.id));
             }
+            }
           }
         }
       }
@@ -233,6 +241,7 @@ class _ZevSplashScreenState extends State<ZevSplashScreen>
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       DeepLinkService.instance.markAppReady();
+      unawaited(AdmobService.instance.init());
       if (standingNotice != null && standingNotice.isNotEmpty) {
         final messengerCtx = appNavigatorKey.currentContext;
         if (messengerCtx != null && messengerCtx.mounted) {

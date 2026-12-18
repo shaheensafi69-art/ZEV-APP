@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
+import 'package:permission_handler/permission_handler.dart';
 
 /// Centralized Google AdMob Service for ZEV.
 /// Strict Ad Policy:
@@ -33,16 +34,36 @@ class AdmobService {
 
   bool _initialized = false;
   bool get isInitialized => _initialized;
+  Future<void>? _initFuture;
 
-  Future<void> init() async {
+  Future<void> init() {
+    if (_initialized) return Future.value();
+    return _initFuture ??= _initInternal();
+  }
+
+  Future<void> _initInternal() async {
     if (kIsWeb) return; // Google Mobile Ads Flutter SDK is mobile-native
     try {
+      if (defaultTargetPlatform == TargetPlatform.iOS) {
+        try {
+          final status = await Permission.appTrackingTransparency.status;
+          if (status.isDenied) {
+            // Brief yield ensures the iOS key window is active before presenting ATT prompt.
+            await Future.delayed(const Duration(milliseconds: 500));
+            await Permission.appTrackingTransparency.request();
+          }
+        } catch (attError) {
+          debugPrint('[AdmobService] ATT check notice: $attError');
+        }
+      }
+
       await MobileAds.instance.initialize();
       _initialized = true;
       debugPrint(
         '[AdmobService] Google Mobile Ads initialized successfully with real Ad Unit IDs.',
       );
     } catch (e) {
+      _initFuture = null;
       debugPrint('[AdmobService] Initialization failed: $e');
     }
   }

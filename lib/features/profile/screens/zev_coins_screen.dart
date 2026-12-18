@@ -1,9 +1,11 @@
+import 'dart:async';
 import 'dart:ui';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher_string.dart';
+import '../../../core/services/zev_storekit_service.dart';
 import '../../../core/theme/zev_theme.dart';
 import '../../../core/utils/web_url_helper.dart';
 import '../../main_navigation/screens/zev_main_layout.dart';
@@ -66,6 +68,11 @@ class _ZevCoinsScreenState extends State<ZevCoinsScreen>
 
   static const String kCoinsWebUrl = 'https://pay.zevapp.com';
 
+  bool get _isIosStoreKit => ZevStoreKitService.isIosStoreKitSupported;
+  StreamSubscription<ZevStoreKitPurchaseEvent>? _storeKitSub;
+  bool _storeKitLoading = false;
+  String? _purchasingProductId;
+
   @override
   void initState() {
     super.initState();
@@ -75,10 +82,63 @@ class _ZevCoinsScreenState extends State<ZevCoinsScreen>
       initialIndex: widget.initialTabIndex.clamp(0, 1),
     );
     _fetchBalances();
+    if (_isIosStoreKit) {
+      _initStoreKit();
+    }
+  }
+
+  Future<void> _initStoreKit() async {
+    setState(() => _storeKitLoading = true);
+    _storeKitSub = ZevStoreKitService.instance.events.listen((event) {
+      if (!mounted) return;
+      switch (event.type) {
+        case ZevStoreKitPurchaseEventType.purchasing:
+          setState(() => _purchasingProductId = event.productId);
+          break;
+        case ZevStoreKitPurchaseEventType.credited:
+          setState(() => _purchasingProductId = null);
+          _fetchBalances();
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(event.message ?? 'ZEV Coins added to your wallet!'),
+              backgroundColor: ZevColors.successGreen,
+            ),
+          );
+          break;
+        case ZevStoreKitPurchaseEventType.restored:
+          setState(() => _purchasingProductId = null);
+          _fetchBalances();
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(event.message ?? 'Purchases checked.'),
+              backgroundColor: ZevColors.deepNavy,
+            ),
+          );
+          break;
+        case ZevStoreKitPurchaseEventType.canceled:
+          setState(() => _purchasingProductId = null);
+          break;
+        case ZevStoreKitPurchaseEventType.error:
+        case ZevStoreKitPurchaseEventType.storeUnavailable:
+          setState(() => _purchasingProductId = null);
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(event.message ?? 'Could not complete App Store purchase.'),
+              backgroundColor: ZevColors.errorRed,
+            ),
+          );
+          break;
+      }
+    });
+    await ZevStoreKitService.instance.init();
+    if (mounted) {
+      setState(() => _storeKitLoading = false);
+    }
   }
 
   @override
   void dispose() {
+    _storeKitSub?.cancel();
     _tabController.dispose();
     super.dispose();
   }
@@ -597,7 +657,10 @@ class _ZevCoinsScreenState extends State<ZevCoinsScreen>
 
             const SizedBox(height: 18),
 
-            // 2. Primary Web Recharge Action Button
+            if (_isIosStoreKit) ...[
+              _buildIosStoreKitSection(isDark),
+            ] else ...[
+            // 2. Primary Web Recharge Action Button (Android & Web)
             GestureDetector(
               onTap: _openWebPortal,
               child: Container(
@@ -694,6 +757,7 @@ class _ZevCoinsScreenState extends State<ZevCoinsScreen>
                 ],
               ),
             ),
+            ],
 
             const SizedBox(height: 14),
 
@@ -762,6 +826,209 @@ class _ZevCoinsScreenState extends State<ZevCoinsScreen>
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildIosStoreKitSection(bool isDark) {
+    final store = ZevStoreKitService.instance;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Container(
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(
+            color: isDark ? const Color(0xFF131927) : Colors.white,
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(
+              color: isDark ? const Color(0xFF1E293B) : ZevColors.border,
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const Icon(
+                    Icons.shopping_bag_rounded,
+                    color: Color(0xFF0284C7),
+                    size: 21,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      "Recharge ZEV Coins",
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w900,
+                        color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
+                      ),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: _storeKitLoading
+                        ? null
+                        : () => ZevStoreKitService.instance.restorePurchases(),
+                    child: const Text(
+                      "Restore",
+                      style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5),
+                    ),
+                  ),
+                ],
+              ),
+              if (_storeKitLoading)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 16),
+                  child: Center(child: CircularProgressIndicator()),
+                )
+              else ...[
+                if (store.loadError != null && store.productsById.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: Text(
+                      store.loadError!,
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        color: isDark ? const Color(0xFF94A3B8) : ZevColors.textSecondary,
+                      ),
+                    ),
+                  ),
+                ...ZevStoreKitService.catalog.map((pkg) {
+                  final liveProduct = store.productForId(pkg.productId);
+                  final priceLabel = liveProduct?.price ?? pkg.fallbackPrice;
+                  final isBuying = _purchasingProductId == pkg.productId;
+                  return Container(
+                    margin: const EdgeInsets.only(top: 10),
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                    decoration: BoxDecoration(
+                      color: isDark ? const Color(0xFF1A2234) : const Color(0xFFF8FAFC),
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(
+                        color: pkg.badge != null
+                            ? ZevColors.primaryBlue.withValues(alpha: 0.45)
+                            : (isDark ? const Color(0xFF28354D) : ZevColors.border),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        const Text("🪙", style: TextStyle(fontSize: 22)),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                "${pkg.coins} ZEV Coins",
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w900,
+                                  color: isDark
+                                      ? const Color(0xFFF8FAFC)
+                                      : ZevColors.deepNavy,
+                                ),
+                              ),
+                              if (pkg.badge != null)
+                                Text(
+                                  pkg.badge!,
+                                  style: const TextStyle(
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w800,
+                                    color: Color(0xFF0284C7),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                        ElevatedButton(
+                          onPressed: _purchasingProductId != null
+                              ? null
+                              : () {
+                                  HapticFeedback.lightImpact();
+                                  ZevStoreKitService.instance.buyCoinPackage(pkg);
+                                },
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: ZevColors.primaryBlue,
+                            foregroundColor: ZevColors.deepNavy,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 10,
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                          child: isBuying
+                              ? const SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: ZevColors.deepNavy,
+                                  ),
+                                )
+                              : Text(
+                                  priceLabel,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w900,
+                                    fontSize: 13,
+                                  ),
+                                ),
+                        ),
+                      ],
+                    ),
+                  );
+                }),
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(height: 18),
+        Container(
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            color: isDark ? const Color(0xFF131927) : Colors.white,
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(
+              color: isDark ? const Color(0xFF1E293B) : ZevColors.border,
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const Icon(Icons.stars_rounded, color: Color(0xFF0284C7), size: 22),
+                  const SizedBox(width: 10),
+                  Text(
+                    "How ZEV Coins Work",
+                    style: TextStyle(
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w900,
+                      color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              _buildInfoItem(
+                isDark: isDark,
+                icon: Icons.card_giftcard_rounded,
+                title: "Livestream Gifting & Tipping",
+                desc: "Send animated virtual gifts in live video and audio streams, chat, and posts to support your favorite creators.",
+              ),
+              Divider(
+                height: 20,
+                color: isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9),
+              ),
+              _buildInfoItem(
+                isDark: isDark,
+                icon: Icons.verified_user_rounded,
+                title: "App Store In-App Purchase",
+                desc: "Coin packages are processed securely through your Apple App Store account and credited immediately to your ZEV wallet.",
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 

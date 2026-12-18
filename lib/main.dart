@@ -4,7 +4,6 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'core/config/app_config.dart';
 import 'core/navigation/navigation_observer.dart';
-import 'core/services/admob_service.dart';
 import 'core/services/app_session_tracker_service.dart';
 import 'core/services/auth_helper.dart';
 import 'core/services/auth_session_manager.dart';
@@ -77,10 +76,7 @@ Future<void> main() async {
   // 5. Initialize Push Notifications & Firebase
   unawaited(NotificationService().initPushNotifications());
 
-  // 6. Initialize Google Mobile Ads (Native in-stream Ad Units)
-  unawaited(AdmobService.instance.init());
-
-  // 7. Initial home is the flagship cinematic animated ZEV splash screen
+  // 6. Initial home is the flagship cinematic animated ZEV splash screen
   runApp(const ZevApp(home: ZevSplashScreen()));
 }
 

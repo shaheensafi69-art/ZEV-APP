@@ -51,7 +51,7 @@ class TgsDecoder {
       return decompressed;
     } catch (e) {
       if (kDebugMode) {
-        print('[TgsDecoder] Error decoding $source: $e');
+        debugPrint('[TgsDecoder] Error decoding $source: $e');
       }
       return null;
     }

@@ -40,7 +40,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
       'category': 'Verification',
       'title': 'How do I get the ZEV Blue Verification Tick?',
       'content':
-          'You can subscribe to ZEV Blue from \$2.99/month, or earn it 100% FREE for lifetime by inviting 100 genuine friends through your referral link or QR code.',
+          'ZEV Blue and ZEV Gold are earned strictly through authentic notability and community milestones (500,000+ real followers for ZEV Blue, 1,000,000+ for ZEV Gold) plus human identity compliance verification.',
     },
     {
       'category': 'Verification',

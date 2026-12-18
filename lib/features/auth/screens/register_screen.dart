@@ -7,6 +7,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../core/services/age_gate_service.dart';
 import '../../../core/services/api_client.dart';
 import '../../../core/services/auth_helper.dart';
 import '../../../core/services/auth_session_manager.dart';
@@ -370,11 +371,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
   Future<void> _selectDateOfBirth() async {
     HapticFeedback.lightImpact();
     final now = DateTime.now();
+    final maxDob = AgeGateService.maxAllowedBirthDate(now: now);
+    final initial = DateTime(now.year - 18, now.month, now.day);
     final picked = await showDatePicker(
       context: context,
-      initialDate: DateTime(now.year - 18, now.month, now.day),
+      initialDate: initial.isAfter(maxDob) ? maxDob : initial,
       firstDate: DateTime(1930),
-      lastDate: DateTime(now.year - 12),
+      lastDate: maxDob,
       builder: (context, child) {
         return Theme(
           data: _isDark
@@ -423,6 +426,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
       if (_dobCtrl.text.trim().isEmpty) {
         HapticFeedback.heavyImpact();
         setState(() => _errorMsg = "Please select your date of birth.");
+        return;
+      }
+      if (!AgeGateService.isDobStringEligible(_dobCtrl.text.trim())) {
+        HapticFeedback.heavyImpact();
+        setState(() => _errorMsg = AgeGateService.minimumAgeErrorMessage);
         return;
       }
       // Auto-suggest username if blank
@@ -501,6 +509,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
       return;
     }
 
+    if (!AgeGateService.isDobStringEligible(_dobCtrl.text.trim())) {
+      HapticFeedback.heavyImpact();
+      setState(() {
+        _step = 1;
+        _errorMsg = AgeGateService.minimumAgeErrorMessage;
+      });
+      return;
+    }
+
     HapticFeedback.mediumImpact();
     setState(() {
       _isLoading = true;
@@ -538,6 +555,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
           'username': _usernameCtrl.text.trim().toLowerCase(),
           'first_name': _firstNameCtrl.text.trim(),
           'last_name': _lastNameCtrl.text.trim(),
+          'date_of_birth': _dobCtrl.text.trim(),
         },
       );
 

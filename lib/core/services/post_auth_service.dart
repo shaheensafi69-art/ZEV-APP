@@ -7,6 +7,7 @@ import '../../features/auth/screens/google_profile_completion_screen.dart';
 import '../../features/auth/screens/welcome_screen.dart';
 import '../../features/main_navigation/screens/zev_main_layout.dart';
 import '../../main.dart';
+import 'age_gate_service.dart';
 import 'auth_helper.dart';
 import 'auth_session_manager.dart';
 import 'multi_account_service.dart';
@@ -94,6 +95,31 @@ class PostAuthService {
         final username = res?['username']?.toString().trim() ?? '';
         final dob = res?['date_of_birth']?.toString().trim() ?? '';
         final status = (res?['account_status'] ?? '').toString().trim().toLowerCase();
+
+        if (dob.isNotEmpty && !AgeGateService.isDobStringEligible(dob)) {
+          await AuthSessionManager.instance.signOutCurrentDevice();
+          nav.pushAndRemoveUntil(
+            MaterialPageRoute(builder: (_) => const WelcomeScreen()),
+            (route) => false,
+          );
+          final ctx = appNavigatorKey.currentContext;
+          if (ctx != null && ctx.mounted) {
+            ScaffoldMessenger.of(ctx).showSnackBar(
+              const SnackBar(
+                backgroundColor: Color(0xFFDC2626),
+                behavior: SnackBarBehavior.floating,
+                content: Text(
+                  AgeGateService.minimumAgeErrorMessage,
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            );
+          }
+          return;
+        }
 
         final bool hasCompletedProfileData = username.isNotEmpty &&
             !username.startsWith('user_') &&

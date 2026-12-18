@@ -91,7 +91,15 @@ class AuthHelper {
           }
         }
 
-        // Retry up to 3 times with progressive backoff to allow Google Play Services to warm up
+        if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) {
+          for (int apnsAttempt = 1; apnsAttempt <= 6; apnsAttempt++) {
+            final apnsToken = await messaging.getAPNSToken();
+            if (apnsToken != null && apnsToken.isNotEmpty) break;
+            await Future.delayed(const Duration(milliseconds: 500));
+          }
+        }
+
+        // Retry up to 3 times with progressive backoff to allow FCM / APNs to warm up
         for (int attempt = 1; attempt <= 3; attempt++) {
           try {
             token = await messaging.getToken(
@@ -130,7 +138,7 @@ class AuthHelper {
           'fcm_token': token,
           'platform': platform,
           'device_name': deviceName,
-          'app_version': '1.0.0+12',
+          'app_version': '1.2.0+16',
           'is_active': true,
           'last_seen_at': nowIso,
           'token_updated_at': nowIso,
