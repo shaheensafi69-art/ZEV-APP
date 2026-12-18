@@ -138,7 +138,7 @@ class AuthHelper {
           'fcm_token': token,
           'platform': platform,
           'device_name': deviceName,
-          'app_version': '1.2.0+16',
+          'app_version': '1.2.0+18',
           'is_active': true,
           'last_seen_at': nowIso,
           'token_updated_at': nowIso,

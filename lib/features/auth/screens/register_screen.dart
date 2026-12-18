@@ -15,7 +15,7 @@ import '../../../core/services/cloudflare_storage_service.dart';
 import '../../../core/services/multi_account_service.dart';
 import '../../../core/services/passkey_auth_service.dart';
 import '../../../core/theme/zev_theme.dart';
-import '../../../core/widgets/google_sign_in_button.dart';
+import '../../../core/utils/responsive_layout_helper.dart';
 import '../../../core/widgets/zev_logo.dart';
 import '../../../core/widgets/zev_text_field.dart';
 import '../../../core/widgets/zev_country_picker.dart';
@@ -1220,7 +1220,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   constraints: const BoxConstraints(maxWidth: 480),
                   child: SingleChildScrollView(
                     physics: const BouncingScrollPhysics(),
-                    padding: const EdgeInsets.symmetric(horizontal: 24),
+                    padding: EdgeInsets.symmetric(
+                      horizontal: ZevResponsive.horizontalPadding(context),
+                    ),
                     child: _isSuccess
                         ? _buildSuccessView()
                         : _buildFormColumn(),
@@ -1284,50 +1286,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   Widget _buildStep1Identity() {
     return Column(
       children: [
-        // 1-Tap Fast-Track Google Sign-Up (Native In-App, ChatGPT & Gemini Grade)
-        GoogleSignInButton(
-          text: "Sign up with Google",
-          onSuccess: () {
-            // Routing handled cleanly by GoogleAuthService / PostAuthService
-          },
-          onError: (msg) {
-            setState(() => _errorMsg = msg);
-          },
-        ),
-
-        const SizedBox(height: 18),
-
-        // OR Divider
-        Row(
-          children: [
-            Expanded(
-              child: Divider(
-                color: _borderColor,
-                thickness: 1.2,
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              child: Text(
-                "OR REGISTER MANUALLY",
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                  color: _textMutedColor,
-                  letterSpacing: 0.8,
-                ),
-              ),
-            ),
-            Expanded(
-              child: Divider(
-                color: _borderColor,
-                thickness: 1.2,
-              ),
-            ),
-          ],
-        ),
-
-        const SizedBox(height: 20),
+        const SizedBox(height: 6),
 
         // Avatar Picker
         GestureDetector(

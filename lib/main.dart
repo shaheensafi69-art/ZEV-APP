@@ -19,6 +19,7 @@ import 'core/services/zev_realtime_sync_service.dart';
 import 'core/services/zev_rtc_service.dart';
 import 'core/services/zev_security_lock_service.dart';
 import 'core/theme/zev_theme.dart';
+import 'core/utils/responsive_layout_helper.dart';
 import 'core/utils/system_ui_helper.dart';
 import 'core/widgets/zev_app_lock_overlay.dart';
 import 'features/calls/widgets/zev_floating_call_banner.dart';
@@ -171,18 +172,24 @@ class _ZevAppState extends State<ZevApp> with WidgetsBindingObserver {
             return MaterialPageRoute(builder: (_) => const ZevSplashScreen());
           },
           builder: (context, child) {
-            return Directionality(
-              textDirection: TextDirection.ltr,
-              child: Stack(
-                children: [
-                  child ?? const SizedBox.shrink(),
-                  const Positioned.fill(
-                    child: ZevFloatingCallBanner(),
-                  ),
-                  const Positioned.fill(
-                    child: ZevAppLockOverlay(),
-                  ),
-                ],
+            final mediaQuery = MediaQuery.of(context);
+            return MediaQuery(
+              data: mediaQuery.copyWith(
+                textScaler: ZevResponsive.clampedTextScaler(context),
+              ),
+              child: Directionality(
+                textDirection: TextDirection.ltr,
+                child: Stack(
+                  children: [
+                    child ?? const SizedBox.shrink(),
+                    const Positioned.fill(
+                      child: ZevFloatingCallBanner(),
+                    ),
+                    const Positioned.fill(
+                      child: ZevAppLockOverlay(),
+                    ),
+                  ],
+                ),
               ),
             );
           },

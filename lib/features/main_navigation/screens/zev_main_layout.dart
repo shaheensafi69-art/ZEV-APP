@@ -12,6 +12,7 @@ import '../../../core/services/notification_service.dart';
 import '../../../core/services/zev_rtc_service.dart';
 import '../../../core/navigation/zev_web_router.dart';
 import '../../../core/theme/zev_theme.dart';
+import '../../../core/utils/responsive_layout_helper.dart';
 import '../../../core/utils/web_url_helper.dart';
 import '../../../core/widgets/zev_cached_image.dart';
 import '../../../core/widgets/zev_global_voice_mini_player.dart';
@@ -429,9 +430,11 @@ class _ZevMainLayoutState extends State<ZevMainLayout> {
 
   @override
   Widget build(BuildContext context) {
-    final bottomInset = MediaQuery.paddingOf(context).bottom;
     final screenWidth = MediaQuery.sizeOf(context).width;
-    final isTablet = screenWidth >= 720;
+    final dockHorizontalInset = ZevResponsive.floatingDockHorizontalInset(context);
+    final dockBottomOffset = ZevResponsive.floatingDockBottomOffset(context);
+    final isCompactPhone = ZevResponsive.isCompactWidth(context);
+    final isTablet = screenWidth >= ZevResponsive.tabletWidthBreakpoint;
     final isExpandedSidebar = screenWidth >= 960;
     final isReels = _currentIndex == 3;
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -594,11 +597,14 @@ class _ZevMainLayoutState extends State<ZevMainLayout> {
 
           // Pure Floating Claymorphic Navigation Capsule Dock (Compact & Sleek)
           Positioned(
-            left: 20,
-            right: 20,
-            bottom: bottomInset + 8,
-            child: Container(
-              height: 52,
+            left: dockHorizontalInset,
+            right: dockHorizontalInset,
+            bottom: dockBottomOffset,
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 460),
+                child: Container(
+                  height: isCompactPhone ? 50 : 52,
               decoration: BoxDecoration(
                 color: isReels
                     ? const Color(0xFF0F172A).withValues(alpha: 0.88)
@@ -670,6 +676,8 @@ class _ZevMainLayoutState extends State<ZevMainLayout> {
               ),
             ),
           ),
+        ),
+        ),
         ],
       ),
     );

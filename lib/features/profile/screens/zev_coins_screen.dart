@@ -7,6 +7,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher_string.dart';
 import '../../../core/services/zev_storekit_service.dart';
 import '../../../core/theme/zev_theme.dart';
+import '../../../core/utils/responsive_layout_helper.dart';
 import '../../../core/utils/web_url_helper.dart';
 import '../../main_navigation/screens/zev_main_layout.dart';
 import '../../main_navigation/widgets/zev_desktop_sidebar.dart';
@@ -514,6 +515,13 @@ class _ZevCoinsScreenState extends State<ZevCoinsScreen>
   // ===========================================================================
   Widget _buildCoinsTab() {
     final isDark = _isDark;
+    final isCompact = ZevResponsive.isCompactWidth(context);
+    final hPad = ZevResponsive.horizontalPadding(
+      context,
+      compact: 14,
+      regular: 20,
+      large: 20,
+    );
     return RefreshIndicator(
       color: ZevColors.primaryBlue,
       onRefresh: _fetchBalances,
@@ -521,10 +529,13 @@ class _ZevCoinsScreenState extends State<ZevCoinsScreen>
         physics: const AlwaysScrollableScrollPhysics(
           parent: BouncingScrollPhysics(),
         ),
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
+        padding: EdgeInsets.symmetric(horizontal: hPad, vertical: 16),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 640),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
             // 1. Clearmorphic ZEV Coins Balance Card
             ClipRRect(
               borderRadius: BorderRadius.circular(28),
@@ -638,12 +649,16 @@ class _ZevCoinsScreenState extends State<ZevCoinsScreen>
                           size: 14,
                         ),
                         const SizedBox(width: 6),
-                        Text(
-                          "≈ \$${(_coinsBalance * 0.01414).toStringAsFixed(2)} USD • Ready for Live Gifts & Tips",
-                          style: TextStyle(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w800,
-                            color: isDark ? const Color(0xFF38BDF8) : const Color(0xFF0F172A),
+                        Flexible(
+                          child: Text(
+                            "≈ \$${(_coinsBalance * 0.01414).toStringAsFixed(2)} USD • Ready for Live Gifts & Tips",
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: isCompact ? 10.5 : 11.5,
+                              fontWeight: FontWeight.w800,
+                              color: isDark ? const Color(0xFF38BDF8) : const Color(0xFF0F172A),
+                            ),
                           ),
                         ),
                       ],
@@ -825,6 +840,8 @@ class _ZevCoinsScreenState extends State<ZevCoinsScreen>
             const SizedBox(height: 24),
           ],
         ),
+          ),
+        ),
       ),
     );
   }
@@ -998,12 +1015,14 @@ class _ZevCoinsScreenState extends State<ZevCoinsScreen>
                 children: [
                   const Icon(Icons.stars_rounded, color: Color(0xFF0284C7), size: 22),
                   const SizedBox(width: 10),
-                  Text(
-                    "How ZEV Coins Work",
-                    style: TextStyle(
-                      fontSize: 14.5,
-                      fontWeight: FontWeight.w900,
-                      color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
+                  Expanded(
+                    child: Text(
+                      "How ZEV Coins Work",
+                      style: TextStyle(
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w900,
+                        color: isDark ? const Color(0xFFF8FAFC) : ZevColors.deepNavy,
+                      ),
                     ),
                   ),
                 ],

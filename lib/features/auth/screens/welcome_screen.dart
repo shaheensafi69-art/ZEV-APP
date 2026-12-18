@@ -4,19 +4,20 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../core/theme/zev_theme.dart';
+import '../../../core/utils/responsive_layout_helper.dart';
 import '../../../core/utils/web_url_helper.dart';
-import '../../../core/widgets/google_sign_in_button.dart';
 import '../../../core/widgets/zev_logo.dart';
 import '../widgets/zev_auth_web_wrapper.dart';
 import 'login_screen.dart';
+import 'register_screen.dart';
 
 /// Flagship Serene Welcome & Onboarding Screen for ZEV.
 /// Engineered to provide an immediate sense of peace, clarity, and trust:
 /// - Soothing multi-layered ambient radial breathing orbs
 /// - Zen ripple aura around the signature 3D electric ZEV icon
 /// - Interactive auto-sliding serenity highlight cards
-/// - Ergonomic high-contrast claymorphic CTA buttons (Get Started, Google, Login)
-/// - Responsive design with zero overflow on all screen sizes
+/// - Ergonomic high-contrast claymorphic CTA buttons (Create Account, Login)
+/// - Responsive design with zero overflow on all iPhone sizes
 class WelcomeScreen extends StatefulWidget {
   final VoidCallback? onLoginTap;
   final VoidCallback? onRegisterTap;
@@ -201,7 +202,7 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
-                      "Google Sign-In Notice",
+                      "Sign-In Notice",
                       style: TextStyle(
                         fontSize: 17,
                         fontWeight: FontWeight.w800,
@@ -213,9 +214,7 @@ class _WelcomeScreenState extends State<WelcomeScreen>
               ),
               const SizedBox(height: 14),
               Text(
-                errorDesc.contains("Unable to exchange")
-                    ? "Google authentication was approved, but Supabase could not exchange the authorization code. Please ensure the Google Client Secret is saved in Supabase Dashboard (Authentication ➔ Providers ➔ Google)."
-                    : errorDesc,
+                errorDesc,
                 style: TextStyle(
                   fontSize: 13.5,
                   color: _textSecColor,
@@ -285,6 +284,18 @@ class _WelcomeScreenState extends State<WelcomeScreen>
     }
   }
 
+  void _handleRegister() {
+    HapticFeedback.lightImpact();
+    if (widget.onRegisterTap != null) {
+      widget.onRegisterTap!();
+    } else {
+      Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => const RegisterScreen()),
+      );
+    }
+  }
+
   Widget _buildDesktopContent() {
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -316,16 +327,12 @@ class _WelcomeScreenState extends State<WelcomeScreen>
         ),
         const SizedBox(height: 28),
 
-        // 1. Google Sign-In
-        GoogleSignInButton(
-          text: "Continue with Google",
-          onSuccess: () {},
-          onError: (msg) => _showOAuthNotice(msg),
-        ),
+        // 1. Primary CTA: Create Account
+        _buildCreateAccountButton(),
 
         const SizedBox(height: 12),
 
-        // 2. Continue with Email
+        // 2. Log In with Email
         _buildEmailAuthButton(),
 
         const SizedBox(height: 20),
@@ -393,8 +400,10 @@ class _WelcomeScreenState extends State<WelcomeScreen>
       );
     }
 
-    final size = MediaQuery.of(context).size;
-    final isSmallScreen = size.height < 700;
+    final size = MediaQuery.sizeOf(context);
+    final isCompactWidth = ZevResponsive.isCompactWidth(context);
+    final isSmallScreen = size.height < 700 || isCompactWidth;
+    final horizontalPad = ZevResponsive.horizontalPadding(context);
 
     return Scaffold(
       backgroundColor: _canvasColor,
@@ -487,55 +496,38 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                     position: _slideAnimation,
                     child: SingleChildScrollView(
                       physics: const BouncingScrollPhysics(),
-                      padding: const EdgeInsets.symmetric(horizontal: 24),
+                      padding: EdgeInsets.symmetric(horizontal: horizontalPad),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.center,
                         children: [
                           SizedBox(height: isSmallScreen ? 10 : 16),
 
                           // Top Navigation & Peaceful Brand Badge
-                          _buildTopBar(),
+                          _buildTopBar(isCompactWidth),
 
                           SizedBox(height: isSmallScreen ? 20 : 32),
 
                           // Hero Section: Floating 3D ZEV App Icon with Zen Aura
                           _buildFloatingHeroIcon(isSmallScreen),
 
-                          SizedBox(height: isSmallScreen ? 24 : 32),
+                          SizedBox(height: isSmallScreen ? 20 : 32),
 
                           // Calming Brand Title & Subtitle
-                          _buildHeadlines(),
+                          _buildHeadlines(isCompactWidth),
 
-                          SizedBox(height: isSmallScreen ? 18 : 26),
+                          SizedBox(height: isSmallScreen ? 16 : 26),
 
                           // Interactive Serenity Highlights Carousel
                           _buildSerenityCarousel(isSmallScreen),
 
-                          SizedBox(height: isSmallScreen ? 22 : 30),
+                          SizedBox(height: isSmallScreen ? 20 : 30),
 
-                          // 1. Primary Action: Official Native Google Sign-In (ChatGPT / Gemini Grade)
-                          GoogleSignInButton(
-                            text: "Continue with Google",
-                            onSuccess: () {
-                              // Routing handled cleanly by GoogleAuthService / PostAuthService
-                            },
-                            onError: (msg) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text(msg),
-                                  behavior: SnackBarBehavior.floating,
-                                  backgroundColor: const Color(0xFFDC2626),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(14),
-                                  ),
-                                ),
-                              );
-                            },
-                          ),
+                          // 1. Primary Action: Create Account
+                          _buildCreateAccountButton(),
 
                           const SizedBox(height: 12),
 
-                          // 3. Secondary Action: Continue with Email
+                          // 2. Secondary Action: Log In with Email
                           _buildEmailAuthButton(),
 
                           SizedBox(height: isSmallScreen ? 16 : 22),
@@ -558,73 +550,83 @@ class _WelcomeScreenState extends State<WelcomeScreen>
   }
 
   /// Top Bar with Serene Status Pill and Brand Logo
-  Widget _buildTopBar() {
+  Widget _buildTopBar(bool isCompactWidth) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-          decoration: BoxDecoration(
-            color: _cardColor.withValues(alpha: 0.9),
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-              color: _borderColor,
-              width: 1.2,
+        Flexible(
+          child: Container(
+            padding: EdgeInsets.symmetric(
+              horizontal: isCompactWidth ? 11 : 14,
+              vertical: 7,
             ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: _isDark ? 0.2 : 0.03),
-                blurRadius: 10,
-                offset: const Offset(0, 2),
+            decoration: BoxDecoration(
+              color: _cardColor.withValues(alpha: 0.9),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(
+                color: _borderColor,
+                width: 1.2,
               ),
-            ],
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              AnimatedBuilder(
-                animation: _breathingController,
-                builder: (context, _) {
-                  return Container(
-                    width: 7.5,
-                    height: 7.5,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: const Color(0xFF00D4FF),
-                      boxShadow: [
-                        BoxShadow(
-                          color: const Color(0xFF00D4FF).withValues(
-                            alpha: _glowAnimation.value,
-                          ),
-                          blurRadius: 6,
-                          spreadRadius: 1.5,
-                        ),
-                      ],
-                    ),
-                  );
-                },
-              ),
-              const SizedBox(width: 8),
-              Text(
-                "A Peaceful Social Space",
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: _textColor,
-                  letterSpacing: -0.2,
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: _isDark ? 0.2 : 0.03),
+                  blurRadius: 10,
+                  offset: const Offset(0, 2),
                 ),
-              ),
-            ],
+              ],
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                AnimatedBuilder(
+                  animation: _breathingController,
+                  builder: (context, _) {
+                    return Container(
+                      width: 7.5,
+                      height: 7.5,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: const Color(0xFF00D4FF),
+                        boxShadow: [
+                          BoxShadow(
+                            color: const Color(0xFF00D4FF).withValues(
+                              alpha: _glowAnimation.value,
+                            ),
+                            blurRadius: 6,
+                            spreadRadius: 1.5,
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Text(
+                    "A Peaceful Social Space",
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: isCompactWidth ? 11 : 12,
+                      fontWeight: FontWeight.w700,
+                      color: _textColor,
+                      letterSpacing: -0.2,
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
-        const ZevLogo(height: 28),
+        const SizedBox(width: 8),
+        ZevLogo(height: isCompactWidth ? 24 : 28),
       ],
     );
   }
 
   /// Floating 3D Icon with Radiant Ripple Halo
   Widget _buildFloatingHeroIcon(bool isSmallScreen) {
-    final double iconSize = isSmallScreen ? 116 : 134;
+    final double iconSize = isSmallScreen ? 108 : 134;
 
     return AnimatedBuilder(
       animation: _breathingController,
@@ -732,14 +734,14 @@ class _WelcomeScreenState extends State<WelcomeScreen>
   }
 
   /// Official Headlines
-  Widget _buildHeadlines() {
+  Widget _buildHeadlines(bool isCompactWidth) {
     return Column(
       children: [
         Text(
           "Connect. Share. Discover.",
           textAlign: TextAlign.center,
           style: TextStyle(
-            fontSize: 29,
+            fontSize: isCompactWidth ? 24 : 29,
             fontWeight: FontWeight.w900,
             color: _textColor,
             letterSpacing: -0.9,
@@ -751,7 +753,7 @@ class _WelcomeScreenState extends State<WelcomeScreen>
           "A calm, authentic social world crafted for you.",
           textAlign: TextAlign.center,
           style: TextStyle(
-            fontSize: 15,
+            fontSize: isCompactWidth ? 14 : 15,
             color: _textSecColor,
             fontWeight: FontWeight.w500,
             letterSpacing: -0.2,
@@ -767,7 +769,7 @@ class _WelcomeScreenState extends State<WelcomeScreen>
     return Column(
       children: [
         SizedBox(
-          height: isSmallScreen ? 94 : 106,
+          height: isSmallScreen ? 108 : 114,
           child: PageView.builder(
             controller: _pageController,
             onPageChanged: (idx) {
@@ -783,9 +785,9 @@ class _WelcomeScreenState extends State<WelcomeScreen>
 
               return Container(
                 margin: const EdgeInsets.symmetric(horizontal: 4),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 12,
+                padding: EdgeInsets.symmetric(
+                  horizontal: isSmallScreen ? 12 : 16,
+                  vertical: isSmallScreen ? 10 : 12,
                 ),
                 decoration: BoxDecoration(
                   color: _cardColor.withValues(alpha: 0.92),
@@ -816,13 +818,16 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                     const SizedBox(width: 14),
                     Expanded(
                       child: Column(
+                        mainAxisSize: MainAxisSize.min,
                         mainAxisAlignment: MainAxisAlignment.center,
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
                             title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              fontSize: 14.5,
+                              fontSize: isSmallScreen ? 13.5 : 14.5,
                               fontWeight: FontWeight.w800,
                               color: _textColor,
                               letterSpacing: -0.2,
@@ -875,7 +880,44 @@ class _WelcomeScreenState extends State<WelcomeScreen>
     );
   }
 
-  /// Secondary Action: "Continue with Email"
+  /// Primary Action: "Create Account"
+  Widget _buildCreateAccountButton() {
+    return SizedBox(
+      width: double.infinity,
+      height: 52,
+      child: ElevatedButton(
+        onPressed: _handleRegister,
+        style: ElevatedButton.styleFrom(
+          backgroundColor: const Color(0xFF00D4FF),
+          foregroundColor: ZevColors.deepNavy,
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+        ),
+        child: const Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.person_add_alt_1_rounded, size: 20),
+            SizedBox(width: 10),
+            Flexible(
+              child: Text(
+                "Create Account",
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 15.5,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: -0.2,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Secondary Action: "Log In with Email"
   Widget _buildEmailAuthButton() {
     return SizedBox(
       width: double.infinity,
@@ -902,13 +944,16 @@ class _WelcomeScreenState extends State<WelcomeScreen>
               size: 20,
             ),
             const SizedBox(width: 10),
-            Text(
-              "Continue with Email",
-              style: TextStyle(
-                color: _textColor,
-                fontSize: 15,
-                fontWeight: FontWeight.w700,
-                letterSpacing: -0.2,
+            Flexible(
+              child: Text(
+                "Log In with Email",
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: _textColor,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -0.2,
+                ),
               ),
             ),
           ],
@@ -930,13 +975,17 @@ class _WelcomeScreenState extends State<WelcomeScreen>
               color: _textMutedColor,
             ),
             const SizedBox(width: 5),
-            Text(
-              "Encrypted • Private • Community First",
-              style: TextStyle(
-                fontSize: 11.5,
-                fontWeight: FontWeight.w600,
-                color: _textMutedColor,
-                letterSpacing: 0.1,
+            Flexible(
+              child: Text(
+                "Encrypted • Private • Community First",
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w600,
+                  color: _textMutedColor,
+                  letterSpacing: 0.1,
+                ),
               ),
             ),
           ],

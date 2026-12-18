@@ -1,6 +1,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
+import '../../../core/utils/responsive_layout_helper.dart';
 import '../../profile/screens/zev_coins_screen.dart';
 import '../models/game_model.dart';
 import '../services/game_service.dart';
@@ -1013,14 +1014,17 @@ class _GameCenterScreenState extends State<GameCenterScreen> {
       );
     }
 
+    final screenWidth = MediaQuery.sizeOf(context).width;
     return SliverPadding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
+      padding: EdgeInsets.symmetric(
+        horizontal: ZevResponsive.horizontalPadding(context, compact: 12, regular: 16, large: 20),
+      ),
       sliver: SliverGrid(
-        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 2,
+        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: ZevResponsive.gameGridColumns(screenWidth),
           mainAxisSpacing: 14,
           crossAxisSpacing: 14,
-          childAspectRatio: 0.82,
+          childAspectRatio: ZevResponsive.gameCardAspectRatio(screenWidth),
         ),
         delegate: SliverChildBuilderDelegate(
           (context, index) {
@@ -1035,15 +1039,18 @@ class _GameCenterScreenState extends State<GameCenterScreen> {
 
   Widget _buildCategoryGrid() {
     final games = GameService.instance.getGamesByCategory(_selectedCategory);
+    final screenWidth = MediaQuery.sizeOf(context).width;
 
     return SliverPadding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
+      padding: EdgeInsets.symmetric(
+        horizontal: ZevResponsive.horizontalPadding(context, compact: 12, regular: 16, large: 20),
+      ),
       sliver: SliverGrid(
-        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 2,
+        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: ZevResponsive.gameGridColumns(screenWidth),
           mainAxisSpacing: 14,
           crossAxisSpacing: 14,
-          childAspectRatio: 0.82,
+          childAspectRatio: ZevResponsive.gameCardAspectRatio(screenWidth),
         ),
         delegate: SliverChildBuilderDelegate(
           (context, index) {

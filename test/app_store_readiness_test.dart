@@ -1,6 +1,9 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zev_app/core/services/age_gate_service.dart';
 import 'package:zev_app/core/services/zev_storekit_service.dart';
+import 'package:zev_app/core/utils/responsive_layout_helper.dart';
+import 'package:zev_app/features/auth/screens/welcome_screen.dart';
 
 void main() {
   group('AgeGateService minimum age (13+) enforcement', () {
@@ -95,5 +98,45 @@ void main() {
         isNull,
       );
     });
+  });
+
+  group('ZevResponsive all-iPhone sizing & WelcomeScreen parity', () {
+    test('adapts game grid columns and card aspect ratios across iPhone & iPad widths', () {
+      expect(ZevResponsive.gameGridColumns(320), 2);
+      expect(ZevResponsive.gameGridColumns(375), 2);
+      expect(ZevResponsive.gameGridColumns(440), 2);
+      expect(ZevResponsive.gameGridColumns(768), 3);
+      expect(ZevResponsive.gameGridColumns(1024), 4);
+
+      expect(ZevResponsive.gameCardAspectRatio(320), 0.74);
+      expect(ZevResponsive.gameCardAspectRatio(375), 0.78);
+      expect(ZevResponsive.gameCardAspectRatio(440), 0.82);
+    });
+
+    for (final size in <Size>[
+      const Size(320, 568), // iPhone SE 1st gen
+      const Size(375, 667), // iPhone SE 2nd/3rd gen
+      const Size(375, 812), // iPhone 12/13 mini
+      const Size(393, 852), // iPhone 15/16
+      const Size(440, 956), // iPhone 16/17 Pro Max
+    ]) {
+      testWidgets('WelcomeScreen renders cleanly with no Google/Apple at ${size.width.toInt()}x${size.height.toInt()}', (tester) async {
+        tester.view.physicalSize = size;
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        await tester.pumpWidget(
+          const MaterialApp(home: WelcomeScreen()),
+        );
+        await tester.pump(const Duration(milliseconds: 400));
+
+        expect(find.text('Create Account'), findsOneWidget);
+        expect(find.text('Log In with Email'), findsOneWidget);
+        expect(find.textContaining('Google'), findsNothing);
+        expect(find.textContaining('Apple'), findsNothing);
+        expect(tester.takeException(), isNull);
+      });
+    }
   });
 }

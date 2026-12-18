@@ -10,7 +10,7 @@ import '../../../core/services/mfa_service.dart';
 import '../../../core/services/multi_account_service.dart';
 import '../../../core/services/passkey_auth_service.dart';
 import '../../../core/theme/zev_theme.dart';
-import '../../../core/widgets/google_sign_in_button.dart';
+import '../../../core/utils/responsive_layout_helper.dart';
 import '../../../core/widgets/zev_cached_image.dart';
 import '../../../core/widgets/zev_logo.dart';
 import '../../../core/widgets/zev_text_field.dart';
@@ -370,11 +370,6 @@ class _LoginScreenState extends State<LoginScreen>
     ForgotPasswordScreen.open(context, email: _emailCtrl.text.trim());
   }
 
-  void _handleSocialAuthSuccess() async {
-    // Save to multi-account upon Apple/external Login
-    await MultiAccountService.saveCurrentAccount();
-  }
-
   @override
   Widget build(BuildContext context) {
     final screenWidth = MediaQuery.sizeOf(context).width;
@@ -516,7 +511,9 @@ class _LoginScreenState extends State<LoginScreen>
                       constraints: const BoxConstraints(maxWidth: 480),
                       child: SingleChildScrollView(
                         physics: const BouncingScrollPhysics(),
-                        padding: const EdgeInsets.symmetric(horizontal: 24),
+                        padding: EdgeInsets.symmetric(
+                          horizontal: ZevResponsive.horizontalPadding(context),
+                        ),
                         child: _isLoadingAccounts
                             ? const Center(
                                 child: Padding(
@@ -1133,52 +1130,41 @@ class _LoginScreenState extends State<LoginScreen>
             ),
           ),
 
-          const SizedBox(height: 20),
-
-          // Clean OR Divider
-          Row(
-            children: [
-              Expanded(
-                child: Divider(
-                  color: _borderColor,
-                  thickness: 1.2,
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 14),
-                child: Text(
-                  "OR",
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: _textMutedColor,
-                    letterSpacing: 0.8,
-                  ),
-                ),
-              ),
-              Expanded(
-                child: Divider(
-                  color: _borderColor,
-                  thickness: 1.2,
-                ),
-              ),
-            ],
-          ),
-
-          const SizedBox(height: 20),
-
-          // Official Google Sign-In Button (Cross-Platform: Web, Android, iOS)
-          GoogleSignInButton(
-            text: "Continue with Google",
-            onSuccess: _handleSocialAuthSuccess,
-            onError: (msg) {
-              setState(() => _errorMsg = msg);
-            },
-          ),
-
           // 1-Tap Passkey / Biometrics Button
           if (_isPasskeySupported && _isPasskeyEnrolled) ...[
-            const SizedBox(height: 12),
+            const SizedBox(height: 20),
+
+            // Clean OR Divider
+            Row(
+              children: [
+                Expanded(
+                  child: Divider(
+                    color: _borderColor,
+                    thickness: 1.2,
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  child: Text(
+                    "OR",
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: _textMutedColor,
+                      letterSpacing: 0.8,
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: Divider(
+                    color: _borderColor,
+                    thickness: 1.2,
+                  ),
+                ),
+              ],
+            ),
+
+            const SizedBox(height: 16),
             _buildPasskeyButton(),
           ],
 
