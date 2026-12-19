@@ -29,8 +29,8 @@ class AppleAuthService {
     return false;
   }
 
-  /// Triggers Sign in with Apple flow
-  static Future<void> signInWithApple({
+  /// Triggers Sign in with Apple flow. Returns `true` only when authentication succeeds.
+  static Future<bool> signInWithApple({
     ValueChanged<String>? onError,
     VoidCallback? onCancel,
   }) async {
@@ -82,16 +82,20 @@ class AppleAuthService {
         explicitUser: user,
         eventType: 'apple_login',
       );
+      return true;
     } on SignInWithAppleAuthorizationException catch (e) {
       if (e.code == AuthorizationErrorCode.canceled) {
         onCancel?.call();
-        return;
+        return false;
       }
       onError?.call(e.message);
+      return false;
     } on AuthException catch (e) {
       onError?.call(e.message);
+      return false;
     } catch (e) {
       onError?.call("Apple Sign-In notice: $e");
+      return false;
     }
   }
 }

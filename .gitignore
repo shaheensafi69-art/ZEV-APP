@@ -77,3 +77,4 @@ package-lock.json
 **/checksums.lock
 **/fileHashes.lock
 .hostinger/
+*.p8

@@ -34,7 +34,7 @@ class _AppleSignInButtonState extends State<AppleSignInButton> {
     setState(() => _isLoading = true);
 
     try {
-      await AppleAuthService.signInWithApple(
+      final success = await AppleAuthService.signInWithApple(
         onCancel: () {
           if (mounted) setState(() => _isLoading = false);
         },
@@ -47,7 +47,9 @@ class _AppleSignInButtonState extends State<AppleSignInButton> {
       );
       if (mounted) {
         setState(() => _isLoading = false);
-        widget.onSuccess?.call();
+        if (success) {
+          widget.onSuccess?.call();
+        }
       }
     } catch (e) {
       if (mounted) {

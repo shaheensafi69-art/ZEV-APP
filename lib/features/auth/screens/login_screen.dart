@@ -13,6 +13,7 @@ import '../../../core/theme/zev_theme.dart';
 import '../../../core/utils/responsive_layout_helper.dart';
 import '../../../core/widgets/zev_cached_image.dart';
 import '../../../core/widgets/zev_logo.dart';
+import '../../../core/widgets/zev_smart_social_auth_section.dart';
 import '../../../core/widgets/zev_text_field.dart';
 import '../../../core/utils/web_url_helper.dart';
 import '../../main_navigation/screens/zev_main_layout.dart';
@@ -1128,6 +1129,14 @@ class _LoginScreenState extends State<LoginScreen>
                       ),
                     ),
             ),
+          ),
+
+          // Smart Platform Auth (Apple on iOS, Google on Android/Web)
+          ZevSmartSocialAuthSection(
+            onError: (err) {
+              if (!mounted) return;
+              setState(() => _errorMsg = err);
+            },
           ),
 
           // 1-Tap Passkey / Biometrics Button

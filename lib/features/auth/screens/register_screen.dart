@@ -17,6 +17,7 @@ import '../../../core/services/passkey_auth_service.dart';
 import '../../../core/theme/zev_theme.dart';
 import '../../../core/utils/responsive_layout_helper.dart';
 import '../../../core/widgets/zev_logo.dart';
+import '../../../core/widgets/zev_smart_social_auth_section.dart';
 import '../../../core/widgets/zev_text_field.dart';
 import '../../../core/widgets/zev_country_picker.dart';
 import '../../../core/services/zev_country_detector_service.dart';
@@ -1435,6 +1436,19 @@ class _RegisterScreenState extends State<RegisterScreen> {
           label: "Continue",
           onPressed: _nextStep,
         ),
+
+        ZevSmartSocialAuthSection(
+          isRegister: true,
+          onError: (err) {
+            if (!mounted) return;
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(err),
+                backgroundColor: ZevColors.errorRed,
+              ),
+            );
+          },
+        ),
       ],
     );
   }
@@ -1736,6 +1750,19 @@ class _RegisterScreenState extends State<RegisterScreen> {
         _buildNextButton(
           label: "Continue",
           onPressed: _nextStep,
+        ),
+
+        ZevSmartSocialAuthSection(
+          isRegister: true,
+          onError: (err) {
+            if (!mounted) return;
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(err),
+                backgroundColor: ZevColors.errorRed,
+              ),
+            );
+          },
         ),
       ],
     );
