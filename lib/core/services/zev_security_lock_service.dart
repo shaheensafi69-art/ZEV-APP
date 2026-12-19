@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:ui';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -320,6 +321,271 @@ class ZevSecurityLockService {
     );
   }
 
+  /// Opens an ultra-clean ZEV Fintech Security Sheet to Change PIN & Toggle Biometrics ON/OFF.
+  Future<void> showSecuritySettingsSheet(BuildContext context) async {
+    await init();
+    if (!context.mounted) return;
+    final canBio = await canUseBiometrics();
+    if (!context.mounted) return;
+
+    await showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      barrierColor: Colors.black.withValues(alpha: 0.55),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheetState) {
+          final isDark = ThemeService.instance.isDarkMode ||
+              Theme.of(ctx).brightness == Brightness.dark;
+          return ClipRRect(
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 28, sigmaY: 28),
+              child: Container(
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+                decoration: BoxDecoration(
+                  color: isDark
+                      ? const Color(0xFF0B0F19).withValues(alpha: 0.94)
+                      : Colors.white.withValues(alpha: 0.96),
+                  borderRadius:
+                      const BorderRadius.vertical(top: Radius.circular(32)),
+                  border: Border.all(
+                    color: isDark
+                        ? ZevColors.darkBorder
+                        : Colors.white.withValues(alpha: 0.95),
+                    width: 1.4,
+                  ),
+                ),
+                child: SafeArea(
+                  top: false,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 40,
+                        height: 4.5,
+                        decoration: BoxDecoration(
+                          color:
+                              isDark ? Colors.white24 : const Color(0xFFCBD5E1),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+                      const SizedBox(height: 18),
+                      Row(
+                        children: [
+                          Container(
+                            width: 44,
+                            height: 44,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              gradient: LinearGradient(
+                                colors: [
+                                  ZevColors.primaryBlue,
+                                  ZevColors.secondaryBlue,
+                                ],
+                              ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: ZevColors.primaryBlue
+                                      .withValues(alpha: 0.35),
+                                  blurRadius: 12,
+                                ),
+                              ],
+                            ),
+                            child: const Icon(
+                              Icons.verified_user_rounded,
+                              color: Colors.white,
+                              size: 22,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Payout Security',
+                                  style: TextStyle(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.w900,
+                                    color: isDark
+                                        ? ZevColors.darkTextPrimary
+                                        : ZevColors.deepNavy,
+                                  ),
+                                ),
+                                Text(
+                                  'Manage your 4-digit PIN & Biometrics',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: isDark
+                                        ? ZevColors.darkTextSecondary
+                                        : ZevColors.textMuted,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 20),
+
+                      // Biometrics Toggle
+                      if (!kIsWeb)
+                        Container(
+                          margin: const EdgeInsets.only(bottom: 12),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 10,
+                          ),
+                          decoration: BoxDecoration(
+                            color: isDark
+                                ? ZevColors.darkCard
+                                : ZevColors.softSurface,
+                            borderRadius: BorderRadius.circular(18),
+                            border: Border.all(
+                              color: isDark
+                                  ? ZevColors.darkBorder
+                                  : ZevColors.border,
+                            ),
+                          ),
+                          child: SwitchListTile.adaptive(
+                            contentPadding: EdgeInsets.zero,
+                            activeThumbColor: ZevColors.primaryBlue,
+                            secondary: Container(
+                              width: 38,
+                              height: 38,
+                              decoration: BoxDecoration(
+                                color: ZevColors.primaryBlue
+                                    .withValues(alpha: 0.14),
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: const Icon(
+                                Icons.fingerprint_rounded,
+                                color: ZevColors.primaryBlue,
+                              ),
+                            ),
+                            title: Text(
+                              'Biometric Unlock',
+                              style: TextStyle(
+                                fontSize: 14.5,
+                                fontWeight: FontWeight.w800,
+                                color: isDark
+                                    ? ZevColors.darkTextPrimary
+                                    : ZevColors.deepNavy,
+                              ),
+                            ),
+                            subtitle: Text(
+                              canBio
+                                  ? 'Use Face ID or Fingerprint for payouts'
+                                  : 'Biometrics not available on this device',
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                color: isDark
+                                    ? ZevColors.darkTextSecondary
+                                    : ZevColors.textMuted,
+                              ),
+                            ),
+                            value: _biometricEnabled,
+                            onChanged: canBio
+                                ? (val) async {
+                                    final ok =
+                                        await toggleBiometricWithMandatoryPin(
+                                      ctx,
+                                      val,
+                                    );
+                                    if (ok && ctx.mounted) {
+                                      setSheetState(() {});
+                                    }
+                                  }
+                                : null,
+                          ),
+                        ),
+
+                      // Change PIN Button
+                      Container(
+                        margin: const EdgeInsets.only(bottom: 12),
+                        decoration: BoxDecoration(
+                          color: isDark
+                              ? ZevColors.darkCard
+                              : ZevColors.softSurface,
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(
+                            color: isDark
+                                ? ZevColors.darkBorder
+                                : ZevColors.border,
+                          ),
+                        ),
+                        child: ListTile(
+                          leading: Container(
+                            width: 38,
+                            height: 38,
+                            decoration: BoxDecoration(
+                              color: ZevColors.primaryBlue
+                                  .withValues(alpha: 0.14),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: const Icon(
+                              Icons.dialpad_rounded,
+                              color: ZevColors.primaryBlue,
+                            ),
+                          ),
+                          title: Text(
+                            hasPin ? 'Change 4-Digit PIN' : 'Set 4-Digit PIN',
+                            style: TextStyle(
+                              fontSize: 14.5,
+                              fontWeight: FontWeight.w800,
+                              color: isDark
+                                  ? ZevColors.darkTextPrimary
+                                  : ZevColors.deepNavy,
+                            ),
+                          ),
+                          subtitle: Text(
+                            'Update the security PIN used for withdrawals',
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              color: isDark
+                                  ? ZevColors.darkTextSecondary
+                                  : ZevColors.textMuted,
+                            ),
+                          ),
+                          trailing: const Icon(Icons.chevron_right_rounded),
+                          onTap: () async {
+                            if (hasPin) {
+                              final verified = await promptVerifyPinDialog(
+                                ctx,
+                                reason: 'Enter your current PIN to change it',
+                              );
+                              if (!verified || !ctx.mounted) return;
+                            }
+                            final changed = await promptCreateOrChangePin(
+                              ctx,
+                              title: 'New Security PIN',
+                              subtitle:
+                                  'Choose a new 4-digit PIN for Creator Payouts.',
+                            );
+                            if (changed && ctx.mounted) {
+                              setSheetState(() {});
+                              ScaffoldMessenger.of(ctx).showSnackBar(
+                                const SnackBar(
+                                  content: Text('Security PIN updated!'),
+                                  backgroundColor: ZevColors.successGreen,
+                                ),
+                              );
+                            }
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
   /// Modal dialog to prompt user to verify their 4-digit PIN.
   Future<bool> promptVerifyPinDialog(
     BuildContext context, {
@@ -448,144 +714,169 @@ class _PinVerificationDialogState extends State<_PinVerificationDialog>
     return Dialog(
       backgroundColor: Colors.transparent,
       elevation: 0,
-      insetPadding: const EdgeInsets.symmetric(horizontal: 24),
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(22, 26, 22, 22),
-        decoration: BoxDecoration(
-          color: isDark ? const Color(0xFF131927) : Colors.white,
-          borderRadius: BorderRadius.circular(28),
-          border: isDark
-              ? Border.all(color: const Color(0xFF1E293B), width: 1.5)
-              : null,
-          boxShadow: isDark
-              ? [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.5),
-                    blurRadius: 32,
-                    offset: const Offset(0, 8),
+      insetPadding: const EdgeInsets.symmetric(horizontal: 20),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(32),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 28, sigmaY: 28),
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(22, 26, 22, 20),
+            decoration: BoxDecoration(
+              color: isDark
+                  ? const Color(0xFF0B0F19).withValues(alpha: 0.94)
+                  : Colors.white.withValues(alpha: 0.96),
+              borderRadius: BorderRadius.circular(32),
+              border: Border.all(
+                color: isDark
+                    ? const Color(0xFF1E293B)
+                    : ZevColors.primaryBlue.withValues(alpha: 0.25),
+                width: 1.5,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: ZevColors.primaryBlue
+                      .withValues(alpha: isDark ? 0.14 : 0.18),
+                  blurRadius: 34,
+                  offset: const Offset(0, 12),
+                ),
+              ],
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 58,
+                  height: 58,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: LinearGradient(
+                      colors: [
+                        ZevColors.primaryBlue,
+                        ZevColors.secondaryBlue,
+                      ],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: ZevColors.primaryBlue.withValues(alpha: 0.38),
+                        blurRadius: 16,
+                        offset: const Offset(0, 6),
+                      ),
+                    ],
                   ),
-                ]
-              : [
-                  BoxShadow(
-                    color: ZevColors.deepNavy.withValues(alpha: 0.18),
-                    blurRadius: 32,
-                    offset: const Offset(0, 8),
+                  child: const Icon(
+                    Icons.verified_user_rounded,
+                    color: Colors.white,
+                    size: 28,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  'Security Verification',
+                  style: TextStyle(
+                    fontSize: 19,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: -0.3,
+                    color: isDark
+                        ? const Color(0xFFF8FAFC)
+                        : const Color(0xFF080D1A),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  widget.reason,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    color: isDark
+                        ? const Color(0xFF94A3B8)
+                        : const Color(0xFF64748B),
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                const SizedBox(height: 22),
+
+                // PIN Dots Indicator with Shake & Glow Animation
+                AnimatedBuilder(
+                  animation: _shakeCtrl,
+                  builder: (ctx, child) {
+                    final offset = _hasError
+                        ? (12 *
+                            (1 - _shakeCtrl.value) *
+                            ((_shakeCtrl.value * 6).round().isEven ? 1 : -1))
+                        : 0.0;
+                    return Transform.translate(
+                      offset: Offset(offset, 0),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: List.generate(4, (i) {
+                          final filled = i < _enteredPin.length;
+                          return AnimatedContainer(
+                            duration: const Duration(milliseconds: 160),
+                            margin: const EdgeInsets.symmetric(horizontal: 10),
+                            width: filled ? 16 : 14,
+                            height: filled ? 16 : 14,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: _hasError
+                                  ? ZevColors.errorRed
+                                  : (filled
+                                      ? ZevColors.primaryBlue
+                                      : (isDark
+                                          ? const Color(0xFF1E293B)
+                                          : const Color(0xFFE2E8F0))),
+                              boxShadow: filled && !_hasError
+                                  ? [
+                                      BoxShadow(
+                                        color: ZevColors.primaryBlue
+                                            .withValues(alpha: 0.45),
+                                        blurRadius: 10,
+                                      ),
+                                    ]
+                                  : null,
+                            ),
+                          );
+                        }),
+                      ),
+                    );
+                  },
+                ),
+
+                if (_hasError) ...[
+                  const SizedBox(height: 12),
+                  const Text(
+                    'Incorrect PIN. Please try again.',
+                    style: TextStyle(
+                      color: ZevColors.errorRed,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ],
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 54,
-              height: 54,
-              decoration: BoxDecoration(
-                color: const Color(0xFF0284C7).withValues(alpha: 0.12),
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(
-                Icons.lock_rounded,
-                color: Color(0xFF0284C7),
-                size: 28,
-              ),
-            ),
-            const SizedBox(height: 14),
-            Text(
-              'Security Verification',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w900,
-                color: isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A),
-              ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              widget.reason,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 13,
-                color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-            const SizedBox(height: 22),
 
-            // PIN Dots Indicator with Shake Animation
-            AnimatedBuilder(
-              animation: _shakeCtrl,
-              builder: (ctx, child) {
-                final offset = _hasError
-                    ? (12 *
-                        (1 - _shakeCtrl.value) *
-                        ((_shakeCtrl.value * 6).round().isEven ? 1 : -1))
-                    : 0.0;
-                return Transform.translate(
-                  offset: Offset(offset, 0),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: List.generate(4, (i) {
-                      final filled = i < _enteredPin.length;
-                      return Container(
-                        margin: const EdgeInsets.symmetric(horizontal: 8),
-                        width: 15,
-                        height: 15,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: _hasError
-                              ? const Color(0xFFEF4444)
-                              : (filled
-                                  ? const Color(0xFF0284C7)
-                                  : (isDark
-                                      ? const Color(0xFF1E293B)
-                                      : const Color(0xFFE2E8F0))),
-                          border: Border.all(
-                            color: _hasError
-                                ? const Color(0xFFEF4444)
-                                : (filled
-                                    ? const Color(0xFF0284C7)
-                                    : (isDark
-                                        ? const Color(0xFF334155)
-                                        : const Color(0xFFCBD5E1))),
-                            width: 1.5,
-                          ),
-                        ),
-                      );
-                    }),
+                const SizedBox(height: 24),
+
+                // Luxury Circular Fintech Keypad
+                _buildKeypad(isDark),
+
+                const SizedBox(height: 14),
+                TextButton(
+                  onPressed: () => Navigator.pop(context, false),
+                  child: Text(
+                    'Cancel',
+                    style: TextStyle(
+                      color: isDark
+                          ? const Color(0xFF94A3B8)
+                          : const Color(0xFF64748B),
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
-                );
-              },
-            ),
-
-            if (_hasError) ...[
-              const SizedBox(height: 12),
-              const Text(
-                'Incorrect PIN. Please try again.',
-                style: TextStyle(
-                  color: Color(0xFFEF4444),
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
                 ),
-              ),
-            ],
-
-            const SizedBox(height: 24),
-
-            // Compact Numeric Keypad
-            _buildKeypad(isDark),
-
-            const SizedBox(height: 14),
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: Text(
-                'Cancel',
-                style: TextStyle(
-                  color: isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8),
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );
@@ -630,26 +921,32 @@ class _PinVerificationDialogState extends State<_PinVerificationDialog>
   }
 
   Widget _buildKey(String digit, bool isDark) {
-    return InkWell(
-      onTap: () => _onKeyTap(digit),
-      borderRadius: BorderRadius.circular(16),
-      child: Container(
-        width: 64,
-        height: 50,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: isDark ? const Color(0xFF1A2234) : const Color(0xFFF8FAFC),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0),
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: () => _onKeyTap(digit),
+        customBorder: const CircleBorder(),
+        child: Container(
+          width: 64,
+          height: 64,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: isDark
+                ? const Color(0xFF1A2234).withValues(alpha: 0.85)
+                : const Color(0xFFF5F8FC),
+            border: Border.all(
+              color: isDark ? const Color(0xFF28354D) : const Color(0xFFE2E8F0),
+              width: 1.1,
+            ),
           ),
-        ),
-        child: Text(
-          digit,
-          style: TextStyle(
-            fontSize: 21,
-            fontWeight: FontWeight.w800,
-            color: isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A),
+          child: Text(
+            digit,
+            style: TextStyle(
+              fontSize: 22,
+              fontWeight: FontWeight.w800,
+              color: isDark ? const Color(0xFFF8FAFC) : const Color(0xFF080D1A),
+            ),
           ),
         ),
       ),
@@ -922,26 +1219,32 @@ class _PinSetupDialogState extends State<_PinSetupDialog> {
   }
 
   Widget _buildKey(String digit, bool isDark) {
-    return InkWell(
-      onTap: () => _onKeyTap(digit),
-      borderRadius: BorderRadius.circular(16),
-      child: Container(
-        width: 64,
-        height: 50,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: isDark ? const Color(0xFF1A2234) : const Color(0xFFF8FAFC),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0),
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: () => _onKeyTap(digit),
+        customBorder: const CircleBorder(),
+        child: Container(
+          width: 64,
+          height: 64,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: isDark
+                ? const Color(0xFF1A2234).withValues(alpha: 0.85)
+                : const Color(0xFFF5F8FC),
+            border: Border.all(
+              color: isDark ? const Color(0xFF28354D) : const Color(0xFFE2E8F0),
+              width: 1.1,
+            ),
           ),
-        ),
-        child: Text(
-          digit,
-          style: TextStyle(
-            fontSize: 21,
-            fontWeight: FontWeight.w800,
-            color: isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A),
+          child: Text(
+            digit,
+            style: TextStyle(
+              fontSize: 22,
+              fontWeight: FontWeight.w800,
+              color: isDark ? const Color(0xFFF8FAFC) : const Color(0xFF080D1A),
+            ),
           ),
         ),
       ),

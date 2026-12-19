@@ -883,6 +883,19 @@ class _ZevPayoutScreenState extends State<ZevPayoutScreen>
                 ),
                 IconButton(
                   icon: Icon(
+                    Icons.shield_outlined,
+                    color: _isDark ? ZevColors.primaryBlue : const Color(0xFF0284C7),
+                    size: 21,
+                  ),
+                  tooltip: 'Payout Security (PIN & Biometrics)',
+                  onPressed: () {
+                    HapticFeedback.lightImpact();
+                    ZevSecurityLockService.instance
+                        .showSecuritySettingsSheet(context);
+                  },
+                ),
+                IconButton(
+                  icon: Icon(
                     Icons.refresh_rounded,
                     color: _isDark ? const Color(0xFF94A3B8) : ZevColors.textMuted,
                     size: 22,

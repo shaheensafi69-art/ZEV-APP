@@ -401,10 +401,17 @@ class ZevWalletService extends ChangeNotifier {
           ),
         );
       } else {
+        final rawMsg =
+            e.error.localizedMessage ?? e.error.message ?? 'Payment failed.';
+        final isMerchantUnregistered = rawMsg.contains('405') ||
+            rawMsg.contains('OR_BIBED_11') ||
+            rawMsg.contains('pay.google.com/business/console');
         _checkoutEvents.add(
           ZevCheckoutResult(
             phase: ZevCheckoutPhase.failed,
-            message: e.error.localizedMessage ?? e.error.message ?? 'Payment failed.',
+            message: isMerchantUnregistered
+                ? 'Google Pay is awaiting merchant verification on Google Pay Console for this Android app. Please select Credit or Debit Card below to pay instantly.'
+                : rawMsg,
           ),
         );
       }
