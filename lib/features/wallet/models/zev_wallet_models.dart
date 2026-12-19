@@ -217,3 +217,45 @@ class ZevCheckoutResult {
     this.newBalance,
   });
 }
+
+/// PCI-compliant tokenized saved card metadata from `public.saved_payment_methods`.
+/// Never contains raw card numbers or CVV.
+class ZevSavedCard {
+  final String id;
+  final String stripePaymentMethodId;
+  final String brand;
+  final String last4;
+  final int expMonth;
+  final int expYear;
+  final bool isDefault;
+
+  const ZevSavedCard({
+    required this.id,
+    required this.stripePaymentMethodId,
+    required this.brand,
+    required this.last4,
+    required this.expMonth,
+    required this.expYear,
+    this.isDefault = false,
+  });
+
+  String get displayBrand {
+    if (brand.isEmpty) return 'Card';
+    return brand[0].toUpperCase() + brand.substring(1).toLowerCase();
+  }
+
+  String get expiryFormatted =>
+      '${expMonth.toString().padLeft(2, '0')}/${(expYear % 100).toString().padLeft(2, '0')}';
+
+  factory ZevSavedCard.fromJson(Map<String, dynamic> json) {
+    return ZevSavedCard(
+      id: (json['id'] ?? '').toString(),
+      stripePaymentMethodId: (json['stripe_payment_method_id'] ?? '').toString(),
+      brand: (json['brand'] ?? 'card').toString(),
+      last4: (json['last4'] ?? '0000').toString(),
+      expMonth: (json['exp_month'] as num?)?.toInt() ?? 1,
+      expYear: (json['exp_year'] as num?)?.toInt() ?? 2030,
+      isDefault: json['is_default'] == true,
+    );
+  }
+}

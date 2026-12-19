@@ -33,6 +33,7 @@ class ZevWalletService extends ChangeNotifier {
   List<ZevCoinPackage> _packages = [];
   List<ZevWalletTransaction> _transactions = [];
   List<Map<String, dynamic>> _pendingPayouts = [];
+  List<ZevSavedCard> _savedCards = [];
 
   bool _isLoadingWallet = false;
   bool _isLoadingPackages = false;
@@ -54,6 +55,7 @@ class ZevWalletService extends ChangeNotifier {
   List<ZevWalletTransaction> get transactions => List.unmodifiable(_transactions);
   List<Map<String, dynamic>> get pendingPayouts =>
       List.unmodifiable(_pendingPayouts);
+  List<ZevSavedCard> get savedCards => List.unmodifiable(_savedCards);
 
   bool get isLoadingWallet => _isLoadingWallet;
   bool get isLoadingPackages => _isLoadingPackages;
@@ -158,6 +160,7 @@ class ZevWalletService extends ChangeNotifier {
       _initStripeSdk(),
       refreshWallet(),
       loadCoinPackages(),
+      loadSavedCards(),
     ]);
     _startRealtimeSync();
   }
@@ -279,15 +282,51 @@ class ZevWalletService extends ChangeNotifier {
     }
   }
 
+  Future<void> loadSavedCards() async {
+    final userId = _client.auth.currentUser?.id;
+    if (userId == null) {
+      _savedCards = [];
+      notifyListeners();
+      return;
+    }
+    try {
+      final rows = await _client
+          .from('saved_payment_methods')
+          .select('*')
+          .eq('user_id', userId)
+          .order('created_at', ascending: false);
+      _savedCards = List<Map<String, dynamic>>.from(rows)
+          .map(ZevSavedCard.fromJson)
+          .where((c) => c.stripePaymentMethodId.isNotEmpty)
+          .toList();
+      notifyListeners();
+    } catch (e) {
+      debugPrint('[ZevWalletService] loadSavedCards notice: $e');
+    }
+  }
+
+  Future<void> deleteSavedCard(String id) async {
+    try {
+      await _client.from('saved_payment_methods').delete().eq('id', id);
+      _savedCards.removeWhere((c) => c.id == id);
+      notifyListeners();
+    } catch (e) {
+      debugPrint('[ZevWalletService] deleteSavedCard error: $e');
+    }
+  }
+
   Future<void> restoreStorePurchases() async {
     await refreshWallet();
     await loadTransactions();
+    await loadSavedCards();
   }
 
   /// Starts a Stripe Native (Apple Pay, Google Pay, Card) or Web purchase for [pkg].
   Future<void> startPurchase({
     required ZevCoinPackage pkg,
     required ZevAvailablePaymentMethod method,
+    bool saveCard = false,
+    ZevSavedCard? savedCard,
   }) async {
     final user = _client.auth.currentUser;
     if (user == null) {
@@ -312,7 +351,12 @@ class ZevWalletService extends ChangeNotifier {
     }
 
     if (method.type == ZevPaymentMethodType.stripeCard) {
-      await _startStripeCardPayment(pkg, method);
+      await _startStripeCardPayment(
+        pkg,
+        method,
+        saveCard: saveCard,
+        savedCard: savedCard,
+      );
       return;
     }
 
@@ -321,8 +365,10 @@ class ZevWalletService extends ChangeNotifier {
 
   Future<Map<String, dynamic>> _createMobilePaymentIntent(
     ZevCoinPackage pkg,
-    String gatewayLabel,
-  ) async {
+    String gatewayLabel, {
+    bool saveCard = false,
+    String? savedPaymentMethodId,
+  }) async {
     final token = _client.auth.currentSession?.accessToken;
     if (token == null || token.isEmpty) {
       throw Exception('Authentication session expired. Please sign in again.');
@@ -338,6 +384,9 @@ class ZevWalletService extends ChangeNotifier {
         'package_id': pkg.id,
         'gateway': gatewayLabel,
         'idempotency_key': idempotencyKey,
+        'save_card': saveCard,
+        if (savedPaymentMethodId != null && savedPaymentMethodId.isNotEmpty)
+          'saved_payment_method_id': savedPaymentMethodId,
       },
     );
 
@@ -433,30 +482,51 @@ class ZevWalletService extends ChangeNotifier {
 
   Future<void> _startStripeCardPayment(
     ZevCoinPackage pkg,
-    ZevAvailablePaymentMethod method,
-  ) async {
+    ZevAvailablePaymentMethod method, {
+    bool saveCard = false,
+    ZevSavedCard? savedCard,
+  }) async {
     if (!_stripeInitialized) await _initStripeSdk();
 
     _checkoutEvents.add(
       const ZevCheckoutResult(
         phase: ZevCheckoutPhase.processing,
-        message: 'Authorizing card payment...',
+        message: 'Verifying your card with ZEV...',
       ),
     );
 
     try {
-      final intent = await _createMobilePaymentIntent(pkg, method.gatewayKey);
+      final intent = await _createMobilePaymentIntent(
+        pkg,
+        method.gatewayKey,
+        saveCard: saveCard && savedCard == null,
+        savedPaymentMethodId: savedCard?.stripePaymentMethodId,
+      );
       final clientSecret = intent['clientSecret'].toString();
       final orderId = intent['orderId']?.toString() ?? '';
 
-      await Stripe.instance.confirmPayment(
-        paymentIntentClientSecret: clientSecret,
-        data: const PaymentMethodParams.card(
-          paymentMethodData: PaymentMethodData(),
-        ),
-      );
+      if (savedCard != null) {
+        await Stripe.instance.confirmPayment(
+          paymentIntentClientSecret: clientSecret,
+          data: PaymentMethodParams.cardFromMethodId(
+            paymentMethodData: PaymentMethodDataCardFromMethod(
+              paymentMethodId: savedCard.stripePaymentMethodId,
+            ),
+          ),
+        );
+      } else {
+        await Stripe.instance.confirmPayment(
+          paymentIntentClientSecret: clientSecret,
+          data: const PaymentMethodParams.card(
+            paymentMethodData: PaymentMethodData(),
+          ),
+        );
+      }
 
       await _awaitWebhookCreditConfirmation(orderId: orderId, pkg: pkg);
+      if (saveCard) {
+        await loadSavedCards();
+      }
     } on StripeException catch (e) {
       if (e.error.code == FailureCode.Canceled) {
         _checkoutEvents.add(
