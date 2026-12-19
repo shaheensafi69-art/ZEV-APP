@@ -190,11 +190,11 @@ class NotificationService {
     if (_isInitialized) return;
     if (_initCompleter != null) return _initCompleter!.future;
 
-    if (kIsWeb ||
-        (defaultTargetPlatform != TargetPlatform.android &&
-            defaultTargetPlatform != TargetPlatform.iOS)) {
+    if (!kIsWeb &&
+        defaultTargetPlatform != TargetPlatform.android &&
+        defaultTargetPlatform != TargetPlatform.iOS) {
       debugPrint(
-        'FCM push notifications are optimized for Android & iOS. Skipping Firebase init on desktop.',
+        'FCM push notifications are optimized for Web, Android & iOS. Skipping desktop init.',
       );
       return;
     }
@@ -210,22 +210,26 @@ class NotificationService {
         );
       }
 
-      // 2. Register background handler & local notification channels
-      FirebaseMessaging.onBackgroundMessage(
-        _firebaseMessagingBackgroundHandler,
-      );
-      await _initLocalNotifications();
+      // 2. Register background handler & local notification channels (mobile only)
+      if (!kIsWeb) {
+        FirebaseMessaging.onBackgroundMessage(
+          _firebaseMessagingBackgroundHandler,
+        );
+        await _initLocalNotifications();
+      }
 
       final messaging = FirebaseMessaging.instance;
 
-      // 3. Configure iOS foreground options & request permissions (including Android 13+)
-      await messaging.setForegroundNotificationPresentationOptions(
-        alert: true,
-        badge: true,
-        sound: true,
-      );
+      // 3. Configure iOS foreground options & request permissions (including Android 13+ & Web)
+      if (!kIsWeb) {
+        await messaging.setForegroundNotificationPresentationOptions(
+          alert: true,
+          badge: true,
+          sound: true,
+        );
+      }
 
-      if (defaultTargetPlatform == TargetPlatform.android) {
+      if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
         final androidPlugin = _localNotifications
             .resolvePlatformSpecificImplementation<
               AndroidFlutterLocalNotificationsPlugin

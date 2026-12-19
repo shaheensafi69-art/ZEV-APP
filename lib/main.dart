@@ -26,6 +26,7 @@ import 'features/calls/widgets/zev_floating_call_banner.dart';
 import 'features/games/services/game_service.dart';
 import 'features/profile/widgets/profile_anthem_capsule.dart';
 import 'features/splash/screens/zev_splash_screen.dart';
+import 'features/wallet/services/zev_currency_service.dart';
 
 final GlobalKey<NavigatorState> appNavigatorKey = GlobalKey<NavigatorState>();
 
@@ -74,8 +75,9 @@ Future<void> main() async {
   // 4. Initialize Auth Session Lifecycle Manager (singleflight token refresh)
   AuthSessionManager.instance.init();
 
-  // 5. Initialize Push Notifications & Firebase
+  // 5. Initialize Push Notifications & IP-based EUR Currency Detection
   unawaited(NotificationService().initPushNotifications());
+  unawaited(ZevCurrencyService.instance.initialize());
 
   // 6. Initial home is the flagship cinematic animated ZEV splash screen
   runApp(const ZevApp(home: ZevSplashScreen()));

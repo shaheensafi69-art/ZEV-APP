@@ -23,6 +23,24 @@ class AppConfig {
     defaultValue: 'https://web.zevapp.com',
   );
 
+  static const String payBaseUrl = String.fromEnvironment(
+    'ZEV_PAY_BASE_URL',
+    defaultValue: 'https://pay.zevapp.com',
+  );
+
+  /// Public Stripe Publishable Key (mobile-safe; secret key remains on server).
+  static const String stripePublishableKey = String.fromEnvironment(
+    'STRIPE_PUBLISHABLE_KEY',
+    defaultValue:
+        'pk_live_51SwmsDA1SKJAtDGJMh9B5Vcz0QHlKPGmcGbPNgM3B4OSbquemSDuQfoMbJo0uyhP4ijgFkXd94pedH4PLnKuRQJz00LvP0LXTa',
+  );
+
+  /// Apple Pay Merchant Identifier configured in Apple Developer & Stripe.
+  static const String appleMerchantId = String.fromEnvironment(
+    'APPLE_MERCHANT_ID',
+    defaultValue: 'merchant.com.zevapp.app',
+  );
+
   static String get effectiveApiBaseUrl {
     const envUrl = String.fromEnvironment('ZEV_API_BASE_URL');
     if (envUrl.isNotEmpty) return envUrl;

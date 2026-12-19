@@ -6,6 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/services/telegram_notification_service.dart';
 import '../../../core/services/zev_security_lock_service.dart';
 import '../../../core/theme/zev_theme.dart';
+import '../../wallet/services/zev_currency_service.dart';
 
 class ZevPayoutScreen extends StatefulWidget {
   final double currentEarningsUsd;
@@ -75,14 +76,11 @@ class _ZevPayoutScreenState extends State<ZevPayoutScreen>
 
   // Payout Form Inputs
   final _coinsController = TextEditingController(text: '1000');
-  String _activeCurrency = 'USD'; // USD, EUR, GBP, AFN
+  String _activeCurrency = ZevCurrencyService.instance.activeCurrency.code;
 
   // Standard Mathematical Conversion Rates
   // 70 Coins = $0.99 USD => 1 Coin = 0.014142857 USD
   static const double kUsdPerCoin = 0.014142857;
-  static const double kEurPerUsd = 0.93;
-  static const double kGbpPerUsd = 0.79;
-  static const double kAfnPerUsd = 68.0;
   static const int kMinCoinsWithdrawal = 1000; // ~$14.14 USD
 
   // Real-time Sub-Second Live Sync
@@ -293,17 +291,11 @@ class _ZevPayoutScreenState extends State<ZevPayoutScreen>
 
   double _calculateTargetAmount(int coins, String currency) {
     final usd = _calculateUsd(coins);
-    switch (currency) {
-      case 'EUR':
-        return usd * kEurPerUsd;
-      case 'GBP':
-        return usd * kGbpPerUsd;
-      case 'AFN':
-        return usd * kAfnPerUsd;
-      case 'USD':
-      default:
-        return usd;
-    }
+    return ZevCurrencyService.instance.convertViaEur(
+      amount: usd,
+      sourceCurrency: 'USD',
+      targetCurrency: currency,
+    );
   }
 
   String _getCurrencySymbol(String currency) {

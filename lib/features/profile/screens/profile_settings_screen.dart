@@ -708,7 +708,7 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
                   ),
                   _buildSettingsTile(
                     icon: Icons.card_giftcard_rounded,
-                    title: "Virtual Gifts Showcase / هدایای دریافتی",
+                    title: "Virtual Gifts Showcase",
                     subtitle: "View all received gifts, affection notes & supporters",
                     iconColor: const Color(0xFFFF2D55),
                     onTap: () {
