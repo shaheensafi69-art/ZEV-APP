@@ -622,10 +622,10 @@ packages:
     dependency: "direct main"
     description:
       name: flutter_stripe
-      sha256: bfdaa3263194b1333a82fbb66775b68440fbddde8dcf6a9fa55037caaca3f4ff
+      sha256: a474b283f4b07e8973687514bf48762e618073b0d6b7acc45cea9a60466d4f8c
       url: "https://pub.flutter-io.cn"
     source: hosted
-    version: "16.0.0"
+    version: "11.5.0"
   flutter_svg:
     dependency: "direct main"
     description:
@@ -656,10 +656,10 @@ packages:
     dependency: transitive
     description:
       name: freezed_annotation
-      sha256: "7294967ff0a6d98638e7acb774aac3af2550777accd8149c90af5b014e6d44d8"
+      sha256: c2e2d632dd9b8a2b7751117abcfc2b4888ecfe181bd9fca7170d9ef02e595fe2
       url: "https://pub.flutter-io.cn"
     source: hosted
-    version: "3.1.0"
+    version: "2.4.4"
   functions_client:
     dependency: transitive
     description:
@@ -1677,26 +1677,26 @@ packages:
     dependency: transitive
     description:
       name: stripe_android
-      sha256: "5de4d7e65648c9d2d6284a13bab08e9b0c97f688c2180222cf302e24e82965d3"
+      sha256: a666352e0c20753ecd8feebb5944882bf597167be4f020641266515a495bd55f
       url: "https://pub.flutter-io.cn"
     source: hosted
-    version: "16.0.0"
+    version: "11.5.0"
   stripe_ios:
     dependency: transitive
     description:
       name: stripe_ios
-      sha256: d90884452d88821ccc37b2271d5791425e1694ddff114b4c3d817f2704b5b55d
+      sha256: "0f7afed3ac61e544e7525da9b692b23d93e762d56f6c9aa7f77fc6d9a686a65d"
       url: "https://pub.flutter-io.cn"
     source: hosted
-    version: "16.0.0"
+    version: "11.5.0"
   stripe_platform_interface:
     dependency: transitive
     description:
       name: stripe_platform_interface
-      sha256: "3b47ed46dcbef9d418cccd57fb48bc4238f900d21405a3fdca065500f0bf9eb7"
+      sha256: "23c10f3875da07f85a6196fcb676e64c767ad2d04ec73ba4e941ac797a4ee4d3"
       url: "https://pub.flutter-io.cn"
     source: hosted
-    version: "16.0.0"
+    version: "11.5.0"
   supabase:
     dependency: transitive
     description:
