@@ -422,7 +422,6 @@ class _GoogleProfileCompletionScreenState
         'country': _selectedCountry,
         'phone_number': _phoneCtrl.text.trim(),
         'bio': _bioCtrl.text.trim(),
-        'account_status': 'active',
         'is_phone_hidden': false,
         'is_dob_hidden': false,
         'updated_at': DateTime.now().toIso8601String(),

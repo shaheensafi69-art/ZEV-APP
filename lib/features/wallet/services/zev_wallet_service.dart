@@ -100,14 +100,15 @@ class ZevWalletService extends ChangeNotifier {
 
     if (defaultTargetPlatform == TargetPlatform.iOS) {
       return [
-        if (_platformPaySupported)
-          const ZevAvailablePaymentMethod(
-            type: ZevPaymentMethodType.stripeApplePay,
-            title: 'Apple Pay',
-            subtitle: 'Express checkout with Face ID or Touch ID',
-            isStoreNative: true,
-            gatewayKey: 'Stripe Apple Pay',
-          ),
+        ZevAvailablePaymentMethod(
+          type: ZevPaymentMethodType.stripeApplePay,
+          title: 'Apple Pay',
+          subtitle: _platformPaySupported
+              ? 'Express checkout with Face ID or Touch ID'
+              : 'Tap to pay or add a card in Apple Wallet',
+          isStoreNative: true,
+          gatewayKey: 'Stripe Apple Pay',
+        ),
         const ZevAvailablePaymentMethod(
           type: ZevPaymentMethodType.stripeCard,
           title: 'Credit or Debit Card',
@@ -174,11 +175,15 @@ class ZevWalletService extends ChangeNotifier {
         await Stripe.instance.applySettings();
         _stripeInitialized = true;
       }
-      _platformPaySupported = await Stripe.instance.isPlatformPaySupported(
-        googlePay: const IsGooglePaySupportedParams(
-          testEnv: AppConfig.googlePayTestMode,
-        ),
-      );
+      if (defaultTargetPlatform == TargetPlatform.iOS) {
+        _platformPaySupported = await Stripe.instance.isPlatformPaySupported();
+      } else {
+        _platformPaySupported = await Stripe.instance.isPlatformPaySupported(
+          googlePay: const IsGooglePaySupportedParams(
+            testEnv: AppConfig.googlePayTestMode,
+          ),
+        );
+      }
       notifyListeners();
     } catch (e) {
       debugPrint('[ZevWalletService] Stripe SDK init notice: $e');
