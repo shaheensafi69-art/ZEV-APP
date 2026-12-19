@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'dart:ui';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_stripe/flutter_stripe.dart';
 
 import '../../../core/theme/zev_theme.dart';
 import '../../../core/widgets/zev_coin_icon.dart';
@@ -52,6 +54,7 @@ class _ZevCoinCheckoutSheetState extends State<ZevCoinCheckoutSheet> {
   ZevCheckoutPhase _phase = ZevCheckoutPhase.idle;
   String? _statusMessage;
   ZevCheckoutResult? _finalResult;
+  CardFieldInputDetails? _cardDetails;
 
   @override
   void initState() {
@@ -122,11 +125,16 @@ class _ZevCoinCheckoutSheetState extends State<ZevCoinCheckoutSheet> {
           ),
           child: SafeArea(
             top: false,
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-              child: _phase == ZevCheckoutPhase.succeeded
-                  ? _buildSuccessView(isDark)
-                  : _buildCheckoutForm(isDark, pkg),
+            child: Padding(
+              padding: EdgeInsets.only(
+                bottom: MediaQuery.viewInsetsOf(context).bottom,
+              ),
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+                child: _phase == ZevCheckoutPhase.succeeded
+                    ? _buildSuccessView(isDark)
+                    : _buildCheckoutForm(isDark, pkg),
+              ),
             ),
           ),
         ),
@@ -347,6 +355,35 @@ class _ZevCoinCheckoutSheetState extends State<ZevCoinCheckoutSheet> {
           );
         }),
 
+        // Custom ZEV-styled Stripe Card Input (when Credit/Debit Card is selected on mobile)
+        if (!kIsWeb && _selectedMethod.type == ZevPaymentMethodType.stripeCard) ...[
+          const SizedBox(height: 6),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            decoration: BoxDecoration(
+              color: isDark ? ZevColors.darkCard : ZevColors.softSurface,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                color: (_cardDetails?.complete ?? false)
+                    ? ZevColors.primaryBlue
+                    : (isDark ? ZevColors.darkBorder : ZevColors.border),
+                width: 1.4,
+              ),
+            ),
+            child: CardField(
+              onCardChanged: (card) {
+                setState(() => _cardDetails = card);
+              },
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: isDark ? ZevColors.darkTextPrimary : ZevColors.deepNavy,
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+        ],
+
         // Status Banner (Pending / Failed / Cancelled / Verifying)
         if (_phase != ZevCheckoutPhase.idle && _statusMessage != null) ...[
           const SizedBox(height: 6),
@@ -424,7 +461,12 @@ class _ZevCoinCheckoutSheetState extends State<ZevCoinCheckoutSheet> {
             color: Colors.transparent,
             child: InkWell(
               borderRadius: BorderRadius.circular(18),
-              onTap: isBusy ? null : _confirmPurchase,
+              onTap: (isBusy ||
+                      (!kIsWeb &&
+                          _selectedMethod.type == ZevPaymentMethodType.stripeCard &&
+                          !(_cardDetails?.complete ?? false)))
+                  ? null
+                  : _confirmPurchase,
               child: Center(
                 child: isBusy
                     ? const SizedBox(
@@ -599,11 +641,11 @@ class _ZevCoinCheckoutSheetState extends State<ZevCoinCheckoutSheet> {
 
   IconData _iconForMethod(ZevPaymentMethodType type) {
     switch (type) {
-      case ZevPaymentMethodType.appleIap:
+      case ZevPaymentMethodType.stripeApplePay:
         return Icons.apple_rounded;
-      case ZevPaymentMethodType.googlePlayBilling:
-        return Icons.shop_rounded;
-      case ZevPaymentMethodType.stripeCardOrWallet:
+      case ZevPaymentMethodType.stripeGooglePay:
+        return Icons.g_mobiledata_rounded;
+      case ZevPaymentMethodType.stripeCard:
         return Icons.credit_card_rounded;
       case ZevPaymentMethodType.paypal:
         return Icons.account_balance_wallet_rounded;

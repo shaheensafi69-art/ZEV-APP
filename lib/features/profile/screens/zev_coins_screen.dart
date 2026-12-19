@@ -614,24 +614,6 @@ class _ZevCoinsScreenState extends State<ZevCoinsScreen>
                 ),
               ),
             ),
-            if (!kIsWeb &&
-                (defaultTargetPlatform == TargetPlatform.iOS ||
-                    defaultTargetPlatform == TargetPlatform.android))
-              TextButton(
-                onPressed: _wallet.restoreStorePurchases,
-                style: TextButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(horizontal: 10),
-                  minimumSize: const Size(0, 32),
-                ),
-                child: const Text(
-                  'Restore',
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w800,
-                    color: ZevColors.primaryBlue,
-                  ),
-                ),
-              ),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
               decoration: BoxDecoration(

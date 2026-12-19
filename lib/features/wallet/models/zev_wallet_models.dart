@@ -131,9 +131,9 @@ class ZevWalletSummary {
 }
 
 enum ZevPaymentMethodType {
-  appleIap,
-  googlePlayBilling,
-  stripeCardOrWallet,
+  stripeApplePay,
+  stripeGooglePay,
+  stripeCard,
   paypal,
   nowpaymentsCrypto,
 }

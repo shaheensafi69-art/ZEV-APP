@@ -1,31 +1,30 @@
 import 'dart:async';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
-import 'package:in_app_purchase/in_app_purchase.dart';
+import 'package:flutter_stripe/flutter_stripe.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher_string.dart';
 
 import '../../../core/config/app_config.dart';
-import '../../../core/services/api_client.dart';
 import '../models/zev_wallet_models.dart';
 import 'zev_currency_service.dart';
 
-/// Production ZEV Native Wallet, Real-Time Sync & Payment Availability Engine.
+/// Production ZEV Native Wallet, Real-Time Sync & Stripe Payment Engine.
 ///
 /// Connects to the existing Supabase financial tables (`profiles`, `coin_packages`,
 /// `coin_purchases`, `gift_transactions`, `payout_requests`) and `zev-pay`.
-/// Never fabricates balances, packages, or client-side payment success.
+/// Uses Stripe Native SDK for Apple Pay (iOS), Google Pay (Android), and
+/// custom ZEV-styled Card payments with server-authoritative PaymentIntents.
 class ZevWalletService extends ChangeNotifier {
   ZevWalletService._();
   static final ZevWalletService instance = ZevWalletService._();
 
   final SupabaseClient _client = Supabase.instance.client;
-  final InAppPurchase _iap = InAppPurchase.instance;
   final Dio _payDio = Dio(
     BaseOptions(
       baseUrl: AppConfig.payBaseUrl,
       connectTimeout: const Duration(seconds: 15),
-      receiveTimeout: const Duration(seconds: 20),
+      receiveTimeout: const Duration(seconds: 25),
       headers: const {'Content-Type': 'application/json'},
     ),
   );
@@ -39,13 +38,9 @@ class ZevWalletService extends ChangeNotifier {
   bool _isLoadingPackages = false;
   bool _isLoadingTransactions = false;
   String? _packagesError;
-  String? _storeLoadNotice;
 
-  bool _storeAvailable = false;
-  bool _iapInitialized = false;
-  final Map<String, ProductDetails> _storeProducts = {};
-  final Set<String> _processingTxKeys = {};
-  StreamSubscription<List<PurchaseDetails>>? _purchaseSub;
+  bool _stripeInitialized = false;
+  bool _platformPaySupported = false;
 
   RealtimeChannel? _profileChannel;
   RealtimeChannel? _purchasesChannel;
@@ -57,14 +52,15 @@ class ZevWalletService extends ChangeNotifier {
   ZevWalletSummary get summary => _summary;
   List<ZevCoinPackage> get packages => List.unmodifiable(_packages);
   List<ZevWalletTransaction> get transactions => List.unmodifiable(_transactions);
-  List<Map<String, dynamic>> get pendingPayouts => List.unmodifiable(_pendingPayouts);
+  List<Map<String, dynamic>> get pendingPayouts =>
+      List.unmodifiable(_pendingPayouts);
 
   bool get isLoadingWallet => _isLoadingWallet;
   bool get isLoadingPackages => _isLoadingPackages;
   bool get isLoadingTransactions => _isLoadingTransactions;
   String? get packagesError => _packagesError;
-  String? get storeLoadNotice => _storeLoadNotice;
-  bool get isStoreAvailable => _storeAvailable;
+  String? get storeLoadNotice => null;
+  bool get isPlatformPaySupported => _platformPaySupported;
   Stream<ZevCheckoutResult> get checkoutEvents => _checkoutEvents.stream;
 
   String get currentPlatformKey {
@@ -74,15 +70,12 @@ class ZevWalletService extends ChangeNotifier {
     return 'web';
   }
 
-  /// Centralized Payment Availability Engine.
-  /// - iOS: Apple In-App Purchase (StoreKit) only for digital coins. Never shows Google Pay.
-  /// - Android: Google Play Billing for digital coins. Never shows Apple Pay.
-  /// - Web: Stripe (Card / Express Pay), PayPal, and Crypto (NOWPayments) via zev-pay.
+  /// Centralized Payment Availability Engine (Stripe Apple Pay, Stripe Google Pay, Stripe Card & Web).
   List<ZevAvailablePaymentMethod> availablePaymentMethodsFor(ZevCoinPackage pkg) {
     if (kIsWeb) {
       return const [
         ZevAvailablePaymentMethod(
-          type: ZevPaymentMethodType.stripeCardOrWallet,
+          type: ZevPaymentMethodType.stripeCard,
           title: 'Card / Apple Pay / Google Pay',
           subtitle: 'Instant encrypted checkout via ZEV Pay',
           isStoreNative: false,
@@ -106,32 +99,48 @@ class ZevWalletService extends ChangeNotifier {
     }
 
     if (defaultTargetPlatform == TargetPlatform.iOS) {
-      return const [
-        ZevAvailablePaymentMethod(
-          type: ZevPaymentMethodType.appleIap,
-          title: 'Apple App Store',
-          subtitle: 'Face ID, Touch ID & Apple Account billing',
-          isStoreNative: true,
-          gatewayKey: 'apple_iap',
+      return [
+        if (_platformPaySupported)
+          const ZevAvailablePaymentMethod(
+            type: ZevPaymentMethodType.stripeApplePay,
+            title: 'Apple Pay',
+            subtitle: 'Express checkout with Face ID or Touch ID',
+            isStoreNative: true,
+            gatewayKey: 'Stripe Apple Pay',
+          ),
+        const ZevAvailablePaymentMethod(
+          type: ZevPaymentMethodType.stripeCard,
+          title: 'Credit or Debit Card',
+          subtitle: 'Visa, Mastercard, Amex • 3D Secure',
+          isStoreNative: false,
+          gatewayKey: 'Stripe Card',
         ),
       ];
     }
 
     if (defaultTargetPlatform == TargetPlatform.android) {
-      return const [
-        ZevAvailablePaymentMethod(
-          type: ZevPaymentMethodType.googlePlayBilling,
-          title: 'Google Play',
-          subtitle: 'Google Play Billing & regional wallets',
-          isStoreNative: true,
-          gatewayKey: 'google_play',
+      return [
+        if (_platformPaySupported)
+          const ZevAvailablePaymentMethod(
+            type: ZevPaymentMethodType.stripeGooglePay,
+            title: 'Google Pay',
+            subtitle: 'Express checkout with Google Wallet',
+            isStoreNative: true,
+            gatewayKey: 'Stripe Google Pay',
+          ),
+        const ZevAvailablePaymentMethod(
+          type: ZevPaymentMethodType.stripeCard,
+          title: 'Credit or Debit Card',
+          subtitle: 'Visa, Mastercard, Amex • 3D Secure',
+          isStoreNative: false,
+          gatewayKey: 'Stripe Card',
         ),
       ];
     }
 
     return const [
       ZevAvailablePaymentMethod(
-        type: ZevPaymentMethodType.stripeCardOrWallet,
+        type: ZevPaymentMethodType.stripeCard,
         title: 'ZEV Web Checkout',
         subtitle: 'Cards, PayPal & Crypto on pay.zevapp.com',
         isStoreNative: false,
@@ -140,18 +149,41 @@ class ZevWalletService extends ChangeNotifier {
     ];
   }
 
-  /// Initializes wallet data, IP-based EUR currency rates, dynamic packages, store SDK, and Realtime.
+  /// Initializes currency service, Stripe Native SDK, wallet data, packages, and Realtime.
   Future<void> initialize() async {
     await ZevCurrencyService.instance.initialize();
     notifyListeners();
     await Future.wait([
+      _initStripeSdk(),
       refreshWallet(),
       loadCoinPackages(),
     ]);
     _startRealtimeSync();
   }
 
-  /// Fetches real-time user wallet balances and pending payout reserves from Supabase.
+  Future<void> _initStripeSdk() async {
+    if (kIsWeb) return;
+    if (defaultTargetPlatform != TargetPlatform.iOS &&
+        defaultTargetPlatform != TargetPlatform.android) {
+      return;
+    }
+    try {
+      if (!_stripeInitialized) {
+        Stripe.publishableKey = AppConfig.stripePublishableKey;
+        Stripe.merchantIdentifier = AppConfig.appleMerchantId;
+        await Stripe.instance.applySettings();
+        _stripeInitialized = true;
+      }
+      _platformPaySupported = await Stripe.instance.isPlatformPaySupported(
+        googlePay: const IsGooglePaySupportedParams(),
+      );
+      notifyListeners();
+    } catch (e) {
+      debugPrint('[ZevWalletService] Stripe SDK init notice: $e');
+      _platformPaySupported = false;
+    }
+  }
+
   Future<void> refreshWallet() async {
     final userId = _client.auth.currentUser?.id;
     if (userId == null) {
@@ -204,8 +236,6 @@ class ZevWalletService extends ChangeNotifier {
     }
   }
 
-  /// Fetches active coin packages strictly from `public.coin_packages` in Supabase,
-  /// then enriches with localized StoreKit / Google Play Billing product pricing.
   Future<void> loadCoinPackages() async {
     _isLoadingPackages = true;
     _packagesError = null;
@@ -240,81 +270,14 @@ class ZevWalletService extends ChangeNotifier {
       _isLoadingPackages = false;
       notifyListeners();
     }
-
-    if (!kIsWeb &&
-        (defaultTargetPlatform == TargetPlatform.iOS ||
-            defaultTargetPlatform == TargetPlatform.android) &&
-        _packages.isNotEmpty) {
-      await _initStoreBillingAndEnrichPackages();
-    }
   }
 
-  Future<void> _initStoreBillingAndEnrichPackages() async {
-    if (!_iapInitialized) {
-      _purchaseSub ??= _iap.purchaseStream.listen(
-        _onStorePurchaseUpdates,
-        onDone: () => _purchaseSub?.cancel(),
-        onError: (Object err) {
-          _checkoutEvents.add(
-            ZevCheckoutResult(
-              phase: ZevCheckoutPhase.failed,
-              message: err.toString(),
-            ),
-          );
-        },
-      );
-      _iapInitialized = true;
-    }
-
-    try {
-      _storeAvailable = await _iap.isAvailable();
-      if (!_storeAvailable) {
-        _storeLoadNotice = defaultTargetPlatform == TargetPlatform.iOS
-            ? 'App Store In-App Purchases are unavailable on this device.'
-            : 'Google Play Billing is unavailable on this device.';
-        notifyListeners();
-        return;
-      }
-
-      final isIos = defaultTargetPlatform == TargetPlatform.iOS;
-      final productIds = _packages
-          .expand((p) => p.candidateProductIds(isIos: isIos))
-          .toSet();
-
-      final response = await _iap.queryProductDetails(productIds);
-      _storeProducts.clear();
-      for (final details in response.productDetails) {
-        _storeProducts[details.id] = details;
-      }
-
-      _packages = _packages.map((pkg) {
-        ProductDetails? matched;
-        for (final candidate in pkg.candidateProductIds(isIos: isIos)) {
-          if (_storeProducts.containsKey(candidate)) {
-            matched = _storeProducts[candidate];
-            break;
-          }
-        }
-        return pkg.copyWithStoreProduct(matched);
-      }).toList();
-
-      if (response.error != null) {
-        _storeLoadNotice = response.error!.message;
-      } else if (_storeProducts.isEmpty) {
-        _storeLoadNotice = isIos
-            ? 'Store products awaiting App Store Connect activation.'
-            : 'Google Play products not returned yet. Install via Google Play Internal Testing & ensure products are Activated.';
-      } else {
-        _storeLoadNotice = null;
-      }
-    } catch (e) {
-      _storeLoadNotice = e.toString();
-      debugPrint('[ZevWalletService] Store billing query error: $e');
-    }
-    notifyListeners();
+  Future<void> restoreStorePurchases() async {
+    await refreshWallet();
+    await loadTransactions();
   }
 
-  /// Starts a purchase for [pkg] using the selected [method].
+  /// Starts a Stripe Native (Apple Pay, Google Pay, Card) or Web purchase for [pkg].
   Future<void> startPurchase({
     required ZevCoinPackage pkg,
     required ZevAvailablePaymentMethod method,
@@ -330,241 +293,235 @@ class ZevWalletService extends ChangeNotifier {
       return;
     }
 
-    if (method.isStoreNative) {
-      await _startStoreNativePurchase(pkg, user.id);
-    } else {
-      await _startZevPayCheckout(pkg, method, user.id);
-    }
-  }
-
-  Future<void> _startStoreNativePurchase(ZevCoinPackage pkg, String userId) async {
-    final isIos = defaultTargetPlatform == TargetPlatform.iOS;
-    final productId = isIos ? pkg.resolvedAppleProductId : pkg.resolvedGoogleProductId;
-
-    if (!_storeAvailable) {
-      await _initStoreBillingAndEnrichPackages();
-    }
-
-    ProductDetails? product = pkg.storeProduct;
-    if (product == null) {
-      for (final candidate in pkg.candidateProductIds(isIos: isIos)) {
-        if (_storeProducts.containsKey(candidate)) {
-          product = _storeProducts[candidate];
-          break;
-        }
-      }
-    }
-
-    if (product == null) {
-      _checkoutEvents.add(
-        ZevCheckoutResult(
-          phase: ZevCheckoutPhase.failed,
-          message: isIos
-              ? 'This coin pack ($productId) is not yet active in App Store Connect.'
-              : 'Google Play did not return "$productId" (or "${pkg.id}"). '
-                'Ensure the product is Activated in Play Console and test from a Play Store Internal Testing install.',
-        ),
-      );
+    if (kIsWeb) {
+      await _startZevPayWebCheckout(pkg, method, user.id);
       return;
     }
+
+    if (method.type == ZevPaymentMethodType.stripeApplePay ||
+        method.type == ZevPaymentMethodType.stripeGooglePay) {
+      await _startStripePlatformPay(pkg, method);
+      return;
+    }
+
+    if (method.type == ZevPaymentMethodType.stripeCard) {
+      await _startStripeCardPayment(pkg, method);
+      return;
+    }
+
+    await _startZevPayWebCheckout(pkg, method, user.id);
+  }
+
+  Future<Map<String, dynamic>> _createMobilePaymentIntent(
+    ZevCoinPackage pkg,
+    String gatewayLabel,
+  ) async {
+    final token = _client.auth.currentSession?.accessToken;
+    if (token == null || token.isEmpty) {
+      throw Exception('Authentication session expired. Please sign in again.');
+    }
+
+    final idempotencyKey =
+        'zev_${pkg.id}_${DateTime.now().millisecondsSinceEpoch}';
+
+    final res = await _payDio.post(
+      '/api/v1/checkout/mobile-intent',
+      options: Options(headers: {'Authorization': 'Bearer $token'}),
+      data: {
+        'package_id': pkg.id,
+        'gateway': gatewayLabel,
+        'idempotency_key': idempotencyKey,
+      },
+    );
+
+    final Map<String, dynamic> data = res.data is Map
+        ? Map<String, dynamic>.from(res.data as Map)
+        : <String, dynamic>{};
+    if (data['success'] != true || (data['clientSecret'] ?? '').toString().isEmpty) {
+      throw Exception(data['error']?.toString() ?? 'Failed to initialize payment.');
+    }
+    return data;
+  }
+
+  Future<void> _startStripePlatformPay(
+    ZevCoinPackage pkg,
+    ZevAvailablePaymentMethod method,
+  ) async {
+    if (!_stripeInitialized) await _initStripeSdk();
 
     _checkoutEvents.add(
       const ZevCheckoutResult(
         phase: ZevCheckoutPhase.processing,
-        message: 'Opening store confirmation...',
+        message: 'Preparing secure wallet checkout...',
       ),
     );
 
     try {
-      final param = PurchaseParam(
-        productDetails: product,
-        applicationUserName: userId,
+      final intent = await _createMobilePaymentIntent(pkg, method.gatewayKey);
+      final clientSecret = intent['clientSecret'].toString();
+      final orderId = intent['orderId']?.toString() ?? '';
+      final amountUsd = (intent['amount'] as num?)?.toDouble() ?? pkg.usdPrice;
+      final countryCode = ZevCurrencyService.instance.activeCurrency.countryCode;
+
+      final isApplePay = method.type == ZevPaymentMethodType.stripeApplePay;
+      final confirmParams = isApplePay
+          ? PlatformPayConfirmParams.applePay(
+              applePay: ApplePayParams(
+                cartItems: [
+                  ApplePayCartSummaryItem.immediate(
+                    label: '${pkg.totalCreditedCoins} ZEV Coins',
+                    amount: amountUsd.toStringAsFixed(2),
+                  ),
+                ],
+                merchantCountryCode: countryCode.isNotEmpty ? countryCode : 'US',
+                currencyCode: 'USD',
+              ),
+            )
+          : PlatformPayConfirmParams.googlePay(
+              googlePay: GooglePayParams(
+                merchantCountryCode: countryCode.isNotEmpty ? countryCode : 'US',
+                currencyCode: 'USD',
+                merchantName: 'ZEV',
+                testEnv: AppConfig.stripePublishableKey.startsWith('pk_test_'),
+              ),
+            );
+
+      await Stripe.instance.confirmPlatformPayPaymentIntent(
+        clientSecret: clientSecret,
+        confirmParams: confirmParams,
       );
-      await _iap.buyConsumable(purchaseParam: param, autoConsume: isIos);
-    } catch (e) {
-      _checkoutEvents.add(
-        ZevCheckoutResult(
-          phase: ZevCheckoutPhase.failed,
-          message: e.toString(),
-        ),
-      );
-    }
-  }
 
-  Future<void> restoreStorePurchases() async {
-    if (kIsWeb) return;
-    try {
-      await _iap.restorePurchases();
-    } catch (e) {
-      _checkoutEvents.add(
-        ZevCheckoutResult(
-          phase: ZevCheckoutPhase.failed,
-          message: e.toString(),
-        ),
-      );
-    }
-  }
-
-  Future<void> _onStorePurchaseUpdates(List<PurchaseDetails> purchases) async {
-    for (final purchase in purchases) {
-      switch (purchase.status) {
-        case PurchaseStatus.pending:
-          _checkoutEvents.add(
-            const ZevCheckoutResult(
-              phase: ZevCheckoutPhase.pending,
-              message: 'Payment is pending store confirmation...',
-            ),
-          );
-          break;
-        case PurchaseStatus.canceled:
-          if (purchase.pendingCompletePurchase) {
-            await _iap.completePurchase(purchase);
-          }
-          _checkoutEvents.add(
-            const ZevCheckoutResult(
-              phase: ZevCheckoutPhase.canceled,
-              message: 'Purchase was cancelled.',
-            ),
-          );
-          break;
-        case PurchaseStatus.error:
-          if (purchase.pendingCompletePurchase) {
-            await _iap.completePurchase(purchase);
-          }
-          _checkoutEvents.add(
-            ZevCheckoutResult(
-              phase: ZevCheckoutPhase.failed,
-              message: purchase.error?.message ?? 'Store purchase failed.',
-            ),
-          );
-          break;
-        case PurchaseStatus.purchased:
-        case PurchaseStatus.restored:
-          await _verifyAndCreditStorePurchase(purchase);
-          break;
-      }
-    }
-  }
-
-  Future<void> _verifyAndCreditStorePurchase(PurchaseDetails purchase) async {
-    final txKey =
-        '${purchase.productID}:${purchase.purchaseID ?? purchase.transactionDate ?? ''}';
-    if (!_processingTxKeys.add(txKey)) return;
-
-    _checkoutEvents.add(
-      const ZevCheckoutResult(
-        phase: ZevCheckoutPhase.awaitingVerification,
-        message: 'Verifying purchase with ZEV servers...',
-      ),
-    );
-
-    try {
-      final isIos = defaultTargetPlatform == TargetPlatform.iOS;
-      final pkg = _packages.cast<ZevCoinPackage?>().firstWhere(
-            (p) =>
-                p != null &&
-                p.candidateProductIds(isIos: isIos).contains(purchase.productID),
-            orElse: () => null,
-          );
-
-      final txId = purchase.purchaseID?.trim();
-      final purchaseToken = purchase.verificationData.serverVerificationData.trim();
-      if ((txId == null || txId.isEmpty) && purchaseToken.isEmpty) {
+      await _awaitWebhookCreditConfirmation(orderId: orderId, pkg: pkg);
+    } on StripeException catch (e) {
+      if (e.error.code == FailureCode.Canceled) {
         _checkoutEvents.add(
           const ZevCheckoutResult(
-            phase: ZevCheckoutPhase.failed,
-            message: 'Missing store transaction proof.',
-          ),
-        );
-        return;
-      }
-
-      final packageKey = pkg?.id ?? purchase.productID;
-      bool verified = false;
-      String? verifyError;
-
-      // 1. Primary: Strict server-side cryptographic / Store API verification via zev-pay
-      final accessToken = _client.auth.currentSession?.accessToken;
-      if (accessToken != null && accessToken.isNotEmpty) {
-        try {
-          final res = await _payDio.post(
-            '/api/v1/coins/verify-store',
-            options: Options(headers: {'Authorization': 'Bearer $accessToken'}),
-            data: {
-              'platform': isIos ? 'ios' : 'android',
-              'productId': purchase.productID,
-              'packageKey': packageKey,
-              'transactionId': txId ?? '',
-              'purchaseToken': purchaseToken,
-            },
-          );
-          final data = res.data is Map ? Map<String, dynamic>.from(res.data) : {};
-          if (data['success'] == true || data['alreadyProcessed'] == true) {
-            verified = true;
-          } else {
-            verifyError = data['error']?.toString();
-          }
-        } catch (e) {
-          debugPrint('[ZevWalletService] zev-pay verify-store error: $e');
-          if (e is DioException && e.response?.data is Map) {
-            verifyError = (e.response!.data as Map)['error']?.toString();
-          }
-        }
-      }
-
-      // 2. Secondary (iOS only): zev-web Apple IAP verification endpoint
-      if (!verified && isIos && txId != null && txId.isNotEmpty) {
-        try {
-          final res = await ApiClient.instance.post(
-            '/api/v1/coins/apple-iap/verify',
-            data: {
-              'productId': purchase.productID,
-              'packageKey': packageKey,
-              'transactionId': txId,
-              'receiptData': purchaseToken,
-              'source': purchase.verificationData.source,
-            },
-          );
-          if (res['ok'] == true || res['success'] == true) {
-            verified = true;
-          }
-        } catch (e) {
-          debugPrint('[ZevWalletService] zev-web apple-iap verify notice: $e');
-        }
-      }
-
-      if (verified) {
-        if (purchase.pendingCompletePurchase) {
-          await _iap.completePurchase(purchase);
-        }
-        await refreshWallet();
-        await loadTransactions();
-        _checkoutEvents.add(
-          ZevCheckoutResult(
-            phase: ZevCheckoutPhase.succeeded,
-            orderId: txId ?? purchase.productID,
-            coinsCredited: pkg?.coins ?? 0,
-            bonusCoins: pkg?.bonusCoins ?? 0,
-            newBalance: _summary.coinsBalance,
-            message: 'Coins verified & credited to your ZEV wallet!',
+            phase: ZevCheckoutPhase.canceled,
+            message: 'Payment was cancelled.',
           ),
         );
       } else {
         _checkoutEvents.add(
           ZevCheckoutResult(
             phase: ZevCheckoutPhase.failed,
-            message: verifyError ??
-                'Store payment received, awaiting server verification. Tap Restore to retry.',
+            message: e.error.localizedMessage ?? e.error.message ?? 'Payment failed.',
           ),
         );
       }
-    } finally {
-      _processingTxKeys.remove(txKey);
+    } catch (e) {
+      _checkoutEvents.add(
+        ZevCheckoutResult(
+          phase: ZevCheckoutPhase.failed,
+          message: e.toString().replaceFirst('Exception: ', ''),
+        ),
+      );
     }
   }
 
-  /// Launches server-validated `zev-pay` checkout for Web / eligible channels.
-  Future<void> _startZevPayCheckout(
+  Future<void> _startStripeCardPayment(
+    ZevCoinPackage pkg,
+    ZevAvailablePaymentMethod method,
+  ) async {
+    if (!_stripeInitialized) await _initStripeSdk();
+
+    _checkoutEvents.add(
+      const ZevCheckoutResult(
+        phase: ZevCheckoutPhase.processing,
+        message: 'Authorizing card payment...',
+      ),
+    );
+
+    try {
+      final intent = await _createMobilePaymentIntent(pkg, method.gatewayKey);
+      final clientSecret = intent['clientSecret'].toString();
+      final orderId = intent['orderId']?.toString() ?? '';
+
+      await Stripe.instance.confirmPayment(
+        paymentIntentClientSecret: clientSecret,
+        data: const PaymentMethodParams.card(
+          paymentMethodData: PaymentMethodData(),
+        ),
+      );
+
+      await _awaitWebhookCreditConfirmation(orderId: orderId, pkg: pkg);
+    } on StripeException catch (e) {
+      if (e.error.code == FailureCode.Canceled) {
+        _checkoutEvents.add(
+          const ZevCheckoutResult(
+            phase: ZevCheckoutPhase.canceled,
+            message: 'Card payment cancelled.',
+          ),
+        );
+      } else {
+        _checkoutEvents.add(
+          ZevCheckoutResult(
+            phase: ZevCheckoutPhase.failed,
+            message: e.error.localizedMessage ?? e.error.message ?? 'Card payment failed.',
+          ),
+        );
+      }
+    } catch (e) {
+      _checkoutEvents.add(
+        ZevCheckoutResult(
+          phase: ZevCheckoutPhase.failed,
+          message: e.toString().replaceFirst('Exception: ', ''),
+        ),
+      );
+    }
+  }
+
+  /// Waits for Stripe webhook to record `completed` in `coin_purchases` and credit `profiles`.
+  Future<void> _awaitWebhookCreditConfirmation({
+    required String orderId,
+    required ZevCoinPackage pkg,
+  }) async {
+    _checkoutEvents.add(
+      ZevCheckoutResult(
+        phase: ZevCheckoutPhase.awaitingVerification,
+        orderId: orderId,
+        message: 'Confirming payment with ZEV servers...',
+      ),
+    );
+
+    for (int i = 0; i < 8; i++) {
+      try {
+        final row = await _client
+            .from('coin_purchases')
+            .select('payment_status, coins_amount')
+            .eq('order_id', orderId)
+            .maybeSingle();
+
+        if (row != null && row['payment_status'] == 'completed') {
+          await refreshWallet();
+          await loadTransactions();
+          _checkoutEvents.add(
+            ZevCheckoutResult(
+              phase: ZevCheckoutPhase.succeeded,
+              orderId: orderId,
+              coinsCredited: pkg.coins,
+              bonusCoins: pkg.bonusCoins,
+              newBalance: _summary.coinsBalance,
+              message: 'Coins credited to your ZEV wallet!',
+            ),
+          );
+          return;
+        }
+      } catch (_) {}
+      await Future.delayed(const Duration(milliseconds: 900));
+    }
+
+    await refreshWallet();
+    await loadTransactions();
+    _checkoutEvents.add(
+      ZevCheckoutResult(
+        phase: ZevCheckoutPhase.pending,
+        orderId: orderId,
+        message: 'Payment submitted! Your balance will update automatically in a moment.',
+      ),
+    );
+  }
+
+  Future<void> _startZevPayWebCheckout(
     ZevCoinPackage pkg,
     ZevAvailablePaymentMethod method,
     String userId,
@@ -592,7 +549,9 @@ class ZevWalletService extends ChangeNotifier {
         },
       );
 
-      final data = res.data is Map ? Map<String, dynamic>.from(res.data) : {};
+      final Map<String, dynamic> data = res.data is Map
+        ? Map<String, dynamic>.from(res.data as Map)
+        : <String, dynamic>{};
       final redirectUrl = (data['redirect_url'] ?? data['redirectUrl'] ?? '').toString();
       final orderId = (data['order_id'] ?? data['orderId'] ?? '').toString();
 
@@ -639,7 +598,6 @@ class ZevWalletService extends ChangeNotifier {
     }
   }
 
-  /// Loads unified transaction history across `coin_purchases`, `gift_transactions`, and `payout_requests`.
   Future<void> loadTransactions({int limit = 40}) async {
     final userId = _client.auth.currentUser?.id;
     if (userId == null) return;
@@ -768,7 +726,6 @@ class ZevWalletService extends ChangeNotifier {
     }
   }
 
-  /// Subscribes to Supabase Realtime for instant cross-platform wallet updates.
   void _startRealtimeSync() {
     final userId = _client.auth.currentUser?.id;
     if (userId == null) return;
