@@ -41,6 +41,19 @@ class AppConfig {
     defaultValue: 'merchant.com.zevapp.app',
   );
 
+  /// Official Merchant Country (SAFI INTERNATIONAL CAPITAL LTD - GB).
+  static const String merchantCountryCode = 'GB';
+
+  /// Official Google Pay Merchant ID from Google Pay & Wallet Console.
+  static const String googlePayMerchantId = 'BCR2DN6D6LCIRFQ4';
+
+  /// Keep Google Pay in TEST mode until Google approves Production access.
+  /// Override with `--dart-define=GOOGLE_PAY_TEST_MODE=false` once approved.
+  static const bool googlePayTestMode = bool.fromEnvironment(
+    'GOOGLE_PAY_TEST_MODE',
+    defaultValue: true,
+  );
+
   static String get effectiveApiBaseUrl {
     const envUrl = String.fromEnvironment('ZEV_API_BASE_URL');
     if (envUrl.isNotEmpty) return envUrl;

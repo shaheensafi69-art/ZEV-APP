@@ -175,7 +175,9 @@ class ZevWalletService extends ChangeNotifier {
         _stripeInitialized = true;
       }
       _platformPaySupported = await Stripe.instance.isPlatformPaySupported(
-        googlePay: const IsGooglePaySupportedParams(),
+        googlePay: const IsGooglePaySupportedParams(
+          testEnv: AppConfig.googlePayTestMode,
+        ),
       );
       notifyListeners();
     } catch (e) {
@@ -361,7 +363,6 @@ class ZevWalletService extends ChangeNotifier {
       final clientSecret = intent['clientSecret'].toString();
       final orderId = intent['orderId']?.toString() ?? '';
       final amountUsd = (intent['amount'] as num?)?.toDouble() ?? pkg.usdPrice;
-      final countryCode = ZevCurrencyService.instance.activeCurrency.countryCode;
 
       final isApplePay = method.type == ZevPaymentMethodType.stripeApplePay;
       final confirmParams = isApplePay
@@ -373,16 +374,16 @@ class ZevWalletService extends ChangeNotifier {
                     amount: amountUsd.toStringAsFixed(2),
                   ),
                 ],
-                merchantCountryCode: countryCode.isNotEmpty ? countryCode : 'US',
+                merchantCountryCode: AppConfig.merchantCountryCode,
                 currencyCode: 'USD',
               ),
             )
           : PlatformPayConfirmParams.googlePay(
               googlePay: GooglePayParams(
-                merchantCountryCode: countryCode.isNotEmpty ? countryCode : 'US',
+                merchantCountryCode: AppConfig.merchantCountryCode,
                 currencyCode: 'USD',
                 merchantName: 'ZEV',
-                testEnv: AppConfig.stripePublishableKey.startsWith('pk_test_'),
+                testEnv: AppConfig.googlePayTestMode,
               ),
             );
 

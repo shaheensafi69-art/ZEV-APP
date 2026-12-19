@@ -439,57 +439,93 @@ class _ZevCoinCheckoutSheetState extends State<ZevCoinCheckoutSheet> {
 
         const SizedBox(height: 16),
 
-        // Confirm & Pay CTA
-        Container(
-          height: 54,
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [ZevColors.primaryBlue, ZevColors.secondaryBlue],
-              begin: Alignment.centerLeft,
-              end: Alignment.centerRight,
-            ),
-            borderRadius: BorderRadius.circular(18),
-            boxShadow: [
-              BoxShadow(
-                color: ZevColors.primaryBlue.withValues(alpha: 0.35),
-                blurRadius: 16,
-                offset: const Offset(0, 6),
-              ),
-            ],
-          ),
-          child: Material(
-            color: Colors.transparent,
-            child: InkWell(
-              borderRadius: BorderRadius.circular(18),
-              onTap: (isBusy ||
-                      (!kIsWeb &&
-                          _selectedMethod.type == ZevPaymentMethodType.stripeCard &&
-                          !(_cardDetails?.complete ?? false)))
-                  ? null
-                  : _confirmPurchase,
-              child: Center(
-                child: isBusy
-                    ? const SizedBox(
+        // Confirm & Pay CTA:
+        // Use official Apple Pay / Google Pay PlatformPayButton when selected on mobile,
+        // and ZEV's custom CTA for Card / Web methods.
+        if (!kIsWeb &&
+            (_selectedMethod.type == ZevPaymentMethodType.stripeApplePay ||
+                _selectedMethod.type == ZevPaymentMethodType.stripeGooglePay))
+          SizedBox(
+            height: 54,
+            width: double.infinity,
+            child: isBusy
+                ? Container(
+                    decoration: BoxDecoration(
+                      color: isDark ? Colors.white : Colors.black,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Center(
+                      child: SizedBox(
                         width: 22,
                         height: 22,
                         child: CircularProgressIndicator(
                           strokeWidth: 2.5,
-                          color: Colors.white,
-                        ),
-                      )
-                    : Text(
-                        'Pay ${pkg.displayPrice}',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: -0.2,
+                          color: isDark ? Colors.black : Colors.white,
                         ),
                       ),
+                    ),
+                  )
+                : PlatformPayButton(
+                    type: PlatformButtonType.pay,
+                    appearance: isDark
+                        ? PlatformButtonStyle.white
+                        : PlatformButtonStyle.black,
+                    borderRadius: 16,
+                    onPressed: _confirmPurchase,
+                  ),
+          )
+        else
+          Container(
+            height: 54,
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [ZevColors.primaryBlue, ZevColors.secondaryBlue],
+                begin: Alignment.centerLeft,
+                end: Alignment.centerRight,
+              ),
+              borderRadius: BorderRadius.circular(18),
+              boxShadow: [
+                BoxShadow(
+                  color: ZevColors.primaryBlue.withValues(alpha: 0.35),
+                  blurRadius: 16,
+                  offset: const Offset(0, 6),
+                ),
+              ],
+            ),
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(18),
+                onTap: (isBusy ||
+                        (!kIsWeb &&
+                            _selectedMethod.type ==
+                                ZevPaymentMethodType.stripeCard &&
+                            !(_cardDetails?.complete ?? false)))
+                    ? null
+                    : _confirmPurchase,
+                child: Center(
+                  child: isBusy
+                      ? const SizedBox(
+                          width: 22,
+                          height: 22,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2.5,
+                            color: Colors.white,
+                          ),
+                        )
+                      : Text(
+                          'Pay ${pkg.displayPrice}',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: -0.2,
+                          ),
+                        ),
+                ),
               ),
             ),
           ),
-        ),
         const SizedBox(height: 12),
 
         // Security & Terms Note
