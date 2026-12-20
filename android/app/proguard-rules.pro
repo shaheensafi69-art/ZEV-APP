@@ -171,3 +171,7 @@
     @androidx.annotation.Keep <fields>;
     @androidx.annotation.Keep <methods>;
 }
+
+# Stripe Android optional PushProvisioning classes (not bundled unless Issuing Push Provisioning is enabled)
+-dontwarn com.stripe.android.pushProvisioning.**
+-dontwarn com.reactnativestripesdk.pushprovisioning.**
