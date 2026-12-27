@@ -1,9 +1,7 @@
 import 'dart:async';
 import 'dart:ui';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_stripe/flutter_stripe.dart';
 
 import '../../../core/theme/zev_theme.dart';
 import '../../../core/widgets/zev_coin_icon.dart';
@@ -58,16 +56,12 @@ class _ZevCoinCheckoutSheetState extends State<ZevCoinCheckoutSheet> {
   ZevCheckoutPhase _phase = ZevCheckoutPhase.idle;
   String? _statusMessage;
   ZevCheckoutResult? _finalResult;
-  CardFieldInputDetails? _cardDetails;
-  bool _saveCard = true;
-  ZevSavedCard? _selectedSavedCard;
 
   @override
   void initState() {
     super.initState();
     _methods = _wallet.availablePaymentMethodsFor(widget.package);
     _selectedMethod = _methods.first;
-    _wallet.loadSavedCards();
     _sub = _wallet.checkoutEvents.listen(_onCheckoutEvent);
   }
 
@@ -98,8 +92,6 @@ class _ZevCoinCheckoutSheetState extends State<ZevCoinCheckoutSheet> {
     await _wallet.startPurchase(
       pkg: widget.package,
       method: _selectedMethod,
-      saveCard: _saveCard,
-      savedCard: _selectedSavedCard,
     );
   }
 
@@ -179,8 +171,7 @@ class _ZevCoinCheckoutSheetState extends State<ZevCoinCheckoutSheet> {
         ),
         const SizedBox(height: 24),
         ZevScanningCardVisual(
-          label: _statusMessage ?? 'Verifying your card securely...',
-          last4: _selectedSavedCard?.last4,
+          label: _statusMessage ?? 'Verifying your purchase securely...',
         ),
         const SizedBox(height: 20),
         Row(
@@ -276,9 +267,6 @@ class _ZevCoinCheckoutSheetState extends State<ZevCoinCheckoutSheet> {
   }
 
   Widget _buildCheckoutForm(bool isDark, ZevCoinPackage pkg) {
-    final savedCards = _wallet.savedCards;
-    final canPayWithCard = _selectedSavedCard != null || (_cardDetails?.complete ?? false);
-
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -410,9 +398,6 @@ class _ZevCoinCheckoutSheetState extends State<ZevCoinCheckoutSheet> {
               HapticFeedback.selectionClick();
               setState(() {
                 _selectedMethod = method;
-                if (method.type != ZevPaymentMethodType.stripeCard) {
-                  _selectedSavedCard = null;
-                }
               });
             },
             child: AnimatedContainer(
@@ -489,149 +474,6 @@ class _ZevCoinCheckoutSheetState extends State<ZevCoinCheckoutSheet> {
           );
         }),
 
-        // Saved Cards & Custom Card Input
-        if (!kIsWeb && _selectedMethod.type == ZevPaymentMethodType.stripeCard) ...[
-          if (savedCards.isNotEmpty) ...[
-            const SizedBox(height: 4),
-            Text(
-              'Saved Cards',
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w800,
-                color: isDark ? ZevColors.darkTextSecondary : ZevColors.textMuted,
-              ),
-            ),
-            const SizedBox(height: 8),
-            ...savedCards.map((card) {
-              final active = _selectedSavedCard?.id == card.id;
-              return GestureDetector(
-                onTap: () {
-                  HapticFeedback.selectionClick();
-                  setState(() => _selectedSavedCard = active ? null : card);
-                },
-                child: Container(
-                  margin: const EdgeInsets.only(bottom: 8),
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                  decoration: BoxDecoration(
-                    color: isDark ? ZevColors.darkCard : ZevColors.softSurface,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(
-                      color: active
-                          ? ZevColors.primaryBlue
-                          : (isDark ? ZevColors.darkBorder : ZevColors.border),
-                      width: active ? 1.6 : 1,
-                    ),
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(
-                        Icons.credit_card_rounded,
-                        color: ZevColors.primaryBlue,
-                        size: 20,
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          '${card.displayBrand} •••• ${card.last4}  (${card.expiryFormatted})',
-                          style: TextStyle(
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w800,
-                            color: isDark
-                                ? ZevColors.darkTextPrimary
-                                : ZevColors.deepNavy,
-                          ),
-                        ),
-                      ),
-                      IconButton(
-                        icon: Icon(
-                          Icons.delete_outline_rounded,
-                          size: 18,
-                          color: isDark
-                              ? ZevColors.darkTextMuted
-                              : ZevColors.textMuted,
-                        ),
-                        padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints(),
-                        onPressed: () async {
-                          await _wallet.deleteSavedCard(card.id);
-                          if (_selectedSavedCard?.id == card.id && mounted) {
-                            setState(() => _selectedSavedCard = null);
-                          }
-                        },
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            }),
-          ],
-
-          if (_selectedSavedCard == null) ...[
-            const SizedBox(height: 6),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-              decoration: BoxDecoration(
-                color: isDark ? ZevColors.darkCard : ZevColors.softSurface,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(
-                  color: (_cardDetails?.complete ?? false)
-                      ? ZevColors.primaryBlue
-                      : (isDark ? ZevColors.darkBorder : ZevColors.border),
-                  width: 1.4,
-                ),
-              ),
-              child: CardField(
-                onCardChanged: (card) {
-                  setState(() => _cardDetails = card);
-                },
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: isDark ? ZevColors.darkTextPrimary : ZevColors.deepNavy,
-                ),
-              ),
-            ),
-            const SizedBox(height: 8),
-            GestureDetector(
-              onTap: () {
-                HapticFeedback.selectionClick();
-                setState(() => _saveCard = !_saveCard);
-              },
-              child: Row(
-                children: [
-                  SizedBox(
-                    width: 22,
-                    height: 22,
-                    child: Checkbox(
-                      value: _saveCard,
-                      activeColor: ZevColors.primaryBlue,
-                      checkColor: ZevColors.constantNavy,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      onChanged: (v) => setState(() => _saveCard = v ?? false),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      'Save this card securely for future ZEV payments',
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w600,
-                        color: isDark
-                            ? ZevColors.darkTextSecondary
-                            : ZevColors.deepNavy,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-          const SizedBox(height: 10),
-        ],
-
         if (_phase == ZevCheckoutPhase.pending && _statusMessage != null) ...[
           const SizedBox(height: 6),
           Container(
@@ -668,61 +510,42 @@ class _ZevCoinCheckoutSheetState extends State<ZevCoinCheckoutSheet> {
 
         const SizedBox(height: 16),
 
-        if (!kIsWeb &&
-            (_selectedMethod.type == ZevPaymentMethodType.stripeApplePay ||
-                _selectedMethod.type == ZevPaymentMethodType.stripeGooglePay))
-          SizedBox(
-            height: 54,
-            width: double.infinity,
-            child: PlatformPayButton(
-              type: PlatformButtonType.pay,
-              appearance:
-                  isDark ? PlatformButtonStyle.white : PlatformButtonStyle.black,
-              borderRadius: 16,
-              onPressed: _confirmPurchase,
+        Container(
+          height: 54,
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: [ZevColors.primaryBlue, ZevColors.secondaryBlue],
+              begin: Alignment.centerLeft,
+              end: Alignment.centerRight,
             ),
-          )
-        else
-          Container(
-            height: 54,
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [ZevColors.primaryBlue, ZevColors.secondaryBlue],
-                begin: Alignment.centerLeft,
-                end: Alignment.centerRight,
+            borderRadius: BorderRadius.circular(18),
+            boxShadow: [
+              BoxShadow(
+                color: ZevColors.primaryBlue.withValues(alpha: 0.35),
+                blurRadius: 16,
+                offset: const Offset(0, 6),
               ),
+            ],
+          ),
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
               borderRadius: BorderRadius.circular(18),
-              boxShadow: [
-                BoxShadow(
-                  color: ZevColors.primaryBlue.withValues(alpha: 0.35),
-                  blurRadius: 16,
-                  offset: const Offset(0, 6),
-                ),
-              ],
-            ),
-            child: Material(
-              color: Colors.transparent,
-              child: InkWell(
-                borderRadius: BorderRadius.circular(18),
-                onTap: (!kIsWeb &&
-                        _selectedMethod.type == ZevPaymentMethodType.stripeCard &&
-                        !canPayWithCard)
-                    ? null
-                    : _confirmPurchase,
-                child: Center(
-                  child: Text(
-                    'Pay ${pkg.displayPrice}',
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: -0.2,
-                    ),
+              onTap: _confirmPurchase,
+              child: Center(
+                child: Text(
+                  'Pay ${pkg.displayPrice}',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: -0.2,
                   ),
                 ),
               ),
             ),
           ),
+        ),
         const SizedBox(height: 12),
 
         Row(
@@ -815,16 +638,14 @@ class _ZevCoinCheckoutSheetState extends State<ZevCoinCheckoutSheet> {
 
   IconData _iconForMethod(ZevPaymentMethodType type) {
     switch (type) {
-      case ZevPaymentMethodType.stripeApplePay:
+      case ZevPaymentMethodType.appleInAppPurchase:
         return Icons.apple_rounded;
-      case ZevPaymentMethodType.stripeGooglePay:
-        return Icons.g_mobiledata_rounded;
+      case ZevPaymentMethodType.googlePlayBilling:
+        return Icons.shop_rounded;
       case ZevPaymentMethodType.stripeCard:
         return Icons.credit_card_rounded;
       case ZevPaymentMethodType.paypal:
         return Icons.account_balance_wallet_rounded;
-      case ZevPaymentMethodType.nowpaymentsCrypto:
-        return Icons.currency_bitcoin_rounded;
     }
   }
 }

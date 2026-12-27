@@ -864,6 +864,7 @@ class ChatService {
         'conversation_id': conversationId,
         'sender_id': myId,
         'receiver_id': effectiveReceiverId,
+        'client_message_id': tempId,
         'message_text': messageText,
         'message_type': messageType,
         'attachment_url': finalUrl,
@@ -881,11 +882,26 @@ class ChatService {
         payload['delivered_at'] = now.toIso8601String();
       }
 
-      final inserted = await _supabase
-          .from('direct_messages')
-          .insert(payload)
-          .select()
-          .single();
+      Map<String, dynamic> inserted;
+      try {
+        inserted = await _supabase
+            .from('direct_messages')
+            .insert(payload)
+            .select()
+            .single();
+      } on PostgrestException catch (pgErr) {
+        if (pgErr.code == '23505') {
+          inserted = await _supabase
+              .from('direct_messages')
+              .select()
+              .eq('conversation_id', conversationId)
+              .eq('sender_id', myId)
+              .eq('client_message_id', tempId)
+              .single();
+        } else {
+          rethrow;
+        }
+      }
 
       final confirmed = DirectMessageModel.fromMap(inserted)
           .copyWith(localSendState: 'sent');

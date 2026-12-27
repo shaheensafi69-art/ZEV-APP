@@ -12,6 +12,7 @@ import 'core/services/notification_service.dart';
 import 'core/services/secure_local_storage.dart';
 import 'core/services/theme_service.dart';
 import 'core/services/zev_text_scale_service.dart';
+import 'features/wallet/services/zev_wallet_service.dart';
 import 'core/services/user_presence_service.dart';
 import 'core/services/zev_country_lock_service.dart';
 import 'core/services/zev_pip_service.dart';
@@ -97,14 +98,19 @@ class _ZevAppState extends State<ZevApp> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     SystemUiHelper.enableFullScreen(isDark: ThemeService.instance.isDarkMode);
-    UserPresenceService.instance.startPresenceHeartbeat();
-    ZevPipService.instance.init();
-    ZevRealtimeSyncService.instance.init();
-    unawaited(ZevSecurityLockService.instance.init());
-    unawaited(ZevCountryLockService.instance.init());
-    unawaited(AppSessionTrackerService.instance.init());
-    unawaited(GameService.instance.loadCatalog());
-    DeepLinkService.instance.init();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      UserPresenceService.instance.startPresenceHeartbeat();
+      ZevPipService.instance.init();
+      ZevRealtimeSyncService.instance.init();
+      unawaited(ZevSecurityLockService.instance.init());
+      unawaited(ZevCountryLockService.instance.init());
+      unawaited(AppSessionTrackerService.instance.init());
+      unawaited(GameService.instance.loadCatalog());
+      if (Supabase.instance.client.auth.currentUser != null) {
+        unawaited(ZevWalletService.instance.initialize());
+      }
+      DeepLinkService.instance.init();
+    });
   }
 
   @override

@@ -49,6 +49,24 @@ class ZevCoinPackage {
 
   bool get hasLiveStorePrice => storeProduct != null;
 
+  ZevCoinPackage copyWith({ProductDetails? storeProduct}) {
+    return ZevCoinPackage(
+      id: id,
+      coins: coins,
+      bonusCoins: bonusCoins,
+      usdPrice: usdPrice,
+      currency: currency,
+      discountPercent: discountPercent,
+      badge: badge,
+      isPopular: isPopular,
+      sortOrder: sortOrder,
+      platformAvailability: platformAvailability,
+      appleProductId: appleProductId,
+      googleProductId: googleProductId,
+      storeProduct: storeProduct ?? this.storeProduct,
+    );
+  }
+
   List<String> candidateProductIds({required bool isIos}) {
     final ids = <String>[];
     final explicit = isIos ? appleProductId : googleProductId;
@@ -131,11 +149,10 @@ class ZevWalletSummary {
 }
 
 enum ZevPaymentMethodType {
-  stripeApplePay,
-  stripeGooglePay,
+  appleInAppPurchase,
+  googlePlayBilling,
   stripeCard,
   paypal,
-  nowpaymentsCrypto,
 }
 
 class ZevAvailablePaymentMethod {

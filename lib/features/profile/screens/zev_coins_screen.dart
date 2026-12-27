@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/theme/zev_theme.dart';
+import '../../support/screens/zev_live_support_screen.dart';
 import '../../../core/utils/responsive_layout_helper.dart';
 import '../../../core/utils/web_url_helper.dart';
 import '../../../core/widgets/zev_coin_icon.dart';
@@ -182,6 +183,15 @@ class _ZevCoinsScreenState extends State<ZevCoinsScreen>
               ),
               centerTitle: true,
               actions: [
+                IconButton(
+                  icon: Icon(
+                    Icons.support_agent_rounded,
+                    color: isDark ? ZevColors.darkTextPrimary : ZevColors.deepNavy,
+                    size: 22,
+                  ),
+                  tooltip: 'Live Support Chat',
+                  onPressed: () => ZevLiveSupportScreen.open(context, source: 'app'),
+                ),
                 IconButton(
                   icon: Icon(
                     Icons.receipt_long_rounded,

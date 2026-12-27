@@ -14,6 +14,7 @@ import '../../main_navigation/widgets/zev_desktop_sidebar.dart';
 import 'creator_insights_screen.dart';
 import 'edit_profile_screen.dart';
 import 'help_support_screen.dart';
+import '../../support/screens/zev_live_support_screen.dart';
 import 'mfa_settings_screen.dart';
 import 'notification_settings_screen.dart';
 import 'privacy_security_screen.dart';
@@ -874,6 +875,12 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
 
                   // Section 3: Help & More
                   _buildSectionHeader("Support & About"),
+                  _buildSettingsTile(
+                    icon: Icons.support_agent_rounded,
+                    title: "Live Support Chat",
+                    subtitle: "Chat directly with ZEV Support in real time",
+                    onTap: () => ZevLiveSupportScreen.open(context, source: 'app'),
+                  ),
                   _buildSettingsTile(
                     icon: Icons.help_outline_rounded,
                     title: "Help & Support",
